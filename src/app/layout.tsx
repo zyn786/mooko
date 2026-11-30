@@ -1,0 +1,41 @@
+import type { Metadata, Viewport } from "next"
+import { Inter, Plus_Jakarta_Sans } from "next/font/google"
+import { Toaster } from "@/components/ui/sonner"
+import { appUrl } from "@/config/env"
+import "./globals.css"
+
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" })
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  display: "swap",
+})
+
+export const metadata: Metadata = {
+  metadataBase: new URL(appUrl),
+  title: { default: "Mooko — One tap. Everything connected.", template: "%s · Mooko" },
+  description:
+    "Mooko gives cafés and restaurants one beautiful digital profile — menu, Wi-Fi, reviews and feedback — behind a single QR code or NFC tap.",
+  applicationName: "Mooko",
+  appleWebApp: { capable: true, title: "Mooko", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+}
+
+export const viewport: Viewport = {
+  themeColor: "#111111",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+}
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" className={`${inter.variable} ${jakarta.variable} h-full`}>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <Toaster position="top-center" />
+      </body>
+    </html>
+  )
+}

@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.com/).
+
+## [Unreleased]
+
+### Changed
+- Scope: loyalty, rewards, redemptions, staff terminal, customer accounts and wallet
+  deferred to V2 (owner decision 2026-12-01).
+
+### Added
+- Phase 1: Next.js 16 app scaffold, brand theme, shadcn/ui base components.
+- Database foundation migration (identity, roles, restaurants, branches, members,
+  settings, audit log, rate limiting) with RLS and least-privilege grants.
+- Passwordless email-code sign-in, auth callback, proxy session refresh, sign out.
+- Home, contact, login, verify, forgot-password and dashboard landing pages.
+- Vitest unit tests, Playwright E2E across 4 viewports, RLS smoke test SQL.
+- Phase 0: architecture and planning documents (`MOOKO_V1_MASTER_SPEC.md`,
+  `DATABASE_DESIGN.md`, `SECURITY_MODEL.md`, `IMPLEMENTATION_PLAN.md`,
+  `TESTING_PLAN.md`, `PROJECT_STATUS.md`, `CLAUDE.md`, `docs/*`), `.env.example`,
+  `.gitignore`.
