@@ -8,6 +8,11 @@ import {
   PageSkeleton,
 } from "@/components/dashboard/page-states"
 import { ViewPublicPage } from "@/components/dashboard/view-public-page"
+import { StatTile } from "@/features/analytics/components/stat-tile"
+import { METRICS } from "@/features/analytics/metrics"
+import { getAnalytics } from "@/features/analytics/queries"
+import { resolveRange } from "@/features/analytics/range"
+import { getMenuForDashboard } from "@/features/menu/queries"
 import { hasAnyHours, parseOpeningHours } from "@/features/public-page/hours"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -44,8 +49,13 @@ async function Overview() {
   }
   if (access.kind === "forbidden") return <ForbiddenState />
 
-  const restaurant = await getRestaurant(access.active.restaurant.id)
+  const [restaurant, menu] = await Promise.all([
+    getRestaurant(access.active.restaurant.id),
+    getMenuForDashboard(access.active.restaurant.id),
+  ])
   if (!restaurant) return <ForbiddenState />
+  const week = await getAnalytics(restaurant.id, resolveRange({ range: "7" }, restaurant.timezone))
+  const menuItems = menu.categories.reduce((sum, c) => sum + c.items.length, 0)
 
   const steps = [
     { done: Boolean(restaurant.logo_url), label: "Upload your logo" },
@@ -53,7 +63,8 @@ async function Overview() {
     { done: Boolean(restaurant.description), label: "Write a short description" },
     { done: Boolean(restaurant.phone || restaurant.email), label: "Add contact details" },
     { done: Boolean(restaurant.address), label: "Add your address" },
-    { done: hasAnyHours(parseOpeningHours(restaurant.opening_hours)), label: "Set opening hours" },
+    { done: hasAnyHours(parseOpeningHours(restaurant.opening_hours)), label: "Set opening hours", href: "/dashboard/profile" },
+    { done: menuItems > 0, label: "Build your menu", href: "/dashboard/menu" },
     { done: Boolean(restaurant.google_review_url), label: "Add your Google review link" },
     { done: restaurant.is_published, label: "Publish your profile" },
   ]
@@ -68,6 +79,23 @@ async function Overview() {
         description={live ? "Your public page is live." : status.body}
         actions={live ? <ViewPublicPage slug={restaurant.slug} /> : null}
       />
+
+      <section aria-labelledby="week-heading" className="mb-6">
+        <div className="mb-3 flex items-baseline justify-between gap-3">
+          <h2 id="week-heading" className="text-lg font-semibold">
+            Last 7 days
+          </h2>
+          <Link href="/dashboard/analytics" className="text-sm font-medium underline-offset-4 hover:underline">
+            View analytics
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <StatTile label={METRICS.visitors.label} value={week.totals.visitors} definition={METRICS.visitors.definition} />
+          <StatTile label={METRICS.scans.label} value={week.totals.scans} definition={METRICS.scans.definition} />
+          <StatTile label={METRICS.menu_view.label} value={week.totals.menu_view} definition={METRICS.menu_view.definition} />
+          <StatTile label={METRICS.feedback.label} value={week.totals.feedback} definition={METRICS.feedback.definition} />
+        </div>
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -97,7 +125,7 @@ async function Overview() {
               {steps.map((step) => (
                 <li key={step.label}>
                   <Link
-                    href="/dashboard/profile"
+                    href={"href" in step && step.href ? step.href : "/dashboard/profile"}
                     className="flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm hover:bg-muted"
                   >
                     {step.done ? (

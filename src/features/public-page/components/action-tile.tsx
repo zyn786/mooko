@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from "react"
 import { cn } from "cn"
 
@@ -28,16 +29,32 @@ export function ActionLink({
   icon,
   label,
   highlight,
+  track,
 }: {
   href: string
   icon: ReactNode
   label: string
   highlight?: boolean
+  /** Engagement event recorded on click (see Tracker). */
+  track?: string
 }) {
   const external = /^https?:/.test(href)
+  if (href.startsWith("/")) {
+    return (
+      <Link
+        href={href}
+        data-track={track}
+        className={cn(tileClass, highlight && "border-brand-black bg-brand-black text-white hover:bg-brand-black/90 [&_svg]:text-brand-lime")}
+      >
+        {icon}
+        <span>{label}</span>
+      </Link>
+    )
+  }
   return (
     <a
       href={href}
+      data-track={track}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className={cn(tileClass, highlight && "border-brand-black bg-brand-black text-white hover:bg-brand-black/90 [&_svg]:text-brand-lime")}
     >

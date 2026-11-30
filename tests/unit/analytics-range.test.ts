@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest"
+import { addDays, eachDay, resolveRange, todayIn } from "@/features/analytics/range"
+
+const TZ = "Asia/Karachi"
+// 2026-12-01T20:00Z is already 2 Dec in Karachi (UTC+5).
+const NOW = new Date("2026-12-01T20:00:00Z")
+
+describe("todayIn", () => {
+  it("uses the restaurant's local date", () => {
+    expect(todayIn(TZ, NOW)).toBe("2026-12-02")
+    expect(todayIn("UTC", NOW)).toBe("2026-12-01")
+  })
+})
+
+describe("resolveRange", () => {
+  it("defaults to the last 30 days ending today (local)", () => {
+    const r = resolveRange({}, TZ, NOW)
+    expect(r).toMatchObject({ from: "2026-11-03", to: "2026-12-02", days: 30, preset: 30 })
+  })
+
+  it.each([
+    [{ range: "7" }, 7],
+    [{ range: "90" }, 90],
+    [{ range: "5" }, 30],
+    [{ range: "abc" }, 30],
+  ])("preset %j → %d days", (params, days) => {
+    expect(resolveRange(params, TZ, NOW).days).toBe(days)
+  })
+
+  it("accepts a valid custom range and clamps the end to today", () => {
+    const r = resolveRange({ from: "2026-11-20", to: "2027-01-10" }, TZ, NOW)
+    expect(r).toMatchObject({ from: "2026-11-20", to: "2026-12-02", preset: null })
+  })
+
+  it("caps custom ranges at 366 days", () => {
+    const r = resolveRange({ from: "2020-01-01", to: "2026-12-02" }, TZ, NOW)
+    expect(r.days).toBe(366)
+    expect(r.to).toBe("2026-12-02")
+  })
+
+  it.each([
+    [{ from: "2026-12-05", to: "2026-12-01" }],
+    [{ from: "2026-02-30", to: "2026-03-01" }],
+    [{ from: "not-a-date", to: "2026-12-01" }],
+  ])("falls back to 30 days for invalid %j", (params) => {
+    expect(resolveRange(params, TZ, NOW).preset).toBe(30)
+  })
+})
+
+describe("date helpers", () => {
+  it("adds days across month and year ends", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01")
+    expect(addDays("2024-03-01", -1)).toBe("2024-02-29")
+  })
+  it("lists each day inclusively", () => {
+    expect(eachDay("2026-12-30", "2027-01-02")).toEqual(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"])
+  })
+})

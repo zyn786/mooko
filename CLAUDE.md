@@ -47,6 +47,13 @@ accounts or wallet in V1. Don't build or show them. Active phase list is at top 
 `src/config` · `supabase/migrations` · `supabase/tests` · `tests/{unit,integration,e2e}` ·
 `docs/`
 
+## UI guidance skill
+`.claude/skills/ui-ux-pro-max` (MIT, reviewed 2026-12-01: local CSV search only, no
+network). Use it for targeted UX/chart/accessibility checks:
+`python -I .claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --domain ux|chart`.
+Mooko's brand tokens below override any palette/font it suggests. Don't run
+`--persist`/`--force` without asking.
+
 ## Brand
 Black #111111 · Lime #C7F36B · White #FFFFFF · Bg #F8F9F6 · Border #E8EAE5 ·
 Muted text #70756D · Headings Plus Jakarta Sans · Body Inter.

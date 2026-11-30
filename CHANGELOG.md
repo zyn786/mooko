@@ -13,6 +13,16 @@ All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.
   deferred to V2 (owner decision 2026-12-01).
 
 ### Added
+- Phase 7: analytics (visitors, scans, menu views, Wi-Fi, review taps, feedback; 7/30/90/
+  custom ranges; charts with keyboard support; daily table), overview snapshot,
+  restaurant/account/security settings, new-feedback badge and email notifications.
+- Phase 6: private guest feedback form (star ratings, optional contact) and dashboard
+  inbox with filters, pagination and review/archive workflow.
+- Phase 5: QR & NFC — `/t/<code>` scan links with counting and retargeting, QR PNG/SVG
+  downloads, deactivation of lost tags; anonymous cookie-free engagement events.
+- Phase 4: digital menu — dashboard editor (categories, items, photos, prices,
+  availability, visibility, reordering) and public `/b/[slug]/menu` with sticky
+  category navigation.
 - Phase 3: public restaurant page `/b/[slug]` (hours, open-now, Wi-Fi reveal, Google
   review, directions, call, WhatsApp, socials, branches), encrypted Wi-Fi storage,
   opening hours / social links / Wi-Fi / section editors in the dashboard.

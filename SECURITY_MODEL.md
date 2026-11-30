@@ -146,6 +146,15 @@ has no effect today; enable it in the Supabase dashboard anyway before productio
 - `APP_ENCRYPTION_KEY`: 32 bytes as hex or base64. Rotating it requires re-entering Wi-Fi
   passwords (key-id versioning is future work).
 
+## 10c. Scans and analytics (Phase 5)
+
+- `access_points` / `engagement_events` are never writable by clients; the server
+  writes them with the service role only after validating the code / restaurant state.
+- Owners cannot set or change `scan_count` (column grants + insert policy).
+- Visitor identity for analytics is `HMAC(APP_ENCRYPTION_KEY, ip|user-agent|UTC date)`,
+  truncated — rotates daily, not reversible, no cookies. Rate limited per visitor.
+- QR downloads are authenticated and RLS-scoped; codes contain only a public URL.
+
 ## 11. Known open items
 
 - CAPTCHA provider decision (Turnstile recommended).

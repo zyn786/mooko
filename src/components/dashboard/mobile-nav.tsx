@@ -4,10 +4,20 @@ import { useState, type ReactNode } from "react"
 import { MenuIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import { NavLinks } from "./nav-links"
+import { NavLinks, type NavBadges } from "./nav-links"
 import type { NavGroup } from "./nav-config"
 
-export function MobileNav({ groups, header, footer }: { groups: NavGroup[]; header?: ReactNode; footer?: ReactNode }) {
+export function MobileNav({
+  groups,
+  badges,
+  header,
+  footer,
+}: {
+  groups: NavGroup[]
+  badges?: NavBadges
+  header?: ReactNode
+  footer?: ReactNode
+}) {
   const [open, setOpen] = useState(false)
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -22,7 +32,7 @@ export function MobileNav({ groups, header, footer }: { groups: NavGroup[]; head
           {header}
         </SheetHeader>
         <div className="flex-1 p-3">
-          <NavLinks groups={groups} onNavigate={() => setOpen(false)} />
+          <NavLinks groups={groups} badges={badges} onNavigate={() => setOpen(false)} />
         </div>
         {footer ? <div className="border-t p-3">{footer}</div> : null}
       </SheetContent>

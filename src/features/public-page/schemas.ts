@@ -52,14 +52,16 @@ export const socialLinksSchema = z.object({
   links: z.record(z.enum(SOCIAL_PLATFORMS), z.string().max(2048)),
 })
 
-export const SECTION_KEYS = ["hours", "contact", "wifi", "reviews", "socials", "branches"] as const
+export const SECTION_KEYS = ["menu", "hours", "contact", "wifi", "reviews", "feedback", "socials", "branches"] as const
 export type SectionKey = (typeof SECTION_KEYS)[number]
 
 export const SECTION_LABELS: Record<SectionKey, { label: string; hint: string }> = {
+  menu: { label: "Digital menu", hint: "The Menu button and your menu page." },
   hours: { label: "Opening hours", hint: "Weekly hours and an open/closed badge." },
   contact: { label: "Contact & directions", hint: "Call, website, address and map buttons." },
   wifi: { label: "Wi-Fi", hint: "Guests can reveal your Wi-Fi password." },
   reviews: { label: "Google review button", hint: "Sends guests to your Google review page." },
+  feedback: { label: "Private feedback", hint: "Guests can send you private feedback and ratings." },
   socials: { label: "Social links", hint: "Instagram, Facebook, TikTok and more." },
   branches: { label: "Other branches", hint: "List your other locations." },
 }

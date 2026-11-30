@@ -67,7 +67,138 @@ _Last updated: 2026-12-01_
 | 1 Foundation | 🟡 Code complete, awaiting owner config | 2026-12-01 | See Phase 1 report below |
 | 2 Onboarding & team | ✅ Done | 2026-12-01 | See Phase 2 report below |
 | 3 Public profile | ✅ Done | 2026-12-01 | See Phase 3 report below |
-| 4–11 | Not started | | Active V1 list in IMPLEMENTATION_PLAN.md |
+| 4 Digital menu | ✅ Done | 2026-12-01 | See Phase 4 report below |
+| 5 QR / NFC + events | ✅ Done | 2026-12-01 | See Phase 5 report below |
+| 6 Private feedback | ✅ Done | 2026-12-01 | See Phase 6 report below |
+| 7 Overview, analytics, settings | ✅ Done | 2026-12-01 | See Phase 7 report below |
+| 8–11 | Not started | | Active V1 list in IMPLEMENTATION_PLAN.md |
+
+## Phase 7 report (2026-12-01)
+
+**Built**
+- Migration `analytics_settings`: SECURITY INVOKER aggregation RPCs (daily events +
+  unique visitors per local day, scans per QR/NFC code, feedback per day/rating) —
+  RLS still scopes them; days bucketed in the restaurant's own time zone read from the
+  row; ranges capped at 366 days. Time zone editable by owners/managers, validated by
+  trigger (invalid IANA names rejected)
+- `/dashboard/analytics`: presets 7/30/90 + custom dates (one filter row, works without
+  JS), 6 stat tiles with plain-language definitions, two single-series daily line
+  charts (crosshair + tooltip, arrow-key navigation, end-value label, screen-reader
+  summary), top QR/NFC codes, rating distribution, guest-action totals, full daily table,
+  note that sales/revenue/retention aren't claimed
+- Overview: "Last 7 days" snapshot tiles + setup checklist
+- Settings: Restaurant (time zone, read-only currency/country, feedback email prefs),
+  Account (name, phone), Security (passwordless explanation, MFA status for admins,
+  sign out of all devices)
+- Notifications: sidebar unread-feedback badge; email to active owners/managers on new
+  feedback via `after()`, respecting prefs (all / 1–3 star only), no guest contact
+  details in email; nothing is sent (and the UI says so) until Resend is configured
+- Card titles are now real `<h2>` headings (were `<div>`)
+- Installed `.claude/skills/ui-ux-pro-max` (owner request; reviewed: local-only scripts)
+
+**Verified**
+- typecheck ✅ · lint ✅ · unit 135/135 ✅ · build ✅ · E2E 129/129 ✅ (6 intentionally
+  desktop-only skips)
+- E2E: real guest visit appears in analytics; keyboard chart readout; custom + junk
+  ranges; outsider analytics show 0; settings + account persist; invalid phone rejected;
+  "sign out of all devices" revokes the session
+- SQL (staging): local-day bucketing across midnight in Asia/Karachi, range cap,
+  invalid time zone rejected, outsiders get no rows
+
+**Bugs found & fixed**
+- Missing `TooltipProvider` crashed dashboard pages using stat tiles (reported by owner)
+- Card titles weren't headings (accessibility)
+
+**Not verified**: real email delivery (Resend key not set).
+
+## Phase 6 report (2026-12-01)
+
+**Built**
+- Migration `feedback`: ratings 1–5 (overall required; food/service/atmosphere
+  optional), message ≤ 2000, optional contact (email/phone validated), status
+  new/reviewed/archived; clients may only change `status`; reviewer + time stamped by
+  trigger; no client insert (server inserts after checks)
+- Public `/feedback/[restaurantSlug]` (+ "Feedback" tile on the restaurant page):
+  accessible star ratings (native radios), optional contact details, honeypot,
+  per-visitor (5/h/restaurant) and per-IP (30/h) limits, only for live restaurants with
+  the Feedback section on. Thank-you screen offers the same optional Google review link
+  to **every** guest regardless of rating (Google prohibits review gating)
+- Dashboard `/dashboard/feedback`: new / 30-day count / 30-day average, filters (status,
+  rating band, sort) in the URL, pagination (20), cards with sub-ratings, contact
+  links, Mark reviewed / Archive / Mark as new
+- "Private feedback" page-section toggle
+
+**Verified**
+- typecheck ✅ · lint ✅ · unit 122/122 ✅ · build ✅ · E2E 119/119 ✅
+- E2E: rating required; 2-star submission with contact → thank-you with Google prompt →
+  owner sees it under New → reviewed → archived; other restaurant's owner can't see it;
+  unpublished restaurant has no form
+- SQL (staging): anon can't read/insert; other owners can't read/update; owners can't
+  edit message or spoof `reviewed_by`; stamp set by trigger
+
+**Deferred to Phase 7**: email/in-app notification of new feedback (needs Resend), unread
+badge in the sidebar.
+
+## Phase 5 report (2026-12-01)
+
+**Built**
+- Migration `access_points_events`: `access_points` (10-char unambiguous random codes,
+  QR/NFC kind, label, destination profile/menu, active flag, scan counter),
+  `engagement_events` (anonymous, append-only), `record_scan()` (service role only)
+- `/t/<code>`: universal QR/NFC entry; rate limited; counts the scan atomically; 302 to
+  the restaurant page or menu; inactive/unknown/unpublished → "code isn't active" page;
+  `no-store` so every scan is counted
+- Dashboard `/dashboard/qr`: restaurant link with copy, create QR/NFC entries, live QR
+  preview, PNG (1024px) + SVG downloads (authenticated, RLS-checked), copy NFC link,
+  switch destination, deactivate lost tags, scan counts + last scan, NFC how-to,
+  warning when the app URL isn't https (don't print dev codes)
+- Anonymous engagement tracking for Phase 7 analytics: profile/menu views, review /
+  directions / contact / social clicks (client beacon, `keepalive`), Wi-Fi reveals
+  (server-side, via `after()`); visitor key = keyed hash of IP + user agent + date,
+  rotates daily, no cookies, rate limited, only for live restaurants
+
+**Verified**
+- typecheck ✅ · lint ✅ · unit 118/118 ✅ · build ✅ · E2E 111/111 ✅
+- E2E: create → download PNG (signature checked) / SVG → outsider gets 404 → guest scan
+  redirects + counts → retarget to menu → deactivate shows "not active"; malformed codes
+  rejected; profile view recorded with only an opaque 32-char hash
+- SQL (staging): owners can't fake scan counts or insert events, can't call
+  `record_scan`; other owners can't see/edit codes; anon has no access
+
+**Follow-ups**
+- Privacy page (`/privacy`) must describe the anonymous analytics — Phase 11 public site
+- Before printing: production URL must be https://mooko.app (dashboard warns)
+
+## Phase 4 report (2026-12-01)
+
+**Built**
+- Migration `menu`: menus → menu_categories → menu_items; prices as integer minor units
+  (`bigint`, ≥ 0); composite FKs so a category/item can never point into another
+  restaurant; column-level grants (no `restaurant_id` changes); public RLS shows only
+  visible rows of live restaurants; reorder RPCs are SECURITY INVOKER (RLS applies)
+- Money helpers: string-based parsing of "1,250.50" / "Rs 1,250" (no floating point),
+  `Rs 1,250` formatting without trailing `.00`
+- Dashboard `/dashboard/menu`: categories (add/edit/hide/delete/reorder), items (photo
+  upload, price, description, category move, availability toggle, hide, reorder, delete),
+  limits 50 categories / 500 items, preview link; setup checklist "Build your menu"
+- Public `/b/[slug]/menu`: sticky category chips with scroll-spy, item rows with
+  Cloudinary images (lazy except first rows), "Unavailable" badge, empty state; profile
+  page gets a highlighted **Menu** tile; "Digital menu" page-section toggle
+- Spec routes `/dashboard/menu/categories` and `/dashboard/menu/items` are served by the
+  single `/dashboard/menu` editor (decision D15)
+
+**Verified**
+- typecheck ✅ · lint ✅ · unit 109/109 ✅ · build ✅ · E2E 99/99 ✅
+- E2E: owner builds category + items → guest sees `Rs 650.50`, hidden item absent,
+  unavailable badge after toggle, deletion removes it; manager can edit; invalid price
+  rejected
+- SQL (staging): cross-restaurant FK blocked, negative price blocked, anon sees only
+  visible items, other owners can't edit/delete/reorder, `restaurant_id` not updatable
+
+**Bugs found & fixed**
+- Opening-hours rows overflowed by 1px at 320px
+- Long "Add item to <category>" button was unreachable/cut off at 320px
+- Stale `tsconfig.tsbuildinfo` hid a TS target change (target now ES2022)
 
 ## Phase 3 report (2026-12-01)
 

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { signOut } from "@/features/auth/actions"
 import { getDashboardContext } from "@/features/restaurants/context"
+import { createClient } from "@/lib/supabase/server"
 import { MobileNav } from "./mobile-nav"
 import { navForRole } from "./nav-config"
 import { NavLinks } from "./nav-links"
@@ -14,6 +15,7 @@ import { RestaurantSwitcher } from "./restaurant-switcher"
 export async function DashboardChrome() {
   const { user, isAdmin, restaurants, active } = await getDashboardContext()
   const groups = navForRole(active?.role ?? null)
+  const badges = active && ["owner", "manager"].includes(active.role) ? await getNavBadges(active.restaurant.id) : {}
   const options = restaurants.map((r) => ({ id: r.restaurant.id, name: r.restaurant.name, role: r.role }))
 
   const switcher = active ? <RestaurantSwitcher options={options} activeId={active.restaurant.id} /> : null
@@ -43,7 +45,7 @@ export async function DashboardChrome() {
     <>
       <header className="safe-pt sticky top-0 z-30 border-b bg-white/95 backdrop-blur lg:hidden">
         <div className="safe-px flex h-14 items-center justify-between gap-2">
-          <MobileNav groups={groups} header={<div className="space-y-3"><Logo />{switcher}</div>} footer={footer} />
+          <MobileNav groups={groups} badges={badges} header={<div className="space-y-3"><Logo />{switcher}</div>} footer={footer} />
           <Link href="/dashboard" aria-label="Dashboard home">
             <Logo />
           </Link>
@@ -59,12 +61,23 @@ export async function DashboardChrome() {
           {switcher}
         </div>
         <div className="flex-1 overflow-y-auto px-3 pb-4">
-          <NavLinks groups={groups} />
+          <NavLinks groups={groups} badges={badges} />
         </div>
         <div className="border-t p-3">{footer}</div>
       </aside>
     </>
   )
+}
+
+/** Unread counts for the sidebar (RLS-scoped). */
+async function getNavBadges(restaurantId: string) {
+  const supabase = await createClient()
+  const { count } = await supabase
+    .from("feedback")
+    .select("id", { count: "exact", head: true })
+    .eq("restaurant_id", restaurantId)
+    .eq("status", "new")
+  return { feedback: count ?? 0 }
 }
 
 export function DashboardChromeSkeleton() {

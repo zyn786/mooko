@@ -2,7 +2,18 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboardIcon, MapPinIcon, StoreIcon, UsersIcon, type LucideIcon } from "lucide-react"
+import {
+  ChartLineIcon,
+  LayoutDashboardIcon,
+  MapPinIcon,
+  MessageSquareHeartIcon,
+  QrCodeIcon,
+  SettingsIcon,
+  StoreIcon,
+  UsersIcon,
+  UtensilsIcon,
+  type LucideIcon,
+} from "lucide-react"
 import { cn } from "cn"
 import type { NavGroup, NavIcon } from "./nav-config"
 
@@ -10,10 +21,25 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   overview: LayoutDashboardIcon,
   profile: StoreIcon,
   branches: MapPinIcon,
+  menu: UtensilsIcon,
   team: UsersIcon,
+  qr: QrCodeIcon,
+  feedback: MessageSquareHeartIcon,
+  analytics: ChartLineIcon,
+  settings: SettingsIcon,
 }
 
-export function NavLinks({ groups, onNavigate }: { groups: NavGroup[]; onNavigate?: () => void }) {
+export type NavBadges = Partial<Record<"feedback", number>>
+
+export function NavLinks({
+  groups,
+  badges = {},
+  onNavigate,
+}: {
+  groups: NavGroup[]
+  badges?: NavBadges
+  onNavigate?: () => void
+}) {
   const pathname = usePathname()
   return (
     <nav aria-label="Dashboard" className="space-y-6">
@@ -27,6 +53,7 @@ export function NavLinks({ groups, onNavigate }: { groups: NavGroup[]; onNavigat
               const Icon = ICONS[item.icon]
               const active =
                 item.href === "/dashboard" ? pathname === item.href : pathname.startsWith(item.href)
+              const count = item.badge ? (badges[item.badge] ?? 0) : 0
               return (
                 <li key={item.href}>
                   <Link
@@ -41,7 +68,18 @@ export function NavLinks({ groups, onNavigate }: { groups: NavGroup[]; onNavigat
                     )}
                   >
                     <Icon className={cn("size-4", active && "text-brand-lime")} aria-hidden />
-                    {item.label}
+                    <span className="flex-1">{item.label}</span>
+                    {count > 0 ? (
+                      <span
+                        className={cn(
+                          "min-w-6 rounded-full px-1.5 text-center text-xs font-bold tabular-nums",
+                          active ? "bg-brand-lime text-brand-black" : "bg-brand-black text-white",
+                        )}
+                      >
+                        {count > 99 ? "99+" : count}
+                        <span className="sr-only"> new</span>
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
               )

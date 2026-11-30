@@ -65,13 +65,13 @@ export function HoursForm({ restaurantId, initial }: { restaurantId: string; ini
                 <span className="text-sm font-medium">{DAY_LABELS[day]}</span>
               </label>
               {row.open ? (
-                <div className="flex items-center gap-2">
+                <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
                   <Input
                     type="time"
                     value={row.from}
                     onChange={(e) => update(day, { from: e.target.value })}
                     aria-label={`${DAY_LABELS[day]} opens`}
-                    className="h-11 w-32 bg-white"
+                    className="h-11 min-w-0 flex-1 bg-white sm:w-32 sm:flex-none"
                     required
                   />
                   <span className="text-muted-foreground">–</span>
@@ -80,7 +80,7 @@ export function HoursForm({ restaurantId, initial }: { restaurantId: string; ini
                     value={row.to}
                     onChange={(e) => update(day, { to: e.target.value })}
                     aria-label={`${DAY_LABELS[day]} closes`}
-                    className="h-11 w-32 bg-white"
+                    className="h-11 min-w-0 flex-1 bg-white sm:w-32 sm:flex-none"
                     required
                   />
                 </div>

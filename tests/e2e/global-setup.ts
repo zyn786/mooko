@@ -23,8 +23,21 @@ export default async function globalSetup() {
   await ensureMember(cafeId, managerId, "manager")
   await ensureMember(otherId, outsiderId, "owner")
 
+  // Remove test QR codes and menu categories left behind by earlier runs.
+  await admin.from("access_points").delete().eq("restaurant_id", cafeId).like("label", "E2E QR %")
+  await admin.from("menu_categories").delete().eq("restaurant_id", cafeId).like("name", "E2E Drinks %")
+
   // e2e-cafe is public; e2e-other-cafe stays unpublished (negative checks).
-  await admin.from("restaurants").update({ is_published: true, status: "active", section_visibility: {} }).eq("id", cafeId)
+  await admin.from("feedback").delete().eq("restaurant_id", cafeId).like("message", "E2E feedback %")
+  await admin
+    .from("restaurants")
+    .update({
+      is_published: true,
+      status: "active",
+      section_visibility: {},
+      google_review_url: "https://g.page/r/e2e-test/review",
+    })
+    .eq("id", cafeId)
   await admin.from("restaurants").update({ is_published: false }).eq("id", otherId)
 
   async function ensureRestaurant(slug: string, name: string) {

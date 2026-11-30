@@ -2,7 +2,18 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
-import { GlobeIcon, MailIcon, MapPinIcon, NavigationIcon, PhoneIcon, StarIcon } from "lucide-react"
+import {
+  GlobeIcon,
+  MailIcon,
+  MapPinIcon,
+  MessageSquareHeartIcon,
+  NavigationIcon,
+  PhoneIcon,
+  StarIcon,
+  UtensilsIcon,
+} from "lucide-react"
+import { Tracker } from "@/features/engagement/components/tracker"
+import { getPublicMenu } from "@/features/menu/queries"
 import { Logo } from "@/components/brand/logo"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ActionLink } from "@/features/public-page/components/action-tile"
@@ -46,6 +57,8 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
   if (!r) notFound()
 
   const s = r.sections
+  const menu = s.menu ? await getPublicMenu(r.id) : null
+  const hasMenu = Boolean(menu && menu.categories.length > 0)
   const whatsapp = r.socials.find((x) => x.platform === "whatsapp")
   const otherSocials = r.socials.filter((x) => x.platform !== "whatsapp")
   const directions =
@@ -55,16 +68,22 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
       : null)
 
   const actions = [
+    hasMenu ? (
+      <ActionLink key="menu" href={`/b/${r.slug}/menu`} icon={<UtensilsIcon />} label="Menu" highlight />
+    ) : null,
     s.wifi && r.hasWifi ? <WifiButton key="wifi" restaurantId={r.id} /> : null,
     s.reviews && r.googleReviewUrl ? (
-      <ActionLink key="review" href={r.googleReviewUrl} icon={<StarIcon />} label="Review us" highlight />
+      <ActionLink key="review" href={r.googleReviewUrl} icon={<StarIcon />} label="Review us" track="review_click" highlight={!hasMenu} />
     ) : null,
-    s.contact && directions ? <ActionLink key="dir" href={directions} icon={<NavigationIcon />} label="Directions" /> : null,
-    s.contact && r.phone ? <ActionLink key="call" href={`tel:${r.phone}`} icon={<PhoneIcon />} label="Call" /> : null,
+    s.feedback ? (
+      <ActionLink key="feedback" href={`/feedback/${r.slug}`} icon={<MessageSquareHeartIcon />} label="Feedback" />
+    ) : null,
+    s.contact && directions ? <ActionLink key="dir" href={directions} icon={<NavigationIcon />} label="Directions" track="directions_click" /> : null,
+    s.contact && r.phone ? <ActionLink key="call" href={`tel:${r.phone}`} icon={<PhoneIcon />} label="Call" track="contact_click" /> : null,
     s.socials && whatsapp ? (
-      <ActionLink key="wa" href={whatsapp.url} icon={<SocialIcon platform="whatsapp" className="size-6" />} label="WhatsApp" />
+      <ActionLink key="wa" href={whatsapp.url} icon={<SocialIcon platform="whatsapp" className="size-6" />} label="WhatsApp" track="contact_click" />
     ) : null,
-    s.contact && r.website ? <ActionLink key="web" href={r.website} icon={<GlobeIcon />} label="Website" /> : null,
+    s.contact && r.website ? <ActionLink key="web" href={r.website} icon={<GlobeIcon />} label="Website" track="contact_click" /> : null,
   ].filter(Boolean)
 
   const otherBranches = r.branches.filter((b) => !b.isDefault)
@@ -73,6 +92,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
 
   return (
     <article className="mx-auto min-h-dvh max-w-xl overflow-hidden bg-white sm:min-h-0 sm:rounded-3xl sm:border">
+      <Tracker restaurantId={r.id} view="profile_view" />
       <Hero r={r} />
 
       <div className="safe-px space-y-8 pt-4 pb-10 sm:px-6">
@@ -106,7 +126,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
                 <li className="flex gap-3">
                   <MapPinIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                   {directions ? (
-                    <a href={directions} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">
+                    <a href={directions} target="_blank" rel="noopener noreferrer" data-track="directions_click" className="underline-offset-4 hover:underline">
                       {[r.address, r.city].filter(Boolean).join(", ")}
                     </a>
                   ) : (
@@ -117,7 +137,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
               {r.phone ? (
                 <li className="flex gap-3">
                   <PhoneIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  <a href={`tel:${r.phone}`} className="underline-offset-4 hover:underline">
+                  <a href={`tel:${r.phone}`} data-track="contact_click" className="underline-offset-4 hover:underline">
                     {formatPhoneForDisplay(r.phone)}
                   </a>
                 </li>
@@ -125,7 +145,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
               {r.email ? (
                 <li className="flex gap-3">
                   <MailIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  <a href={`mailto:${r.email}`} className="break-all underline-offset-4 hover:underline">
+                  <a href={`mailto:${r.email}`} data-track="contact_click" className="break-all underline-offset-4 hover:underline">
                     {r.email}
                   </a>
                 </li>
@@ -163,6 +183,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
                     href={x.url}
                     target="_blank"
                     rel="noopener noreferrer"
+                    data-track="social_click"
                     className="inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-muted"
                   >
                     <SocialIcon platform={x.platform} />

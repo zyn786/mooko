@@ -22,10 +22,10 @@ Owner moved loyalty to V2. The active V1 sequence is:
 | 1 | Foundation, DB, auth (restaurant users + super admin; email OTP) | ✅ |
 | 2 | Onboarding, multi-tenant permissions, dashboard shell, team (owner/manager) | ✅ |
 | 3 | Public restaurant profile (+ Wi-Fi, socials, Google Reviews link) | ✅ |
-| 4 | Digital menu | |
-| 5 | QR / NFC + `engagement_events` tracking | |
-| 6 | Private feedback (public form + dashboard inbox) | was part of old Phase 10 |
-| 7 | Dashboard completion: overview, analytics (engagement), settings | |
+| 4 | Digital menu | ✅ |
+| 5 | QR / NFC + `engagement_events` tracking | ✅ |
+| 6 | Private feedback (public form + dashboard inbox) | ✅ |
+| 7 | Dashboard completion: overview, analytics (engagement), settings | ✅ |
 | 8 | Super Admin | |
 | 9 | PWA & mobile optimisation | |
 | 10 | Security, integration, E2E | |
@@ -201,4 +201,7 @@ in Cache Storage (Playwright check).
 | D12 | **Loyalty, rewards, terminal, customer accounts/wallet deferred to V2** | Owner instruction 2026-12-01 |
 | D13 | V1 analytics from anonymous `engagement_events` (no raw IP) | Real metrics without loyalty data |
 | D14 | V1 auth only for restaurant users + super admin; public `/register` hidden | No customer accounts in V1 |
+| D15 | One menu editor page `/dashboard/menu` (covers spec's /categories and /items routes); one menu per restaurant in UI, schema supports many | Simpler for owners |
+| D16 | Menu reordering with up/down buttons, not drag-and-drop | Works with touch, keyboard and screen readers; no extra library |
+| D17 | After feedback, every guest sees the same optional Google review link | Google policy forbids review gating (only inviting happy guests) |
 | D11 | Points formula (V2) `floor(amount_minor × points_per_unit / unit_amount_minor)` | Integer maths, matches "10 points per PKR 100" |
