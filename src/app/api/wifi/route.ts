@@ -1,5 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server"
+import { after, NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
+import { recordEvent, visitorSessionHash } from "@/features/engagement/record"
 import { parseSections } from "@/features/public-page/schemas"
 import { decryptSecret } from "@/lib/crypto"
 import { isSameOrigin } from "@/lib/security/origin"
@@ -62,5 +63,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  const session = await visitorSessionHash()
+  after(() => recordEvent(restaurantId, "wifi_reveal", session))
   return NextResponse.json({ ssid: wifi.ssid, security: wifi.security, password }, { headers })
 }
