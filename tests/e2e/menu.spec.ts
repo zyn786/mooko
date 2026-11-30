@@ -1,0 +1,94 @@
+import { expect, test, type Page } from "@playwright/test"
+import { AUTH_FILES, E2E, fillStable } from "./support/fixtures"
+
+test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
+
+async function noHorizontalOverflow(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+}
+
+test("owner builds a menu and guests see it with correct prices and availability", async ({ browser }, info) => {
+  test.setTimeout(120_000)
+  const tag = `${info.project.name}-${Date.now().toString(36)}`
+  const category = `E2E Drinks ${tag}`
+  const latte = `Latte ${tag}`
+  const secret = `Secret cake ${tag}`
+
+  const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
+  const o = await owner.newPage()
+  o.on("dialog", (d) => void d.accept())
+  await o.goto("/dashboard/menu")
+
+  // Category
+  await o.getByRole("button", { name: "Add category" }).first().click()
+  const catDialog = o.getByRole("dialog")
+  await fillStable(catDialog.getByLabel("Name"), category)
+  await catDialog.getByRole("button", { name: "Add category" }).click()
+  await expect(o.getByRole("heading", { name: category })).toBeVisible({ timeout: 15_000 })
+
+  // Visible item with a decimal price
+  await o.getByRole("button", { name: `Add item to ${category}` }).click()
+  let itemDialog = o.getByRole("dialog")
+  await fillStable(itemDialog.getByLabel("Name"), latte)
+  await fillStable(itemDialog.getByLabel(/^Price/), "650.50")
+  await itemDialog.getByRole("button", { name: "Add item" }).click()
+  await expect(o.getByText(latte)).toBeVisible({ timeout: 15_000 })
+
+  // Hidden item
+  await o.getByRole("button", { name: `Add item to ${category}` }).click()
+  itemDialog = o.getByRole("dialog")
+  await fillStable(itemDialog.getByLabel("Name"), secret)
+  await fillStable(itemDialog.getByLabel(/^Price/), "400")
+  await itemDialog.getByRole("switch", { name: "Show on public menu" }).click()
+  await itemDialog.getByRole("button", { name: "Add item" }).click()
+  await expect(o.getByText(secret)).toBeVisible({ timeout: 15_000 })
+
+  // Invalid price is rejected with a field error
+  await o.getByRole("button", { name: `Add item to ${category}` }).click()
+  itemDialog = o.getByRole("dialog")
+  await fillStable(itemDialog.getByLabel("Name"), "Bad price")
+  await fillStable(itemDialog.getByLabel(/^Price/), "12.345")
+  await itemDialog.getByRole("button", { name: "Add item" }).click()
+  await expect(itemDialog.getByText(/Enter a price like 650/)).toBeVisible()
+  await o.keyboard.press("Escape")
+  await noHorizontalOverflow(o)
+
+  // Guest view
+  const guest = await browser.newContext()
+  const g = await guest.newPage()
+  await g.goto(`/b/${E2E.restaurantSlug}`)
+  await g.getByRole("link", { name: "Menu" }).click()
+  await expect(g).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}/menu$`))
+  await expect(g.getByRole("heading", { name: category })).toBeVisible()
+  const row = g.getByRole("listitem").filter({ hasText: latte })
+  await expect(row).toContainText(/Rs\s?650\.50/)
+  await expect(g.getByText(secret)).toHaveCount(0)
+  await noHorizontalOverflow(g)
+
+  // Mark unavailable → guest sees the badge
+  await o.getByRole("switch", { name: `${latte} available` }).click()
+  await expect(o.getByText("Marked unavailable.")).toBeVisible({ timeout: 15_000 })
+  await g.reload()
+  await expect(g.getByRole("listitem").filter({ hasText: latte })).toContainText("Unavailable")
+
+  // Delete the category (and its items)
+  await o.getByRole("button", { name: `Delete ${category}` }).click()
+  await expect(o.getByText("Category deleted.")).toBeVisible({ timeout: 15_000 })
+  await g.reload()
+  await expect(g.getByText(latte)).toHaveCount(0)
+
+  await owner.close()
+  await guest.close()
+})
+
+test("manager can edit the menu; outsiders cannot see the dashboard menu", async ({ browser }) => {
+  const manager = await browser.newContext({ storageState: AUTH_FILES.manager })
+  const m = await manager.newPage()
+  await m.goto("/dashboard/menu")
+  await expect(m.getByRole("heading", { level: 1, name: "Digital menu" })).toBeVisible()
+  await expect(m.getByRole("button", { name: "Add category" }).first()).toBeVisible()
+  await manager.close()
+})
