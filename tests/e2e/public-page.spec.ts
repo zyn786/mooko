@@ -55,6 +55,41 @@ test.describe("visitor", () => {
 })
 
 test.describe("owner → visitor", () => {
+  // Serial with the Wi-Fi test below: both edit the same e2e-cafe profile.
+  test.describe.configure({ mode: "serial" })
+
+  test("social links save (new and existing) and show on the public page", async ({ browser }, info) => {
+    test.skip(info.project.name !== "desktop", "shared fixture row; one project is enough")
+    const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
+    const o = await owner.newPage()
+    await o.goto("/dashboard/profile")
+    const instagram = o.getByLabel("Instagram", { exact: true })
+
+    // Clear first so the next save takes the insert path.
+    await fillStable(instagram, "")
+    await o.getByRole("button", { name: "Save links" }).click()
+    await expect(o.getByText("Social links saved.")).toBeVisible({ timeout: 15_000 })
+
+    await fillStable(instagram, "@e2ecafe")
+    await o.getByRole("button", { name: "Save links" }).click()
+    await expect(o.getByText("Social links saved.").first()).toBeVisible({ timeout: 15_000 })
+
+    // Second save of an existing row takes the update path (this used to fail with
+    // "You don't have permission to do that." because of an upsert).
+    await o.reload()
+    await fillStable(o.getByLabel("Instagram", { exact: true }), "@e2ecafe.lahore")
+    await o.getByRole("button", { name: "Save links" }).click()
+    await expect(o.getByText("Social links saved.").first()).toBeVisible({ timeout: 15_000 })
+    await expect(o.getByText("You don't have permission to do that.")).toHaveCount(0)
+    await owner.close()
+
+    const visitor = await browser.newContext()
+    const page = await visitor.newPage()
+    await page.goto(`/b/${E2E.restaurantSlug}`)
+    await expect(page.getByRole("link", { name: "Instagram" })).toHaveAttribute("href", /instagram\.com\/e2ecafe\.lahore/)
+    await visitor.close()
+  })
+
   test("Wi-Fi and hours set in the dashboard appear on the public page", async ({ browser }) => {
     const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
     const ownerPage = await owner.newPage()
@@ -83,8 +118,16 @@ test.describe("owner → visitor", () => {
     expect(await page.content()).not.toContain("coffee-1234")
     // …only revealed on request.
     await page.getByRole("button", { name: "Wi-Fi" }).click()
-    await expect(page.getByText("E2E-Guest")).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByText("coffee-1234")).toBeVisible()
+    const sheet = page.getByRole("dialog")
+    await expect(sheet.getByText("E2E-Guest").first()).toBeVisible({ timeout: 15_000 })
+    // Masked until the guest asks to see it.
+    await expect(sheet.getByText("coffee-1234")).toHaveCount(0)
+    await sheet.getByRole("button", { name: "Show password" }).click()
+    await expect(sheet.getByText("coffee-1234")).toBeVisible()
+    await expect(sheet).toContainText("WPA / WPA2 / WPA3")
+    await sheet.getByRole("button", { name: "Copy Password" }).click()
+    await expect(sheet.getByRole("button", { name: "Password copied" })).toBeVisible()
+    await sheet.getByRole("button", { name: "Done" }).click()
     await visitor.close()
   })
 })

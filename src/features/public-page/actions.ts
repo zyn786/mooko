@@ -104,10 +104,28 @@ export async function saveSocialLinks(input: unknown): Promise<ActionResult> {
     if (error) return { ok: false, error: friendlyDbError(error, "socials.delete") }
   }
   if (upserts.length) {
-    const { error } = await supabase
+    // Not an upsert: ON CONFLICT DO UPDATE needs UPDATE on restaurant_id/platform,
+    // which authenticated deliberately lacks (column grants: url, sort_order only).
+    const { data: existing, error: readError } = await supabase
       .from("restaurant_social_links")
-      .upsert(upserts, { onConflict: "restaurant_id,platform" })
-    if (error) return { ok: false, error: friendlyDbError(error, "socials.upsert") }
+      .select("platform")
+      .eq("restaurant_id", restaurantId)
+    if (readError) return { ok: false, error: friendlyDbError(readError, "socials.read") }
+    const present = new Set((existing ?? []).map((row) => row.platform))
+
+    for (const row of upserts.filter((r) => present.has(r.platform))) {
+      const { error } = await supabase
+        .from("restaurant_social_links")
+        .update({ url: row.url, sort_order: row.sort_order })
+        .eq("restaurant_id", restaurantId)
+        .eq("platform", row.platform)
+      if (error) return { ok: false, error: friendlyDbError(error, "socials.update") }
+    }
+    const inserts = upserts.filter((r) => !present.has(r.platform))
+    if (inserts.length) {
+      const { error } = await supabase.from("restaurant_social_links").insert(inserts)
+      if (error) return { ok: false, error: friendlyDbError(error, "socials.insert") }
+    }
   }
 
   invalidatePublicRestaurant(restaurantId, [membership.restaurant.slug])

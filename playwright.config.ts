@@ -21,7 +21,8 @@ export default defineConfig({
   // Staging Supabase is remote; keep concurrency modest to avoid auth rate limits.
   workers: process.env.CI ? 2 : 4,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL, trace: "on-first-retry" },
+  // Clipboard permissions let tests exercise "Copy Password".
+  use: { baseURL, trace: "on-first-retry", permissions: ["clipboard-read", "clipboard-write"] },
   expect: { timeout: 10_000 },
   projects: [
     { name: "setup", testMatch: /auth\.setup\.ts/ },

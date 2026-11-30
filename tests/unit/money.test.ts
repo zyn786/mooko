@@ -39,9 +39,9 @@ describe("minorToMajorInput", () => {
 })
 
 describe("formatMoney", () => {
-  it("formats PKR without trailing zeros for whole amounts", () => {
-    expect(formatMoney(125000, "PKR")).toMatch(/1,250$/)
-    expect(formatMoney(125000, "PKR")).not.toContain(".00")
-    expect(formatMoney(125050, "PKR")).toMatch(/1,250\.50$/)
+  it("formats PKR with the currency code and no trailing zeros for whole amounts", () => {
+    expect(formatMoney(125000, "PKR")).toBe("PKR 1,250")
+    expect(formatMoney(125050, "PKR")).toBe("PKR 1,250.50")
+    expect(formatMoney(28000)).toBe("PKR 280")
   })
 })

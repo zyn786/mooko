@@ -3,6 +3,9 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import {
+  ArrowRightIcon,
+  ChevronDownIcon,
+  ClockIcon,
   GlobeIcon,
   MailIcon,
   MapPinIcon,
@@ -10,14 +13,15 @@ import {
   NavigationIcon,
   PhoneIcon,
   StarIcon,
-  UtensilsIcon,
+  StoreIcon,
 } from "lucide-react"
-import { Tracker } from "@/features/engagement/components/tracker"
-import { getPublicMenu } from "@/features/menu/queries"
 import { Logo } from "@/components/brand/logo"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tracker } from "@/features/engagement/components/tracker"
+import { FeaturedStrip } from "@/features/menu/components/public/featured-strip"
+import { getPublicMenu } from "@/features/menu/queries"
 import { ActionLink } from "@/features/public-page/components/action-tile"
-import { HoursList, OpenBadge } from "@/features/public-page/components/open-status"
+import { HoursList, OpenBadge, TodayHours } from "@/features/public-page/components/open-status"
 import { SocialIcon } from "@/features/public-page/components/social-icon"
 import { WifiButton } from "@/features/public-page/components/wifi-button"
 import { hasAnyHours } from "@/features/public-page/hours"
@@ -58,214 +62,302 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
 
   const s = r.sections
   const menu = s.menu ? await getPublicMenu(r.id) : null
-  const hasMenu = Boolean(menu && menu.categories.length > 0)
-  const whatsapp = r.socials.find((x) => x.platform === "whatsapp")
-  const otherSocials = r.socials.filter((x) => x.platform !== "whatsapp")
-  const directions =
+  const hasMenu = Boolean(menu?.categories.some((c) => c.items.length > 0))
+  const featured = (menu?.categories.flatMap((c) => c.items) ?? []).filter((i) => i.isFeatured).slice(0, 10)
+  const whatsapp = s.socials ? r.socials.find((x) => x.platform === "whatsapp") : undefined
+  const otherSocials = s.socials ? r.socials.filter((x) => x.platform !== "whatsapp") : []
+  const mapsUrl =
     r.googleMapsUrl ??
     (r.address
       ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([r.name, r.address, r.city].filter(Boolean).join(", "))}`
       : null)
 
-  const actions = [
-    hasMenu ? (
-      <ActionLink key="menu" href={`/b/${r.slug}/menu`} icon={<UtensilsIcon />} label="Menu" highlight />
-    ) : null,
+  const tiles = [
     s.wifi && r.hasWifi ? <WifiButton key="wifi" restaurantId={r.id} /> : null,
-    s.reviews && r.googleReviewUrl ? (
-      <ActionLink key="review" href={r.googleReviewUrl} icon={<StarIcon />} label="Review us" track="review_click" highlight={!hasMenu} />
-    ) : null,
     s.feedback ? (
-      <ActionLink key="feedback" href={`/feedback/${r.slug}`} icon={<MessageSquareHeartIcon />} label="Feedback" />
+      <ActionLink
+        key="feedback"
+        href={`/feedback/${r.slug}`}
+        icon={<MessageSquareHeartIcon aria-hidden />}
+        label="Feedback"
+        hint="Share privately"
+      />
     ) : null,
-    s.contact && directions ? <ActionLink key="dir" href={directions} icon={<NavigationIcon />} label="Directions" track="directions_click" /> : null,
-    s.contact && r.phone ? <ActionLink key="call" href={`tel:${r.phone}`} icon={<PhoneIcon />} label="Call" track="contact_click" /> : null,
-    s.socials && whatsapp ? (
-      <ActionLink key="wa" href={whatsapp.url} icon={<SocialIcon platform="whatsapp" className="size-6" />} label="WhatsApp" track="contact_click" />
-    ) : null,
-    s.contact && r.website ? <ActionLink key="web" href={r.website} icon={<GlobeIcon />} label="Website" track="contact_click" /> : null,
   ].filter(Boolean)
 
-  const otherBranches = r.branches.filter((b) => !b.isDefault)
+  const contactLinks = s.contact
+    ? [
+        r.phone ? { href: `tel:${r.phone}`, icon: <PhoneIcon />, label: formatPhoneForDisplay(r.phone) } : null,
+        whatsapp ? { href: whatsapp.url, icon: <SocialIcon platform="whatsapp" className="size-4" />, label: "WhatsApp" } : null,
+        r.email ? { href: `mailto:${r.email}`, icon: <MailIcon />, label: r.email } : null,
+      ].filter((x): x is NonNullable<typeof x> => x !== null)
+    : []
+  const location = [r.address, r.city].filter(Boolean).join(", ")
+  const showLocation = s.contact && (location || mapsUrl || contactLinks.length)
   const showHours = s.hours && hasAnyHours(r.hours)
-  const showContact = s.contact && (r.address || r.city || r.phone || r.email)
+  const otherBranches = s.branches ? r.branches.filter((b) => !b.isDefault) : []
+  const website = s.contact && r.website ? r.website : null
+  const showConnect = otherSocials.length > 0 || website
 
   return (
-    <article className="mx-auto min-h-dvh max-w-xl overflow-hidden bg-white sm:min-h-0 sm:rounded-3xl sm:border">
+    <article className="mx-auto min-h-dvh max-w-xl bg-background pb-8 sm:min-h-0 sm:overflow-hidden sm:rounded-3xl sm:border">
       <Tracker restaurantId={r.id} view="profile_view" />
       <Hero r={r} />
 
-      <div className="safe-px space-y-8 pt-4 pb-10 sm:px-6">
-        <header className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl leading-tight font-extrabold sm:text-3xl">{r.name}</h1>
-            {s.hours ? <OpenBadge hours={r.hours} timeZone={r.timezone} /> : null}
+      <header className="safe-px relative z-10 -mt-10 flex flex-col items-center text-center sm:px-6">
+        <LogoBadge r={r} />
+        <h1 className="rise mt-3 text-2xl [--i:1] leading-tight font-extrabold sm:text-3xl">{r.name}</h1>
+        {s.hours ? (
+          <div className="rise mt-2 [--i:2]">
+            <OpenBadge hours={r.hours} timeZone={r.timezone} />
           </div>
-          {r.category || r.city ? (
-            <p className="text-sm text-muted-foreground">{[r.category, r.city].filter(Boolean).join(" · ")}</p>
-          ) : null}
-          {r.description ? <p className="leading-relaxed whitespace-pre-line">{r.description}</p> : null}
-        </header>
+        ) : null}
+        {r.description ? (
+          <p className="rise mt-2 text-sm leading-relaxed whitespace-pre-line [--i:3] text-muted-foreground">{r.description}</p>
+        ) : r.category || r.city ? (
+          <p className="rise mt-2 text-sm text-muted-foreground [--i:3]">{[r.category, r.city].filter(Boolean).join(" · ")}</p>
+        ) : null}
+        {hasMenu ? (
+          <Link
+            href={`/b/${r.slug}/menu`}
+            className="rise mt-5 flex h-[3.25rem] w-full [--i:4] items-center justify-between rounded-2xl bg-brand-black px-5 text-white pressable shadow-[0_6px_20px_rgb(17_17_17/0.18)] hover:bg-brand-black/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <span className="font-heading text-lg font-semibold">View menu</span>
+            <span aria-hidden className="grid size-8 place-items-center rounded-full bg-white/20">
+              <ArrowRightIcon className="size-5" />
+            </span>
+          </Link>
+        ) : null}
+      </header>
 
-        {actions.length ? (
-          <nav aria-label="Quick actions" className="grid grid-cols-3 gap-3">
-            {actions}
+      <div className="safe-px mt-4 space-y-3 sm:px-6">
+        {tiles.length ? (
+          <nav aria-label="Quick actions" className={`rise [--i:5] ${tiles.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2 gap-3"}`}>
+            {tiles}
           </nav>
         ) : null}
 
+        {s.reviews && r.googleReviewUrl ? (
+          <a
+            href={r.googleReviewUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-track="review_click"
+            className="rise flex h-12 [--i:6] w-full items-center justify-center gap-2 rounded-2xl bg-white text-sm font-semibold pressable shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.06] hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <StarIcon className="size-5 fill-amber-400 stroke-amber-500" aria-hidden /> Review us on Google
+          </a>
+        ) : null}
+      </div>
+
+      {featured.length ? (
+        <section aria-label="Featured" className="reveal safe-px mt-6 sm:px-6">
+          <h2 className="mb-3 text-lg font-bold">Featured</h2>
+          <FeaturedStrip items={featured} />
+        </section>
+      ) : null}
+
+      <div className="safe-px mt-6 space-y-2.5 sm:px-6">
         {showHours ? (
-          <Section title="Opening hours">
+          <InfoAccordion
+            icon={<ClockIcon />}
+            title="Opening hours"
+            summary={<TodayHours hours={r.hours} timeZone={r.timezone} />}
+          >
             <HoursList hours={r.hours} timeZone={r.timezone} />
-          </Section>
+          </InfoAccordion>
         ) : null}
 
-        {showContact ? (
-          <Section title="Find us">
-            <ul className="space-y-3 text-sm">
-              {r.address || r.city ? (
-                <li className="flex gap-3">
-                  <MapPinIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  {directions ? (
-                    <a href={directions} target="_blank" rel="noopener noreferrer" data-track="directions_click" className="underline-offset-4 hover:underline">
-                      {[r.address, r.city].filter(Boolean).join(", ")}
-                    </a>
-                  ) : (
-                    <span>{[r.address, r.city].filter(Boolean).join(", ")}</span>
-                  )}
-                </li>
+        {showLocation ? (
+          <InfoAccordion icon={<MapPinIcon />} title="Location & contact" summary={r.city ?? r.address ?? "Get in touch"}>
+            <div className="space-y-3">
+              {location ? <p className="text-sm leading-relaxed text-muted-foreground">{location}</p> : null}
+              {contactLinks.length ? (
+                <ul>
+                  {contactLinks.map((c) => (
+                    <li key={c.href}>
+                      <a
+                        href={c.href}
+                        data-track="contact_click"
+                        {...(c.href.startsWith("https://") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                        className="flex min-h-11 items-center gap-3 text-sm font-medium underline-offset-4 hover:underline [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
+                      >
+                        {c.icon}
+                        <span className="min-w-0 break-all">{c.label}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
               ) : null}
-              {r.phone ? (
-                <li className="flex gap-3">
-                  <PhoneIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  <a href={`tel:${r.phone}`} data-track="contact_click" className="underline-offset-4 hover:underline">
-                    {formatPhoneForDisplay(r.phone)}
-                  </a>
-                </li>
+              {mapsUrl ? (
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-track="directions_click"
+                  className="pressable flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-muted text-sm font-semibold hover:bg-muted/70"
+                >
+                  <NavigationIcon className="size-4" aria-hidden /> Get directions
+                </a>
               ) : null}
-              {r.email ? (
-                <li className="flex gap-3">
-                  <MailIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  <a href={`mailto:${r.email}`} data-track="contact_click" className="break-all underline-offset-4 hover:underline">
-                    {r.email}
-                  </a>
-                </li>
-              ) : null}
-            </ul>
-          </Section>
+            </div>
+          </InfoAccordion>
         ) : null}
 
-        {s.branches && otherBranches.length ? (
-          <Section title="Our branches">
-            <ul className="space-y-3">
+        {otherBranches.length ? (
+          <InfoAccordion
+            icon={<StoreIcon />}
+            title="Our branches"
+            summary={`${otherBranches.length} more ${otherBranches.length === 1 ? "location" : "locations"}`}
+          >
+            <ul className="divide-y">
               {otherBranches.map((b) => (
-                <li key={b.id} className="rounded-xl border p-4 text-sm">
+                <li key={b.id} className="py-3 text-sm first:pt-0 last:pb-0">
                   <p className="font-semibold">{b.name}</p>
                   {b.address || b.city ? (
                     <p className="text-muted-foreground">{[b.address, b.city].filter(Boolean).join(", ")}</p>
                   ) : null}
                   {b.phone ? (
-                    <a href={`tel:${b.phone}`} className="mt-1 inline-block underline-offset-4 hover:underline">
+                    <a href={`tel:${b.phone}`} data-track="contact_click" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
                       {formatPhoneForDisplay(b.phone)}
                     </a>
                   ) : null}
                 </li>
               ))}
             </ul>
-          </Section>
+          </InfoAccordion>
         ) : null}
 
-        {s.socials && otherSocials.length ? (
-          <Section title="Follow us">
-            <ul className="flex flex-wrap gap-2">
+        {showConnect ? (
+          <section aria-label="Connect" className="reveal rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.04]">
+            <h2 className="text-sm font-semibold">Connect &amp; social</h2>
+            <ul className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-5">
               {otherSocials.map((x) => (
                 <li key={x.platform}>
-                  <a
-                    href={x.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-track="social_click"
-                    className="inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-muted"
-                  >
-                    <SocialIcon platform={x.platform} />
-                    {SOCIAL_LABELS[x.platform]}
-                  </a>
+                  <SocialLink href={x.url} label={SOCIAL_LABELS[x.platform]} track="social_click">
+                    <SocialIcon platform={x.platform} className="size-5" />
+                  </SocialLink>
                 </li>
               ))}
+              {website ? (
+                <li>
+                  <SocialLink href={website} label="Website" track="contact_click">
+                    <GlobeIcon className="size-5" aria-hidden />
+                  </SocialLink>
+                </li>
+              ) : null}
             </ul>
-          </Section>
+          </section>
         ) : null}
-
-        <footer className="border-t pt-6 text-center text-xs text-muted-foreground">
-          <Link href="/" className="inline-flex items-center gap-2 hover:text-foreground">
-            Powered by <Logo className="text-sm" />
-          </Link>
-        </footer>
       </div>
+
+      <footer className="mt-8 text-center text-xs text-muted-foreground">
+        <Link href="/" className="inline-flex min-h-11 items-center gap-2 hover:text-foreground">
+          Powered by <Logo className="text-sm" />
+        </Link>
+      </footer>
     </article>
+  )
+}
+
+/** Native <details>: keyboard and screen-reader friendly, works before hydration. */
+function InfoAccordion({
+  icon,
+  title,
+  summary,
+  children,
+}: {
+  icon: React.ReactNode
+  title: string
+  summary: React.ReactNode
+  children: React.ReactNode
+}) {
+  return (
+    <details className="reveal group rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.04]">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="shrink-0 text-muted-foreground [&_svg]:size-5">
+          {icon}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-sm font-semibold">{title}</h2>
+          <p className="truncate text-xs text-muted-foreground">{summary}</p>
+        </div>
+        <ChevronDownIcon className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="px-4 pt-1 pb-4">{children}</div>
+    </details>
+  )
+}
+
+function SocialLink({ href, label, track, children }: { href: string; label: string; track: string; children: React.ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-track={track}
+      className="pressable flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <span className="grid size-11 place-items-center rounded-full bg-muted">{children}</span>
+      <span className="w-full truncate text-xs font-medium text-muted-foreground">{label}</span>
+    </a>
   )
 }
 
 function Hero({ r }: { r: PublicRestaurant }) {
   return (
-    <div className="relative">
-      <div className="aspect-[2/1] w-full bg-gradient-to-br from-brand-black to-brand-black/80">
-        {r.coverUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- Cloudinary does resizing/format; responsive srcset below
-          <img
-            src={cldUrl(r.coverUrl, { width: 800, height: 400 })}
-            srcSet={cldSrcSet(r.coverUrl, [480, 800, 1200], 0.5)}
-            sizes="(min-width: 640px) 576px, 100vw"
-            alt=""
-            fetchPriority="high"
-            className="size-full object-cover"
-          />
-        ) : (
-          <div className="size-full bg-[radial-gradient(circle_at_80%_20%,var(--color-brand-lime)_0,transparent_45%)] opacity-60" />
-        )}
-      </div>
-      <div className="safe-px -mt-12 sm:px-6">
-        <div className="relative size-24 overflow-hidden rounded-2xl border-4 border-white bg-brand-lime shadow-sm">
-          {r.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-optimised logo
-            <img
-              src={cldUrl(r.logoUrl, { width: 192, height: 192 })}
-              alt={`${r.name} logo`}
-              width={96}
-              height={96}
-              className="size-full object-cover"
-            />
-          ) : (
-            <span className="grid size-full place-items-center font-heading text-3xl font-extrabold text-brand-black">
-              {r.name.charAt(0).toUpperCase()}
-            </span>
-          )}
-        </div>
-      </div>
+    <div className="relative h-56 overflow-hidden rounded-b-[28px] bg-brand-black sm:h-64">
+      {r.coverUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- Cloudinary does resizing/format; responsive srcset below
+        <img
+          src={cldUrl(r.coverUrl, { width: 800, height: 400 })}
+          srcSet={cldSrcSet(r.coverUrl, [480, 800, 1200], 0.5)}
+          sizes="(min-width: 640px) 576px, 100vw"
+          alt=""
+          fetchPriority="high"
+          className="settle size-full object-cover"
+        />
+      ) : (
+        <div className="size-full bg-[radial-gradient(circle_at_80%_20%,var(--color-brand-lime)_0,transparent_45%)] opacity-60" />
+      )}
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15" />
     </div>
   )
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function LogoBadge({ r }: { r: PublicRestaurant }) {
   return (
-    <section aria-label={title} className="space-y-3">
-      <h2 className="text-lg font-bold">{title}</h2>
-      {children}
-    </section>
+    <div className="pop size-20 overflow-hidden rounded-2xl border-2 border-white bg-brand-lime p-0.5 shadow-md">
+      {r.logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-optimised logo
+        <img
+          src={cldUrl(r.logoUrl, { width: 160, height: 160 })}
+          alt={`${r.name} logo`}
+          width={80}
+          height={80}
+          className="size-full rounded-xl bg-white object-cover"
+        />
+      ) : (
+        <span className="grid size-full place-items-center font-heading text-3xl font-extrabold text-brand-black">
+          {r.name.charAt(0).toUpperCase()}
+        </span>
+      )}
+    </div>
   )
 }
 
 function ProfileSkeleton() {
   return (
-    <div className="mx-auto max-w-xl bg-white sm:rounded-3xl sm:border" aria-busy="true" aria-label="Loading">
-      <Skeleton className="aspect-[2/1] w-full rounded-none" />
-      <div className="space-y-4 px-5 pt-4 pb-10">
-        <Skeleton className="-mt-12 size-24 rounded-2xl" />
+    <div className="mx-auto max-w-xl sm:overflow-hidden sm:rounded-3xl sm:border" aria-busy="true" aria-label="Loading">
+      <Skeleton className="h-56 w-full rounded-none rounded-b-[28px] sm:h-64" />
+      <div className="flex flex-col items-center gap-3 px-5 pb-10">
+        <Skeleton className="-mt-10 size-20 rounded-2xl" />
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="h-4 w-1/3" />
-        <div className="grid grid-cols-3 gap-3">
-          <Skeleton className="h-20" />
-          <Skeleton className="h-20" />
-          <Skeleton className="h-20" />
+        <Skeleton className="h-13 w-full rounded-2xl" />
+        <div className="grid w-full grid-cols-2 gap-3">
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-28 rounded-2xl" />
         </div>
       </div>
     </div>

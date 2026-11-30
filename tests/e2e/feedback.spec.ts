@@ -18,20 +18,21 @@ test("guest sends private feedback; owner triages it; other owners can't see it"
   const guest = await browser.newContext()
   const g = await guest.newPage()
   await g.goto(`/b/${E2E.restaurantSlug}`)
-  await g.getByRole("link", { name: "Feedback" }).click()
+  await g.getByRole("link", { name: /^Feedback/ }).click()
   await expect(g).toHaveURL(new RegExp(`/feedback/${E2E.restaurantSlug}$`))
   await noHorizontalOverflow(g)
 
   // Overall rating is required
-  await g.getByRole("button", { name: "Send privately" }).click()
+  await g.getByRole("button", { name: "Send Feedback" }).click()
   await expect(g.getByText("Please choose an overall rating.")).toBeVisible()
 
   await g.getByRole("radio", { name: /^2 stars/ }).first().check({ force: true })
+  await g.getByText("Rate more details").click()
   await g.getByRole("group", { name: /Food/ }).getByRole("radio", { name: /^1 star/ }).check({ force: true })
-  await fillStable(g.getByLabel(/Anything you.d like to tell us/), message)
-  await g.getByRole("button", { name: /Add contact details/ }).click()
+  await fillStable(g.getByLabel(/Your comments/), message)
+  await g.getByRole("checkbox", { name: /may contact me/ }).click()
   await fillStable(g.getByLabel("Email"), "guest@example.com")
-  await g.getByRole("button", { name: "Send privately" }).click()
+  await g.getByRole("button", { name: "Send Feedback" }).click()
 
   await expect(g.getByRole("heading", { name: "Thank you!" })).toBeVisible({ timeout: 15_000 })
   // Same optional Google prompt regardless of rating (no review gating).

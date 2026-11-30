@@ -5,6 +5,10 @@ All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.
 ## [Unreleased]
 
 ### Fixed
+- Saving social links failed with "You don't have permission to do that." (upsert
+  needed UPDATE on restaurant_id/platform, which column grants withhold). Now updates
+  existing rows and inserts new ones; E2E covers both paths.
+- Next.js smooth-scroll warning: `<html data-scroll-behavior="smooth">`.
 - Login form no longer loses typed input when streamed content arrives.
 - Audit log rows no longer block deleting users or restaurants.
 
@@ -13,6 +17,16 @@ All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.
   deferred to V2 (owner decision 2026-12-01).
 
 ### Added
+- Guest pages redesigned to the supplied mockups: rounded cover + centred identity,
+  "View menu" bar, Wi-Fi/Feedback tiles, Google review button, Hours / Location &
+  contact / Branches accordions, social icon grid; Wi-Fi sheet with masked password +
+  Show/Hide; menu with sticky header, counted category chips, card rows, Featured and
+  Sold-out styling; feedback card layout with rating word badge, optional detail
+  ratings, character counter, contact checkbox, animated success state.
+- Featured menu items (`menu_items.is_featured`); prices shown as "PKR 1,250".
+- Apple-style motion and polish: iOS easing, press feedback, staggered entrance,
+  scroll reveal, smooth accordions, hidden scrollbars on touch / slim on desktop —
+  all disabled under reduced motion.
 - Phase 9: installable PWA — manifest, icons, service worker with strict public-only
   caching, offline page, update prompt, install guide; UI/UX spec and gap analysis docs.
 - Phase 8: Super Admin — platform overview, restaurant search/detail/status/plan/owner

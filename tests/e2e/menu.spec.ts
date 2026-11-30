@@ -60,11 +60,11 @@ test("owner builds a menu and guests see it with correct prices and availability
   const guest = await browser.newContext()
   const g = await guest.newPage()
   await g.goto(`/b/${E2E.restaurantSlug}`)
-  await g.getByRole("link", { name: "Menu" }).click()
+  await g.getByRole("link", { name: "View menu" }).click()
   await expect(g).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}/menu$`))
   await expect(g.getByRole("heading", { name: category })).toBeVisible()
   const row = g.getByRole("listitem").filter({ hasText: latte })
-  await expect(row).toContainText(/Rs\s?650\.50/)
+  await expect(row).toContainText(/PKR\s?650\.50/)
   await expect(g.getByText(secret)).toHaveCount(0)
   await noHorizontalOverflow(g)
 
@@ -72,7 +72,7 @@ test("owner builds a menu and guests see it with correct prices and availability
   await o.getByRole("switch", { name: `${latte} available` }).click()
   await expect(o.getByText("Marked unavailable.")).toBeVisible({ timeout: 15_000 })
   await g.reload()
-  await expect(g.getByRole("listitem").filter({ hasText: latte })).toContainText("Unavailable")
+  await expect(g.getByRole("listitem").filter({ hasText: latte })).toContainText("Sold out")
 
   // Delete the category (and its items)
   await o.getByRole("button", { name: `Delete ${category}` }).click()

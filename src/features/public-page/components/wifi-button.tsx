@@ -1,10 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import { CheckIcon, CopyIcon, Loader2Icon, WifiIcon } from "lucide-react"
+import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon, Loader2Icon, LockIcon, WifiIcon } from "lucide-react"
+import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -15,11 +17,18 @@ import { ActionTile } from "./action-tile"
 
 type WifiInfo = { ssid: string; security: string; password: string | null }
 
-export function WifiButton({ restaurantId }: { restaurantId: string }) {
+const SECURITY_LABEL: Record<string, string> = {
+  WPA: "WPA / WPA2 / WPA3",
+  WEP: "WEP",
+  nopass: "Open network",
+}
+
+export function WifiButton({ restaurantId, tileClassName }: { restaurantId: string; tileClassName?: string }) {
   const [info, setInfo] = useState<WifiInfo | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const [copied, setCopied] = useState<"ssid" | "password" | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [revealed, setRevealed] = useState(false)
 
   async function load() {
     if (info || loading) return
@@ -42,78 +51,120 @@ export function WifiButton({ restaurantId }: { restaurantId: string }) {
     }
   }
 
-  async function copy(value: string, which: "ssid" | "password") {
-    await navigator.clipboard.writeText(value)
-    setCopied(which)
-    setTimeout(() => setCopied(null), 2000)
+  async function copyPassword() {
+    if (!info?.password) return
+    try {
+      await navigator.clipboard.writeText(info.password)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2500)
+    } catch {
+      setRevealed(true)
+      setError("Couldn't copy automatically — select the password and copy it.")
+    }
   }
 
   return (
-    <Sheet onOpenChange={(open) => open && void load()}>
+    <Sheet
+      onOpenChange={(open) => {
+        if (open) void load()
+        else setRevealed(false)
+      }}
+    >
       <SheetTrigger asChild>
-        <ActionTile icon={<WifiIcon aria-hidden />} label="Wi-Fi" />
+        <ActionTile icon={<WifiIcon aria-hidden />} label="Wi-Fi" hint="Tap for password" className={tileClassName} />
       </SheetTrigger>
-      <SheetContent side="bottom" className="safe-pb mx-auto max-w-xl rounded-t-3xl">
-        <SheetHeader>
-          <SheetTitle>Connect to Wi-Fi</SheetTitle>
-          <SheetDescription>Open your phone&apos;s Wi-Fi settings and join this network.</SheetDescription>
+      <SheetContent side="bottom" className="safe-pb mx-auto max-w-lg gap-0 rounded-t-[28px] border-0">
+        <div aria-hidden className="mx-auto mt-3 h-1 w-9 rounded-full bg-muted" />
+        <SheetHeader className="px-6 pt-3 pb-2">
+          <SheetTitle className="flex items-center gap-2 text-xl font-bold">
+            <span aria-hidden className="size-2 rounded-full bg-brand-lime-strong" /> Guest Wi-Fi
+          </SheetTitle>
+          <SheetDescription className="sr-only">Network name and password for the guest Wi-Fi.</SheetDescription>
         </SheetHeader>
-        <div className="space-y-3 px-4 pb-6">
+        <div className="space-y-3 px-6 pb-6">
           {loading ? (
-            <p className="flex items-center gap-2 text-muted-foreground">
+            <p className="flex items-center gap-2 py-4 text-muted-foreground">
               <Loader2Icon className="size-4 animate-spin" aria-hidden /> Loading…
             </p>
           ) : null}
           {error ? (
-            <p role="alert" className="text-destructive">
+            <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
           ) : null}
           {info ? (
             <>
-              <CopyRow label="Network" value={info.ssid} copied={copied === "ssid"} onCopy={() => copy(info.ssid, "ssid")} />
+              <div className="rise flex items-center gap-3 rounded-2xl bg-muted/70 p-4">
+                <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white shadow-sm">
+                  <WifiIcon className="size-6" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Network name</p>
+                  <p className="font-heading text-lg font-semibold break-all">{info.ssid}</p>
+                </div>
+              </div>
+
               {info.password ? (
-                <CopyRow
-                  label="Password"
-                  value={info.password}
-                  copied={copied === "password"}
-                  onCopy={() => copy(info.password!, "password")}
-                  mono
-                />
+                <div className="rise rounded-2xl bg-muted/70 p-4 [--i:1]">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Password</p>
+                    <button
+                      type="button"
+                      onClick={() => setRevealed((v) => !v)}
+                      aria-pressed={revealed}
+                      className="-my-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+                    >
+                      {revealed ? <EyeOffIcon className="size-4" aria-hidden /> : <EyeIcon className="size-4" aria-hidden />}
+                      {revealed ? "Hide" : "Show"}
+                      <span className="sr-only"> password</span>
+                    </button>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-3">
+                    <p className={cn("min-w-0 font-mono text-xl font-semibold break-all", revealed && "select-all")}>
+                      {revealed ? info.password : <span aria-label="Hidden password">••••••••••</span>}
+                    </p>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-muted-foreground">
+                      <LockIcon className="size-3.5" aria-hidden /> {SECURITY_LABEL[info.security] ?? info.security}
+                    </span>
+                  </div>
+                </div>
               ) : (
-                <p className="rounded-xl bg-muted p-4 text-sm">This network has no password.</p>
+                <p className="rounded-2xl bg-muted/70 p-4 text-sm">
+                  {SECURITY_LABEL[info.security] ?? info.security} — no password needed.
+                </p>
               )}
+
+              {info.password ? (
+                <Button
+                  type="button"
+                  size="lg"
+                  className={cn(
+                    "h-13 w-full rounded-2xl text-base",
+                    copied && "bg-brand-lime text-brand-black hover:bg-brand-lime-strong",
+                  )}
+                  onClick={() => void copyPassword()}
+                >
+                  {copied ? <CheckIcon key="ok" className="pop" aria-hidden /> : <CopyIcon key="copy" aria-hidden />}
+                  {copied ? "Password copied" : "Copy Password"}
+                </Button>
+              ) : null}
+              <p className="sr-only" aria-live="polite">
+                {copied ? "Password copied" : ""}
+              </p>
+              <p className="px-1 text-sm leading-relaxed text-muted-foreground">
+                Open Wi-Fi in your phone&apos;s settings, choose{" "}
+                <span className="font-medium text-foreground">{info.ssid}</span>
+                {info.password ? " and paste the password." : "."}
+              </p>
             </>
           ) : null}
+          <SheetClose asChild>
+            <Button type="button" variant="ghost" className="h-11 w-full text-muted-foreground">
+              Done
+            </Button>
+          </SheetClose>
         </div>
       </SheetContent>
     </Sheet>
-  )
-}
-
-function CopyRow({
-  label,
-  value,
-  copied,
-  onCopy,
-  mono,
-}: {
-  label: string
-  value: string
-  copied: boolean
-  onCopy: () => void
-  mono?: boolean
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border bg-white p-4">
-      <div className="min-w-0">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className={mono ? "font-mono text-lg break-all" : "text-lg font-semibold break-all"}>{value}</p>
-      </div>
-      <Button type="button" variant="outline" className="h-11 shrink-0" onClick={onCopy}>
-        {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-        {copied ? "Copied" : "Copy"}
-      </Button>
-    </div>
   )
 }

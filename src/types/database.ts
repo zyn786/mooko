@@ -374,6 +374,7 @@ export type Database = {
           id: string
           image_url: string | null
           is_available: boolean
+          is_featured: boolean
           is_visible: boolean
           name: string
           price_minor: number
@@ -389,6 +390,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_available?: boolean
+          is_featured?: boolean
           is_visible?: boolean
           name: string
           price_minor: number
@@ -404,6 +406,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_available?: boolean
+          is_featured?: boolean
           is_visible?: boolean
           name?: string
           price_minor?: number

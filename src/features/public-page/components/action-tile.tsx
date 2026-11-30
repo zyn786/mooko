@@ -3,63 +3,49 @@ import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from "react
 import { cn } from "cn"
 
 const tileClass =
-  "flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border bg-white px-2 py-3 text-center text-sm font-medium text-foreground transition-colors hover:bg-muted active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:size-6"
+  "pressable flex min-h-[6.5rem] w-full flex-col justify-between rounded-2xl bg-white p-4 text-left text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_16px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.04] hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:size-6"
 
-/** Big, thumb-friendly action button. Works as <button> (e.g. sheet trigger). */
+function TileBody({ icon, label, hint }: { icon: ReactNode; label: string; hint?: string }) {
+  return (
+    <>
+      {icon}
+      <span className="mt-3 block min-w-0">
+        <span className="block font-heading text-lg leading-tight font-bold">{label}</span>
+        {hint ? <span className="mt-0.5 block truncate text-xs font-medium text-muted-foreground">{hint}</span> : null}
+      </span>
+    </>
+  )
+}
+
+/** Big, thumb-friendly quick action. Works as <button> (e.g. sheet trigger). */
 export const ActionTile = forwardRef<
   HTMLButtonElement,
-  ComponentPropsWithoutRef<"button"> & { icon: ReactNode; label: string; highlight?: boolean }
->(function ActionTile({ icon, label, highlight, className, ...props }, ref) {
+  ComponentPropsWithoutRef<"button"> & { icon: ReactNode; label: string; hint?: string }
+>(function ActionTile({ icon, label, hint, className, ...props }, ref) {
   return (
-    <button
-      ref={ref}
-      type="button"
-      className={cn(tileClass, highlight && "border-brand-black bg-brand-black text-white hover:bg-brand-black/90 [&_svg]:text-brand-lime", className)}
-      {...props}
-    >
-      {icon}
-      <span>{label}</span>
+    <button ref={ref} type="button" className={cn(tileClass, className)} {...props}>
+      <TileBody icon={icon} label={label} hint={hint} />
     </button>
   )
 })
 
-/** Same look, as an external link. */
+/** Same look, as an in-app link. */
 export function ActionLink({
   href,
   icon,
   label,
-  highlight,
-  track,
+  hint,
+  className,
 }: {
   href: string
   icon: ReactNode
   label: string
-  highlight?: boolean
-  /** Engagement event recorded on click (see Tracker). */
-  track?: string
+  hint?: string
+  className?: string
 }) {
-  const external = /^https?:/.test(href)
-  if (href.startsWith("/")) {
-    return (
-      <Link
-        href={href}
-        data-track={track}
-        className={cn(tileClass, highlight && "border-brand-black bg-brand-black text-white hover:bg-brand-black/90 [&_svg]:text-brand-lime")}
-      >
-        {icon}
-        <span>{label}</span>
-      </Link>
-    )
-  }
   return (
-    <a
-      href={href}
-      data-track={track}
-      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className={cn(tileClass, highlight && "border-brand-black bg-brand-black text-white hover:bg-brand-black/90 [&_svg]:text-brand-lime")}
-    >
-      {icon}
-      <span>{label}</span>
-    </a>
+    <Link href={href} className={cn(tileClass, className)}>
+      <TileBody icon={icon} label={label} hint={hint} />
+    </Link>
   )
 }

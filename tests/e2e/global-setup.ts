@@ -53,6 +53,7 @@ export default async function globalSetup() {
 
   // e2e-cafe is public; e2e-other-cafe stays unpublished (negative checks).
   await admin.from("feedback").delete().eq("restaurant_id", cafeId).like("message", "E2E feedback %")
+  await ensureMenuFixtures(cafeId)
   await admin
     .from("restaurants")
     .update({
@@ -60,9 +61,45 @@ export default async function globalSetup() {
       status: "active",
       section_visibility: {},
       google_review_url: "https://g.page/r/e2e-test/review",
+      address: "12 Test Road, Gulberg",
+      city: "Lahore",
+      phone: "+923001234567",
     })
     .eq("id", cafeId)
   await admin.from("restaurants").update({ is_published: false }).eq("id", otherId)
+
+  /** Stable public menu: a featured item, a searchable item, and an empty category. */
+  async function ensureMenuFixtures(restaurantId: string) {
+    let { data: menu } = await admin.from("menus").select("id").eq("restaurant_id", restaurantId).limit(1).maybeSingle()
+    if (!menu) {
+      const created = await admin.from("menus").insert({ restaurant_id: restaurantId }).select("id").single()
+      menu = created.data
+    }
+    const ensureCategory = async (name: string, sort: number) => {
+      const { data } = await admin.from("menu_categories").select("id").eq("menu_id", menu!.id).eq("name", name).maybeSingle()
+      if (data) return data.id as string
+      const { data: c } = await admin
+        .from("menu_categories")
+        .insert({ restaurant_id: restaurantId, menu_id: menu!.id, name, sort_order: sort })
+        .select("id")
+        .single()
+      return c!.id as string
+    }
+    const fixture = await ensureCategory("E2E Fixture", -2)
+    await ensureCategory("E2E Empty", -1)
+    const items = [
+      { name: "Fixture Espresso", description: "Double shot, house blend", price_minor: 45000, is_featured: true },
+      { name: "Fixture Kashmiri Chai", description: "Pink tea with pistachio", price_minor: 38050, is_featured: false },
+    ]
+    for (const [i, item] of items.entries()) {
+      const { data } = await admin.from("menu_items").select("id").eq("category_id", fixture).eq("name", item.name).maybeSingle()
+      if (data) {
+        await admin.from("menu_items").update({ ...item, is_available: true, is_visible: true }).eq("id", data.id)
+      } else {
+        await admin.from("menu_items").insert({ ...item, restaurant_id: restaurantId, category_id: fixture, sort_order: i })
+      }
+    }
+  }
 
   async function ensureRestaurant(slug: string, name: string) {
     const { data } = await admin.from("restaurants").select("id").eq("slug", slug).maybeSingle()

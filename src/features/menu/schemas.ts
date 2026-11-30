@@ -30,6 +30,7 @@ export const itemSchema = z.object({
   imageUrl: optionalHttpsUrl("Image"),
   isAvailable: z.boolean(),
   isVisible: z.boolean(),
+  isFeatured: z.boolean().default(false),
 })
 
 export type ItemInput = z.input<typeof itemSchema>

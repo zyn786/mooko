@@ -137,6 +137,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
                       <p className="truncate font-medium">{item.name}</p>
                       <p className="text-sm text-muted-foreground">
                         {formatMoney(item.priceMinor, item.currency)}
+                        {item.isFeatured ? " · Featured" : ""}
                         {!item.isVisible ? " · Hidden" : ""}
                       </p>
                     </div>

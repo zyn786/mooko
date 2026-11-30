@@ -43,6 +43,7 @@ export function ItemDialog({
   const [imageUrl, setImageUrl] = useState<string | null>(item?.imageUrl ?? null)
   const [isAvailable, setIsAvailable] = useState(item?.isAvailable ?? true)
   const [isVisible, setIsVisible] = useState(item?.isVisible ?? true)
+  const [isFeatured, setIsFeatured] = useState(item?.isFeatured ?? false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [pending, startTransition] = useTransition()
 
@@ -58,6 +59,7 @@ export function ItemDialog({
         imageUrl: imageUrl ?? "",
         isAvailable,
         isVisible,
+        isFeatured,
       })
       if (result.ok) {
         toast.success(result.message ?? "Saved.")
@@ -67,6 +69,7 @@ export function ItemDialog({
           setImageUrl(null)
           setIsAvailable(true)
           setIsVisible(true)
+          setIsFeatured(false)
         }
       } else {
         setErrors(result.fieldErrors ?? {})
@@ -142,6 +145,13 @@ export function ItemDialog({
           <label className="flex items-center justify-between gap-3 text-sm">
             <span>Show on public menu</span>
             <Switch checked={isVisible} onCheckedChange={setIsVisible} aria-label="Show on public menu" />
+          </label>
+          <label className="flex items-center justify-between gap-3 text-sm">
+            <span>
+              <span className="block">Featured</span>
+              <span className="block text-xs text-muted-foreground">Highlighted on your restaurant page and at the top of the menu.</span>
+            </span>
+            <Switch checked={isFeatured} onCheckedChange={setIsFeatured} aria-label="Featured" />
           </label>
           <DialogFooter>
             <Button type="submit" className="h-11 w-full sm:w-auto" disabled={pending}>

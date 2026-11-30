@@ -115,7 +115,7 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
   if (!parsed.success) {
     return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
   }
-  const { restaurantId, itemId, categoryId, name, description, price, imageUrl, isAvailable, isVisible } = parsed.data
+  const { restaurantId, itemId, categoryId, name, description, price, imageUrl, isAvailable, isVisible, isFeatured } = parsed.data
   const membership = await requireManagerOf(restaurantId)
   if (!membership) return DENIED
   if (imageUrl && !isRestaurantImageUrl(imageUrl, restaurantId)) {
@@ -133,6 +133,7 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
     currency: restaurant?.currency ?? "PKR",
     is_available: isAvailable,
     is_visible: isVisible,
+    is_featured: isFeatured,
   }
 
   if (itemId) {

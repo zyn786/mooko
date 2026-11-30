@@ -29,14 +29,22 @@ export function OpenBadge({ hours, timeZone }: { hours: OpeningHours; timeZone: 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
+        "pop inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
         state.open ? "bg-brand-lime text-brand-black" : "bg-muted text-muted-foreground",
       )}
     >
-      <span className={cn("size-1.5 rounded-full", state.open ? "bg-brand-black" : "bg-muted-foreground")} />
+      <span className={cn("size-1.5 rounded-full", state.open ? "bg-brand-black motion-safe:animate-pulse" : "bg-muted-foreground")} />
       {state.open ? "Open now" : "Closed now"}
     </span>
   )
+}
+
+/** "Today: 9:00 AM – 11:00 PM" in the restaurant's time zone (client-only). */
+export function TodayHours({ hours, timeZone }: { hours: OpeningHours; timeZone: string }) {
+  const now = useNow()
+  if (!now) return <span className="inline-block h-4 w-28" aria-hidden />
+  const today = localClock(now, timeZone).day
+  return <>Today: {formatDay(hours[today])}</>
 }
 
 export function HoursList({ hours, timeZone }: { hours: OpeningHours; timeZone: string }) {

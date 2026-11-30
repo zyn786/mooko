@@ -31,7 +31,7 @@ export function minorToMajorInput(minor: number, exponent = 2): string {
   return fraction === 0 ? String(whole) : `${whole}.${String(fraction).padStart(exponent, "0")}`
 }
 
-/** 125000 PKR → "Rs 1,250"; 125050 → "Rs 1,250.50". */
+/** 125000 PKR → "PKR 1,250"; 125050 → "PKR 1,250.50" (currency code, per the UI spec). */
 export function formatMoney(minor: number, currency = "PKR"): string {
   const exponent = currencyExponent(currency)
   const factor = 10 ** exponent
@@ -39,7 +39,10 @@ export function formatMoney(minor: number, currency = "PKR"): string {
   return new Intl.NumberFormat("en-PK", {
     style: "currency",
     currency,
+    currencyDisplay: "code",
     minimumFractionDigits: hasFraction ? exponent : 0,
     maximumFractionDigits: exponent,
-  }).format(minor / factor)
+  })
+    .format(minor / factor)
+    .replace(/ /g, " ")
 }

@@ -2,14 +2,46 @@
 
 import { useState, useTransition } from "react"
 import Link from "next/link"
-import { CheckCircle2Icon, Loader2Icon, StarIcon } from "lucide-react"
+import { ArrowRightIcon, ChevronDownIcon, Loader2Icon, LockIcon, StarIcon } from "lucide-react"
 import { describedBy, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { FormError } from "@/components/ui/form-error"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { submitFeedback } from "../public-actions"
 import { StarRating } from "./star-rating"
+
+const MESSAGE_MAX = 2000
+const DETAILS = [
+  { key: "food", label: "Food & drinks" },
+  { key: "service", label: "Service" },
+  { key: "atmosphere", label: "Atmosphere" },
+] as const
+
+/** Lime disc springs in, two rings ripple out, then the tick draws itself. */
+function SuccessTick() {
+  return (
+    <span className="relative mt-2 mb-1 grid size-16 place-items-center" aria-hidden>
+      <span className="ripple absolute inset-0 rounded-full bg-brand-lime [--i:3]" />
+      <span className="ripple absolute inset-0 rounded-full bg-brand-lime [--i:6]" />
+      <span className="pop relative grid size-16 place-items-center rounded-full bg-brand-lime shadow-[0_8px_24px_rgb(199_243_107/0.55)] [--i:1]">
+        <svg viewBox="0 0 24 24" className="size-8" fill="none">
+          <path
+            d="M5 12.5l4.5 4.5L19 7.5"
+            stroke="#111111"
+            strokeWidth={2.75}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="draw [--i:4] [--len:22]"
+          />
+        </svg>
+      </span>
+    </span>
+  )
+}
+
+const CARD ="rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]"
 
 export function FeedbackForm({
   restaurantId,
@@ -28,6 +60,7 @@ export function FeedbackForm({
   const [formError, setFormError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
   const [showContact, setShowContact] = useState(false)
+  const [length, setLength] = useState(0)
   const [pending, startTransition] = useTransition()
 
   function onSubmit(formData: FormData) {
@@ -41,9 +74,9 @@ export function FeedbackForm({
         restaurantId,
         ...ratings,
         message: String(formData.get("message") ?? ""),
-        contactName: String(formData.get("contactName") ?? ""),
-        contactEmail: String(formData.get("contactEmail") ?? ""),
-        contactPhone: String(formData.get("contactPhone") ?? ""),
+        contactName: showContact ? String(formData.get("contactName") ?? "") : "",
+        contactEmail: showContact ? String(formData.get("contactEmail") ?? "") : "",
+        contactPhone: showContact ? String(formData.get("contactPhone") ?? "") : "",
         website: String(formData.get("website") ?? ""),
       })
       if (result.ok) {
@@ -58,67 +91,91 @@ export function FeedbackForm({
 
   if (sent) {
     return (
-      <div className="space-y-5 py-6 text-center" role="status">
-        <CheckCircle2Icon className="mx-auto size-12 text-success" aria-hidden />
-        <h2 className="text-2xl font-bold">Thank you!</h2>
-        <p className="text-muted-foreground">
+      <div className={`${CARD} rise flex flex-col items-center gap-3 p-6 text-center`} role="status">
+        <SuccessTick />
+        <h2 className="rise mt-1 text-xl font-bold [--i:6]">Thank you!</h2>
+        <p className="rise max-w-xs text-sm leading-relaxed text-muted-foreground [--i:7]">
           Your feedback was sent privately to {restaurantName}. It isn&apos;t posted anywhere public.
         </p>
         {googleReviewUrl ? (
-          <div className="rounded-2xl border p-4 text-left">
+          <div className="rise mt-2 w-full rounded-2xl bg-muted/60 p-4 text-left [--i:9]">
             <p className="text-sm">Would you also like to leave a public review on Google? It&apos;s completely optional.</p>
-            <Button asChild variant="outline" className="mt-3 h-11 w-full">
+            <Button asChild variant="outline" className="mt-3 h-11 w-full bg-white">
               <a href={googleReviewUrl} target="_blank" rel="noopener noreferrer" data-track="review_click">
-                <StarIcon aria-hidden /> Review on Google
+                <StarIcon className="fill-amber-400 stroke-amber-500" aria-hidden /> Review on Google
               </a>
             </Button>
           </div>
         ) : null}
-        <Button asChild className="h-12 w-full">
-          <Link href={`/b/${restaurantSlug}`}>Back to {restaurantName}</Link>
+        <Button asChild className="rise mt-2 h-11 w-full [--i:10]">
+          <Link href={`/b/${restaurantSlug}`}>Done</Link>
         </Button>
       </div>
     )
   }
 
   return (
-    <form action={onSubmit} className="space-y-6" noValidate>
-      <StarRating
-        name="overall"
-        label="How was your visit?"
-        value={ratings.overall}
-        onChange={(v) => {
-          setRatings((r) => ({ ...r, overall: v }))
-          setErrors((e) => ({ ...e, overall: "" }))
-        }}
-        required
-        error={errors.overall}
-      />
-      <div className="grid gap-4 sm:grid-cols-3">
-        {(["food", "service", "atmosphere"] as const).map((key) => (
+    <form action={onSubmit} className="space-y-4" noValidate>
+      <section className={`${CARD} rise p-5 text-center`}>
+        <h1 className="text-2xl font-bold tracking-tight">How was your visit?</h1>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+          Your feedback is private and goes directly to the restaurant.
+        </p>
+        <div className="mt-4">
           <StarRating
-            key={key}
-            name={key}
-            size="md"
-            label={key === "food" ? "Food" : key === "service" ? "Service" : "Atmosphere"}
-            value={ratings[key]}
-            onChange={(v) => setRatings((r) => ({ ...r, [key]: v }))}
+            name="overall"
+            label="Overall experience"
+            variant="hero"
+            value={ratings.overall}
+            onChange={(v) => {
+              setRatings((r) => ({ ...r, overall: v }))
+              setErrors((e) => ({ ...e, overall: "" }))
+            }}
+            required
+            error={errors.overall}
           />
-        ))}
-      </div>
+        </div>
+      </section>
 
-      <FormField id="message" label="Anything you'd like to tell us? (optional)" error={errors.message}>
-        <Textarea
-          id="message"
-          name="message"
-          rows={4}
-          maxLength={2000}
-          className="bg-white"
-          placeholder="What did you enjoy? What could we do better?"
-          aria-invalid={errors.message ? true : undefined}
-          aria-describedby={describedBy("message", errors.message)}
-        />
-      </FormField>
+      <details className={`${CARD} rise group overflow-hidden [--i:1]`}>
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2.5">
+            <span className="font-heading font-semibold">Rate more details</span>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">Optional</span>
+          </span>
+          <ChevronDownIcon className="size-5 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="space-y-2 border-t px-5 pt-3 pb-4">
+          {DETAILS.map(({ key, label }) => (
+            <StarRating
+              key={key}
+              name={key}
+              label={label}
+              value={ratings[key]}
+              onChange={(v) => setRatings((r) => ({ ...r, [key]: v }))}
+            />
+          ))}
+        </div>
+      </details>
+
+      <div className={`${CARD} rise p-4 [--i:2]`}>
+        <FormField id="message" label="Your comments (optional)" error={errors.message}>
+          <Textarea
+            id="message"
+            name="message"
+            rows={3}
+            maxLength={MESSAGE_MAX}
+            onChange={(e) => setLength(e.target.value.length)}
+            className="resize-none bg-muted/40"
+            placeholder="Tell us more about your experience"
+            aria-invalid={errors.message ? true : undefined}
+            aria-describedby={describedBy("message", errors.message) ?? "message-count"}
+          />
+        </FormField>
+        <p id="message-count" className="mt-1.5 text-right text-xs text-muted-foreground">
+          {length.toLocaleString("en-US")} / {MESSAGE_MAX.toLocaleString("en-US")}
+        </p>
+      </div>
 
       {/* Honeypot — hidden from people and assistive tech. */}
       <div aria-hidden className="absolute -left-[9999px] h-0 overflow-hidden">
@@ -128,52 +185,66 @@ export function FeedbackForm({
         </label>
       </div>
 
-      {showContact ? (
-        <div className="space-y-4 rounded-2xl border p-4">
-          <p className="text-sm text-muted-foreground">
-            Only {restaurantName} sees these details, in case they want to follow up.
-          </p>
-          <FormField id="contactName" label="Name" error={errors.contactName}>
-            <Input id="contactName" name="contactName" autoComplete="name" className="h-11 bg-white" />
-          </FormField>
-          <FormField id="contactEmail" label="Email" error={errors.contactEmail}>
-            <Input
-              id="contactEmail"
-              name="contactEmail"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              className="h-11 bg-white"
-              aria-invalid={errors.contactEmail ? true : undefined}
-            />
-          </FormField>
-          <FormField id="contactPhone" label="Phone" error={errors.contactPhone}>
-            <Input
-              id="contactPhone"
-              name="contactPhone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder="0300 1234567"
-              className="h-11 bg-white"
-              aria-invalid={errors.contactPhone ? true : undefined}
-            />
-          </FormField>
-        </div>
-      ) : (
-        <Button type="button" variant="ghost" className="h-11 px-0 underline-offset-4 hover:underline" onClick={() => setShowContact(true)}>
-          Add contact details so they can reply (optional)
-        </Button>
-      )}
+      <div className={`${CARD} rise space-y-3 p-4 [--i:3]`}>
+        <label className="flex cursor-pointer items-start gap-3">
+          <Checkbox
+            checked={showContact}
+            onCheckedChange={(v) => setShowContact(v === true)}
+            className="mt-0.5"
+            aria-describedby="contact-hint"
+          />
+          <span className="flex flex-col">
+            <span className="text-sm leading-tight font-medium">{restaurantName} may contact me about my feedback</span>
+            <span id="contact-hint" className="mt-0.5 text-xs text-muted-foreground">
+              Optional. Only the restaurant sees these details.
+            </span>
+          </span>
+        </label>
+        {showContact ? (
+          <div className="space-y-3 border-t pt-3">
+            <FormField id="contactName" label="Your name" error={errors.contactName}>
+              <Input id="contactName" name="contactName" autoComplete="name" className="h-11 bg-white" />
+            </FormField>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FormField id="contactPhone" label="Phone" error={errors.contactPhone}>
+                <Input
+                  id="contactPhone"
+                  name="contactPhone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="0300 1234567"
+                  className="h-11 bg-white"
+                  aria-invalid={errors.contactPhone ? true : undefined}
+                />
+              </FormField>
+              <FormField id="contactEmail" label="Email" error={errors.contactEmail}>
+                <Input
+                  id="contactEmail"
+                  name="contactEmail"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  className="h-11 bg-white"
+                  aria-invalid={errors.contactEmail ? true : undefined}
+                />
+              </FormField>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <p className="flex items-start gap-2.5 px-2 text-xs leading-snug text-muted-foreground">
+        <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+        Your feedback is private and goes directly to the restaurant. It is never published.
+      </p>
 
       <FormError message={formError} />
-      <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={pending}>
+      <Button type="submit" size="lg" className="h-[3.25rem] w-full rounded-2xl text-base" disabled={pending}>
         {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
-        Send privately
+        Send Feedback
+        {pending ? null : <ArrowRightIcon aria-hidden />}
       </Button>
-      <p className="text-center text-xs text-muted-foreground">
-        Your feedback goes only to {restaurantName}. It is not published.
-      </p>
     </form>
   )
 }

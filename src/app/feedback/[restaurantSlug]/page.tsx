@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
-import { ArrowLeftIcon } from "lucide-react"
+import { XIcon } from "lucide-react"
 import { Logo } from "@/components/brand/logo"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tracker } from "@/features/engagement/components/tracker"
@@ -31,22 +31,24 @@ async function Content({ params }: Pick<PageProps<"/feedback/[restaurantSlug]">,
   if (!r || !r.sections.feedback) notFound()
 
   return (
-    <article className="mx-auto min-h-dvh max-w-xl bg-white sm:min-h-0 sm:rounded-3xl sm:border">
+    <article className="mx-auto min-h-dvh max-w-xl bg-background sm:min-h-0 sm:rounded-3xl sm:border">
       <Tracker restaurantId={r.id} />
-      <header className="safe-px safe-pt flex items-center gap-3 pt-4 pb-2 sm:px-6">
+      <header className="safe-px safe-pt flex items-center justify-between gap-3 border-b border-black/5 py-3 sm:px-6">
+        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full border bg-white px-3 py-1 text-xs font-semibold">
+          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-brand-lime-strong" />
+          <span className="truncate">{r.name}</span>
+        </span>
         <Link
           href={`/b/${r.slug}`}
-          className="grid size-11 shrink-0 place-items-center rounded-full border hover:bg-muted"
-          aria-label={`Back to ${r.name}`}
+          className="grid size-11 shrink-0 place-items-center rounded-full"
+          aria-label={`Close feedback and go back to ${r.name}`}
         >
-          <ArrowLeftIcon className="size-5" aria-hidden />
+          <span className="grid size-9 place-items-center rounded-full border bg-white shadow-xs hover:bg-muted">
+            <XIcon className="size-5" aria-hidden />
+          </span>
         </Link>
-        <div className="min-w-0">
-          <p className="truncate text-sm text-muted-foreground">{r.name}</p>
-          <h1 className="text-2xl leading-tight font-extrabold">Private feedback</h1>
-        </div>
       </header>
-      <div className="safe-px pt-4 pb-10 sm:px-6">
+      <div className="safe-px pt-4 pb-6 sm:px-6">
         <FeedbackForm
           restaurantId={r.id}
           restaurantSlug={r.slug}
@@ -54,7 +56,7 @@ async function Content({ params }: Pick<PageProps<"/feedback/[restaurantSlug]">,
           googleReviewUrl={r.sections.reviews ? r.googleReviewUrl : null}
         />
       </div>
-      <footer className="safe-pb border-t py-6 text-center text-xs text-muted-foreground">
+      <footer className="safe-pb pb-6 text-center text-xs text-muted-foreground">
         <Link href="/" className="inline-flex items-center gap-2 hover:text-foreground">
           Powered by <Logo className="text-sm" />
         </Link>

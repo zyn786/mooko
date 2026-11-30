@@ -14,6 +14,7 @@ export type MenuItem = {
   currency: string
   isAvailable: boolean
   isVisible: boolean
+  isFeatured: boolean
 }
 
 export type MenuCategory = {
@@ -42,12 +43,13 @@ type CategoryRow = {
     currency: string
     is_available: boolean
     is_visible: boolean
+    is_featured: boolean
     sort_order: number
   }[]
 }
 
 const SELECT =
-  "id, name, description, is_visible, sort_order, items:menu_items(id, category_id, name, description, image_url, price_minor, currency, is_available, is_visible, sort_order)"
+  "id, name, description, is_visible, sort_order, items:menu_items(id, category_id, name, description, image_url, price_minor, currency, is_available, is_visible, is_featured, sort_order)"
 
 function shape(menuId: string | null, rows: CategoryRow[]): Menu {
   return {
@@ -71,6 +73,7 @@ function shape(menuId: string | null, rows: CategoryRow[]): Menu {
             currency: i.currency,
             isAvailable: i.is_available,
             isVisible: i.is_visible,
+            isFeatured: i.is_featured,
           })),
       })),
   }
@@ -119,7 +122,6 @@ export async function getPublicMenu(restaurantId: string): Promise<Menu> {
 
   const { data, error: catError } = await supabase.from("menu_categories").select(SELECT).eq("menu_id", menu.id)
   if (catError) throw new Error(`Failed to load menu: ${catError.message}`)
-  const result = shape(menu.id, (data ?? []) as CategoryRow[])
-  // Categories with no visible items are not shown to guests.
-  return { ...result, categories: result.categories.filter((c) => c.items.length > 0) }
+  // Visible categories are kept even when empty (the menu shows an empty-category state).
+  return shape(menu.id, (data ?? []) as CategoryRow[])
 }
