@@ -8,6 +8,7 @@ import {
   PageSkeleton,
 } from "@/components/dashboard/page-states"
 import { ViewPublicPage } from "@/components/dashboard/view-public-page"
+import { InstallCard } from "@/components/pwa/install-card"
 import { StatTile } from "@/features/analytics/components/stat-tile"
 import { METRICS } from "@/features/analytics/metrics"
 import { getAnalytics } from "@/features/analytics/queries"
@@ -80,6 +81,7 @@ async function Overview() {
         actions={live ? <ViewPublicPage slug={restaurant.slug} /> : null}
       />
 
+      <InstallCard />
       <section aria-labelledby="week-heading" className="mb-6">
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 id="week-heading" className="text-lg font-semibold">

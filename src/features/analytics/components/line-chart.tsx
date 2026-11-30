@@ -7,8 +7,8 @@ type Point = { day: string; value: number }
 const HEIGHT = 200
 const PAD = { top: 16, right: 44, bottom: 28, left: 40 }
 const INK = "#111111"
-const GRID = "#e8eae5"
-const MUTED = "#70756d"
+const GRID = "#e7e9e2"
+const MUTED = "#6b7066"
 
 const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
 const longFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })

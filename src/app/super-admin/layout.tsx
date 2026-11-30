@@ -5,7 +5,7 @@ import { LogOutIcon } from "lucide-react"
 import { PageSkeleton } from "@/components/dashboard/page-states"
 import { Logo } from "@/components/brand/logo"
 import { Button } from "@/components/ui/button"
-import { signOut } from "@/features/auth/actions"
+import { SignOutButton } from "@/components/pwa/sign-out-button"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { AdminNav } from "@/features/super-admin/components/admin-nav"
 import { MfaGate } from "@/features/super-admin/components/mfa-gate"
@@ -29,17 +29,10 @@ export default function SuperAdminLayout({ children }: LayoutProps<"/super-admin
             <Button asChild variant="ghost" size="sm" className="text-white hover:bg-white/10 hover:text-white">
               <Link href="/dashboard">Dashboard</Link>
             </Button>
-            <form action={signOut}>
-              <Button
-                type="submit"
-                variant="ghost"
-                size="sm"
-                className="text-white hover:bg-white/10 hover:text-white"
-              >
-                <LogOutIcon aria-hidden />
-                <span className="sr-only sm:not-sr-only">Sign out</span>
-              </Button>
-            </form>
+            <SignOutButton size="sm" className="text-white hover:bg-white/10 hover:text-white">
+              <LogOutIcon aria-hidden />
+              <span className="sr-only sm:not-sr-only">Sign out</span>
+            </SignOutButton>
           </div>
         </div>
       </header>

@@ -3,7 +3,7 @@ import { LogOutIcon, ShieldCheckIcon } from "lucide-react"
 import { Logo } from "@/components/brand/logo"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { signOut } from "@/features/auth/actions"
+import { SignOutButton } from "@/components/pwa/sign-out-button"
 import { getDashboardContext } from "@/features/restaurants/context"
 import { createClient } from "@/lib/supabase/server"
 import { MobileNav } from "./mobile-nav"
@@ -32,12 +32,10 @@ export async function DashboardChrome() {
       <p className="truncate px-3 py-1 text-xs text-muted-foreground" title={user.email ?? undefined}>
         {user.email}
       </p>
-      <form action={signOut}>
-        <Button type="submit" variant="ghost" className="h-11 w-full justify-start">
-          <LogOutIcon aria-hidden />
-          Sign out
-        </Button>
-      </form>
+      <SignOutButton className="h-11 w-full justify-start">
+        <LogOutIcon aria-hidden />
+        Sign out
+      </SignOutButton>
     </div>
   )
 

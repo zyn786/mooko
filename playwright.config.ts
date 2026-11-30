@@ -7,7 +7,9 @@ try {
   // CI provides env vars directly.
 }
 
-const PORT = Number(process.env.PORT ?? 3000)
+// Dedicated port: E2E always runs against its own production build (`pnpm build` first)
+// and never reuses a developer's `pnpm dev` server on :3000.
+const PORT = Number(process.env.E2E_PORT ?? 3100)
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`
 
 export default defineConfig({

@@ -28,6 +28,9 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-3 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <p>© Mooko. One tap. Everything connected.</p>
         <nav className="flex gap-4">
+          <Link href="/install" className="hover:text-foreground">
+            Install app
+          </Link>
           <Link href="/contact" className="hover:text-foreground">
             Contact
           </Link>

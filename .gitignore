@@ -13,7 +13,4 @@ next-env.d.ts
 .DS_Store
 supabase/.temp/
 supabase/.branches/
-public/sw.js
-public/sw.js.map
-public/swe-worker-*.js
 tests/e2e/.auth/

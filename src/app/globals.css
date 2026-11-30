@@ -60,38 +60,39 @@
 
   --background: #f8f9f6;
   --surface: #ffffff;
-  --foreground: #111111;
+  --foreground: #171914;
   --card: #ffffff;
-  --card-foreground: #111111;
+  --card-foreground: #171914;
   --popover: #ffffff;
-  --popover-foreground: #111111;
+  --popover-foreground: #171914;
   --primary: #111111;
   --primary-foreground: #ffffff;
-  --secondary: #eef0eb;
-  --secondary-foreground: #111111;
-  --muted: #eef0eb;
-  --muted-foreground: #70756d;
+  --secondary: #f0f2ec;
+  --secondary-foreground: #171914;
+  --muted: #f0f2ec;
+  /* Spec asks #777C73, which fails WCAG AA (4.27:1 on white). #6B7066 passes on all surfaces. */
+  --muted-foreground: #6b7066;
   --accent: #c7f36b;
   --accent-foreground: #111111;
   --destructive: #d92d20;
   --success: #2f7d32;
-  --border: #e8eae5;
-  --input: #e8eae5;
+  --border: #e7e9e2;
+  --input: #e7e9e2;
   --ring: #111111;
 
   --chart-1: #111111;
   --chart-2: #9fd13f;
-  --chart-3: #70756d;
+  --chart-3: #777c73;
   --chart-4: #c7f36b;
   --chart-5: #b9bdb4;
 
   --sidebar: #ffffff;
-  --sidebar-foreground: #111111;
+  --sidebar-foreground: #171914;
   --sidebar-primary: #111111;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #f1f4ea;
   --sidebar-accent-foreground: #111111;
-  --sidebar-border: #e8eae5;
+  --sidebar-border: #e7e9e2;
   --sidebar-ring: #111111;
 
   color-scheme: light;

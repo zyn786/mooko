@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import { Inter, Plus_Jakarta_Sans } from "next/font/google"
+import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker"
 import { Toaster } from "@/components/ui/sonner"
 import { appUrl } from "@/config/env"
 import "./globals.css"
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
     "Mooko gives cafés and restaurants one beautiful digital profile — menu, Wi-Fi, reviews and feedback — behind a single QR code or NFC tap.",
   applicationName: "Mooko",
   appleWebApp: { capable: true, title: "Mooko", statusBarStyle: "default" },
+  icons: { apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }] },
   formatDetection: { telephone: false },
 }
 
@@ -35,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         {children}
         <Toaster position="top-center" />
+        <ServiceWorkerRegistrar />
       </body>
     </html>
   )

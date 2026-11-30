@@ -13,6 +13,8 @@ All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.
   deferred to V2 (owner decision 2026-12-01).
 
 ### Added
+- Phase 9: installable PWA — manifest, icons, service worker with strict public-only
+  caching, offline page, update prompt, install guide; UI/UX spec and gap analysis docs.
 - Phase 8: Super Admin — platform overview, restaurant search/detail/status/plan/owner
   recovery, business categories, manual plans and subscriptions, platform admins, audit
   log viewer; real MFA in E2E.

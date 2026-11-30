@@ -27,7 +27,8 @@ Owner moved loyalty to V2. The active V1 sequence is:
 | 6 | Private feedback (public form + dashboard inbox) | ✅ |
 | 7 | Dashboard completion: overview, analytics (engagement), settings | ✅ |
 | 8 | Super Admin | ✅ |
-| 9 | PWA & mobile optimisation | |
+| 9 | PWA & mobile optimisation | ✅ |
+| 9b | UI/UX spec alignment (customer → dashboard → admin → auth → marketing) | see `docs/UI_UX_GAP_ANALYSIS.md` |
 | 10 | Security, integration, E2E | |
 | 11 | Performance & production | |
 
@@ -204,4 +205,7 @@ in Cache Storage (Playwright check).
 | D15 | One menu editor page `/dashboard/menu` (covers spec's /categories and /items routes); one menu per restaurant in UI, schema supports many | Simpler for owners |
 | D16 | Menu reordering with up/down buttons, not drag-and-drop | Works with touch, keyboard and screen readers; no extra library |
 | D17 | After feedback, every guest sees the same optional Google review link | Google policy forbids review gating (only inviting happy guests) |
+| D18 | Restaurants can self-register via `/register` + onboarding wizard; new restaurants start `pending` and go public only after Super Admin approval (supersedes D4) | Owner decision 2026-12-01 (UI/UX spec) |
+| D19 | STAFF role in V1: toggle menu item availability + read feedback, limited to assigned branches; no profile/team/QR/analytics/settings | Owner decision 2026-12-01 |
+| D20 | Super Admin "Customers" page and "Total customers" metric hidden until V2 (no customer accounts in V1) | Owner decision 2026-12-01 |
 | D11 | Points formula (V2) `floor(amount_minor × points_per_unit / unit_amount_minor)` | Integer maths, matches "10 points per PKR 100" |

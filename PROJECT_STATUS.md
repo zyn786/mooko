@@ -72,7 +72,27 @@ _Last updated: 2026-12-01_
 | 6 Private feedback | ✅ Done | 2026-12-01 | See Phase 6 report below |
 | 7 Overview, analytics, settings | ✅ Done | 2026-12-01 | See Phase 7 report below |
 | 8 Super Admin | ✅ Done | 2026-12-01 | See Phase 8 report below |
-| 9–11 | Not started | | PWA, security/E2E hardening, production |
+| 9 PWA | ✅ Done | 2026-12-01 | See Phase 9 report + `docs/pwa.md` |
+| UI/UX spec | 🟡 Received | 2026-12-01 | `docs/UI_UX_SPEC.md`, gaps in `docs/UI_UX_GAP_ANALYSIS.md` |
+| 10–11 | Not started | | Security/E2E hardening, production |
+
+## Phase 9 report (2026-12-01)
+
+**Built**: manifest, brand icons (any + maskable + Apple), hand-written service worker
+(public assets only, offline fallback, no mutation queues), update prompt, install card +
+`/install` guide, cache clearing on sign-out, refined brand tokens from the UI spec
+(secondary text kept WCAG-AA: `#6B7066` instead of `#777C73`).
+
+**Verified**: typecheck ✅ · lint ✅ · unit 135/135 ✅ · build ✅ · E2E 167/167 ✅ on a
+dedicated production server (:3100).
+
+**Bugs found & fixed**
+- E2E had been reusing a developer `pnpm dev` server on :3000 → now always its own
+  production server on :3100
+- First visit reloaded the page when the service worker took control → reload only after
+  the user accepts an update
+
+**Not verified**: real iPhone / Android installs (manual check, see `docs/pwa.md`).
 
 ## Phase 8 report (2026-12-01)
 
