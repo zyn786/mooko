@@ -1,0 +1,42 @@
+import { z } from "zod"
+import { optionalEmail, optionalPhone, optionalText } from "@/lib/validation"
+
+const rating = z.coerce.number().int().min(1, "Choose 1 to 5 stars.").max(5)
+/** 0 / empty = not rated. */
+const optionalRating = z.coerce
+  .number()
+  .int()
+  .min(0)
+  .max(5)
+  .transform((v) => (v === 0 ? null : v))
+
+export const submitFeedbackSchema = z.object({
+  restaurantId: z.uuid(),
+  overall: rating,
+  food: optionalRating,
+  service: optionalRating,
+  atmosphere: optionalRating,
+  message: optionalText(2000, "Message"),
+  contactName: optionalText(80, "Name"),
+  contactEmail: optionalEmail,
+  contactPhone: optionalPhone,
+  /** Honeypot: hidden from people, filled by naive bots. Must stay empty. */
+  website: z.string().max(0).optional().default(""),
+})
+
+export const FEEDBACK_STATUSES = ["new", "reviewed", "archived"] as const
+export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number]
+
+export const setStatusSchema = z.object({
+  restaurantId: z.uuid(),
+  id: z.uuid(),
+  status: z.enum(FEEDBACK_STATUSES),
+})
+
+export const feedbackFilterSchema = z.object({
+  status: z.enum([...FEEDBACK_STATUSES, "all"]).catch("new"),
+  rating: z.enum(["all", "low", "mid", "high"]).catch("all"),
+  sort: z.enum(["newest", "oldest", "lowest"]).catch("newest"),
+  page: z.coerce.number().int().min(1).max(1000).catch(1),
+})
+export type FeedbackFilter = z.infer<typeof feedbackFilterSchema>
