@@ -1,5 +1,17 @@
 import { createClient } from "@supabase/supabase-js"
-import type { Page } from "@playwright/test"
+import { expect, type Locator, type Page } from "@playwright/test"
+
+/**
+ * Fill and verify, retrying until the value sticks. Under parallel load, hydration
+ * can re-render between Playwright's select-all and insert, appending instead of
+ * replacing text.
+ */
+export async function fillStable(field: Locator, value: string) {
+  await expect(async () => {
+    await field.fill(value)
+    await expect(field).toHaveValue(value, { timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
+}
 
 /**
  * Stable E2E fixtures on the staging project (idempotent; never deleted, so the

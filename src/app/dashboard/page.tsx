@@ -7,6 +7,8 @@ import {
   PageHeader,
   PageSkeleton,
 } from "@/components/dashboard/page-states"
+import { ViewPublicPage } from "@/components/dashboard/view-public-page"
+import { hasAnyHours, parseOpeningHours } from "@/features/public-page/hours"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { getRestaurantAccess } from "@/features/restaurants/context"
@@ -51,6 +53,7 @@ async function Overview() {
     { done: Boolean(restaurant.description), label: "Write a short description" },
     { done: Boolean(restaurant.phone || restaurant.email), label: "Add contact details" },
     { done: Boolean(restaurant.address), label: "Add your address" },
+    { done: hasAnyHours(parseOpeningHours(restaurant.opening_hours)), label: "Set opening hours" },
     { done: Boolean(restaurant.google_review_url), label: "Add your Google review link" },
     { done: restaurant.is_published, label: "Publish your profile" },
   ]
@@ -62,7 +65,8 @@ async function Overview() {
     <>
       <PageHeader
         title={restaurant.name}
-        description={live ? "Your restaurant is approved and published." : status.body}
+        description={live ? "Your public page is live." : status.body}
+        actions={live ? <ViewPublicPage slug={restaurant.slug} /> : null}
       />
 
       <div className="grid gap-4 lg:grid-cols-3">

@@ -23,6 +23,10 @@ export default async function globalSetup() {
   await ensureMember(cafeId, managerId, "manager")
   await ensureMember(otherId, outsiderId, "owner")
 
+  // e2e-cafe is public; e2e-other-cafe stays unpublished (negative checks).
+  await admin.from("restaurants").update({ is_published: true, status: "active", section_visibility: {} }).eq("id", cafeId)
+  await admin.from("restaurants").update({ is_published: false }).eq("id", otherId)
+
   async function ensureRestaurant(slug: string, name: string) {
     const { data } = await admin.from("restaurants").select("id").eq("slug", slug).maybeSingle()
     if (data) return data.id as string

@@ -127,6 +127,25 @@ path for those tables, each re-checks `auth.uid()` + role (and `aal2` for admin 
 before doing anything, and `supabase/tests/rpc_team_smoke.sql` proves the denials.
 Any **new** SECURITY DEFINER function in `public` must meet the same bar and get a test.
 
+Lint `0028 anon_security_definer_function_executable` on `public.restaurant_has_wifi`:
+intentional — it returns only a boolean, and only `true` for restaurants that are already
+public. The Wi-Fi SSID/password are never readable through the Data API by anon.
+
+Lint `auth_leaked_password_protection`: Mooko uses passwordless email codes, so this
+has no effect today; enable it in the Supabase dashboard anyway before production.
+
+## 10b. Wi-Fi password handling (implemented Phase 3)
+
+- Encrypted in the app (AES-256-GCM, `src/lib/crypto.ts`) with the restaurant id as
+  additional authenticated data, so a ciphertext can't be moved to another restaurant.
+- DB check constraint only accepts `v1:` ciphertext; `restaurant_wifi` has no anon policy.
+- Dashboard never receives the password or ciphertext (only `hasPassword`).
+- Guests get it from `POST /api/wifi`: same-origin only, 20/hour per visitor per
+  restaurant, only for approved + published restaurants with the Wi-Fi section on,
+  `Cache-Control: no-store`. The password is never in page HTML or the public cache.
+- `APP_ENCRYPTION_KEY`: 32 bytes as hex or base64. Rotating it requires re-entering Wi-Fi
+  passwords (key-id versioning is future work).
+
 ## 11. Known open items
 
 - CAPTCHA provider decision (Turnstile recommended).

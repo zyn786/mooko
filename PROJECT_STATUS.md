@@ -66,7 +66,46 @@ _Last updated: 2026-12-01_
 | 0 Audit | ✅ Done | 2026-12-01 | Greenfield; docs created |
 | 1 Foundation | 🟡 Code complete, awaiting owner config | 2026-12-01 | See Phase 1 report below |
 | 2 Onboarding & team | ✅ Done | 2026-12-01 | See Phase 2 report below |
-| 3–11 | Not started | | Active V1 list in IMPLEMENTATION_PLAN.md |
+| 3 Public profile | ✅ Done | 2026-12-01 | See Phase 3 report below |
+| 4–11 | Not started | | Active V1 list in IMPLEMENTATION_PLAN.md |
+
+## Phase 3 report (2026-12-01)
+
+**Built**
+- Migration `public_profile`: `restaurant_social_links` (public read for live restaurants),
+  `restaurant_wifi` (encrypted, no anon access), `restaurant_has_wifi()`,
+  `app.is_public_restaurant()`
+- Public page `/b/[slug]`: cover + logo (Cloudinary-resized, responsive srcset), name,
+  category/city, description, open-now badge, action tiles (Wi-Fi, Review us, Directions,
+  Call, WhatsApp, Website), opening hours with today highlighted, contact, other branches,
+  socials, friendly not-found; Open Graph metadata; mobile-first with safe areas
+- Caching: public data `'use cache'` (hours profile) tagged by slug + restaurant id;
+  every owner/admin change expires it immediately (incl. slug renames and suspensions)
+- Open/closed computed client-side in the restaurant's time zone (handles past-midnight)
+- Wi-Fi reveal: encrypted at rest, decrypted per request via rate-limited route
+- Dashboard profile: opening hours editor, Wi-Fi, social links (URL/@handle/phone →
+  canonical URL on the platform's own domain), page section toggles; "View public page"
+
+**Verified**
+- typecheck ✅ · lint ✅ · unit 86/86 ✅ · build ✅ · E2E 91/91 ✅
+- E2E: visitor sees live page without login; unknown/unpublished → not available; owner
+  sets Wi-Fi + hours in dashboard → anonymous visitor sees hours and reveals Wi-Fi;
+  password absent from page HTML; Wi-Fi API refuses unpublished restaurants (404) and
+  cross-site requests (403)
+- SQL smoke (staging): anon can't read `restaurant_wifi`; plaintext rejected by
+  constraint; cross-tenant social/Wi-Fi writes blocked
+- DB spot-check: stored Wi-Fi password is `v1:` ciphertext only
+
+**Bugs found & fixed**
+- `APP_ENCRYPTION_KEY` in hex format was rejected → now accepts hex or base64
+- Supabase session read during Next's runtime prefetch (`Date.now()` warnings) →
+  `connection()` before session checks
+- Test flake: fills racing hydration under parallel load → `fillStable` helper
+
+**Known limitations**
+- Unknown slugs render the not-found UI with HTTP 200 (streamed); robots `noindex` is set.
+  Revisit with Phase 5 `/t/[code]` routing.
+- One Wi-Fi network per restaurant in the UI (schema supports per-branch).
 
 ## Phase 2 report (2026-12-01)
 

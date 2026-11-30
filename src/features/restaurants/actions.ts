@@ -5,6 +5,7 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { requireUser } from "@/features/auth/session"
+import { invalidatePublicRestaurant } from "@/features/public-page/invalidate"
 import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { isRestaurantImageUrl } from "@/lib/cloudinary"
 import { friendlyDbError } from "@/lib/errors"
@@ -88,6 +89,7 @@ export async function updateRestaurantProfile(input: unknown): Promise<ActionRes
   }
   if (!updated) return { ok: false, error: "This restaurant can't be edited right now (it may be suspended)." }
 
+  invalidatePublicRestaurant(data.restaurantId, [access.membership.restaurant.slug, data.slug])
   refresh()
   return { ok: true, message: "Profile saved." }
 }
@@ -108,6 +110,7 @@ export async function saveBranch(input: unknown): Promise<ActionResult> {
     : await supabase.from("restaurant_branches").insert({ ...values, restaurant_id: restaurantId })
 
   if (error) return { ok: false, error: friendlyDbError(error, "branch.save") }
+  invalidatePublicRestaurant(restaurantId, [access.membership.restaurant.slug])
   refresh()
   return { ok: true, message: branchId ? "Branch updated." : "Branch added." }
 }
@@ -136,6 +139,7 @@ export async function setBranchActive(input: unknown): Promise<ActionResult> {
     .maybeSingle()
   if (error) return { ok: false, error: friendlyDbError(error, "branch.active") }
   if (!data) return { ok: false, error: "The main branch can't be deactivated." }
+  invalidatePublicRestaurant(restaurantId, [access.membership.restaurant.slug])
   refresh()
   return { ok: true, message: active ? "Branch activated." : "Branch deactivated." }
 }

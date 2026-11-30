@@ -13,6 +13,9 @@ All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.
   deferred to V2 (owner decision 2026-12-01).
 
 ### Added
+- Phase 3: public restaurant page `/b/[slug]` (hours, open-now, Wi-Fi reveal, Google
+  review, directions, call, WhatsApp, socials, branches), encrypted Wi-Fi storage,
+  opening hours / social links / Wi-Fi / section editors in the dashboard.
 - Phase 2: dashboard shell (sidebar, mobile drawer, restaurant switcher), restaurant
   profile editing with Cloudinary uploads, branches, team invitations and roles,
   Super Admin with TOTP MFA, restaurant creation/approval, `pnpm admin:grant`.

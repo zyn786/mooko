@@ -330,6 +330,95 @@ export type Database = {
           },
         ]
       }
+      restaurant_social_links: {
+        Row: {
+          created_at: string
+          id: string
+          platform: string
+          restaurant_id: string
+          sort_order: number
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          platform: string
+          restaurant_id: string
+          sort_order?: number
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          platform?: string
+          restaurant_id?: string
+          sort_order?: number
+          updated_at?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_social_links_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      restaurant_wifi: {
+        Row: {
+          branch_id: string | null
+          created_at: string
+          id: string
+          is_visible: boolean
+          password_ciphertext: string | null
+          restaurant_id: string
+          security: string
+          ssid: string
+          updated_at: string
+        }
+        Insert: {
+          branch_id?: string | null
+          created_at?: string
+          id?: string
+          is_visible?: boolean
+          password_ciphertext?: string | null
+          restaurant_id: string
+          security?: string
+          ssid: string
+          updated_at?: string
+        }
+        Update: {
+          branch_id?: string | null
+          created_at?: string
+          id?: string
+          is_visible?: boolean
+          password_ciphertext?: string | null
+          restaurant_id?: string
+          security?: string
+          ssid?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_wifi_branch_id_restaurant_id_fkey"
+            columns: ["branch_id", "restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_branches"
+            referencedColumns: ["id", "restaurant_id"]
+          },
+          {
+            foreignKeyName: "restaurant_wifi_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       restaurants: {
         Row: {
           address: string | null
@@ -510,6 +599,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      restaurant_has_wifi: { Args: { p_restaurant: string }; Returns: boolean }
       set_member_active: {
         Args: { p_active: boolean; p_member: string }
         Returns: undefined

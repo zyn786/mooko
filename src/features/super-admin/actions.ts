@@ -3,6 +3,7 @@
 import { refresh } from "next/cache"
 import { appUrl } from "@/config/env"
 import { getSessionUser } from "@/features/auth/session"
+import { invalidatePublicRestaurant } from "@/features/public-page/invalidate"
 import { isPlatformAdmin } from "@/features/restaurants/queries"
 import { ensureAccountForEmail } from "@/features/team/accounts"
 import { inviteEmail } from "@/features/team/emails"
@@ -74,6 +75,14 @@ export async function setRestaurantStatus(input: unknown): Promise<ActionResult>
     p_reason: parsed.data.reason ?? null,
   })
   if (error) return { ok: false, error: friendlyDbError(error, "admin.status") }
+
+  // Suspensions must take the public page offline immediately.
+  const { data: restaurant } = await supabase
+    .from("restaurants")
+    .select("slug")
+    .eq("id", parsed.data.restaurantId)
+    .maybeSingle()
+  invalidatePublicRestaurant(parsed.data.restaurantId, [restaurant?.slug])
   refresh()
   return { ok: true, message: "Status updated." }
 }

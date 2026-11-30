@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { AUTH_FILES } from "./support/fixtures"
+import { AUTH_FILES, fillStable } from "./support/fixtures"
 
 test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
 
@@ -35,7 +35,7 @@ test.describe("owner", () => {
   test("edits the profile and the change persists", async ({ page }) => {
     const description = `Fresh coffee, test run ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
     await page.goto("/dashboard/profile")
-    await page.getByLabel("Description").fill(description)
+    await fillStable(page.getByLabel("Description"), description)
     await page.getByRole("button", { name: "Save changes" }).click()
     await expect(page.getByText("Profile saved.")).toBeVisible({ timeout: 15_000 })
     await page.reload()
@@ -45,7 +45,7 @@ test.describe("owner", () => {
 
   test("rejects an invalid slug with a field error", async ({ page }) => {
     await page.goto("/dashboard/profile")
-    await page.getByLabel("Web address").fill("Not Valid!")
+    await fillStable(page.getByLabel("Web address"), "Not Valid!")
     await page.getByRole("button", { name: "Save changes" }).click()
     await expect(page.getByText(/lowercase letters, numbers and single hyphens/i)).toBeVisible()
   })
@@ -54,7 +54,7 @@ test.describe("owner", () => {
     const city = `Lahore ${Date.now() % 100000}`
     await page.goto("/dashboard/branches")
     await page.getByRole("button", { name: /^Edit / }).first().click()
-    await page.getByLabel("City").fill(city)
+    await fillStable(page.getByLabel("City"), city)
     await page.getByRole("button", { name: "Save branch" }).click()
     await expect(page.getByText(city)).toBeVisible({ timeout: 15_000 })
   })
