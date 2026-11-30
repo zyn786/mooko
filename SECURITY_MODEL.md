@@ -121,8 +121,9 @@ change, admin role grant/revoke. Audit rows are append-only.
 ## 10a. Accepted advisor warnings
 
 Supabase lint `0029 authenticated_security_definer_function_executable` flags the
-public RPCs (`admin_*`, `add_member`, `update_member_role`, `set_member_active`,
-`accept_pending_invites`, `can_manage_team`). This is by design: they are the only write
+public RPCs (`admin_*` incl. `admin_add_owner` / `admin_set_platform_admin`,
+`add_member`, `update_member_role`, `set_member_active`, `accept_pending_invites`,
+`can_manage_team`). This is by design: they are the only write
 path for those tables, each re-checks `auth.uid()` + role (and `aal2` for admin RPCs)
 before doing anything, and `supabase/tests/rpc_team_smoke.sql` proves the denials.
 Any **new** SECURITY DEFINER function in `public` must meet the same bar and get a test.
@@ -154,6 +155,16 @@ has no effect today; enable it in the Supabase dashboard anyway before productio
 - Visitor identity for analytics is `HMAC(APP_ENCRYPTION_KEY, ip|user-agent|UTC date)`,
   truncated — rotates daily, not reversible, no cookies. Rate limited per visitor.
 - QR downloads are authenticated and RLS-scoped; codes contain only a public URL.
+
+## 10d. Super Admin (Phase 8)
+
+- Every admin read/write requires the `super_admin` role **and** an AAL2 (TOTP) session,
+  checked in the UI gate, in each server action, and in the database
+  (`app.is_super_admin()` in RLS policies and RPCs).
+- Admin-managed tables (categories, plans, subscriptions) are audited by trigger;
+  admin RPCs (`admin_add_owner`, `admin_set_platform_admin`, status changes) audit
+  explicitly. Admins can't revoke themselves or the last admin.
+- Owners can read only the plan their own restaurant is on.
 
 ## 11. Known open items
 

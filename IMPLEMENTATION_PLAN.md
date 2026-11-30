@@ -26,7 +26,7 @@ Owner moved loyalty to V2. The active V1 sequence is:
 | 5 | QR / NFC + `engagement_events` tracking | ✅ |
 | 6 | Private feedback (public form + dashboard inbox) | ✅ |
 | 7 | Dashboard completion: overview, analytics (engagement), settings | ✅ |
-| 8 | Super Admin | |
+| 8 | Super Admin | ✅ |
 | 9 | PWA & mobile optimisation | |
 | 10 | Security, integration, E2E | |
 | 11 | Performance & production | |

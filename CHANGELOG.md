@@ -13,6 +13,9 @@ All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.
   deferred to V2 (owner decision 2026-12-01).
 
 ### Added
+- Phase 8: Super Admin — platform overview, restaurant search/detail/status/plan/owner
+  recovery, business categories, manual plans and subscriptions, platform admins, audit
+  log viewer; real MFA in E2E.
 - Phase 7: analytics (visitors, scans, menu views, Wi-Fi, review taps, feedback; 7/30/90/
   custom ranges; charts with keyboard support; daily table), overview snapshot,
   restaurant/account/security settings, new-feedback badge and email notifications.

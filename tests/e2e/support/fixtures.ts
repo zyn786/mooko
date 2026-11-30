@@ -30,7 +30,12 @@ export const AUTH_FILES = {
   owner: "tests/e2e/.auth/owner.json",
   manager: "tests/e2e/.auth/manager.json",
   outsider: "tests/e2e/.auth/outsider.json",
+  /** Super Admin with an MFA-verified (AAL2) session. */
+  admin: "tests/e2e/.auth/admin.json",
 } as const
+
+export const ADMIN_EMAIL = "e2e-admin@test.mooko.app"
+export const STATUS_RESTAURANT_SLUG = "e2e-status-cafe"
 
 export function adminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL

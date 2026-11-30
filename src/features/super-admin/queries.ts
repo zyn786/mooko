@@ -1,40 +1,242 @@
 import "server-only"
 import { createClient } from "@/lib/supabase/server"
-import type { Database } from "@/types/database"
+import type { Database, Json } from "@/types/database"
+
+/* All queries rely on RLS: only super admins with an AAL2 session get rows. */
+
+type RestaurantStatus = Database["public"]["Enums"]["restaurant_status"]
+type MemberStatus = Database["public"]["Enums"]["member_status"]
 
 export type AdminRestaurantRow = {
   id: string
   name: string
   slug: string
-  status: Database["public"]["Enums"]["restaurant_status"]
+  status: RestaurantStatus
   isPublished: boolean
   category: string | null
+  city: string | null
   createdAt: string
-  owners: { email: string | null; status: Database["public"]["Enums"]["member_status"] }[]
+  owners: { email: string | null; status: MemberStatus }[]
+  plan: string | null
 }
 
-/** RLS limits this to super admins with an AAL2 session. */
-export async function listRestaurantsForAdmin(): Promise<AdminRestaurantRow[]> {
+export const ADMIN_PAGE_SIZE = 25
+
+export async function listRestaurantsForAdmin(opts: { q?: string; status?: RestaurantStatus | "all"; page?: number } = {}) {
   const supabase = await createClient()
-  const { data, error } = await supabase
+  const page = Math.max(1, opts.page ?? 1)
+  let query = supabase
     .from("restaurants")
     .select(
-      "id, name, slug, status, is_published, created_at, category:business_categories(name), members:restaurant_members(role, status, profile:profiles!restaurant_members_user_id_fkey(email))",
+      "id, name, slug, status, is_published, city, created_at, category:business_categories(name), members:restaurant_members(role, status, profile:profiles!restaurant_members_user_id_fkey(email)), subscriptions:restaurant_subscriptions(status, plan:plans(name))",
+      { count: "exact" },
     )
     .order("created_at", { ascending: false })
-    .limit(200)
+  if (opts.status && opts.status !== "all") query = query.eq("status", opts.status)
+  const q = opts.q?.trim()
+  if (q) {
+    // Escape PostgREST filter metacharacters; search name or slug.
+    const safe = q.replace(/[%_,()*\\]/g, " ").slice(0, 60)
+    query = query.or(`name.ilike.%${safe}%,slug.ilike.%${safe}%`)
+  }
+  const from = (page - 1) * ADMIN_PAGE_SIZE
+  const { data, error, count } = await query.range(from, from + ADMIN_PAGE_SIZE - 1)
   if (error) throw new Error(`Failed to load restaurants: ${error.message}`)
 
-  return (data ?? []).map((r) => ({
+  const rows: AdminRestaurantRow[] = (data ?? []).map((r) => ({
     id: r.id,
     name: r.name,
     slug: r.slug,
     status: r.status,
     isPublished: r.is_published,
     category: r.category?.name ?? null,
+    city: r.city,
     createdAt: r.created_at,
     owners: (r.members ?? [])
       .filter((m) => m.role === "owner" && m.status !== "deactivated")
       .map((m) => ({ email: m.profile?.email ?? null, status: m.status })),
+    plan:
+      (r.subscriptions ?? []).find((s) => ["trialing", "active", "past_due"].includes(s.status))?.plan?.name ?? null,
+  }))
+  return { rows, total: count ?? 0 }
+}
+
+export async function getPlatformOverview() {
+  const supabase = await createClient()
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString()
+  const head = { count: "exact" as const, head: true }
+  const n = async (query: PromiseLike<{ count: number | null; error: { message: string } | null }>) => {
+    const { count, error } = await query
+    if (error) throw new Error(`Failed to load platform stats: ${error.message}`)
+    return count ?? 0
+  }
+  const restaurants = () => supabase.from("restaurants").select("id", head)
+  const events = () => supabase.from("engagement_events").select("id", head).gte("created_at", since)
+  const [total, active, pending, suspended, archived, teamMembers, feedback30, scans30, views30, recent] =
+    await Promise.all([
+      n(restaurants()),
+      n(restaurants().eq("status", "active")),
+      n(restaurants().eq("status", "pending")),
+      n(restaurants().eq("status", "suspended")),
+      n(restaurants().eq("status", "archived")),
+      n(supabase.from("restaurant_members").select("id", head).eq("status", "active")),
+      n(supabase.from("feedback").select("id", head).gte("created_at", since)),
+      n(events().eq("type", "scan")),
+      n(events().eq("type", "profile_view")),
+      getAuditLog({ pageSize: 10 }),
+    ])
+  return { total, active, pending, suspended, archived, teamMembers, feedback30, scans30, views30, recent: recent.rows }
+}
+
+export type AuditRow = {
+  id: number
+  action: string
+  actorEmail: string | null
+  actorRole: string | null
+  targetType: string | null
+  targetId: string | null
+  restaurantId: string | null
+  restaurantName: string | null
+  metadata: Json
+  createdAt: string
+}
+
+export async function getAuditLog(opts: { page?: number; pageSize?: number; action?: string; restaurantId?: string } = {}) {
+  const supabase = await createClient()
+  const size = opts.pageSize ?? 50
+  const page = Math.max(1, opts.page ?? 1)
+  let query = supabase
+    .from("audit_logs")
+    .select("id, action, actor_id, actor_role, target_type, target_id, restaurant_id, metadata, created_at", {
+      count: "exact",
+    })
+    .order("created_at", { ascending: false })
+  if (opts.action) query = query.like("action", `${opts.action.replace(/[%_]/g, "")}%`)
+  if (opts.restaurantId) query = query.eq("restaurant_id", opts.restaurantId)
+  const from = (page - 1) * size
+  const { data, error, count } = await query.range(from, from + size - 1)
+  if (error) throw new Error(`Failed to load audit log: ${error.message}`)
+
+  // Audit rows keep plain ids (no FKs), so resolve names separately.
+  const actorIds = [...new Set((data ?? []).map((r) => r.actor_id).filter(Boolean) as string[])]
+  const restaurantIds = [...new Set((data ?? []).map((r) => r.restaurant_id).filter(Boolean) as string[])]
+  const [actors, restaurants] = await Promise.all([
+    actorIds.length ? supabase.from("profiles").select("id, email").in("id", actorIds) : Promise.resolve({ data: [] }),
+    restaurantIds.length
+      ? supabase.from("restaurants").select("id, name").in("id", restaurantIds)
+      : Promise.resolve({ data: [] }),
+  ])
+  const actorMap = new Map((actors.data ?? []).map((a) => [a.id, a.email]))
+  const restaurantMap = new Map((restaurants.data ?? []).map((r) => [r.id, r.name]))
+
+  const rows: AuditRow[] = (data ?? []).map((r) => ({
+    id: r.id,
+    action: r.action,
+    actorEmail: r.actor_id ? (actorMap.get(r.actor_id) ?? "deleted user") : null,
+    actorRole: r.actor_role,
+    targetType: r.target_type,
+    targetId: r.target_id,
+    restaurantId: r.restaurant_id,
+    restaurantName: r.restaurant_id ? (restaurantMap.get(r.restaurant_id) ?? "deleted restaurant") : null,
+    metadata: r.metadata,
+    createdAt: r.created_at,
+  }))
+  return { rows, total: count ?? 0, pageSize: size }
+}
+
+export async function getRestaurantDetailForAdmin(id: string) {
+  const supabase = await createClient()
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString()
+  const [restaurant, team, branches, subscriptions, plans, menuItems, codes, feedback30, scans30, audit] = await Promise.all([
+    supabase
+      .from("restaurants")
+      .select("*, category:business_categories(name)")
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("restaurant_members")
+      .select("id, role, status, activated_at, profile:profiles!restaurant_members_user_id_fkey(email, full_name)")
+      .eq("restaurant_id", id)
+      .order("created_at"),
+    supabase.from("restaurant_branches").select("id, name, city, is_default, is_active").eq("restaurant_id", id).order("created_at"),
+    supabase
+      .from("restaurant_subscriptions")
+      .select("id, status, starts_at, ends_at, notes, created_at, plan:plans(id, name)")
+      .eq("restaurant_id", id)
+      .order("created_at", { ascending: false }),
+    supabase.from("plans").select("id, name, is_active").order("sort_order"),
+    supabase.from("menu_items").select("id", { count: "exact", head: true }).eq("restaurant_id", id),
+    supabase.from("access_points").select("id", { count: "exact", head: true }).eq("restaurant_id", id),
+    supabase.from("feedback").select("id", { count: "exact", head: true }).eq("restaurant_id", id).gte("created_at", since),
+    supabase
+      .from("engagement_events")
+      .select("id", { count: "exact", head: true })
+      .eq("restaurant_id", id)
+      .eq("type", "scan")
+      .gte("created_at", since),
+    getAuditLog({ restaurantId: id, pageSize: 15 }),
+  ])
+  if (restaurant.error) throw new Error(`Failed to load restaurant: ${restaurant.error.message}`)
+  if (!restaurant.data) return null
+  return {
+    restaurant: restaurant.data,
+    team: team.data ?? [],
+    branches: branches.data ?? [],
+    subscriptions: subscriptions.data ?? [],
+    plans: plans.data ?? [],
+    counts: {
+      menuItems: menuItems.count ?? 0,
+      accessPoints: codes.count ?? 0,
+      feedback30: feedback30.count ?? 0,
+      scans30: scans30.count ?? 0,
+    },
+    audit: audit.rows,
+  }
+}
+
+export async function listCategoriesForAdmin() {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("business_categories")
+    .select("id, slug, name, sort_order, is_active, restaurants(count)")
+    .order("sort_order")
+  if (error) throw new Error(`Failed to load categories: ${error.message}`)
+  return (data ?? []).map((c) => ({
+    id: c.id,
+    slug: c.slug,
+    name: c.name,
+    sortOrder: c.sort_order,
+    isActive: c.is_active,
+    restaurants: (c.restaurants as unknown as { count: number }[])?.[0]?.count ?? 0,
+  }))
+}
+
+export async function listPlansForAdmin() {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("plans")
+    .select("id, slug, name, description, price_minor, currency, billing_period, limits, is_active, sort_order, restaurant_subscriptions(count)")
+    .order("sort_order")
+  if (error) throw new Error(`Failed to load plans: ${error.message}`)
+  return (data ?? []).map((p) => ({
+    ...p,
+    subscriptions: (p.restaurant_subscriptions as unknown as { count: number }[])?.[0]?.count ?? 0,
+  }))
+}
+
+export async function listPlatformAdmins() {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("user_roles")
+    .select("id, user_id, created_at, profile:profiles!user_roles_user_id_fkey(email, full_name)")
+    .eq("role", "super_admin")
+    .is("revoked_at", null)
+    .order("created_at")
+  if (error) throw new Error(`Failed to load admins: ${error.message}`)
+  return (data ?? []).map((r) => ({
+    userId: r.user_id,
+    email: r.profile?.email ?? null,
+    name: r.profile?.full_name ?? null,
+    since: r.created_at,
   }))
 }

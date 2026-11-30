@@ -71,7 +71,35 @@ _Last updated: 2026-12-01_
 | 5 QR / NFC + events | ✅ Done | 2026-12-01 | See Phase 5 report below |
 | 6 Private feedback | ✅ Done | 2026-12-01 | See Phase 6 report below |
 | 7 Overview, analytics, settings | ✅ Done | 2026-12-01 | See Phase 7 report below |
-| 8–11 | Not started | | Active V1 list in IMPLEMENTATION_PLAN.md |
+| 8 Super Admin | ✅ Done | 2026-12-01 | See Phase 8 report below |
+| 9–11 | Not started | | PWA, security/E2E hardening, production |
+
+## Phase 8 report (2026-12-01)
+
+**Built**
+- Migration `super_admin`: admin-managed business categories, `plans` (manual pricing +
+  recorded limits, two seeded), `restaurant_subscriptions` (one current per restaurant),
+  `admin_add_owner`, `admin_set_platform_admin`, generic audit trigger
+- Super Admin area (MFA-gated): overview (restaurants by status, 30-day platform
+  activity, recent audit), restaurants (search, status filter, pagination, status menu),
+  restaurant detail (usage, team + add owner for access recovery, plan assign/cancel,
+  branches, contact, audit trail), categories, plans, platform admins (grant/revoke,
+  never self or last), audit log (area filter, pagination)
+- E2E harness now performs a real TOTP enrolment through the MFA screen (RFC 6238 code
+  generator in tests) to obtain an AAL2 admin session
+
+**Verified**
+- typecheck ✅ · lint ✅ · unit 135/135 ✅ · build ✅ · E2E 143/143 ✅ (21 intentional
+  single-project skips)
+- E2E: no overflow on all admin pages at 4 sizes; search/detail/assign+cancel plan with
+  audit trail; suspend → public page offline immediately → reactivate restores it;
+  categories/plans added; grant + revoke admin, no self-revoke; admin without MFA sees
+  the MFA gate only; owners get 404 everywhere
+- SQL (staging): non-admins and admins without MFA blocked from every admin write;
+  one current subscription; self-revoke blocked; all operations audited
+
+**Deferred / V2**: `/super-admin/customers` (no customer accounts in V1), platform
+settings page, plan-limit enforcement, automated billing.
 
 ## Phase 7 report (2026-12-01)
 

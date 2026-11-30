@@ -6,6 +6,8 @@ import { PageSkeleton } from "@/components/dashboard/page-states"
 import { Logo } from "@/components/brand/logo"
 import { Button } from "@/components/ui/button"
 import { signOut } from "@/features/auth/actions"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { AdminNav } from "@/features/super-admin/components/admin-nav"
 import { MfaGate } from "@/features/super-admin/components/mfa-gate"
 import { getAdminGate } from "@/features/super-admin/guard"
 
@@ -53,5 +55,10 @@ export default function SuperAdminLayout({ children }: LayoutProps<"/super-admin
 async function Gate({ children }: { children: React.ReactNode }) {
   const gate = await getAdminGate()
   if (gate.kind === "needs-mfa") return <MfaGate />
-  return <>{children}</>
+  return (
+    <TooltipProvider>
+      <AdminNav />
+      {children}
+    </TooltipProvider>
+  )
 }

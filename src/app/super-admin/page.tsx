@@ -1,86 +1,64 @@
 import Link from "next/link"
 import { Suspense } from "react"
-import { PlusIcon, StoreIcon } from "lucide-react"
-import { EmptyState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
-import { Badge } from "@/components/ui/badge"
+import { PlusIcon } from "lucide-react"
+import { PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { StatusActions } from "@/features/super-admin/components/status-actions"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { StatTile } from "@/features/analytics/components/stat-tile"
+import { AuditTable } from "@/features/super-admin/components/audit-table"
 import { getAdminGate } from "@/features/super-admin/guard"
-import { listRestaurantsForAdmin } from "@/features/super-admin/queries"
-
-const STATUS_BADGE = {
-  pending: "outline",
-  active: "default",
-  suspended: "destructive",
-  archived: "secondary",
-} as const
+import { getPlatformOverview } from "@/features/super-admin/queries"
 
 export default function SuperAdminHome() {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Restaurants />
+      <Overview />
     </Suspense>
   )
 }
 
-async function Restaurants() {
+async function Overview() {
   const gate = await getAdminGate()
   if (gate.kind !== "ok") return null
-  const restaurants = await listRestaurantsForAdmin()
+  const o = await getPlatformOverview()
 
   return (
     <>
       <PageHeader
-        title="Restaurants"
-        description={`${restaurants.length} on the platform`}
+        title="Platform overview"
         actions={
           <Button asChild className="h-11">
             <Link href="/super-admin/restaurants/create">
-              <PlusIcon aria-hidden />
-              New restaurant
+              <PlusIcon aria-hidden /> New restaurant
             </Link>
           </Button>
         }
       />
-      {restaurants.length === 0 ? (
-        <EmptyState
-          icon={<StoreIcon className="size-5" aria-hidden />}
-          title="No restaurants yet"
-          body="Create the first restaurant and invite its owner."
-        />
-      ) : (
-        <ul className="space-y-3">
-          {restaurants.map((r) => (
-            <li key={r.id}>
-              <Card>
-                <CardContent className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate font-heading font-semibold">{r.name}</p>
-                      <Badge variant={STATUS_BADGE[r.status]} className="capitalize">
-                        {r.status}
-                      </Badge>
-                      {r.isPublished ? <Badge variant="secondary">Published</Badge> : null}
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      /b/{r.slug}
-                      {r.category ? ` · ${r.category}` : ""}
-                    </p>
-                    <p className="text-sm break-all text-muted-foreground">
-                      Owner:{" "}
-                      {r.owners.length
-                        ? r.owners.map((o) => `${o.email ?? "unknown"}${o.status === "invited" ? " (invited)" : ""}`).join(", ")
-                        : "none"}
-                    </p>
-                  </div>
-                  <StatusActions restaurantId={r.id} name={r.name} status={r.status} />
-                </CardContent>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
+      <section aria-label="Restaurants" className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <StatTile label="Restaurants" value={o.total} definition="All restaurants on Mooko, in any status." />
+        <StatTile label="Active" value={o.active} definition="Approved restaurants (public if also published)." />
+        <StatTile label="Pending" value={o.pending} definition="Created but not yet approved." />
+        <StatTile label="Suspended" value={o.suspended} definition="Public page offline; team can't edit." />
+        <StatTile label="Archived" value={o.archived} definition="Closed restaurants kept for history." />
+      </section>
+      <h2 className="mt-8 mb-3 text-lg font-semibold">Last 30 days</h2>
+      <section aria-label="Platform activity" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatTile label="Page views" value={o.views30} definition="Restaurant page opens across all restaurants." />
+        <StatTile label="QR & NFC scans" value={o.scans30} definition="Scans of all Mooko codes and tags." />
+        <StatTile label="Feedback" value={o.feedback30} definition="Private feedback submitted to all restaurants." />
+        <StatTile label="Team members" value={o.teamMembers} definition="Active owner/manager memberships (all time)." />
+      </section>
+      <Card className="mt-8">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>Recent activity</CardTitle>
+          <Link href="/super-admin/audit-logs" className="text-sm font-medium underline-offset-4 hover:underline">
+            Full audit log
+          </Link>
+        </CardHeader>
+        <CardContent>
+          <AuditTable rows={o.recent} />
+        </CardContent>
+      </Card>
     </>
   )
 }

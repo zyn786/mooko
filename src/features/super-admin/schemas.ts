@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { emailSchema } from "@/features/auth/schemas"
 import { slugSchema } from "@/features/restaurants/schemas"
+import { parseMajorToMinor } from "@/lib/money"
 
 export const createRestaurantSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters.").max(80),
@@ -19,3 +20,83 @@ export const setStatusSchema = z.object({
   status: z.enum(RESTAURANT_STATUSES),
   reason: z.string().trim().max(500).optional(),
 })
+
+export const adminListFilterSchema = z.object({
+  q: z.string().max(60).catch(""),
+  status: z.enum([...RESTAURANT_STATUSES, "all"]).catch("all"),
+  page: z.coerce.number().int().min(1).max(1000).catch(1),
+})
+
+const kebab = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens.")
+  .max(40)
+
+export const categorySchema = z.object({
+  id: z.uuid().optional(),
+  slug: kebab,
+  name: z.string().trim().min(2).max(60),
+  sortOrder: z.coerce.number().int().min(0).max(10000),
+  isActive: z.boolean(),
+})
+
+const limit = z
+  .string()
+  .trim()
+  .transform((v, ctx) => {
+    if (v === "") return null
+    const n = Number(v)
+    if (!Number.isInteger(n) || n < 0 || n > 1_000_000) {
+      ctx.addIssue({ code: "custom", message: "Whole number, or blank for unlimited." })
+      return z.NEVER
+    }
+    return n
+  })
+
+export const PLAN_LIMIT_KEYS = ["branches", "menu_items", "access_points", "team_members"] as const
+
+export const planSchema = z.object({
+  id: z.uuid().optional(),
+  slug: kebab,
+  name: z.string().trim().min(2).max(60),
+  description: z.string().trim().max(300).transform((v) => v || null),
+  price: z
+    .string()
+    .trim()
+    .transform((v, ctx) => {
+      const minor = parseMajorToMinor(v || "0")
+      if (minor === null) {
+        ctx.addIssue({ code: "custom", message: "Enter a price like 2500." })
+        return z.NEVER
+      }
+      return minor
+    }),
+  billingPeriod: z.enum(["monthly", "yearly", "one_time"]),
+  limits: z.object(Object.fromEntries(PLAN_LIMIT_KEYS.map((k) => [k, limit])) as Record<(typeof PLAN_LIMIT_KEYS)[number], typeof limit>),
+  isActive: z.boolean(),
+  sortOrder: z.coerce.number().int().min(0).max(10000),
+})
+
+export const assignPlanSchema = z.object({
+  restaurantId: z.uuid(),
+  planId: z.uuid(),
+  status: z.enum(["trialing", "active"]),
+  endsAt: z
+    .string()
+    .trim()
+    .transform((v) => v || null)
+    .refine((v) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v), "Use a valid date."),
+  notes: z.string().trim().max(500).transform((v) => v || null),
+})
+
+export const endSubscriptionSchema = z.object({
+  restaurantId: z.uuid(),
+  subscriptionId: z.uuid(),
+  status: z.enum(["cancelled", "expired", "past_due"]),
+})
+
+export const addOwnerSchema = z.object({ restaurantId: z.uuid(), email: emailSchema })
+export const grantAdminSchema = z.object({ email: emailSchema })
+export const revokeAdminSchema = z.object({ userId: z.uuid() })

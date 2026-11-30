@@ -421,6 +421,89 @@ export type Database = {
           },
         ]
       }
+      plans: {
+        Row: {
+          billing_period: string
+          created_at: string
+          currency: string
+          description: string | null
+          id: string
+          is_active: boolean
+          limits: Json
+          name: string
+          price_minor: number
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          billing_period?: string
+          currency?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          limits?: Json
+          name: string
+          price_minor?: number
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          billing_period?: string
+          description?: string | null
+          is_active?: boolean
+          limits?: Json
+          name?: string
+          price_minor?: number
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      restaurant_subscriptions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          id: string
+          notes: string | null
+          plan_id: string
+          restaurant_id: string
+          starts_at: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          notes?: string | null
+          plan_id: string
+          restaurant_id: string
+          starts_at?: string
+          status?: string
+        }
+        Update: {
+          ends_at?: string | null
+          notes?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_subscriptions_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -856,6 +939,8 @@ export type Database = {
         }
         Returns: string
       }
+      admin_add_owner: { Args: { p_restaurant: string; p_user: string }; Returns: string }
+      admin_set_platform_admin: { Args: { p_grant: boolean; p_user: string }; Returns: undefined }
       admin_create_restaurant: {
         Args: { p_category: string | null; p_name: string; p_owner: string; p_slug: string }
         Returns: string

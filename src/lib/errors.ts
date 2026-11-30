@@ -15,6 +15,9 @@ const MESSAGES: Record<string, string> = {
   member_not_found: "Team member not found.",
   last_owner: "A restaurant must always keep at least one active owner. Add another owner first.",
   reason_too_long: "Reason is too long.",
+  cannot_revoke_self: "You can't remove your own admin access.",
+  last_admin: "Mooko must always have at least one platform admin.",
+  invalid_timezone: "Choose a valid time zone.",
 }
 
 type PgLikeError = { code?: string; message?: string; details?: string | null } | null | undefined

@@ -11,7 +11,160 @@ import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { sendEmail } from "@/lib/email"
 import { friendlyDbError } from "@/lib/errors"
 import { createClient } from "@/lib/supabase/server"
-import { createRestaurantSchema, setStatusSchema } from "./schemas"
+import {
+  addOwnerSchema,
+  assignPlanSchema,
+  categorySchema,
+  createRestaurantSchema,
+  endSubscriptionSchema,
+  grantAdminSchema,
+  planSchema,
+  revokeAdminSchema,
+  setStatusSchema,
+} from "./schemas"
+
+const ADMIN_REQUIRED: ActionResult = { ok: false, error: "Admin verification required." }
+
+export async function saveCategory(input: unknown): Promise<ActionResult> {
+  const parsed = categorySchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
+  }
+  if (!(await requireAdminAal2())) return ADMIN_REQUIRED
+  const { id, slug, name, sortOrder, isActive } = parsed.data
+  const supabase = await createClient()
+  const { error } = id
+    ? await supabase.from("business_categories").update({ name, sort_order: sortOrder, is_active: isActive }).eq("id", id)
+    : await supabase.from("business_categories").insert({ slug, name, sort_order: sortOrder, is_active: isActive })
+  if (error) return { ok: false, error: error.code === "23505" ? "That category slug already exists." : friendlyDbError(error, "admin.category") }
+  refresh()
+  return { ok: true, message: id ? "Category saved." : "Category added." }
+}
+
+export async function savePlan(input: unknown): Promise<ActionResult> {
+  const parsed = planSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
+  }
+  if (!(await requireAdminAal2())) return ADMIN_REQUIRED
+  const { id, slug, name, description, price, billingPeriod, limits, isActive, sortOrder } = parsed.data
+  const cleanLimits = Object.fromEntries(Object.entries(limits).filter(([, v]) => v !== null))
+  const values = {
+    name,
+    description,
+    price_minor: price,
+    billing_period: billingPeriod,
+    limits: cleanLimits,
+    is_active: isActive,
+    sort_order: sortOrder,
+  }
+  const supabase = await createClient()
+  const { error } = id
+    ? await supabase.from("plans").update(values).eq("id", id)
+    : await supabase.from("plans").insert({ ...values, slug })
+  if (error) return { ok: false, error: error.code === "23505" ? "That plan slug already exists." : friendlyDbError(error, "admin.plan") }
+  refresh()
+  return { ok: true, message: id ? "Plan saved." : "Plan added." }
+}
+
+/** Replaces the restaurant's current subscription (the old one is marked cancelled). */
+export async function assignPlan(input: unknown): Promise<ActionResult> {
+  const parsed = assignPlanSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
+  }
+  const admin = await requireAdminAal2()
+  if (!admin) return ADMIN_REQUIRED
+  const { restaurantId, planId, status, endsAt, notes } = parsed.data
+  const supabase = await createClient()
+  const { error: endError } = await supabase
+    .from("restaurant_subscriptions")
+    .update({ status: "cancelled", ends_at: new Date().toISOString().slice(0, 10) })
+    .eq("restaurant_id", restaurantId)
+    .in("status", ["trialing", "active", "past_due"])
+  if (endError) return { ok: false, error: friendlyDbError(endError, "admin.subscription.end") }
+  const { error } = await supabase.from("restaurant_subscriptions").insert({
+    restaurant_id: restaurantId,
+    plan_id: planId,
+    status,
+    ends_at: endsAt,
+    notes,
+    created_by: admin.id,
+  })
+  if (error) return { ok: false, error: friendlyDbError(error, "admin.subscription.insert") }
+  refresh()
+  return { ok: true, message: "Plan assigned." }
+}
+
+export async function endSubscription(input: unknown): Promise<ActionResult> {
+  const parsed = endSubscriptionSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Invalid request." }
+  if (!(await requireAdminAal2())) return ADMIN_REQUIRED
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("restaurant_subscriptions")
+    .update({ status: parsed.data.status })
+    .eq("id", parsed.data.subscriptionId)
+    .eq("restaurant_id", parsed.data.restaurantId)
+    .select("id")
+    .maybeSingle()
+  if (error) return { ok: false, error: friendlyDbError(error, "admin.subscription.status") }
+  if (!data) return { ok: false, error: "Subscription not found." }
+  refresh()
+  return { ok: true, message: "Subscription updated." }
+}
+
+export async function addOwner(input: unknown): Promise<ActionResult<{ emailed: boolean; loginUrl: string }>> {
+  const parsed = addOwnerSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: "Enter a valid email.", fieldErrors: zodFieldErrors(parsed.error.issues) }
+  }
+  if (!(await requireAdminAal2())) return ADMIN_REQUIRED
+  const account = await ensureAccountForEmail(parsed.data.email)
+  if ("error" in account) return { ok: false, error: account.error }
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("admin_add_owner", {
+    p_restaurant: parsed.data.restaurantId,
+    p_user: account.userId,
+  })
+  if (error) return { ok: false, error: friendlyDbError(error, "admin.add_owner") }
+  const { data: restaurant } = await supabase.from("restaurants").select("name").eq("id", parsed.data.restaurantId).single()
+  const { sent } = await sendEmail(
+    inviteEmail({ to: parsed.data.email, restaurantName: restaurant?.name ?? "a restaurant", role: "owner", invitedBy: null }),
+  )
+  refresh()
+  return {
+    ok: true,
+    data: { emailed: sent, loginUrl: `${appUrl}/login` },
+    message: sent ? "Owner invited by email." : "Owner added. Share the sign-in link with them.",
+  }
+}
+
+export async function grantAdmin(input: unknown): Promise<ActionResult> {
+  const parsed = grantAdminSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: "Enter a valid email.", fieldErrors: zodFieldErrors(parsed.error.issues) }
+  }
+  if (!(await requireAdminAal2())) return ADMIN_REQUIRED
+  const account = await ensureAccountForEmail(parsed.data.email)
+  if ("error" in account) return { ok: false, error: account.error }
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("admin_set_platform_admin", { p_user: account.userId, p_grant: true })
+  if (error) return { ok: false, error: friendlyDbError(error, "admin.grant") }
+  refresh()
+  return { ok: true, message: `${parsed.data.email} is now a platform admin. They must set up an authenticator app on first visit.` }
+}
+
+export async function revokeAdmin(input: unknown): Promise<ActionResult> {
+  const parsed = revokeAdminSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Invalid request." }
+  if (!(await requireAdminAal2())) return ADMIN_REQUIRED
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("admin_set_platform_admin", { p_user: parsed.data.userId, p_grant: false })
+  if (error) return { ok: false, error: friendlyDbError(error, "admin.revoke") }
+  refresh()
+  return { ok: true, message: "Admin access removed." }
+}
 
 async function requireAdminAal2() {
   const user = await getSessionUser()

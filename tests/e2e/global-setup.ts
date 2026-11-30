@@ -1,4 +1,4 @@
-import { adminClient, E2E, ensureUser } from "./support/fixtures"
+import { ADMIN_EMAIL, adminClient, E2E, ensureUser, STATUS_RESTAURANT_SLUG } from "./support/fixtures"
 
 /**
  * Seeds two restaurants on staging:
@@ -22,6 +22,30 @@ export default async function globalSetup() {
   await ensureMember(cafeId, ownerId, "owner")
   await ensureMember(cafeId, managerId, "manager")
   await ensureMember(otherId, outsiderId, "owner")
+
+  // Super Admin fixture: role + fresh MFA enrolment each run (old factors removed).
+  const adminId = await ensureUser(ADMIN_EMAIL, "E2E Admin")
+  const { data: role } = await admin
+    .from("user_roles")
+    .select("id")
+    .eq("user_id", adminId)
+    .eq("role", "super_admin")
+    .is("revoked_at", null)
+    .maybeSingle()
+  if (!role) await admin.from("user_roles").insert({ user_id: adminId, role: "super_admin" })
+  const { data: factors } = await admin.auth.admin.mfa.listFactors({ userId: adminId })
+  for (const f of factors?.factors ?? []) await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId: adminId })
+
+  // Restaurant used by the suspend/reactivate test; reset to live each run.
+  const statusId = await ensureRestaurant(STATUS_RESTAURANT_SLUG, "E2E Status Café")
+  await admin.from("restaurants").update({ status: "active", is_published: true }).eq("id", statusId)
+
+  // Leftovers from earlier admin runs.
+  await admin.from("restaurant_subscriptions").delete().eq("restaurant_id", cafeId)
+  await admin.from("business_categories").delete().like("slug", "e2e-cat-%")
+  await admin.from("plans").delete().like("slug", "e2e-plan-%")
+  const extraAdminId = await ensureUser("e2e-admin2@test.mooko.app", "E2E Admin Two")
+  await admin.from("user_roles").delete().eq("user_id", extraAdminId)
 
   // Remove test QR codes and menu categories left behind by earlier runs.
   await admin.from("access_points").delete().eq("restaurant_id", cafeId).like("label", "E2E QR %")
