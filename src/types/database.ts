@@ -482,6 +482,45 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_pending_invites: { Args: never; Returns: number }
+      add_member: {
+        Args: {
+          p_restaurant: string
+          p_role: Database["public"]["Enums"]["member_role"]
+          p_user: string
+        }
+        Returns: string
+      }
+      admin_create_restaurant: {
+        Args: { p_category: string | null; p_name: string; p_owner: string; p_slug: string }
+        Returns: string
+      }
+      admin_set_restaurant_status: {
+        Args: {
+          p_reason?: string | null
+          p_restaurant: string
+          p_status: Database["public"]["Enums"]["restaurant_status"]
+        }
+        Returns: undefined
+      }
+      can_manage_team: {
+        Args: {
+          p_restaurant: string
+          p_role: Database["public"]["Enums"]["member_role"]
+        }
+        Returns: boolean
+      }
+      set_member_active: {
+        Args: { p_active: boolean; p_member: string }
+        Returns: undefined
+      }
+      update_member_role: {
+        Args: {
+          p_member: string
+          p_role: Database["public"]["Enums"]["member_role"]
+        }
+        Returns: undefined
+      }
       rate_limit_hit: {
         Args: { p_bucket: string; p_limit: number; p_window_seconds: number }
         Returns: boolean

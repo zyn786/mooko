@@ -1,0 +1,31 @@
+"use client"
+
+import { useState, type ReactNode } from "react"
+import { MenuIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { NavLinks } from "./nav-links"
+import type { NavGroup } from "./nav-config"
+
+export function MobileNav({ groups, header, footer }: { groups: NavGroup[]; header?: ReactNode; footer?: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="icon-lg" aria-label="Open menu">
+          <MenuIcon className="size-5" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="left" className="w-[min(20rem,85vw)] gap-0 overflow-y-auto p-0">
+        <SheetHeader className="border-b">
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+          {header}
+        </SheetHeader>
+        <div className="flex-1 p-3">
+          <NavLinks groups={groups} onNavigate={() => setOpen(false)} />
+        </div>
+        {footer ? <div className="border-t p-3">{footer}</div> : null}
+      </SheetContent>
+    </Sheet>
+  )
+}

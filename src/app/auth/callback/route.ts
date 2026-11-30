@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js"
 import { NextResponse, type NextRequest } from "next/server"
+import { activatePendingInvites } from "@/features/auth/invites"
 import { safeNextPath } from "@/lib/navigation"
 import { createClient } from "@/lib/supabase/server"
 
@@ -26,12 +27,18 @@ export async function GET(request: NextRequest) {
 
   const supabase = await createClient()
 
+  let signedIn = false
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
-    if (!error) return NextResponse.redirect(new URL(next, origin))
+    signedIn = !error
   } else if (tokenHash && type && EMAIL_OTP_TYPES.has(type)) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
-    if (!error) return NextResponse.redirect(new URL(next, origin))
+    signedIn = !error
+  }
+
+  if (signedIn) {
+    await activatePendingInvites(supabase)
+    return NextResponse.redirect(new URL(next, origin))
   }
 
   return NextResponse.redirect(new URL("/login?error=link", origin))

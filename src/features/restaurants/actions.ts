@@ -1,0 +1,141 @@
+"use server"
+
+import { refresh } from "next/cache"
+import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
+import { z } from "zod"
+import { requireUser } from "@/features/auth/session"
+import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
+import { isRestaurantImageUrl } from "@/lib/cloudinary"
+import { friendlyDbError } from "@/lib/errors"
+import { createClient } from "@/lib/supabase/server"
+import { ACTIVE_RESTAURANT_COOKIE } from "./context"
+import { getMyRestaurants } from "./queries"
+import { branchSchema, restaurantProfileSchema } from "./schemas"
+
+/** Verifies the caller is an active owner/manager of the restaurant. */
+async function requireManagerOf(restaurantId: string) {
+  const user = await requireUser()
+  const memberships = await getMyRestaurants(user.id)
+  const membership = memberships.find((m) => m.restaurant.id === restaurantId)
+  if (!membership || !["owner", "manager"].includes(membership.role)) return null
+  return { user, membership }
+}
+
+export async function switchRestaurant(formData: FormData) {
+  const restaurantId = z.uuid().safeParse(formData.get("restaurantId"))
+  const user = await requireUser()
+  if (restaurantId.success) {
+    const memberships = await getMyRestaurants(user.id)
+    if (memberships.some((m) => m.restaurant.id === restaurantId.data)) {
+      ;(await cookies()).set(ACTIVE_RESTAURANT_COOKIE, restaurantId.data, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 365,
+      })
+    }
+  }
+  redirect("/dashboard")
+}
+
+export async function updateRestaurantProfile(input: unknown): Promise<ActionResult> {
+  const parsed = restaurantProfileSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
+  }
+  const data = parsed.data
+  const access = await requireManagerOf(data.restaurantId)
+  if (!access) return { ok: false, error: "You don't have permission to edit this restaurant." }
+
+  for (const [field, url] of [["logoUrl", data.logoUrl], ["coverUrl", data.coverUrl]] as const) {
+    if (url && !isRestaurantImageUrl(url, data.restaurantId)) {
+      return { ok: false, error: "Upload images with the uploader.", fieldErrors: { [field]: "Invalid image." } }
+    }
+  }
+
+  const supabase = await createClient()
+  const { data: updated, error } = await supabase
+    .from("restaurants")
+    .update({
+      name: data.name,
+      slug: data.slug,
+      description: data.description,
+      category_id: data.categoryId,
+      phone: data.phone,
+      email: data.email,
+      website: data.website,
+      address: data.address,
+      city: data.city,
+      google_maps_url: data.googleMapsUrl,
+      google_review_url: data.googleReviewUrl,
+      logo_url: data.logoUrl,
+      cover_url: data.coverUrl,
+      is_published: data.isPublished,
+    })
+    .eq("id", data.restaurantId)
+    .select("id")
+    .maybeSingle()
+
+  if (error) {
+    const message = friendlyDbError(error, "restaurant.update")
+    return {
+      ok: false,
+      error: message,
+      fieldErrors: error.code === "23505" ? { slug: "Already taken." } : undefined,
+    }
+  }
+  if (!updated) return { ok: false, error: "This restaurant can't be edited right now (it may be suspended)." }
+
+  refresh()
+  return { ok: true, message: "Profile saved." }
+}
+
+export async function saveBranch(input: unknown): Promise<ActionResult> {
+  const parsed = branchSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
+  }
+  const { restaurantId, branchId, ...fields } = parsed.data
+  const access = await requireManagerOf(restaurantId)
+  if (!access) return { ok: false, error: "You don't have permission to manage branches." }
+
+  const supabase = await createClient()
+  const values = { name: fields.name, address: fields.address, city: fields.city, phone: fields.phone }
+  const { error } = branchId
+    ? await supabase.from("restaurant_branches").update(values).eq("id", branchId).eq("restaurant_id", restaurantId)
+    : await supabase.from("restaurant_branches").insert({ ...values, restaurant_id: restaurantId })
+
+  if (error) return { ok: false, error: friendlyDbError(error, "branch.save") }
+  refresh()
+  return { ok: true, message: branchId ? "Branch updated." : "Branch added." }
+}
+
+const branchActiveSchema = z.object({
+  restaurantId: z.uuid(),
+  branchId: z.uuid(),
+  active: z.boolean(),
+})
+
+export async function setBranchActive(input: unknown): Promise<ActionResult> {
+  const parsed = branchActiveSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Invalid request." }
+  const { restaurantId, branchId, active } = parsed.data
+  const access = await requireManagerOf(restaurantId)
+  if (!access) return { ok: false, error: "You don't have permission to manage branches." }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("restaurant_branches")
+    .update({ is_active: active })
+    .eq("id", branchId)
+    .eq("restaurant_id", restaurantId)
+    .eq("is_default", false) // the main branch always stays active
+    .select("id")
+    .maybeSingle()
+  if (error) return { ok: false, error: friendlyDbError(error, "branch.active") }
+  if (!data) return { ok: false, error: "The main branch can't be deactivated." }
+  refresh()
+  return { ok: true, message: active ? "Branch activated." : "Branch deactivated." }
+}

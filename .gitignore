@@ -16,3 +16,4 @@ supabase/.branches/
 public/sw.js
 public/sw.js.map
 public/swe-worker-*.js
+tests/e2e/.auth/

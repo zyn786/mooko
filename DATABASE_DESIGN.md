@@ -205,7 +205,8 @@ Insert via RPC `submit_feedback` (rate-limited by `ip_hash` + restaurant).
 **restaurant_subscriptions** — `id`, `restaurant_id`, `plan_id`,
 `status subscription_status`, `starts_at`, `ends_at`, `notes`, `created_by`.
 Partial unique `(restaurant_id) where status in ('trialing','active')`.
-**audit_logs** — `id bigint identity`, `actor_id`, `actor_role text`, `action text`
+**audit_logs** — (no FKs: `actor_id` / `restaurant_id` are plain uuids so append-only
+history never blocks deletion) `id bigint identity`, `actor_id`, `actor_role text`, `action text`
 (dotted, e.g. `restaurant.suspend`), `target_type`, `target_id`, `restaurant_id`,
 `request_id uuid`, `ip_hash`, `metadata jsonb`, `created_at`. Append-only.
 Index `(restaurant_id, created_at desc)`, `(actor_id, created_at desc)`,

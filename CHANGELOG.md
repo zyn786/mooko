@@ -4,11 +4,18 @@ All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Fixed
+- Login form no longer loses typed input when streamed content arrives.
+- Audit log rows no longer block deleting users or restaurants.
+
 ### Changed
 - Scope: loyalty, rewards, redemptions, staff terminal, customer accounts and wallet
   deferred to V2 (owner decision 2026-12-01).
 
 ### Added
+- Phase 2: dashboard shell (sidebar, mobile drawer, restaurant switcher), restaurant
+  profile editing with Cloudinary uploads, branches, team invitations and roles,
+  Super Admin with TOTP MFA, restaurant creation/approval, `pnpm admin:grant`.
 - Phase 1: Next.js 16 app scaffold, brand theme, shadcn/ui base components.
 - Database foundation migration (identity, roles, restaurants, branches, members,
   settings, audit log, rate limiting) with RLS and least-privilege grants.

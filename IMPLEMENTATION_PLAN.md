@@ -19,8 +19,8 @@ Owner moved loyalty to V2. The active V1 sequence is:
 | # | Phase | Notes |
 |---|---|---|
 | 0 | Audit & architecture | ✅ |
-| 1 | Foundation, DB, auth (restaurant users + super admin; email OTP) | in progress |
-| 2 | Onboarding, multi-tenant permissions, dashboard shell, team (owner/manager) | |
+| 1 | Foundation, DB, auth (restaurant users + super admin; email OTP) | ✅ |
+| 2 | Onboarding, multi-tenant permissions, dashboard shell, team (owner/manager) | ✅ |
 | 3 | Public restaurant profile (+ Wi-Fi, socials, Google Reviews link) | |
 | 4 | Digital menu | |
 | 5 | QR / NFC + `engagement_events` tracking | |

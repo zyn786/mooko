@@ -6,6 +6,7 @@ import { safeNextPath } from "@/lib/navigation"
 import { rateLimit } from "@/lib/security/rate-limit"
 import { getClientIp, hashIdentifier } from "@/lib/security/request"
 import { createClient } from "@/lib/supabase/server"
+import { activatePendingInvites } from "./invites"
 import { clearPendingLogin, readPendingLogin, writePendingLogin } from "./pending"
 import { requestCodeSchema, verifyCodeSchema } from "./schemas"
 
@@ -83,6 +84,7 @@ export async function verifyLoginCode(_prev: FormState, formData: FormData): Pro
     return { error: "That code is invalid or has expired." }
   }
 
+  await activatePendingInvites(supabase)
   await clearPendingLogin()
   redirect(pending.next)
 }

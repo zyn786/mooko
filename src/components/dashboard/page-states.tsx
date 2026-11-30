@@ -1,0 +1,95 @@
+import Link from "next/link"
+import type { ReactNode } from "react"
+import { LockIcon, StoreIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string
+  description?: ReactNode
+  actions?: ReactNode
+}) {
+  return (
+    <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
+        {description ? <p className="mt-1 text-muted-foreground">{description}</p> : null}
+      </div>
+      {actions ? <div className="flex shrink-0 gap-2">{actions}</div> : null}
+    </div>
+  )
+}
+
+export function EmptyState({
+  icon,
+  title,
+  body,
+  action,
+}: {
+  icon: ReactNode
+  title: string
+  body: ReactNode
+  action?: ReactNode
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-white px-6 py-12 text-center">
+      <span className="grid size-12 place-items-center rounded-full bg-muted">{icon}</span>
+      <p className="font-heading font-semibold">{title}</p>
+      <p className="max-w-sm text-sm text-muted-foreground">{body}</p>
+      {action}
+    </div>
+  )
+}
+
+export function NoRestaurantState({ isAdmin }: { isAdmin: boolean }) {
+  return (
+    <EmptyState
+      icon={<StoreIcon className="size-5" aria-hidden />}
+      title="No restaurant linked yet"
+      body="When the Mooko team adds your restaurant and invites you, it will appear here."
+      action={
+        isAdmin ? (
+          <Button asChild>
+            <Link href="/super-admin">Open Super Admin</Link>
+          </Button>
+        ) : (
+          <Button asChild variant="outline">
+            <Link href="/contact">Contact Mooko</Link>
+          </Button>
+        )
+      }
+    />
+  )
+}
+
+export function ForbiddenState() {
+  return (
+    <EmptyState
+      icon={<LockIcon className="size-5" aria-hidden />}
+      title="You don't have access to this page"
+      body="Ask the restaurant owner if you need access."
+      action={
+        <Button asChild variant="outline">
+          <Link href="/dashboard">Back to dashboard</Link>
+        </Button>
+      }
+    />
+  )
+}
+
+export function PageSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading" className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-5 w-72 max-w-full" />
+      </div>
+      <Skeleton className="h-40 w-full" />
+      <Skeleton className="h-40 w-full" />
+    </div>
+  )
+}

@@ -1,135 +1,139 @@
-import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { LogOutIcon, StoreIcon } from "lucide-react"
-import { Logo } from "@/components/brand/logo"
+import { CheckCircle2Icon, CircleIcon } from "lucide-react"
+import {
+  ForbiddenState,
+  NoRestaurantState,
+  PageHeader,
+  PageSkeleton,
+} from "@/components/dashboard/page-states"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Skeleton } from "@/components/ui/skeleton"
-import { signOut } from "@/features/auth/actions"
-import { requireUser } from "@/features/auth/session"
-import { getMyRestaurants, isPlatformAdmin } from "@/features/restaurants/queries"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { getRestaurantAccess } from "@/features/restaurants/context"
+import { getRestaurant, type RestaurantStatus } from "@/features/restaurants/queries"
 
-export const metadata: Metadata = { title: "Dashboard", robots: { index: false } }
-
-const statusLabel = {
-  pending: "Pending approval",
-  active: "Active",
-  suspended: "Suspended",
-  archived: "Archived",
-} as const
-
-// Phase 1 landing: real membership data. Full dashboard shell arrives in Phase 2.
-export default function DashboardPage() {
+export default function DashboardOverviewPage() {
   return (
-    <div className="min-h-dvh">
-      <header className="safe-px safe-pt border-b bg-white">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between">
-          <Logo />
-          <form action={signOut}>
-            <Button type="submit" variant="ghost" size="sm">
-              <LogOutIcon aria-hidden />
-              Sign out
-            </Button>
-          </form>
-        </div>
-      </header>
-      <main className="safe-px mx-auto max-w-5xl py-8">
-        <Suspense fallback={<DashboardSkeleton />}>
-          <DashboardContent />
-        </Suspense>
-      </main>
-    </div>
+    <Suspense fallback={<PageSkeleton />}>
+      <Overview />
+    </Suspense>
   )
 }
 
-async function DashboardContent() {
-  const user = await requireUser("/dashboard")
-  const [restaurants, admin] = await Promise.all([getMyRestaurants(user.id), isPlatformAdmin(user.id)])
+const STATUS: Record<RestaurantStatus, { label: string; body: string }> = {
+  pending: {
+    label: "Pending approval",
+    body: "Finish your profile. Your page goes live once Mooko approves the restaurant and you publish it.",
+  },
+  active: { label: "Approved", body: "Your restaurant is approved." },
+  suspended: { label: "Suspended", body: "Your public page is offline. Contact Mooko support." },
+  archived: { label: "Archived", body: "This restaurant is archived." },
+}
+
+async function Overview() {
+  const access = await getRestaurantAccess()
+  if (access.kind === "no-restaurant") {
+    return (
+      <>
+        <PageHeader title="Welcome to Mooko" />
+        <NoRestaurantState isAdmin={access.ctx.isAdmin} />
+      </>
+    )
+  }
+  if (access.kind === "forbidden") return <ForbiddenState />
+
+  const restaurant = await getRestaurant(access.active.restaurant.id)
+  if (!restaurant) return <ForbiddenState />
+
+  const steps = [
+    { done: Boolean(restaurant.logo_url), label: "Upload your logo" },
+    { done: Boolean(restaurant.cover_url), label: "Add a cover photo" },
+    { done: Boolean(restaurant.description), label: "Write a short description" },
+    { done: Boolean(restaurant.phone || restaurant.email), label: "Add contact details" },
+    { done: Boolean(restaurant.address), label: "Add your address" },
+    { done: Boolean(restaurant.google_review_url), label: "Add your Google review link" },
+    { done: restaurant.is_published, label: "Publish your profile" },
+  ]
+  const completed = steps.filter((s) => s.done).length
+  const live = restaurant.status === "active" && restaurant.is_published
+  const status = STATUS[restaurant.status]
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold sm:text-3xl">Welcome back</h1>
-        <p className="mt-1 break-all text-muted-foreground">Signed in as {user.email}</p>
-      </div>
+    <>
+      <PageHeader
+        title={restaurant.name}
+        description={live ? "Your restaurant is approved and published." : status.body}
+      />
 
-      {admin ? (
-        <Card className="border-brand-black">
-          <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="font-heading font-semibold">Mooko platform admin</p>
-              <p className="text-sm text-muted-foreground">
-                {user.aal === "aal2"
-                  ? "Two-factor verified."
-                  : "Two-factor authentication is required before admin tools unlock."}
-              </p>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="flex items-center justify-between gap-3">
+              <span>Set up your profile</span>
+              <span className="text-sm font-medium text-muted-foreground">
+                {completed}/{steps.length}
+              </span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div
+              className="mb-5 h-2 overflow-hidden rounded-full bg-muted"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={steps.length}
+              aria-valuenow={completed}
+              aria-label="Profile setup progress"
+            >
+              <div
+                className="h-full rounded-full bg-brand-lime-strong transition-[width]"
+                style={{ width: `${(completed / steps.length) * 100}%` }}
+              />
             </div>
-            <Badge variant={user.aal === "aal2" ? "default" : "outline"}>
-              {user.aal === "aal2" ? "MFA verified" : "MFA required"}
-            </Badge>
+            <ul className="space-y-1">
+              {steps.map((step) => (
+                <li key={step.label}>
+                  <Link
+                    href="/dashboard/profile"
+                    className="flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm hover:bg-muted"
+                  >
+                    {step.done ? (
+                      <CheckCircle2Icon className="size-5 text-success" aria-hidden />
+                    ) : (
+                      <CircleIcon className="size-5 text-muted-foreground" aria-hidden />
+                    )}
+                    <span className={step.done ? "text-muted-foreground line-through" : ""}>{step.label}</span>
+                    <span className="sr-only">{step.done ? "(done)" : "(to do)"}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </CardContent>
         </Card>
-      ) : null}
 
-      <section aria-labelledby="restaurants-heading" className="space-y-3">
-        <h2 id="restaurants-heading" className="text-lg font-semibold">
-          Your restaurants
-        </h2>
-        {restaurants.length === 0 ? (
-          <Card>
-            <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
-              <span className="grid size-12 place-items-center rounded-full bg-muted">
-                <StoreIcon className="size-5" aria-hidden />
-              </span>
-              <p className="font-heading font-semibold">No restaurant linked yet</p>
-              <p className="max-w-sm text-sm text-muted-foreground">
-                When the Mooko team adds your restaurant, it will appear here.
-              </p>
-              <Button asChild variant="outline">
-                <Link href="/contact">Contact Mooko</Link>
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {restaurants.map(({ memberId, role, restaurant }) => (
-              <li key={memberId}>
-                <Card>
-                  <CardContent className="space-y-2">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="min-w-0 truncate font-heading font-semibold">{restaurant.name}</p>
-                      <Badge variant="secondary" className="capitalize">
-                        {role}
-                      </Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {statusLabel[restaurant.status]} ·{" "}
-                      {restaurant.isPublished ? "Published" : "Not published"}
-                    </p>
-                  </CardContent>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
-  )
-}
-
-function DashboardSkeleton() {
-  return (
-    <div className="space-y-8" aria-busy="true" aria-label="Loading">
-      <div className="space-y-2">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-5 w-64" />
+        <Card>
+          <CardHeader>
+            <CardTitle>Status</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">Account</span>
+              <Badge variant={restaurant.status === "active" ? "default" : "outline"}>{status.label}</Badge>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">Public page</span>
+              <Badge variant={live ? "default" : "outline"}>{live ? "Live" : "Offline"}</Badge>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">Your role</span>
+              <span className="font-medium capitalize">{access.active.role}</span>
+            </div>
+            <div className="border-t pt-3">
+              <p className="text-muted-foreground">Web address</p>
+              <p className="mt-1 font-medium break-all">mooko.app/b/{restaurant.slug}</p>
+            </div>
+          </CardContent>
+        </Card>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Skeleton className="h-24" />
-        <Skeleton className="h-24" />
-      </div>
-    </div>
+    </>
   )
 }

@@ -65,7 +65,47 @@ _Last updated: 2026-12-01_
 |---|---|---|---|
 | 0 Audit | ✅ Done | 2026-12-01 | Greenfield; docs created |
 | 1 Foundation | 🟡 Code complete, awaiting owner config | 2026-12-01 | See Phase 1 report below |
-| 2–11 | Not started | | Active V1 list in IMPLEMENTATION_PLAN.md |
+| 2 Onboarding & team | ✅ Done | 2026-12-01 | See Phase 2 report below |
+| 3–11 | Not started | | Active V1 list in IMPLEMENTATION_PLAN.md |
+
+## Phase 2 report (2026-12-01)
+
+**Built**
+- Migrations `onboarding_and_team` (admin create restaurant → main branch + settings +
+  owner invite; admin status changes; add/role/deactivate members; invite acceptance on
+  sign-in; all audited) and `audit_logs_plain_ids` (fix: append-only audit rows can no
+  longer block user/restaurant deletion)
+- Invite model: server ensures an invite-only account exists → DB RPC enforces who may
+  add whom (owners: anyone; managers: staff only, which is V2) → membership activates on
+  the invitee's first email-code sign-in. Without Resend, UI shows a shareable sign-in
+  link instead of claiming an email was sent
+- Dashboard shell: desktop sidebar, mobile drawer, restaurant switcher (HttpOnly cookie,
+  re-validated every request), role-filtered nav (only built pages listed)
+- Pages: overview (real setup checklist + status), restaurant profile (Cloudinary
+  signed logo/cover upload, slug, category, contact, Google links, publish toggle),
+  branches (add/edit/deactivate; main branch protected), team (invite, role, remove/
+  restore access with confirm; managers read-only)
+- Super Admin: hidden (404) for non-admins, TOTP MFA enrol/verify gate (AAL2), restaurant
+  list with approve/suspend/reactivate/archive, create restaurant + invite owner
+- `pnpm admin:grant <email>` bootstrap script for the first Super Admin
+
+**Verified**
+- typecheck ✅ · lint ✅ · unit 41/41 ✅ · build ✅ · E2E 75/75 ✅ (4 viewports, real
+  sign-in via `/auth/callback`, owner/manager/outsider roles, cross-tenant isolation,
+  upload-signing authorisation, no horizontal overflow)
+- `supabase/tests/rpc_team_smoke.sql` on staging: MFA required for admin RPCs, invited
+  owner powerless until sign-in, managers can't touch owners, last owner protected,
+  anon blocked — all pass
+- Security advisor: only intentional findings (documented in SECURITY_MODEL §10a)
+
+**Bugs found & fixed during the phase**
+- Login form inside a Suspense fallback lost typed input on stream swap
+- Audit FK `on delete set null` conflicted with append-only trigger
+
+**Not verified yet**
+- Super Admin MFA flow end-to-end in a browser (needs a real authenticator; run
+  `pnpm admin:grant you@…`, sign in, scan QR)
+- Real email delivery (Resend not configured)
 
 ## Phase 1 report (2026-12-01)
 

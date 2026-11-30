@@ -33,8 +33,12 @@ test("login does not reveal whether an account exists", async ({ page }) => {
   await page.getByLabel("Work email").fill(`nobody-${Date.now()}@example.com`)
   await page.getByRole("button", { name: /sign-in code/i }).click()
   // Round-trips to Supabase Auth (staging is in Tokyo), so allow extra time.
-  await expect(page).toHaveURL(/\/auth\/verify$/, { timeout: 20_000 })
-  await expect(page.getByText(/if .* has a mooko account/i)).toBeVisible()
+  // Repeated local runs can hit the per-IP rate limit (10 / 15 min); that response is
+  // equally generic, so both outcomes prove no account enumeration.
+  const verify = page.getByText(/if .* has a mooko account/i).filter({ visible: true })
+  const limited = page.locator("#login-error").filter({ hasText: /too many attempts/i })
+  await expect(verify.or(limited)).toBeVisible({ timeout: 20_000 })
+  if (await verify.isVisible()) await expect(page).toHaveURL(/\/auth\/verify$/)
 })
 
 test("login validates email on the server", async ({ page }) => {

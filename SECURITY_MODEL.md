@@ -14,8 +14,11 @@
 
 ## 2. Authentication
 
-- Supabase Auth via `@supabase/ssr` with HTTP-only, `Secure`, `SameSite=Lax` cookies.
-  No tokens in localStorage.
+- Supabase Auth via `@supabase/ssr` with `Secure`, `SameSite=Lax` cookies. No tokens in
+  localStorage. Note: these session cookies are **not** HttpOnly — the Supabase browser
+  client (used for MFA enrolment) must read them. Mitigations: strict CSP, no
+  `dangerouslySetInnerHTML` with user data, short JWT expiry, refresh-token rotation.
+  App-owned cookies (e.g. `mooko_pending_login`, `mooko_restaurant`) are HttpOnly.
 - `middleware.ts` refreshes the session on each request; server code calls
   `supabase.auth.getUser()` / `getClaims()` (verified), never trusts `getSession()`
   for authorization.
@@ -114,6 +117,15 @@ Audited actions include: restaurant create/approve/suspend/reactivate/archive,
 member invite/role change/deactivate, ownership transfer, programme activate/retire,
 reward create/archive, balance adjust, redemption cancel, customer export, Wi-Fi
 change, admin role grant/revoke. Audit rows are append-only.
+
+## 10a. Accepted advisor warnings
+
+Supabase lint `0029 authenticated_security_definer_function_executable` flags the
+public RPCs (`admin_*`, `add_member`, `update_member_role`, `set_member_active`,
+`accept_pending_invites`, `can_manage_team`). This is by design: they are the only write
+path for those tables, each re-checks `auth.uid()` + role (and `aal2` for admin RPCs)
+before doing anything, and `supabase/tests/rpc_team_smoke.sql` proves the denials.
+Any **new** SECURITY DEFINER function in `public` must meet the same bar and get a test.
 
 ## 11. Known open items
 

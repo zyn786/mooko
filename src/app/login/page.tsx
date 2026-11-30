@@ -22,23 +22,18 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         </>
       }
     >
-      <Suspense fallback={<LoginForm />}>
-        <LoginFormWithParams searchParams={searchParams} />
-      </Suspense>
+      <div className="space-y-5">
+        <Suspense fallback={null}>
+          <LinkError searchParams={searchParams} />
+        </Suspense>
+        <LoginForm />
+      </div>
     </AuthShell>
   )
 }
 
-async function LoginFormWithParams({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
+async function LinkError({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
   const params = await searchParams
-  const next = typeof params.next === "string" ? params.next : undefined
-  const linkError = params.error === "link"
-  return (
-    <div className="space-y-5">
-      {linkError ? (
-        <FormError message="That sign-in link is invalid or has expired. Request a new code below." />
-      ) : null}
-      <LoginForm next={next} />
-    </div>
-  )
+  if (params.error !== "link") return null
+  return <FormError message="That sign-in link is invalid or has expired. Request a new code below." />
 }

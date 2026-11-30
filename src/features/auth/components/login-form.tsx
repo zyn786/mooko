@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState } from "react"
+import { useActionState, useEffect, useRef } from "react"
 import { Loader2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { FormError } from "@/components/ui/form-error"
@@ -10,12 +10,23 @@ import { requestLoginCode, type FormState } from "../actions"
 
 const initialState: FormState = { error: null }
 
-export function LoginForm({ next }: { next?: string }) {
+/**
+ * Rendered in the static shell (not inside a Suspense fallback) so typed input is
+ * never lost to a streaming swap. `?next=` is read from the URL after hydration;
+ * the server re-validates it with safeNextPath.
+ */
+export function LoginForm() {
   const [state, formAction, pending] = useActionState(requestLoginCode, initialState)
+  const nextRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const next = new URLSearchParams(window.location.search).get("next")
+    if (next && nextRef.current) nextRef.current.value = next
+  }, [])
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
-      {next ? <input type="hidden" name="next" value={next} /> : null}
+      <input ref={nextRef} type="hidden" name="next" defaultValue="" />
       <div className="space-y-2">
         <Label htmlFor="email">Work email</Label>
         <Input
