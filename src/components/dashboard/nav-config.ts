@@ -22,6 +22,8 @@ export type NavItem = {
 export type NavGroup = { label: string; items: NavItem[] }
 
 const STAFF_UP: MemberRole[] = ["owner", "manager"]
+/** D19: staff see the menu (availability only) and feedback (read-only). */
+const ALL_ROLES: MemberRole[] = ["owner", "manager", "staff"]
 
 /**
  * Only pages that exist are listed — new sections are added as their phase ships.
@@ -34,12 +36,12 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/dashboard/profile", label: "Restaurant profile", icon: "profile", roles: STAFF_UP },
       { href: "/dashboard/branches", label: "Branches", icon: "branches", roles: STAFF_UP },
-      { href: "/dashboard/menu", label: "Digital menu", icon: "menu", roles: STAFF_UP },
+      { href: "/dashboard/menu", label: "Digital menu", icon: "menu", roles: ALL_ROLES },
     ],
   },
   {
     label: "Guests",
-    items: [{ href: "/dashboard/feedback", label: "Feedback", icon: "feedback", roles: STAFF_UP, badge: "feedback" }],
+    items: [{ href: "/dashboard/feedback", label: "Feedback", icon: "feedback", roles: ALL_ROLES, badge: "feedback" }],
   },
   {
     label: "Operations",

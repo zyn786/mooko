@@ -39,7 +39,20 @@ describe("feedbackFilterSchema", () => {
       rating: "all",
       sort: "newest",
       page: 1,
+      q: "",
     })
     expect(feedbackFilterSchema.parse({ status: "archived", page: "2" })).toMatchObject({ status: "archived", page: 2 })
+  })
+
+  it("trims search text and drops oversized input", () => {
+    expect(feedbackFilterSchema.parse({ q: "  cold latte " }).q).toBe("cold latte")
+    expect(feedbackFilterSchema.parse({ q: "x".repeat(81) }).q).toBe("")
+  })
+})
+
+describe("escapeLike", () => {
+  it("treats % _ and \\ literally", async () => {
+    const { escapeLike } = await import("@/lib/like")
+    expect(escapeLike("50% off_now\\")).toBe("50\\% off\\_now\\\\")
   })
 })

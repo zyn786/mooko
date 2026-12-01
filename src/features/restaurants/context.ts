@@ -26,7 +26,7 @@ export const getDashboardContext = cache(async (): Promise<DashboardContext> => 
   return { user, isAdmin, restaurants, active }
 })
 
-/** Dashboard roles. `staff` is a V2 (terminal) role and has no dashboard access in V1. */
+/** Default dashboard roles. Staff (D19) opt in per page: menu availability + feedback. */
 export const DASHBOARD_ROLES: MemberRole[] = ["owner", "manager"]
 
 export type RestaurantAccess =

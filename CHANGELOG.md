@@ -22,6 +22,11 @@ All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.
   deferred to V2 (owner decision 2026-12-01).
 
 ### Added
+- Staff role (D19): owners invite Staff and assign branches; staff land on a searchable
+  Menu availability board (sold out / back on via `set_menu_item_availability`, audited)
+  and a read-only Feedback inbox without guest contact details. Everything else is
+  blocked (pages + RLS). SQL smoke test `supabase/tests/staff_smoke.sql` + E2E.
+- Feedback inbox search (comment text; LIKE wildcards escaped).
 - Dashboard: live phone-frame preview (Home/Menu, reload) + QR of the public page on
   desktop; iOS-style bottom tab bar on phones; overview quick actions, latest feedback,
   menu/branch counts; checklist hides when done; softer cards, frosted bars.

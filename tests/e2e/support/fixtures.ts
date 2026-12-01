@@ -20,6 +20,7 @@ export async function fillStable(field: Locator, value: string) {
 export const E2E = {
   ownerEmail: "e2e-owner@test.mooko.app",
   managerEmail: "e2e-manager@test.mooko.app",
+  staffEmail: "e2e-staff@test.mooko.app",
   outsiderEmail: "e2e-outsider@test.mooko.app",
   restaurantSlug: "e2e-cafe",
   otherRestaurantSlug: "e2e-other-cafe",
@@ -29,6 +30,7 @@ export const E2E = {
 export const AUTH_FILES = {
   owner: "tests/e2e/.auth/owner.json",
   manager: "tests/e2e/.auth/manager.json",
+  staff: "tests/e2e/.auth/staff.json",
   outsider: "tests/e2e/.auth/outsider.json",
   /** Super Admin with an MFA-verified (AAL2) session. */
   admin: "tests/e2e/.auth/admin.json",

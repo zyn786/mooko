@@ -19,6 +19,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { changeMemberRole, setMemberActive } from "../actions"
 import type { TeamMember } from "../queries"
+import { BranchesDialog, branchSummary } from "./branches-dialog"
 
 const STATUS_LABEL = { active: "Active", invited: "Invited", deactivated: "No access" } as const
 
@@ -26,11 +27,13 @@ export function TeamList({
   members,
   currentUserId,
   canManage,
+  branches,
 }: {
   members: TeamMember[]
   currentUserId: string
-  /** Owners manage owners/managers. Managers see the list read-only in V1. */
+  /** Owners manage the whole team. Managers see the list read-only in V1. */
   canManage: boolean
+  branches: { id: string; name: string }[]
 }) {
   const [pending, startTransition] = useTransition()
 
@@ -44,9 +47,7 @@ export function TeamList({
 
   return (
     <ul className="space-y-3">
-      {members
-        .filter((m) => m.role !== "staff")
-        .map((member) => {
+      {members.map((member) => {
           const isSelf = member.userId === currentUserId
           const editable = canManage && !isSelf
           const displayName = member.name || member.email || "Unknown"
@@ -62,10 +63,13 @@ export function TeamList({
                     {member.name && member.email ? (
                       <p className="truncate text-sm text-muted-foreground">{member.email}</p>
                     ) : null}
-                    <div className="mt-2 flex gap-1.5">
+                    <div className="mt-2 flex flex-wrap gap-1.5">
                       <Badge variant={member.status === "active" ? "secondary" : "outline"}>
                         {STATUS_LABEL[member.status]}
                       </Badge>
+                      {member.role === "staff" && !(editable && branches.length > 1) ? (
+                        <Badge variant="outline">{branchSummary(member.branchIds, branches.length)}</Badge>
+                      ) : null}
                     </div>
                   </div>
 
@@ -84,11 +88,21 @@ export function TeamList({
                         <SelectContent>
                           <SelectItem value="owner">Owner</SelectItem>
                           <SelectItem value="manager">Manager</SelectItem>
+                          <SelectItem value="staff">Staff</SelectItem>
                         </SelectContent>
                       </Select>
                     ) : (
                       <span className="px-1 text-sm font-medium capitalize">{member.role}</span>
                     )}
+
+                    {editable && member.role === "staff" && member.status !== "deactivated" && branches.length > 1 ? (
+                      <BranchesDialog
+                        memberId={member.id}
+                        memberName={displayName}
+                        branches={branches}
+                        selected={member.branchIds}
+                      />
+                    ) : null}
 
                     {editable ? (
                       member.status === "deactivated" ? (
@@ -132,7 +146,7 @@ export function TeamList({
               </Card>
             </li>
           )
-        })}
+      })}
     </ul>
   )
 }

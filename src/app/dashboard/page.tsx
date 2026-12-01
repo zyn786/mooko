@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { Suspense } from "react"
 import {
   ArrowRightIcon,
@@ -59,7 +60,11 @@ async function Overview() {
       </>
     )
   }
-  if (access.kind === "forbidden") return <ForbiddenState />
+  if (access.kind === "forbidden") {
+    // Staff have no overview: their home is the availability board.
+    if (access.ctx.active?.role === "staff") redirect("/dashboard/menu")
+    return <ForbiddenState />
+  }
 
   const restaurantId = access.active.restaurant.id
   const [restaurant, menu, branches, feedback, latest] = await Promise.all([
@@ -67,7 +72,7 @@ async function Overview() {
     getMenuForDashboard(restaurantId),
     getBranches(restaurantId),
     getFeedbackSummary(restaurantId),
-    getFeedbackPage(restaurantId, { status: "all", rating: "all", sort: "newest", page: 1 }),
+    getFeedbackPage(restaurantId, { status: "all", rating: "all", sort: "newest", page: 1, q: "" }),
   ])
   if (!restaurant) return <ForbiddenState />
   const week = await getAnalytics(restaurant.id, resolveRange({ range: "7" }, restaurant.timezone))

@@ -9,6 +9,7 @@ import {
   PageSkeleton,
 } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
+import { AvailabilityBoard } from "@/features/menu/components/availability-board"
 import { CategoryDialog } from "@/features/menu/components/category-dialog"
 import { MenuEditor } from "@/features/menu/components/menu-editor"
 import { getMenuForDashboard } from "@/features/menu/queries"
@@ -26,11 +27,20 @@ export default function MenuPage() {
 }
 
 async function MenuContent() {
-  const access = await getRestaurantAccess()
+  const access = await getRestaurantAccess(["owner", "manager", "staff"])
   if (access.kind === "no-restaurant") return <NoRestaurantState isAdmin={access.ctx.isAdmin} />
   if (access.kind === "forbidden") return <ForbiddenState />
 
   const restaurantId = access.active.restaurant.id
+  if (access.active.role === "staff") {
+    const menu = await getMenuForDashboard(restaurantId)
+    return (
+      <>
+        <PageHeader title="Menu availability" description="Mark items sold out when they run out, and back on when they return." />
+        <AvailabilityBoard restaurantId={restaurantId} categories={menu.categories} />
+      </>
+    )
+  }
   const [menu, restaurant] = await Promise.all([getMenuForDashboard(restaurantId), getRestaurant(restaurantId)])
   if (!restaurant) return <ForbiddenState />
   const live = restaurant.status === "active" && restaurant.is_published

@@ -187,21 +187,28 @@ export async function deleteItem(input: unknown): Promise<ActionResult> {
   return done(parsed.data.restaurantId, membership.restaurant.slug, "Item deleted.")
 }
 
+/** Owners, managers AND staff (D19). The RPC changes only `is_available` and audits it. */
 export async function setItemAvailability(input: unknown): Promise<ActionResult> {
   const parsed = availabilitySchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Invalid request." }
-  const membership = await requireManagerOf(parsed.data.restaurantId)
-  if (!membership) return DENIED
+  const user = await requireUser()
+  const membership = (await getMyRestaurants(user.id)).find((m) => m.restaurant.id === parsed.data.restaurantId)
+  if (!membership || !["owner", "manager", "staff"].includes(membership.role)) return DENIED
   const supabase = await createClient()
-  const { data, error } = await supabase
+  // The item must belong to this restaurant (the slug we invalidate depends on it).
+  const { data: item, error: readError } = await supabase
     .from("menu_items")
-    .update({ is_available: parsed.data.isAvailable })
+    .select("id")
     .eq("id", parsed.data.itemId)
     .eq("restaurant_id", parsed.data.restaurantId)
-    .select("id")
     .maybeSingle()
+  if (readError) return { ok: false, error: friendlyDbError(readError, "menu.item.availability") }
+  if (!item) return { ok: false, error: "Item not found." }
+  const { error } = await supabase.rpc("set_menu_item_availability", {
+    p_item: parsed.data.itemId,
+    p_available: parsed.data.isAvailable,
+  })
   if (error) return { ok: false, error: friendlyDbError(error, "menu.item.availability") }
-  if (!data) return { ok: false, error: "Item not found." }
   return done(
     parsed.data.restaurantId,
     membership.restaurant.slug,

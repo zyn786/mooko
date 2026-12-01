@@ -10,7 +10,7 @@ import { rateLimit } from "@/lib/security/rate-limit"
 import { createClient } from "@/lib/supabase/server"
 import { ensureAccountForEmail } from "./accounts"
 import { inviteEmail } from "./emails"
-import { changeRoleSchema, inviteMemberSchema, setMemberActiveSchema } from "./schemas"
+import { changeRoleSchema, inviteMemberSchema, setMemberActiveSchema, setMemberBranchesSchema } from "./schemas"
 
 export type InviteResult = ActionResult<{ emailed: boolean; loginUrl: string }>
 
@@ -94,4 +94,19 @@ export async function setMemberActive(input: unknown): Promise<ActionResult> {
   if (error) return { ok: false, error: friendlyDbError(error, "team.active") }
   refresh()
   return { ok: true, message: parsed.data.active ? "Access restored." : "Access removed." }
+}
+
+/** Which branches a staff member covers (empty = all). The RPC re-checks the caller. */
+export async function setMemberBranches(input: unknown): Promise<ActionResult> {
+  const parsed = setMemberBranchesSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Invalid request." }
+  await requireUser()
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("set_member_branches", {
+    p_member: parsed.data.memberId,
+    p_branches: [...new Set(parsed.data.branchIds)],
+  })
+  if (error) return { ok: false, error: friendlyDbError(error, "team.branches") }
+  refresh()
+  return { ok: true, message: "Branches updated." }
 }

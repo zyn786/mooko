@@ -1,4 +1,5 @@
 import "server-only"
+import { escapeLike } from "@/lib/like"
 import { createClient } from "@/lib/supabase/server"
 import type { FeedbackFilter, FeedbackStatus } from "./schemas"
 
@@ -19,15 +20,23 @@ export type FeedbackEntry = {
   reviewedAt: string | null
 }
 
-export async function getFeedbackPage(restaurantId: string, filter: FeedbackFilter) {
+const BASE_COLUMNS = "id, overall_rating, food_rating, service_rating, atmosphere_rating, message, status, created_at, reviewed_at"
+const CONTACT_COLUMNS = "contact_name, contact_email, contact_phone"
+
+
+export async function getFeedbackPage(
+  restaurantId: string,
+  filter: FeedbackFilter,
+  { includeContact = true }: { includeContact?: boolean } = {},
+) {
   const supabase = await createClient()
+  // Staff views never load guest contact details (not even into the server response).
   let query = supabase
     .from("feedback")
-    .select(
-      "id, overall_rating, food_rating, service_rating, atmosphere_rating, message, contact_name, contact_email, contact_phone, status, created_at, reviewed_at",
-      { count: "exact" },
-    )
+    .select(includeContact ? `${BASE_COLUMNS}, ${CONTACT_COLUMNS}` : BASE_COLUMNS, { count: "exact" })
     .eq("restaurant_id", restaurantId)
+
+  if (filter.q) query = query.ilike("message", `%${escapeLike(filter.q)}%`)
 
   if (filter.status !== "all") query = query.eq("status", filter.status)
   if (filter.rating === "low") query = query.lte("overall_rating", 2)
@@ -41,16 +50,30 @@ export async function getFeedbackPage(restaurantId: string, filter: FeedbackFilt
   const { data, error, count } = await query.range(from, from + FEEDBACK_PAGE_SIZE - 1)
   if (error) throw new Error(`Failed to load feedback: ${error.message}`)
 
-  const entries: FeedbackEntry[] = (data ?? []).map((f) => ({
+  type Row = {
+    id: string
+    overall_rating: number
+    food_rating: number | null
+    service_rating: number | null
+    atmosphere_rating: number | null
+    message: string | null
+    status: string
+    created_at: string
+    reviewed_at: string | null
+    contact_name?: string | null
+    contact_email?: string | null
+    contact_phone?: string | null
+  }
+  const entries: FeedbackEntry[] = ((data ?? []) as unknown as Row[]).map((f) => ({
     id: f.id,
     overall: f.overall_rating,
     food: f.food_rating,
     service: f.service_rating,
     atmosphere: f.atmosphere_rating,
     message: f.message,
-    contactName: f.contact_name,
-    contactEmail: f.contact_email,
-    contactPhone: f.contact_phone,
+    contactName: f.contact_name ?? null,
+    contactEmail: f.contact_email ?? null,
+    contactPhone: f.contact_phone ?? null,
     status: f.status as FeedbackStatus,
     createdAt: f.created_at,
     reviewedAt: f.reviewed_at,

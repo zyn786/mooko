@@ -987,6 +987,14 @@ export type Database = {
         Args: { p_active: boolean; p_member: string }
         Returns: undefined
       }
+      set_member_branches: {
+        Args: { p_branches: string[]; p_member: string }
+        Returns: undefined
+      }
+      set_menu_item_availability: {
+        Args: { p_available: boolean; p_item: string }
+        Returns: undefined
+      }
       update_member_role: {
         Args: {
           p_member: string

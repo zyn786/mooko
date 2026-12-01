@@ -2,7 +2,7 @@ import { ADMIN_EMAIL, adminClient, E2E, ensureUser, STATUS_RESTAURANT_SLUG } fro
 
 /**
  * Seeds two restaurants on staging:
- *  - e2e-cafe:       owner = e2e-owner (active), manager = e2e-manager (active)
+ *  - e2e-cafe:       owner = e2e-owner (active), manager = e2e-manager (active), staff = e2e-staff (active, all branches)
  *  - e2e-other-cafe: owner = e2e-outsider (active)   ← used for isolation checks
  * Idempotent. Runs with the service role (fixtures only, never app code paths).
  */
@@ -14,6 +14,7 @@ export default async function globalSetup() {
   const admin = adminClient()
   const ownerId = await ensureUser(E2E.ownerEmail, "E2E Owner")
   const managerId = await ensureUser(E2E.managerEmail, "E2E Manager")
+  const staffId = await ensureUser(E2E.staffEmail, "E2E Staff")
   const outsiderId = await ensureUser(E2E.outsiderEmail, "E2E Outsider")
 
   const cafeId = await ensureRestaurant(E2E.restaurantSlug, "E2E Café")
@@ -21,6 +22,8 @@ export default async function globalSetup() {
 
   await ensureMember(cafeId, ownerId, "owner")
   await ensureMember(cafeId, managerId, "manager")
+  const staffMemberId = await ensureMember(cafeId, staffId, "staff")
+  await admin.from("member_branches").delete().eq("member_id", staffMemberId)
   await ensureMember(otherId, outsiderId, "owner")
 
   // Super Admin fixture: role + fresh MFA enrolment each run (old factors removed).
@@ -115,28 +118,37 @@ export default async function globalSetup() {
     return created.id as string
   }
 
-  async function ensureMember(restaurantId: string, userId: string, role: "owner" | "manager") {
+  async function ensureMember(
+    restaurantId: string,
+    userId: string,
+    role: "owner" | "manager" | "staff",
+  ): Promise<string> {
     const { data } = await admin
       .from("restaurant_members")
       .select("id, status, role")
       .eq("restaurant_id", restaurantId)
       .eq("user_id", userId)
       .maybeSingle()
-    if (data?.status === "active" && data.role === role) return
+    if (data?.status === "active" && data.role === role) return data.id as string
     if (data) {
       await admin
         .from("restaurant_members")
         .update({ status: "active", role, activated_at: new Date().toISOString(), deactivated_at: null })
         .eq("id", data.id)
-      return
+      return data.id as string
     }
-    const { error } = await admin.from("restaurant_members").insert({
-      restaurant_id: restaurantId,
-      user_id: userId,
-      role,
-      status: "active",
-      activated_at: new Date().toISOString(),
-    })
+    const { data: created, error } = await admin
+      .from("restaurant_members")
+      .insert({
+        restaurant_id: restaurantId,
+        user_id: userId,
+        role,
+        status: "active",
+        activated_at: new Date().toISOString(),
+      })
+      .select("id")
+      .single()
     if (error) throw error
+    return created.id as string
   }
 }

@@ -17,11 +17,18 @@ import {
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { inviteMember } from "../actions"
+import type { TeamRole } from "../schemas"
+
+const ROLE_HINT: Record<TeamRole, string> = {
+  owner: "Owners have full access, including team and ownership.",
+  manager: "Managers run the profile, menu and day-to-day operations.",
+  staff: "Staff can only mark menu items sold out and read feedback (no guest contact details).",
+}
 
 export function InviteDialog({ restaurantId }: { restaurantId: string }) {
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
-  const [role, setRole] = useState<"manager" | "owner">("manager")
+  const [role, setRole] = useState<TeamRole>("manager")
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [shareLink, setShareLink] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -119,18 +126,15 @@ export function InviteDialog({ restaurantId }: { restaurantId: string }) {
             <FormField
               id="invite-role"
               label="Role"
-              hint={
-                role === "owner"
-                  ? "Owners have full access, including team and ownership."
-                  : "Managers run the profile, menu and day-to-day operations."
-              }
+              hint={ROLE_HINT[role]}
             >
-              <Select value={role} onValueChange={(v) => setRole(v as "manager" | "owner")}>
+              <Select value={role} onValueChange={(v) => setRole(v as TeamRole)}>
                 <SelectTrigger id="invite-role" className="h-11 w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="manager">Manager</SelectItem>
+                  <SelectItem value="staff">Staff</SelectItem>
                   <SelectItem value="owner">Owner</SelectItem>
                 </SelectContent>
               </Select>

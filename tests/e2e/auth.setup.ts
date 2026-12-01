@@ -10,6 +10,7 @@ import { totp } from "./support/totp"
 const roles = [
   ["owner", E2E.ownerEmail],
   ["manager", E2E.managerEmail],
+  ["staff", E2E.staffEmail],
   ["outsider", E2E.outsiderEmail],
 ] as const
 
@@ -17,7 +18,8 @@ for (const [role, email] of roles) {
   setup(`sign in as ${role}`, async ({ page }) => {
     setup.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key")
     await signIn(page, email)
-    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 })
+    // Staff have no overview: /dashboard sends them to the availability board.
+    await expect(page).toHaveURL(role === "staff" ? /\/dashboard\/menu$/ : /\/dashboard$/, { timeout: 20_000 })
     await page.context().storageState({ path: AUTH_FILES[role] })
   })
 }

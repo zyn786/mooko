@@ -16,7 +16,7 @@ import { MoreTabButton, TabBar } from "./tab-bar"
 export async function DashboardChrome() {
   const { user, isAdmin, restaurants, active } = await getDashboardContext()
   const groups = navForRole(active?.role ?? null)
-  const badges = active && ["owner", "manager"].includes(active.role) ? await getNavBadges(active.restaurant.id) : {}
+  const badges = active ? await getNavBadges(active.restaurant.id) : {}
   const options = restaurants.map((r) => ({ id: r.restaurant.id, name: r.restaurant.name, role: r.role }))
 
   const switcher = active ? <RestaurantSwitcher options={options} activeId={active.restaurant.id} /> : null

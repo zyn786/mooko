@@ -49,5 +49,7 @@ export const feedbackFilterSchema = z.object({
   rating: z.enum(["all", "low", "mid", "high"]).catch("all"),
   sort: z.enum(["newest", "oldest", "lowest"]).catch("newest"),
   page: z.coerce.number().int().min(1).max(1000).catch(1),
+  /** Free-text search in the guest's comment. */
+  q: z.string().trim().max(80).catch("").default(""),
 })
 export type FeedbackFilter = z.infer<typeof feedbackFilterSchema>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, InboxIcon } from "lucide-react"
+import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, InboxIcon, SearchIcon, XIcon } from "lucide-react"
 import { cn } from "cn"
 import {
   EmptyState,
@@ -12,6 +12,7 @@ import {
 } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import { FeedbackCard } from "@/features/feedback/components/feedback-card"
 import { FEEDBACK_PAGE_SIZE, getFeedbackPage, getFeedbackSummary } from "@/features/feedback/queries"
 import { feedbackFilterSchema, type FeedbackFilter } from "@/features/feedback/schemas"
@@ -34,6 +35,7 @@ function hrefFor(filter: FeedbackFilter, patch: Partial<FeedbackFilter>) {
   if (next.rating !== "all") params.set("rating", next.rating)
   if (next.sort !== "newest") params.set("sort", next.sort)
   if (next.page > 1) params.set("page", String(next.page))
+  if (next.q) params.set("q", next.q)
   const qs = params.toString()
   return qs ? `/dashboard/feedback?${qs}` : "/dashboard/feedback"
 }
@@ -54,14 +56,16 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
 }
 
 async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "searchParams">) {
-  const access = await getRestaurantAccess()
+  const access = await getRestaurantAccess(["owner", "manager", "staff"])
   if (access.kind === "no-restaurant") return <NoRestaurantState isAdmin={access.ctx.isAdmin} />
   if (access.kind === "forbidden") return <ForbiddenState />
+  // Staff read feedback; only owners/managers triage it (also enforced by RLS).
+  const readOnly = access.active.role === "staff"
 
   const filter = feedbackFilterSchema.parse(await searchParams)
   const restaurant = access.active.restaurant
   const [{ entries, total }, summary] = await Promise.all([
-    getFeedbackPage(restaurant.id, filter),
+    getFeedbackPage(restaurant.id, filter, { includeContact: !readOnly }),
     getFeedbackSummary(restaurant.id),
   ])
   const pages = Math.max(1, Math.ceil(total / FEEDBACK_PAGE_SIZE))
@@ -71,7 +75,11 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
     <>
       <PageHeader
         title="Feedback"
-        description="Private messages from your guests. Never published."
+        description={
+          readOnly
+            ? "Private messages from your guests. Read-only for staff."
+            : "Private messages from your guests. Never published."
+        }
         actions={
           live ? (
             <Button asChild variant="outline" className="h-11 bg-white">
@@ -107,6 +115,31 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
       </div>
 
       <div className="mb-6 space-y-3">
+        {/* Plain GET form: works without JS; keeps the other filters. */}
+        <form role="search" action="/dashboard/feedback" className="relative max-w-md">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            type="search"
+            name="q"
+            defaultValue={filter.q}
+            placeholder="Search comments"
+            aria-label="Search comments"
+            maxLength={80}
+            className="h-11 rounded-xl bg-white pr-11 pl-9"
+          />
+          {filter.status !== "new" ? <input type="hidden" name="status" value={filter.status} /> : null}
+          {filter.rating !== "all" ? <input type="hidden" name="rating" value={filter.rating} /> : null}
+          {filter.sort !== "newest" ? <input type="hidden" name="sort" value={filter.sort} /> : null}
+          {filter.q ? (
+            <Link
+              href={hrefFor(filter, { q: "" })}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted"
+            >
+              <XIcon className="size-4" aria-hidden />
+            </Link>
+          ) : null}
+        </form>
         <nav aria-label="Filter by status" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           <Chip href={hrefFor(filter, { status: "new" })} active={filter.status === "new"}>New</Chip>
           <Chip href={hrefFor(filter, { status: "reviewed" })} active={filter.status === "reviewed"}>Reviewed</Chip>
@@ -128,7 +161,13 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
       {entries.length === 0 ? (
         <EmptyState
           icon={<InboxIcon className="size-5" aria-hidden />}
-          title={filter.status === "new" && filter.rating === "all" ? "You're all caught up" : "No feedback here"}
+          title={
+            filter.q
+              ? `No comments match "${filter.q}"`
+              : filter.status === "new" && filter.rating === "all"
+                ? "You're all caught up"
+                : "No feedback here"
+          }
           body={
             summary.last30Count === 0 && filter.status === "new"
               ? "When guests send feedback from your page, it will appear here."
@@ -139,7 +178,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
         <ul className="space-y-3">
           {entries.map((entry) => (
             <li key={entry.id}>
-              <FeedbackCard restaurantId={restaurant.id} entry={entry} />
+              <FeedbackCard restaurantId={restaurant.id} entry={entry} readOnly={readOnly} />
             </li>
           ))}
         </ul>

@@ -11,6 +11,8 @@ export type TeamMember = {
   status: Database["public"]["Enums"]["member_status"]
   activatedAt: string | null
   inviteExpiresAt: string | null
+  /** Staff only: assigned branch ids (empty = all branches). */
+  branchIds: string[]
 }
 
 export async function getTeam(restaurantId: string): Promise<TeamMember[]> {
@@ -18,7 +20,7 @@ export async function getTeam(restaurantId: string): Promise<TeamMember[]> {
   const { data, error } = await supabase
     .from("restaurant_members")
     .select(
-      "id, user_id, invited_email, role, status, activated_at, invite_expires_at, profile:profiles!restaurant_members_user_id_fkey(full_name, email)",
+      "id, user_id, invited_email, role, status, activated_at, invite_expires_at, profile:profiles!restaurant_members_user_id_fkey(full_name, email), branches:member_branches(branch_id)",
     )
     .eq("restaurant_id", restaurantId)
     .order("created_at", { ascending: true })
@@ -35,6 +37,7 @@ export async function getTeam(restaurantId: string): Promise<TeamMember[]> {
       status: m.status,
       activatedAt: m.activated_at,
       inviteExpiresAt: m.invite_expires_at,
+      branchIds: (m.branches ?? []).map((b) => b.branch_id),
     }))
     .sort((a, b) => roleOrder[a.role] - roleOrder[b.role])
 }

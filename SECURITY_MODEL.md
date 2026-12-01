@@ -123,14 +123,25 @@ change, admin role grant/revoke. Audit rows are append-only.
 Supabase lint `0029 authenticated_security_definer_function_executable` flags the
 public RPCs (`admin_*` incl. `admin_add_owner` / `admin_set_platform_admin`,
 `add_member`, `update_member_role`, `set_member_active`, `accept_pending_invites`,
-`can_manage_team`). This is by design: they are the only write
-path for those tables, each re-checks `auth.uid()` + role (and `aal2` for admin RPCs)
-before doing anything, and `supabase/tests/rpc_team_smoke.sql` proves the denials.
+`can_manage_team`, `set_member_branches`, `set_menu_item_availability`). This is by
+design: they are the only write path for those tables/columns, each re-checks
+`auth.uid()` + role (and `aal2` for admin RPCs) before doing anything, and
+`supabase/tests/rpc_team_smoke.sql` + `supabase/tests/staff_smoke.sql` prove the denials.
 Any **new** SECURITY DEFINER function in `public` must meet the same bar and get a test.
 
-Lint `0028 anon_security_definer_function_executable` on `public.restaurant_has_wifi`:
-intentional — it returns only a boolean, and only `true` for restaurants that are already
-public. The Wi-Fi SSID/password are never readable through the Data API by anon.
+Lint `0028 anon_security_definer_function_executable`:
+- `public.restaurant_has_wifi` — returns only a boolean, and only `true` for restaurants
+  that are already public. The Wi-Fi SSID/password are never readable by anon.
+- `public.restaurant_public_rating` — returns only `average` + `total` (no rows, no text,
+  no contact data), only for public restaurants that haven't hidden the rating, and only
+  from 5 ratings up. Individual feedback stays behind RLS.
+
+## 10a-2. Staff role (D19)
+Staff: read menu, toggle `is_available` via `set_menu_item_availability` (no UPDATE
+policy on menu tables, so nothing else is writable), read feedback (no UPDATE). The app
+never selects guest contact columns for staff; note RLS itself still permits staff to read
+them, since feedback is restaurant-wide in V1. Branch scope (`member_branches`) is set by
+owners via `set_member_branches`; feedback has no branch in V1, so it is not branch-scoped.
 
 Lint `auth_leaked_password_protection`: Mooko uses passwordless email codes, so this
 has no effect today; enable it in the Supabase dashboard anyway before production.

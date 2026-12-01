@@ -35,7 +35,16 @@ function Stars({ value, label }: { value: number; label: string }) {
   )
 }
 
-export function FeedbackCard({ restaurantId, entry }: { restaurantId: string; entry: FeedbackEntry }) {
+export function FeedbackCard({
+  restaurantId,
+  entry,
+  readOnly = false,
+}: {
+  restaurantId: string
+  entry: FeedbackEntry
+  /** Staff: read the feedback only — no triage buttons, no guest contact details. */
+  readOnly?: boolean
+}) {
   const [pending, startTransition] = useTransition()
 
   function setStatus(status: FeedbackStatus) {
@@ -86,7 +95,7 @@ export function FeedbackCard({ restaurantId, entry }: { restaurantId: string; en
           <p className="text-sm text-muted-foreground italic">No message.</p>
         )}
 
-        {entry.contactName || entry.contactEmail || entry.contactPhone ? (
+        {!readOnly && (entry.contactName || entry.contactEmail || entry.contactPhone) ? (
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {entry.contactName ? (
               <li className="flex items-center gap-1.5">
@@ -113,6 +122,7 @@ export function FeedbackCard({ restaurantId, entry }: { restaurantId: string; en
           </ul>
         ) : null}
 
+        {readOnly ? null : (
         <div className="flex flex-wrap gap-2 border-t pt-3">
           {entry.status === "new" ? (
             <Button className="h-11" disabled={pending} onClick={() => setStatus("reviewed")}>
@@ -130,6 +140,7 @@ export function FeedbackCard({ restaurantId, entry }: { restaurantId: string; en
             </Button>
           ) : null}
         </div>
+        )}
       </CardContent>
     </Card>
   )
