@@ -21,6 +21,7 @@ import { FeedbackSheet } from "@/features/feedback/components/feedback-sheet"
 import { FeaturedStrip } from "@/features/menu/components/public/featured-strip"
 import { getPublicMenu } from "@/features/menu/queries"
 import { HoursList, OpenBadge, TodayHours } from "@/features/public-page/components/open-status"
+import { CompactTitleBar } from "@/features/public-page/components/compact-title-bar"
 import { SocialIcon } from "@/features/public-page/components/social-icon"
 import { SwipeNav } from "@/features/public-page/components/swipe-nav"
 import { WifiButton } from "@/features/public-page/components/wifi-button"
@@ -104,9 +105,15 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
       <Tracker restaurantId={r.id} view="profile_view" />
       <Hero r={r} />
 
-      <header className="safe-px relative z-10 -mt-10 flex flex-col items-center text-center sm:px-6">
+      <CompactTitleBar name={r.name} menuHref={hasMenu ? `/b/${r.slug}/menu` : null} />
+      <header id="profile-header" className="safe-px relative z-10 -mt-10 flex flex-col items-center text-center sm:px-6">
         <LogoBadge r={r} />
-        <h1 className="rise mt-3 text-2xl [--i:1] leading-tight font-extrabold sm:text-3xl">{r.name}</h1>
+        <h1 className="rise mt-3 text-[1.75rem] leading-[1.1] font-extrabold tracking-[-0.025em] text-balance sm:text-3xl [--i:1]">
+          {r.name}
+        </h1>
+        {r.category || r.city ? (
+          <p className="rise mt-1 text-sm text-muted-foreground [--i:1]">{[r.category, r.city].filter(Boolean).join(" · ")}</p>
+        ) : null}
         {s.hours || r.rating ? (
           <div className="rise mt-2 flex flex-wrap items-center justify-center gap-2 [--i:2]">
             {s.hours ? <OpenBadge hours={r.hours} timeZone={r.timezone} /> : null}
@@ -125,9 +132,9 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
           </div>
         ) : null}
         {r.description ? (
-          <p className="rise mt-2 text-sm leading-relaxed whitespace-pre-line [--i:3] text-muted-foreground">{r.description}</p>
-        ) : r.category || r.city ? (
-          <p className="rise mt-2 text-sm text-muted-foreground [--i:3]">{[r.category, r.city].filter(Boolean).join(" · ")}</p>
+          <p className="rise mt-3 max-w-sm text-[0.9375rem] leading-relaxed text-pretty whitespace-pre-line text-foreground/75 [--i:3]">
+            {r.description}
+          </p>
         ) : null}
         {hasMenu ? (
           <Link
@@ -361,7 +368,8 @@ function Hero({ r }: { r: PublicRestaurant }) {
           className="settle size-full object-cover"
         />
       ) : (
-        <div className="size-full bg-[radial-gradient(circle_at_80%_20%,var(--color-brand-lime)_0,transparent_45%)] opacity-60" />
+        // No cover photo yet: a branded backdrop instead of an empty block.
+        <div className="size-full bg-[radial-gradient(circle_at_15%_85%,#c7f36b_0,transparent_45%),radial-gradient(circle_at_88%_15%,#9fd13f_0,transparent_40%),linear-gradient(140deg,#3a3d36,#111)]" />
       )}
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15" />
     </div>
@@ -370,7 +378,7 @@ function Hero({ r }: { r: PublicRestaurant }) {
 
 function LogoBadge({ r }: { r: PublicRestaurant }) {
   return (
-    <div className="pop size-20 overflow-hidden rounded-2xl border-2 border-white bg-brand-lime p-0.5 shadow-md">
+    <div className="pop size-20 overflow-hidden rounded-[1.4rem] border-[3px] border-white bg-brand-lime shadow-[0_8px_24px_rgb(17_17_17/0.18)]">
       {r.logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-optimised logo
         <img
@@ -378,15 +386,21 @@ function LogoBadge({ r }: { r: PublicRestaurant }) {
           alt={`${r.name} logo`}
           width={80}
           height={80}
-          className="size-full rounded-xl bg-white object-cover"
+          className="size-full bg-white object-cover"
         />
       ) : (
-        <span className="grid size-full place-items-center font-heading text-3xl font-extrabold text-brand-black">
-          {r.name.charAt(0).toUpperCase()}
+        <span className="grid size-full place-items-center font-heading text-2xl font-extrabold tracking-tight text-brand-black">
+          {initials(r.name)}
         </span>
       )}
     </div>
   )
+}
+
+/** "CAFE BAKLAVA" → "CB"; "Kolachi" → "K". */
+function initials(name: string) {
+  const words = name.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w))
+  return words.slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("") || "?"
 }
 
 function ProfileSkeleton() {

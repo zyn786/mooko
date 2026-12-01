@@ -22,6 +22,12 @@ All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.
   deferred to V2 (owner decision 2026-12-01).
 
 ### Added
+- Public website as one page (/#features, /#how-it-works, /#pricing, /#about, /#contact) with
+  scroll-spy header, mobile menu, old URLs redirected; pricing from active plans (anon
+  read of active plans); contact form stored in `contact_requests` (validation, honeypot,
+  rate limits) with a Super Admin Inbox; WhatsApp support +92 324 9294234; hero phone
+  illustration with example cafe. Restaurant page: branded cover/initials fallbacks,
+  compact iOS-style title bar, featured list. apple-design skill installed (reviewed).
 - Self-signup (D18): /register (name + email → one-time code; same response for existing
   emails; honeypot; rate limits) and /onboarding (name, auto web address, category, city,
   phone, address) → `register_restaurant` creates a PENDING, unpublished restaurant with

@@ -290,6 +290,15 @@
     animation: none !important;
   }
 }
+/* Reduce transparency: frosted surfaces become solid (dimming scrims stay as they are). */
+@media (prefers-reduced-transparency: reduce) {
+  [class*="backdrop-blur"]:not([data-slot="sheet-overlay"]) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-color: var(--background) !important;
+  }
+}
+
 /* Smooth height animation for <details> accordions where supported. */
 @supports (interpolate-size: allow-keywords) {
   :root {

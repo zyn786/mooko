@@ -53,6 +53,9 @@ network). Use it for targeted UX/chart/accessibility checks:
 `python -I .claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --domain ux|chart`.
 Mooko's brand tokens below override any palette/font it suggests. Don't run
 `--persist`/`--force` without asking.
+`.claude/skills/apple-design` (MIT, Emil Kowalski, reviewed 2026-12-01: Markdown only, no
+scripts) — motion/material/typography guidance. Notable rules we follow: no slow idle
+loops, respect reduced motion AND reduced transparency, size-specific heading tracking.
 
 ## Brand
 Black #111111 · Lime #C7F36B · White #FFFFFF · Bg #F8F9F6 · Border #E8EAE5 ·

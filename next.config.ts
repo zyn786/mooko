@@ -28,6 +28,14 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // One-page site: old marketing URLs land on the matching section of the home page.
+  async redirects() {
+    return ["features", "how-it-works", "pricing", "about", "contact"].map((section) => ({
+      source: `/${section}`,
+      destination: `/#${section}`,
+      permanent: false,
+    }))
+  },
   async headers() {
     return [
       // Each path gets exactly one of the two sets (no duplicate X-Frame-Options).

@@ -100,3 +100,8 @@ export const endSubscriptionSchema = z.object({
 export const addOwnerSchema = z.object({ restaurantId: z.uuid(), email: emailSchema })
 export const grantAdminSchema = z.object({ email: emailSchema })
 export const revokeAdminSchema = z.object({ userId: z.uuid() })
+
+export const contactStatusSchema = z.object({
+  id: z.uuid(),
+  status: z.enum(["new", "handled"]),
+})

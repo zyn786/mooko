@@ -65,6 +65,36 @@ export type Database = {
           },
         ]
       }
+      contact_requests: {
+        Row: {
+          city: string | null
+          created_at: string
+          email: string
+          handled_at: string | null
+          handled_by: string | null
+          id: string
+          message: string
+          name: string
+          phone: string | null
+          restaurant_name: string | null
+          status: string
+        }
+        Insert: {
+          city?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          message: string
+          name: string
+          phone?: string | null
+          restaurant_name?: string | null
+          status?: string
+        }
+        Update: {
+          status?: string
+        }
+        Relationships: []
+      }
       engagement_events: {
         Row: {
           access_point_id: string | null

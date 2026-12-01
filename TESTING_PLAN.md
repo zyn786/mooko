@@ -92,9 +92,9 @@ integration + RLS tests pass, phase-relevant E2E pass, build succeeds.
 
 ## Rate limits on staging (repeated local runs)
 All E2E traffic comes from one IP, so many full runs within an hour can hit the real
-per-IP limits (feedback, Wi-Fi reveal, registration) and fail with "Please try again
+per-IP limits (feedback, Wi-Fi reveal, registration, contact form) and fail with "Please try again
 later". That is the protection working. To reset on **staging only**, run in the SQL
-editor: `delete from app.rate_limits where split_part(bucket, ':', 1) in ('wifi','feedback','feedback-ip','register');`
+editor: `delete from app.rate_limits where split_part(bucket, ':', 1) in ('wifi','feedback','feedback-ip','register','contact');`
 
 ## SQL smoke tests
 `supabase/tests/*.sql` run as simulated users inside a transaction and always roll back;

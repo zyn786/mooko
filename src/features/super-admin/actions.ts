@@ -1,8 +1,9 @@
 "use server"
 
-import { refresh } from "next/cache"
+import { refresh, updateTag } from "next/cache"
 import { appUrl } from "@/config/env"
 import { getSessionUser } from "@/features/auth/session"
+import { PLANS_TAG } from "@/features/marketing/queries"
 import { invalidatePublicRestaurant } from "@/features/public-page/invalidate"
 import { isPlatformAdmin } from "@/features/restaurants/queries"
 import { ensureAccountForEmail } from "@/features/team/accounts"
@@ -15,6 +16,7 @@ import {
   addOwnerSchema,
   assignPlanSchema,
   categorySchema,
+  contactStatusSchema,
   createRestaurantSchema,
   endSubscriptionSchema,
   grantAdminSchema,
@@ -41,6 +43,24 @@ export async function saveCategory(input: unknown): Promise<ActionResult> {
   return { ok: true, message: id ? "Category saved." : "Category added." }
 }
 
+/** Contact inbox: mark a request handled / new again (RLS: super admins only). */
+export async function setContactStatus(input: unknown): Promise<ActionResult> {
+  const parsed = contactStatusSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Invalid request." }
+  if (!(await requireAdminAal2())) return ADMIN_REQUIRED
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("contact_requests")
+    .update({ status: parsed.data.status })
+    .eq("id", parsed.data.id)
+    .select("id")
+    .maybeSingle()
+  if (error) return { ok: false, error: friendlyDbError(error, "admin.contact") }
+  if (!data) return { ok: false, error: "Message not found." }
+  refresh()
+  return { ok: true, message: parsed.data.status === "handled" ? "Marked as handled." : "Moved back to new." }
+}
+
 export async function savePlan(input: unknown): Promise<ActionResult> {
   const parsed = planSchema.safeParse(input)
   if (!parsed.success) {
@@ -63,6 +83,7 @@ export async function savePlan(input: unknown): Promise<ActionResult> {
     ? await supabase.from("plans").update(values).eq("id", id)
     : await supabase.from("plans").insert({ ...values, slug })
   if (error) return { ok: false, error: error.code === "23505" ? "That plan slug already exists." : friendlyDbError(error, "admin.plan") }
+  updateTag(PLANS_TAG) // /pricing shows the change immediately
   refresh()
   return { ok: true, message: id ? "Plan saved." : "Plan added." }
 }

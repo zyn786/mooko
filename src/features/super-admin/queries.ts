@@ -237,6 +237,42 @@ export async function listSubscriptionsForAdmin(opts: { status?: SubscriptionSta
   return { rows, total: count ?? 0 }
 }
 
+export type ContactRequest = {
+  id: string
+  name: string
+  email: string
+  phone: string | null
+  restaurantName: string | null
+  city: string | null
+  message: string
+  status: "new" | "handled"
+  createdAt: string
+}
+
+export async function listContactRequests(opts: { status: "new" | "handled" | "all"; page: number }) {
+  const supabase = await createClient()
+  let query = supabase
+    .from("contact_requests")
+    .select("id, name, email, phone, restaurant_name, city, message, status, created_at", { count: "exact" })
+    .order("created_at", { ascending: false })
+  if (opts.status !== "all") query = query.eq("status", opts.status)
+  const from = (opts.page - 1) * ADMIN_PAGE_SIZE
+  const { data, error, count } = await query.range(from, from + ADMIN_PAGE_SIZE - 1)
+  if (error) throw new Error(`Failed to load inbox: ${error.message}`)
+  const rows: ContactRequest[] = (data ?? []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    email: c.email,
+    phone: c.phone,
+    restaurantName: c.restaurant_name,
+    city: c.city,
+    message: c.message,
+    status: c.status === "handled" ? "handled" : "new",
+    createdAt: c.created_at,
+  }))
+  return { rows, total: count ?? 0 }
+}
+
 export async function listCategoriesForAdmin() {
   const supabase = await createClient()
   const { data, error } = await supabase

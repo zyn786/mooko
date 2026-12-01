@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   CreditCardIcon,
+  InboxIcon,
   LayoutDashboardIcon,
   LayersIcon,
   ScrollTextIcon,
@@ -16,7 +17,13 @@ import { cn } from "cn"
 
 // Customers are hidden until V2 (D20).
 const GROUPS: { label: string; links: { href: string; label: string; icon: LucideIcon }[] }[] = [
-  { label: "Platform", links: [{ href: "/super-admin", label: "Overview", icon: LayoutDashboardIcon }] },
+  {
+    label: "Platform",
+    links: [
+      { href: "/super-admin", label: "Overview", icon: LayoutDashboardIcon },
+      { href: "/super-admin/inbox", label: "Inbox", icon: InboxIcon },
+    ],
+  },
   {
     label: "Restaurants",
     links: [

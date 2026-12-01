@@ -14,7 +14,7 @@ export default function ForgotPasswordPage() {
       footer={
         <>
           Lost access to your email?{" "}
-          <Link href="/contact" className="font-medium text-foreground underline underline-offset-4">
+          <Link href="/#contact" className="font-medium text-foreground underline underline-offset-4">
             Contact support
           </Link>{" "}
           and we&apos;ll help you recover your account.

@@ -204,3 +204,22 @@ test.describe("public guest rating", () => {
     }
   })
 })
+
+test.describe("compact title bar", () => {
+  test("appears after scrolling past the header, hidden from assistive tech before", async ({ page }) => {
+    // Short viewport so even a small page scrolls past its header.
+    const width = page.viewportSize()?.width ?? 390
+    await page.setViewportSize({ width, height: 420 })
+    await page.goto(`/b/${E2E.restaurantSlug}`)
+    const bar = page.locator("[data-compact-bar]")
+    await expect(bar).toHaveAttribute("aria-hidden", "true")
+    await expect(bar).toContainText("E2E Café")
+    await expect(async () => {
+      await page.mouse.wheel(0, 1500)
+      await expect(bar).toHaveAttribute("aria-hidden", "false", { timeout: 1_000 })
+    }).toPass({ timeout: 10_000 })
+    await expect(bar).toHaveAttribute("aria-hidden", "false")
+    await expect(bar.getByRole("link", { name: "Menu" })).toHaveAttribute("href", `/b/${E2E.restaurantSlug}/menu`)
+    await noHorizontalOverflow(page)
+  })
+})
