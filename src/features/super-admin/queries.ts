@@ -194,6 +194,49 @@ export async function getRestaurantDetailForAdmin(id: string) {
   }
 }
 
+export const SUBSCRIPTION_STATUSES = ["trialing", "active", "past_due", "cancelled", "expired"] as const
+export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number]
+export const CURRENT_SUBSCRIPTION: SubscriptionStatus[] = ["trialing", "active", "past_due"]
+
+export type AdminSubscriptionRow = {
+  id: string
+  status: string
+  startsAt: string
+  endsAt: string | null
+  notes: string | null
+  plan: { name: string; priceMinor: number; billingPeriod: string } | null
+  restaurant: { id: string; name: string; slug: string } | null
+}
+
+/** All subscriptions across restaurants ("current" = trialing/active/past_due). */
+export async function listSubscriptionsForAdmin(opts: { status?: SubscriptionStatus | "current" | "all"; page?: number } = {}) {
+  const supabase = await createClient()
+  const page = Math.max(1, opts.page ?? 1)
+  let query = supabase
+    .from("restaurant_subscriptions")
+    .select(
+      "id, status, starts_at, ends_at, notes, plan:plans(name, price_minor, billing_period), restaurant:restaurants(id, name, slug)",
+      { count: "exact" },
+    )
+    .order("created_at", { ascending: false })
+  const status = opts.status ?? "current"
+  if (status === "current") query = query.in("status", CURRENT_SUBSCRIPTION)
+  else if (status !== "all") query = query.eq("status", status)
+  const from = (page - 1) * ADMIN_PAGE_SIZE
+  const { data, error, count } = await query.range(from, from + ADMIN_PAGE_SIZE - 1)
+  if (error) throw new Error(`Failed to load subscriptions: ${error.message}`)
+  const rows: AdminSubscriptionRow[] = (data ?? []).map((s) => ({
+    id: s.id,
+    status: s.status,
+    startsAt: s.starts_at,
+    endsAt: s.ends_at,
+    notes: s.notes,
+    plan: s.plan ? { name: s.plan.name, priceMinor: s.plan.price_minor, billingPeriod: s.plan.billing_period } : null,
+    restaurant: s.restaurant ? { id: s.restaurant.id, name: s.restaurant.name, slug: s.restaurant.slug } : null,
+  }))
+  return { rows, total: count ?? 0 }
+}
+
 export async function listCategoriesForAdmin() {
   const supabase = await createClient()
   const { data, error } = await supabase

@@ -22,6 +22,10 @@ All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.
   deferred to V2 (owner decision 2026-12-01).
 
 ### Added
+- Super Admin: dark grouped sidebar on desktop (tabs on mobile) with quick restaurant
+  search on every page; Subscriptions page (current/all/per-status, links to the
+  restaurant's Plan tab); restaurant detail split into Overview / Team / Plan (with
+  history) / Activity tabs; audit log filterable to one restaurant.
 - Menu editor: search (accent-insensitive; reordering hidden while filtering) and
   Duplicate item (copy is hidden from guests until edited).
 - QR print sheet `/dashboard/qr/print` (all active QR codes or `?id=` one): A4 table

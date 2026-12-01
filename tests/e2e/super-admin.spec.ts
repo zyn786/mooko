@@ -19,6 +19,7 @@ test("every admin page renders without horizontal overflow", async ({ page }) =>
     "/super-admin/plans",
     "/super-admin/users",
     "/super-admin/audit-logs",
+    "/super-admin/subscriptions",
   ]) {
     await page.goto(path)
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
@@ -39,7 +40,11 @@ test.describe("admin operations", () => {
     await expect(page).toHaveURL(/q=e2e-cafe/)
     await page.getByRole("link", { name: "E2E Café", exact: true }).click()
     await expect(page.getByRole("heading", { level: 1, name: "E2E Café" })).toBeVisible()
+    const sections = page.getByRole("navigation", { name: "Restaurant sections" })
+    await sections.getByRole("link", { name: /^Team/ }).click()
+    await expect(page).toHaveURL(/tab=team/)
     await expect(page.getByRole("listitem").filter({ hasText: E2E.ownerEmail }).first()).toBeVisible()
+    await sections.getByRole("link", { name: "Plan" }).click()
 
     await page.getByRole("button", { name: "Assign plan" }).click()
     await expect(page.getByText("Plan assigned.")).toBeVisible({ timeout: 15_000 })
@@ -50,7 +55,12 @@ test.describe("admin operations", () => {
     await expect(page.getByText("Subscription updated.")).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText("No plan assigned.")).toBeVisible()
 
-    // Audit trail on the restaurant page records it
+    // Activity tab records it, and the full log can be filtered to this restaurant
+    await sections.getByRole("link", { name: "Activity" }).click()
+    await expect(page.getByText("subscription.insert").first()).toBeVisible()
+    await page.getByRole("link", { name: /Full audit log for/ }).click()
+    await expect(page).toHaveURL(/audit-logs\?restaurant=/)
+    await expect(page.getByText(/One restaurant/)).toBeVisible()
     await expect(page.getByText("subscription.insert").first()).toBeVisible()
   })
 
@@ -136,5 +146,29 @@ test.describe("access control", () => {
       await expect(o.getByText(/could not be found|404/i).first()).toBeVisible()
     }
     await owner.close()
+  })
+})
+
+test.describe("navigation and subscriptions", () => {
+  test("quick search from any admin page opens filtered restaurants", async ({ page }, info) => {
+    await page.goto("/super-admin/plans")
+    const quick = page.getByRole("searchbox", { name: "Quick search: restaurants" }).locator("visible=true")
+    await quick.fill("e2e-cafe")
+    await quick.press("Enter")
+    await expect(page).toHaveURL(/\/super-admin\/restaurants\?q=e2e-cafe/)
+    await expect(page.getByRole("link", { name: "E2E Café", exact: true })).toBeVisible()
+    if (info.project.name === "desktop") {
+      await expect(page.getByRole("complementary").getByRole("link", { name: "Restaurants" })).toHaveAttribute("aria-current", "page")
+    }
+  })
+
+  test("subscriptions list filters by status", async ({ page }) => {
+    await page.goto("/super-admin/subscriptions")
+    await expect(page.getByRole("heading", { level: 1, name: "Subscriptions" })).toBeVisible()
+    const filters = page.getByRole("navigation", { name: "Filter by status" })
+    await filters.getByRole("link", { name: "All" }).click()
+    await expect(page).toHaveURL(/status=all/)
+    await expect(filters.getByRole("link", { name: "All" })).toHaveAttribute("aria-current", "true")
+    await noHorizontalOverflow(page)
   })
 })

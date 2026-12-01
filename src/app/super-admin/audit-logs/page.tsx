@@ -25,6 +25,8 @@ const FILTERS = [
 const filterSchema = z.object({
   action: z.enum(FILTERS.map((f) => f.key) as [string, ...string[]]).catch(""),
   page: z.coerce.number().int().min(1).max(1000).catch(1),
+  /** Optional: one restaurant's trail (linked from its Activity tab). */
+  restaurant: z.uuid().optional().catch(undefined),
 })
 
 export default function AuditLogPage({ searchParams }: PageProps<"/super-admin/audit-logs">) {
@@ -39,18 +41,33 @@ async function Content({ searchParams }: Pick<PageProps<"/super-admin/audit-logs
   const gate = await getAdminGate()
   if (gate.kind !== "ok") return null
   const filter = filterSchema.parse(await searchParams)
-  const { rows, total, pageSize } = await getAuditLog({ page: filter.page, action: filter.action || undefined })
+  const { rows, total, pageSize } = await getAuditLog({
+    page: filter.page,
+    action: filter.action || undefined,
+    restaurantId: filter.restaurant,
+  })
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const href = (action: string, page = 1) => {
     const p = new URLSearchParams()
     if (action) p.set("action", action)
     if (page > 1) p.set("page", String(page))
+    if (filter.restaurant) p.set("restaurant", filter.restaurant)
     return `/super-admin/audit-logs${p.size ? `?${p}` : ""}`
   }
 
   return (
     <>
       <PageHeader title="Audit log" description="Append-only record of sensitive actions. Entries can't be edited or deleted." />
+      {filter.restaurant ? (
+        <p className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+          <span className="rounded-full bg-brand-lime px-3 py-1 font-semibold text-brand-black">
+            One restaurant{rows[0]?.restaurantName ? `: ${rows[0].restaurantName}` : ""}
+          </span>
+          <Link href="/super-admin/audit-logs" className="min-h-11 content-center font-medium underline-offset-4 hover:underline">
+            Show all restaurants
+          </Link>
+        </p>
+      ) : null}
       <nav aria-label="Filter by area" className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1">
         {FILTERS.map((f) => (
           <Link
