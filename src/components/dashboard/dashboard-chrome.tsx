@@ -49,7 +49,7 @@ export async function DashboardChrome() {
 
   return (
     <>
-      <header className="safe-pt sticky top-0 z-30 border-b border-black/5 bg-background/80 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
+      <header className="safe-pt sticky top-0 z-30 border-b border-black/5 print:hidden bg-background/80 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
         <div className="safe-px flex h-14 items-center justify-between gap-2">
           <Link href="/dashboard" aria-label="Dashboard home" className="pressable">
             <Logo />
@@ -69,7 +69,7 @@ export async function DashboardChrome() {
         />
       ) : null}
 
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-black/5 bg-white/70 backdrop-blur-xl lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col print:hidden border-r border-black/5 bg-white/70 backdrop-blur-xl lg:flex">
         <div className="space-y-4 p-4">
           <Link href="/dashboard" aria-label="Dashboard home" className="inline-flex px-1">
             <Logo />

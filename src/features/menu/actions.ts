@@ -169,6 +169,45 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
   return done(restaurantId, membership.restaurant.slug, "Item added.")
 }
 
+/** Copy an item into the same category, hidden from guests until edited. */
+export async function duplicateItem(input: unknown): Promise<ActionResult> {
+  const parsed = deleteSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Invalid request." }
+  const membership = await requireManagerOf(parsed.data.restaurantId)
+  if (!membership) return DENIED
+  const supabase = await createClient()
+  const { data: source, error: readError } = await supabase
+    .from("menu_items")
+    .select("category_id, name, description, image_url, price_minor, currency, is_available")
+    .eq("id", parsed.data.id)
+    .eq("restaurant_id", parsed.data.restaurantId)
+    .maybeSingle()
+  if (readError) return { ok: false, error: friendlyDbError(readError, "menu.item.duplicate") }
+  if (!source) return { ok: false, error: "Item not found." }
+
+  const { count } = await supabase
+    .from("menu_items")
+    .select("id", { count: "exact", head: true })
+    .eq("restaurant_id", parsed.data.restaurantId)
+  if ((count ?? 0) >= MAX_ITEMS) return { ok: false, error: `A menu can have up to ${MAX_ITEMS} items.` }
+  const { count: inCategory } = await supabase
+    .from("menu_items")
+    .select("id", { count: "exact", head: true })
+    .eq("category_id", source.category_id)
+
+  const suffix = " (copy)"
+  const { error } = await supabase.from("menu_items").insert({
+    ...source,
+    name: `${source.name.slice(0, 80 - suffix.length)}${suffix}`,
+    restaurant_id: parsed.data.restaurantId,
+    is_visible: false,
+    is_featured: false,
+    sort_order: (inCategory ?? 0) + 1,
+  })
+  if (error) return { ok: false, error: friendlyDbError(error, "menu.item.duplicate") }
+  return done(parsed.data.restaurantId, membership.restaurant.slug, "Copy added — hidden from guests until you edit it.")
+}
+
 export async function deleteItem(input: unknown): Promise<ActionResult> {
   const parsed = deleteSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Invalid request." }

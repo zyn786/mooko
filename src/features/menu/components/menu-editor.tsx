@@ -1,13 +1,15 @@
 "use client"
 
-import { useTransition } from "react"
+import { useDeferredValue, useMemo, useState, useTransition } from "react"
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  CopyPlusIcon,
   EyeOffIcon,
   ImageIcon,
   PencilIcon,
   PlusIcon,
+  SearchIcon,
   Trash2Icon,
   UtensilsIcon,
 } from "lucide-react"
@@ -15,17 +17,35 @@ import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { cldUrl } from "@/lib/cloudinary-url"
 import { formatMoney } from "@/lib/money"
-import { deleteCategory, deleteItem, moveCategory, moveItem, setItemAvailability } from "../actions"
+import { deleteCategory, deleteItem, duplicateItem, moveCategory, moveItem, setItemAvailability } from "../actions"
 import type { Menu } from "../queries"
 import { CategoryDialog } from "./category-dialog"
 import { ItemDialog } from "./item-dialog"
 
 export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: string; menu: Menu; currency: string }) {
   const [pending, startTransition] = useTransition()
+  const [query, setQuery] = useState("")
+  const deferred = useDeferredValue(query)
   const categoryOptions = menu.categories.map((c) => ({ id: c.id, name: c.name }))
+  const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+  const q = fold(deferred.trim())
+  const searching = q.length > 0
+  // While searching, show only matching items (categories match by name too) and hide reordering.
+  const categories = useMemo(
+    () =>
+      !searching
+        ? menu.categories
+        : menu.categories
+            .map((c) =>
+              fold(c.name).includes(q) ? c : { ...c, items: c.items.filter((i) => fold(`${i.name} ${i.description ?? ""}`).includes(q)) },
+            )
+            .filter((c) => c.items.length > 0 || fold(c.name).includes(q)),
+    [menu.categories, q, searching],
+  )
 
   function run(action: () => Promise<{ ok: boolean; error?: string; message?: string }>, quiet = false) {
     startTransition(async () => {
@@ -57,9 +77,29 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
     )
   }
 
+  const itemCount = menu.categories.reduce((n, c) => n + c.items.length, 0)
+
   return (
     <div className="space-y-6" aria-busy={pending}>
-      {menu.categories.map((category, ci) => (
+      {itemCount > 0 ? (
+        <div className="relative max-w-md">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={`Search ${itemCount} items`}
+            aria-label="Search menu items"
+            className="h-11 rounded-xl bg-white pl-9"
+          />
+        </div>
+      ) : null}
+      {searching && categories.length === 0 ? (
+        <p className="rounded-2xl bg-white p-8 text-center text-sm text-muted-foreground ring-1 ring-black/[0.05]">
+          No items match &ldquo;{deferred.trim()}&rdquo;.
+        </p>
+      ) : null}
+      {categories.map((category, ci) => (
         <Card key={category.id}>
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
@@ -76,6 +116,8 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1">
+              {searching ? null : (
+              <>
               <Button
                 variant="ghost"
                 size="icon-lg"
@@ -94,6 +136,8 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
               >
                 <ArrowDownIcon />
               </Button>
+              </>
+              )}
               <CategoryDialog
                 restaurantId={restaurantId}
                 category={category}
@@ -153,6 +197,8 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
                         />
                         <span className="hidden sm:inline">{item.isAvailable ? "Available" : "Unavailable"}</span>
                       </label>
+                      {searching ? null : (
+                      <>
                       <Button
                         variant="ghost"
                         size="icon-lg"
@@ -170,6 +216,17 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
                         onClick={() => run(() => moveItem({ restaurantId, id: item.id, direction: "down" }), true)}
                       >
                         <ArrowDownIcon />
+                      </Button>
+                      </>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="icon-lg"
+                        aria-label={`Duplicate ${item.name}`}
+                        disabled={pending}
+                        onClick={() => run(() => duplicateItem({ restaurantId, id: item.id }))}
+                      >
+                        <CopyPlusIcon />
                       </Button>
                       <ItemDialog
                         restaurantId={restaurantId}

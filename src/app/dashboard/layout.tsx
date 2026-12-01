@@ -17,7 +17,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
         </Suspense>
         <div className="min-w-0 flex-1">
           {/* Bottom padding clears the mobile tab bar. */}
-          <main className="safe-px mx-auto w-full max-w-[84rem] pt-6 pb-28 lg:px-8 lg:py-10">{children}</main>
+          <main className="safe-px mx-auto w-full max-w-[84rem] pt-6 pb-28 lg:px-8 lg:py-10 print:max-w-none print:p-0">{children}</main>
         </div>
       </div>
     </TooltipProvider>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import { NfcIcon, QrCodeIcon, TriangleAlertIcon } from "lucide-react"
+import Link from "next/link"
+import { NfcIcon, PrinterIcon, QrCodeIcon, TriangleAlertIcon } from "lucide-react"
 import {
   EmptyState,
   ForbiddenState,
@@ -9,6 +10,7 @@ import {
   PageSkeleton,
 } from "@/components/dashboard/page-states"
 import { CopyButton } from "@/components/copy-button"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { appUrl } from "@/config/env"
 import { AccessPointCard } from "@/features/access-points/components/access-point-card"
@@ -42,7 +44,20 @@ async function QrContent() {
       <PageHeader
         title="QR & NFC"
         description="Print QR codes for tables and counters, or write the link to NFC tags."
-        actions={points.length ? <CreateAccessPointDialog restaurantId={restaurant.id} /> : null}
+        actions={
+          points.length ? (
+            <>
+              {points.some((p) => p.kind === "qr" && p.isActive) ? (
+                <Button asChild variant="outline" className="h-11 bg-white">
+                  <Link href="/dashboard/qr/print">
+                    <PrinterIcon aria-hidden /> Print cards
+                  </Link>
+                </Button>
+              ) : null}
+              <CreateAccessPointDialog restaurantId={restaurant.id} />
+            </>
+          ) : null
+        }
       />
 
       <div className="space-y-6">

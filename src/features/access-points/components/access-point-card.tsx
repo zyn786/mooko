@@ -1,7 +1,8 @@
 "use client"
 
 import { useTransition } from "react"
-import { DownloadIcon, NfcIcon, QrCodeIcon } from "lucide-react"
+import Link from "next/link"
+import { DownloadIcon, NfcIcon, PrinterIcon, QrCodeIcon } from "lucide-react"
 import { toast } from "sonner"
 import { CopyButton } from "@/components/copy-button"
 import { Badge } from "@/components/ui/badge"
@@ -80,6 +81,13 @@ export function AccessPointCard({ restaurantId, ap }: { restaurantId: string; ap
                 <DownloadIcon aria-hidden /> SVG
               </a>
             </Button>
+            {ap.kind === "qr" && ap.isActive ? (
+              <Button asChild variant="outline" className="h-11 bg-white">
+                <Link href={`/dashboard/qr/print?id=${ap.id}`} aria-label={`Print card for ${ap.label}`}>
+                  <PrinterIcon aria-hidden /> Print
+                </Link>
+              </Button>
+            ) : null}
             <Select
               value={ap.destination}
               disabled={pending}

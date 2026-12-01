@@ -22,6 +22,10 @@ All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.
   deferred to V2 (owner decision 2026-12-01).
 
 ### Added
+- Menu editor: search (accent-insensitive; reordering hidden while filtering) and
+  Duplicate item (copy is hidden from guests until edited).
+- QR print sheet `/dashboard/qr/print` (all active QR codes or `?id=` one): A4 table
+  cards with restaurant name, QR, label and short link; dashboard chrome hidden in print.
 - Staff role (D19): owners invite Staff and assign branches; staff land on a searchable
   Menu availability board (sold out / back on via `set_menu_item_availability`, audited)
   and a read-only Feedback inbox without guest contact details. Everything else is
