@@ -61,7 +61,7 @@ export function NavLinks({
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
+                      "pressable flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium",
                       active
                         ? "bg-brand-black text-white"
                         : "text-foreground/80 hover:bg-sidebar-accent hover:text-foreground",

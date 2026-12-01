@@ -199,6 +199,34 @@
     transform: none;
   }
 }
+@keyframes push-in {
+  from {
+    transform: translateX(100%);
+    box-shadow: -24px 0 48px rgb(0 0 0 / 0.12);
+  }
+  to {
+    transform: none;
+    box-shadow: none;
+  }
+}
+@keyframes push-in-left {
+  from {
+    transform: translateX(-100%);
+    box-shadow: 24px 0 48px rgb(0 0 0 / 0.12);
+  }
+  to {
+    transform: none;
+    box-shadow: none;
+  }
+}
+/* Mirror of push-in: the game screen slides in from the left. */
+@utility push-in-left {
+  animation: push-in-left 460ms var(--ease-ios) backwards;
+}
+/* iOS navigation "push": the next screen slides in from the right. */
+@utility push-in {
+  animation: push-in 460ms var(--ease-ios) backwards;
+}
 /* Staggered entrance: set the step with [--i:N]. */
 @utility rise {
   animation: rise 620ms var(--ease-ios) backwards;
@@ -253,6 +281,8 @@
 @media (prefers-reduced-motion: reduce) {
   .draw,
   .ripple,
+  .push-in,
+  .push-in-left,
   .rise,
   .settle,
   .pop,

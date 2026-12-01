@@ -10,6 +10,7 @@ import { FormError } from "@/components/ui/form-error"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { submitFeedback } from "../public-actions"
+import { CONTACT_REQUIRED_MESSAGE } from "../schemas"
 import { StarRating } from "./star-rating"
 
 const MESSAGE_MAX = 2000
@@ -48,13 +49,20 @@ export function FeedbackForm({
   restaurantSlug,
   restaurantName,
   googleReviewUrl,
+  headingLevel = "h1",
+  onDone,
 }: {
   restaurantId: string
   restaurantSlug: string
   restaurantName: string
   /** Shown to every guest after submitting, whatever their rating (no review gating). */
   googleReviewUrl: string | null
+  /** "h2" inside the restaurant page sheet (the page already has an h1). */
+  headingLevel?: "h1" | "h2"
+  /** In a sheet, "Done" closes it instead of navigating. */
+  onDone?: () => void
 }) {
+  const Heading = headingLevel
   const [ratings, setRatings] = useState({ overall: 0, food: 0, service: 0, atmosphere: 0 })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -69,6 +77,11 @@ export function FeedbackForm({
       setErrors({ overall: "Please choose an overall rating." })
       return
     }
+    if (showContact && !String(formData.get("contactPhone") ?? "").trim() && !String(formData.get("contactEmail") ?? "").trim()) {
+      setErrors({ contactPhone: CONTACT_REQUIRED_MESSAGE, contactEmail: CONTACT_REQUIRED_MESSAGE })
+      document.getElementById("contactPhone")?.focus()
+      return
+    }
     startTransition(async () => {
       const result = await submitFeedback({
         restaurantId,
@@ -78,10 +91,11 @@ export function FeedbackForm({
         contactEmail: showContact ? String(formData.get("contactEmail") ?? "") : "",
         contactPhone: showContact ? String(formData.get("contactPhone") ?? "") : "",
         website: String(formData.get("website") ?? ""),
+        contactConsent: showContact,
       })
       if (result.ok) {
         setSent(true)
-        window.scrollTo({ top: 0, behavior: "smooth" })
+        if (!onDone) window.scrollTo({ top: 0, behavior: "smooth" })
       } else {
         setErrors(result.fieldErrors ?? {})
         setFormError(result.error)
@@ -95,7 +109,7 @@ export function FeedbackForm({
         <SuccessTick />
         <h2 className="rise mt-1 text-xl font-bold [--i:6]">Thank you!</h2>
         <p className="rise max-w-xs text-sm leading-relaxed text-muted-foreground [--i:7]">
-          Your feedback was sent privately to {restaurantName}. It isn&apos;t posted anywhere public.
+          Your feedback was sent privately to {restaurantName}. Your comments are never posted publicly.
         </p>
         {googleReviewUrl ? (
           <div className="rise mt-2 w-full rounded-2xl bg-muted/60 p-4 text-left [--i:9]">
@@ -107,17 +121,32 @@ export function FeedbackForm({
             </Button>
           </div>
         ) : null}
-        <Button asChild className="rise mt-2 h-11 w-full [--i:10]">
-          <Link href={`/b/${restaurantSlug}`}>Done</Link>
-        </Button>
+        {onDone ? (
+          <Button type="button" className="rise mt-2 h-11 w-full [--i:10]" onClick={onDone}>
+            Done
+          </Button>
+        ) : (
+          <Button asChild className="rise mt-2 h-11 w-full [--i:10]">
+            <Link href={`/b/${restaurantSlug}`}>Done</Link>
+          </Button>
+        )}
       </div>
     )
   }
 
   return (
-    <form action={onSubmit} className="space-y-4" noValidate>
+    // onSubmit (not `action`): React resets a form after its action runs, which wiped the
+    // guest's comment and unticked "may contact me" whenever validation failed.
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        onSubmit(new FormData(e.currentTarget))
+      }}
+      className="space-y-4"
+      noValidate
+    >
       <section className={`${CARD} rise p-5 text-center`}>
-        <h1 className="text-2xl font-bold tracking-tight">How was your visit?</h1>
+        <Heading className="text-2xl font-bold tracking-tight">How was your visit?</Heading>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
           Your feedback is private and goes directly to the restaurant.
         </p>
@@ -186,20 +215,24 @@ export function FeedbackForm({
       </div>
 
       <div className={`${CARD} rise space-y-3 p-4 [--i:3]`}>
-        <label className="flex cursor-pointer items-start gap-3">
+        {/* Label linked by htmlFor (not wrapping): a wrapping label can toggle the button twice. */}
+        <div className="flex items-start gap-3">
           <Checkbox
+            id="contactConsent"
             checked={showContact}
             onCheckedChange={(v) => setShowContact(v === true)}
             className="mt-0.5"
             aria-describedby="contact-hint"
           />
-          <span className="flex flex-col">
-            <span className="text-sm leading-tight font-medium">{restaurantName} may contact me about my feedback</span>
+          <div className="flex flex-col">
+            <label htmlFor="contactConsent" className="cursor-pointer text-sm leading-tight font-medium">
+              {restaurantName} may contact me about my feedback
+            </label>
             <span id="contact-hint" className="mt-0.5 text-xs text-muted-foreground">
-              Optional. Only the restaurant sees these details.
+              Add a phone number or email. Only the restaurant sees these details.
             </span>
-          </span>
-        </label>
+          </div>
+        </div>
         {showContact ? (
           <div className="space-y-3 border-t pt-3">
             <FormField id="contactName" label="Your name" error={errors.contactName}>
@@ -236,7 +269,8 @@ export function FeedbackForm({
 
       <p className="flex items-start gap-2.5 px-2 text-xs leading-snug text-muted-foreground">
         <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Your feedback is private and goes directly to the restaurant. It is never published.
+        Your comments go only to the restaurant and are never published. Your star rating counts toward the
+        average shown on its Mooko page.
       </p>
 
       <FormError message={formError} />

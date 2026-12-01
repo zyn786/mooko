@@ -17,14 +17,15 @@ test("guest sends private feedback; owner triages it; other owners can't see it"
   // Guest
   const guest = await browser.newContext()
   const g = await guest.newPage()
-  await g.goto(`/b/${E2E.restaurantSlug}`)
-  await g.getByRole("link", { name: /^Feedback/ }).click()
-  await expect(g).toHaveURL(new RegExp(`/feedback/${E2E.restaurantSlug}$`))
+  // Standalone page (used by direct links / QR); the restaurant page uses a sheet.
+  await g.goto(`/feedback/${E2E.restaurantSlug}`)
   await noHorizontalOverflow(g)
 
-  // Overall rating is required
+  // Overall rating is required — and a failed attempt keeps what the guest typed.
+  await fillStable(g.getByLabel(/Your comments/), "draft that must survive")
   await g.getByRole("button", { name: "Send Feedback" }).click()
   await expect(g.getByText("Please choose an overall rating.")).toBeVisible()
+  await expect(g.getByLabel(/Your comments/)).toHaveValue("draft that must survive")
 
   await g.getByRole("radio", { name: /^2 stars/ }).first().check({ force: true })
   await g.getByText("Rate more details").click()

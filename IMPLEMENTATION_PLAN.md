@@ -208,4 +208,8 @@ in Cache Storage (Playwright check).
 | D18 | Restaurants can self-register via `/register` + onboarding wizard; new restaurants start `pending` and go public only after Super Admin approval (supersedes D4) | Owner decision 2026-12-01 (UI/UX spec) |
 | D19 | STAFF role in V1: toggle menu item availability + read feedback, limited to assigned branches; no profile/team/QR/analytics/settings | Owner decision 2026-12-01 |
 | D20 | Super Admin "Customers" page and "Total customers" metric hidden until V2 (no customer accounts in V1) | Owner decision 2026-12-01 |
+| D21 | Public profile shows Mooko guest rating (aggregate only: avg + count, 12 months, ≥5 ratings, owner can hide); not Google's | Owner request 2026-12-01 |
+| D22 | X (Twitter) removed as a social platform; existing X links deleted | Owner decision 2026-12-01 |
+| D23 | Guest swipe: left → menu, right → "Stack" original mini game (not a Tetris clone; owner toggle) | Owner request 2026-12-01 |
+| D24 | Guest pages framable same-origin only, for the dashboard live preview | Owner request 2026-12-01 |
 | D11 | Points formula (V2) `floor(amount_minor × points_per_unit / unit_amount_minor)` | Integer maths, matches "10 points per PKR 100" |

@@ -10,6 +10,7 @@ import { MobileNav } from "./mobile-nav"
 import { navForRole } from "./nav-config"
 import { NavLinks } from "./nav-links"
 import { RestaurantSwitcher } from "./restaurant-switcher"
+import { MoreTabButton, TabBar } from "./tab-bar"
 
 /** Sidebar (desktop) + top bar with drawer (mobile). Reads the session → render in <Suspense>. */
 export async function DashboardChrome() {
@@ -39,19 +40,36 @@ export async function DashboardChrome() {
     </div>
   )
 
+  const navHeader = (
+    <div className="space-y-3">
+      <Logo />
+      {switcher}
+    </div>
+  )
+
   return (
     <>
-      <header className="safe-pt sticky top-0 z-30 border-b bg-white/95 backdrop-blur lg:hidden">
+      <header className="safe-pt sticky top-0 z-30 border-b border-black/5 bg-background/80 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
         <div className="safe-px flex h-14 items-center justify-between gap-2">
-          <MobileNav groups={groups} badges={badges} header={<div className="space-y-3"><Logo />{switcher}</div>} footer={footer} />
-          <Link href="/dashboard" aria-label="Dashboard home">
+          <Link href="/dashboard" aria-label="Dashboard home" className="pressable">
             <Logo />
           </Link>
-          <span className="size-10" aria-hidden />
+          {active ? (
+            <span className="max-w-[55%] truncate text-sm font-semibold text-muted-foreground">{active.restaurant.name}</span>
+          ) : (
+            <MobileNav groups={groups} badges={badges} header={navHeader} footer={footer} />
+          )}
         </div>
       </header>
+      {active ? (
+        <TabBar
+          groups={groups}
+          badges={badges}
+          more={<MobileNav groups={groups} badges={badges} header={navHeader} footer={footer} trigger={<MoreTabButton />} />}
+        />
+      ) : null}
 
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r bg-sidebar lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-black/5 bg-white/70 backdrop-blur-xl lg:flex">
         <div className="space-y-4 p-4">
           <Link href="/dashboard" aria-label="Dashboard home" className="inline-flex px-1">
             <Logo />

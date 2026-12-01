@@ -967,6 +967,10 @@ export type Database = {
       reorder_menu_categories: { Args: { p_ids: string[]; p_menu: string }; Returns: number }
       reorder_menu_items: { Args: { p_category: string; p_ids: string[] }; Returns: number }
       restaurant_has_wifi: { Args: { p_restaurant: string }; Returns: boolean }
+      restaurant_public_rating: {
+        Args: { p_restaurant: string }
+        Returns: { average: number; total: number }[]
+      }
       restaurant_engagement_daily: {
         Args: { p_from: string; p_restaurant: string; p_to: string }
         Returns: { day: string; events: number; type: string | null; visitors: number }[]

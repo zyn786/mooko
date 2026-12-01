@@ -1,12 +1,19 @@
 import type { NextConfig } from "next"
 
 // Baseline security headers. A nonce-based CSP is added in the security phase.
-const securityHeaders = [
+const baseHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "X-Frame-Options", value: "DENY" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+]
+// Everything (dashboard, admin, auth, API) refuses to be framed.
+const securityHeaders = [...baseHeaders, { key: "X-Frame-Options", value: "DENY" }]
+// Public guest pages may be framed by Mooko itself only — the dashboard's live preview.
+const guestPageHeaders = [
+  ...baseHeaders,
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
 ]
 
 const nextConfig: NextConfig = {
@@ -23,7 +30,10 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      { source: "/:path*", headers: securityHeaders },
+      // Each path gets exactly one of the two sets (no duplicate X-Frame-Options).
+      { source: "/((?!b/|feedback/).*)", headers: securityHeaders },
+      { source: "/b/:path*", headers: guestPageHeaders },
+      { source: "/feedback/:path*", headers: guestPageHeaders },
       {
         // Browsers must always re-check the service worker so updates roll out.
         source: "/sw.js",

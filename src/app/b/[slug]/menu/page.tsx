@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/b/[slug]/menu">):
 
 export default function MenuPage({ params }: PageProps<"/b/[slug]/menu">) {
   return (
-    <main className="min-h-dvh bg-background sm:py-6">
+    <main className="min-h-dvh overflow-x-clip bg-background sm:py-6">
       <Suspense fallback={<MenuSkeleton />}>
         <MenuContent params={params} />
       </Suspense>
@@ -37,7 +37,7 @@ async function MenuContent({ params }: Pick<PageProps<"/b/[slug]/menu">, "params
   const menu = await getPublicMenu(r.id)
 
   return (
-    <article className="mx-auto min-h-dvh max-w-xl bg-background sm:min-h-0 sm:rounded-3xl sm:border">
+    <article className="push-in mx-auto min-h-dvh max-w-xl bg-background sm:min-h-0 sm:rounded-3xl sm:border">
       <Tracker restaurantId={r.id} view="menu_view" />
       <MenuBrowser categories={menu.categories} restaurantName={r.name} restaurantSlug={r.slug} logoUrl={r.logoUrl} />
       <footer className="safe-pb border-t py-6 text-center text-xs text-muted-foreground">

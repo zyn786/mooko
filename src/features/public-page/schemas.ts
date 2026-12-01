@@ -3,7 +3,7 @@ import { normalizePhone } from "@/lib/phone"
 import { isHttpsUrl } from "@/lib/validation"
 import { openingHoursSchema } from "./hours"
 
-export const SOCIAL_PLATFORMS = ["instagram", "facebook", "tiktok", "whatsapp", "youtube", "x"] as const
+export const SOCIAL_PLATFORMS = ["instagram", "facebook", "tiktok", "whatsapp", "youtube"] as const
 export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number]
 
 export const SOCIAL_LABELS: Record<SocialPlatform, string> = {
@@ -12,7 +12,6 @@ export const SOCIAL_LABELS: Record<SocialPlatform, string> = {
   tiktok: "TikTok",
   whatsapp: "WhatsApp",
   youtube: "YouTube",
-  x: "X (Twitter)",
 }
 
 const SOCIAL_HOSTS: Record<Exclude<SocialPlatform, "whatsapp">, { hosts: string[]; base: string }> = {
@@ -20,7 +19,6 @@ const SOCIAL_HOSTS: Record<Exclude<SocialPlatform, "whatsapp">, { hosts: string[
   facebook: { hosts: ["facebook.com", "fb.com", "fb.me"], base: "https://facebook.com/" },
   tiktok: { hosts: ["tiktok.com"], base: "https://tiktok.com/@" },
   youtube: { hosts: ["youtube.com", "youtu.be"], base: "https://youtube.com/@" },
-  x: { hosts: ["x.com", "twitter.com"], base: "https://x.com/" },
 }
 
 /**
@@ -52,12 +50,17 @@ export const socialLinksSchema = z.object({
   links: z.record(z.enum(SOCIAL_PLATFORMS), z.string().max(2048)),
 })
 
-export const SECTION_KEYS = ["menu", "hours", "contact", "wifi", "reviews", "feedback", "socials", "branches"] as const
+export const SECTION_KEYS = ["menu", "hours", "contact", "wifi", "rating", "reviews", "feedback", "socials", "branches", "game"] as const
 export type SectionKey = (typeof SECTION_KEYS)[number]
 
 export const SECTION_LABELS: Record<SectionKey, { label: string; hint: string }> = {
   menu: { label: "Digital menu", hint: "The Menu button and your menu page." },
   hours: { label: "Opening hours", hint: "Weekly hours and an open/closed badge." },
+  game: { label: "Mini game", hint: "Guests swipe right on your page to play Stack while they wait." },
+  rating: {
+    label: "Guest rating",
+    hint: "Average stars from Mooko feedback (last 12 months), shown once you have 5 ratings. Comments stay private.",
+  },
   contact: { label: "Contact & directions", hint: "Call, website, address and map buttons." },
   wifi: { label: "Wi-Fi", hint: "Guests can reveal your Wi-Fi password." },
   reviews: { label: "Google review button", hint: "Sends guests to your Google review page." },

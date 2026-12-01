@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from "react"
 import { cn } from "cn"
 
@@ -28,24 +27,3 @@ export const ActionTile = forwardRef<
     </button>
   )
 })
-
-/** Same look, as an in-app link. */
-export function ActionLink({
-  href,
-  icon,
-  label,
-  hint,
-  className,
-}: {
-  href: string
-  icon: ReactNode
-  label: string
-  hint?: string
-  className?: string
-}) {
-  return (
-    <Link href={href} className={cn(tileClass, className)}>
-      <TileBody icon={icon} label={label} hint={hint} />
-    </Link>
-  )
-}

@@ -22,7 +22,7 @@ describe("normalizeSocial", () => {
     ["facebook", "https://notfacebook.com/x"],
     ["whatsapp", "https://evil.com/wa"],
     ["whatsapp", "abc"],
-    ["x", "has spaces"],
+    ["tiktok", "has spaces"],
   ] as const)("rejects %s %j", (platform, input) => {
     expect(normalizeSocial(platform, input)).toBeNull()
   })
@@ -58,5 +58,12 @@ describe("cldUrl", () => {
   })
   it("builds a srcset", () => {
     expect(cldSrcSet(src, [480, 800], 0.5)).toContain("w_480,h_240")
+  })
+})
+
+describe("social platforms", () => {
+  it("no longer include X (Twitter)", async () => {
+    const { SOCIAL_PLATFORMS } = await import("@/features/public-page/schemas")
+    expect(SOCIAL_PLATFORMS).not.toContain("x" as never)
   })
 })

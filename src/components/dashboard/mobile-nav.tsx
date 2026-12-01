@@ -12,19 +12,24 @@ export function MobileNav({
   badges,
   header,
   footer,
+  trigger,
 }: {
   groups: NavGroup[]
   badges?: NavBadges
   header?: ReactNode
   footer?: ReactNode
+  /** Custom trigger (e.g. the tab bar's "More"); defaults to a menu icon button. */
+  trigger?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon-lg" aria-label="Open menu">
-          <MenuIcon className="size-5" />
-        </Button>
+        {trigger ?? (
+          <Button variant="ghost" size="icon-lg" aria-label="Open menu">
+            <MenuIcon className="size-5" />
+          </Button>
+        )}
       </SheetTrigger>
       <SheetContent side="left" className="w-[min(20rem,85vw)] gap-0 overflow-y-auto p-0">
         <SheetHeader className="border-b">

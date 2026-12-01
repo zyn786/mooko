@@ -9,7 +9,6 @@ import {
   GlobeIcon,
   MailIcon,
   MapPinIcon,
-  MessageSquareHeartIcon,
   NavigationIcon,
   PhoneIcon,
   StarIcon,
@@ -18,11 +17,12 @@ import {
 import { Logo } from "@/components/brand/logo"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tracker } from "@/features/engagement/components/tracker"
+import { FeedbackSheet } from "@/features/feedback/components/feedback-sheet"
 import { FeaturedStrip } from "@/features/menu/components/public/featured-strip"
 import { getPublicMenu } from "@/features/menu/queries"
-import { ActionLink } from "@/features/public-page/components/action-tile"
 import { HoursList, OpenBadge, TodayHours } from "@/features/public-page/components/open-status"
 import { SocialIcon } from "@/features/public-page/components/social-icon"
+import { SwipeNav } from "@/features/public-page/components/swipe-nav"
 import { WifiButton } from "@/features/public-page/components/wifi-button"
 import { hasAnyHours } from "@/features/public-page/hours"
 import { getPublicRestaurant, type PublicRestaurant } from "@/features/public-page/queries"
@@ -75,12 +75,12 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
   const tiles = [
     s.wifi && r.hasWifi ? <WifiButton key="wifi" restaurantId={r.id} /> : null,
     s.feedback ? (
-      <ActionLink
+      <FeedbackSheet
         key="feedback"
-        href={`/feedback/${r.slug}`}
-        icon={<MessageSquareHeartIcon aria-hidden />}
-        label="Feedback"
-        hint="Share privately"
+        restaurantId={r.id}
+        restaurantSlug={r.slug}
+        restaurantName={r.name}
+        googleReviewUrl={s.reviews ? r.googleReviewUrl : null}
       />
     ) : null,
   ].filter(Boolean)
@@ -107,9 +107,21 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
       <header className="safe-px relative z-10 -mt-10 flex flex-col items-center text-center sm:px-6">
         <LogoBadge r={r} />
         <h1 className="rise mt-3 text-2xl [--i:1] leading-tight font-extrabold sm:text-3xl">{r.name}</h1>
-        {s.hours ? (
-          <div className="rise mt-2 [--i:2]">
-            <OpenBadge hours={r.hours} timeZone={r.timezone} />
+        {s.hours || r.rating ? (
+          <div className="rise mt-2 flex flex-wrap items-center justify-center gap-2 [--i:2]">
+            {s.hours ? <OpenBadge hours={r.hours} timeZone={r.timezone} /> : null}
+            {r.rating ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold shadow-[0_1px_2px_rgb(0_0_0/0.05)] ring-1 ring-black/[0.06]">
+                <StarIcon className="size-3.5 fill-amber-400 stroke-amber-500" aria-hidden />
+                <span>
+                  {r.rating.average.toFixed(1)}
+                  <span className="sr-only"> out of 5</span>
+                </span>
+                <span className="font-medium text-muted-foreground">
+                  · {r.rating.total.toLocaleString("en-PK")} guest {r.rating.total === 1 ? "rating" : "ratings"}
+                </span>
+              </span>
+            ) : null}
           </div>
         ) : null}
         {r.description ? (
@@ -127,6 +139,18 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
               <ArrowRightIcon className="size-5" />
             </span>
           </Link>
+        ) : null}
+        {hasMenu || s.game ? (
+          <>
+            <SwipeNav left={hasMenu ? `/b/${r.slug}/menu` : undefined} right={s.game ? `/b/${r.slug}/play` : undefined} />
+            <p aria-hidden className="rise mt-2 hidden text-xs text-muted-foreground [--i:5] [@media(pointer:coarse)]:block">
+              {hasMenu && s.game
+                ? "Swipe left for the menu · right to play a game"
+                : hasMenu
+                  ? "Tip: swipe left for the menu"
+                  : "Tip: swipe right to play a game"}
+            </p>
+          </>
         ) : null}
       </header>
 
@@ -231,18 +255,19 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
         {showConnect ? (
           <section aria-label="Connect" className="reveal rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.04]">
             <h2 className="text-sm font-semibold">Connect &amp; social</h2>
-            <ul className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-5">
-              {otherSocials.map((x) => (
+            <p className="mt-0.5 text-xs text-muted-foreground">Follow {r.name} for news and offers.</p>
+            <ul className="no-scrollbar -mx-1 mt-3 flex justify-between gap-1 overflow-x-auto px-1">
+              {otherSocials.map((x, i) => (
                 <li key={x.platform}>
-                  <SocialLink href={x.url} label={SOCIAL_LABELS[x.platform]} track="social_click">
-                    <SocialIcon platform={x.platform} className="size-5" />
+                  <SocialLink href={x.url} label={SOCIAL_LABELS[x.platform]} track="social_click" index={i}>
+                    <SocialIcon platform={x.platform} className="size-[1.125rem]" />
                   </SocialLink>
                 </li>
               ))}
               {website ? (
                 <li>
-                  <SocialLink href={website} label="Website" track="contact_click">
-                    <GlobeIcon className="size-5" aria-hidden />
+                  <SocialLink href={website} label="Website" track="contact_click" index={otherSocials.length}>
+                    <GlobeIcon className="size-[1.125rem]" aria-hidden />
                   </SocialLink>
                 </li>
               ) : null}
@@ -289,17 +314,35 @@ function InfoAccordion({
   )
 }
 
-function SocialLink({ href, label, track, children }: { href: string; label: string; track: string; children: React.ReactNode }) {
+function SocialLink({
+  href,
+  label,
+  track,
+  index,
+  children,
+}: {
+  href: string
+  label: string
+  track: string
+  index: number
+  children: React.ReactNode
+}) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
       data-track={track}
-      className="pressable flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-ring"
+      className="group pressable flex w-14 shrink-0 flex-col items-center gap-1 rounded-2xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <span className="grid size-11 place-items-center rounded-full bg-muted">{children}</span>
-      <span className="w-full truncate text-xs font-medium text-muted-foreground">{label}</span>
+      {/* Brand: lime circle, black glyph. */}
+      <span
+        className="pop grid size-11 place-items-center rounded-full bg-brand-lime text-brand-black shadow-[0_3px_10px_rgb(199_243_107/0.5)] ring-1 ring-black/[0.04] transition-transform duration-300 ease-(--ease-ios) group-hover:-translate-y-0.5"
+        style={{ "--i": index } as React.CSSProperties}
+      >
+        {children}
+      </span>
+      <span className="w-full truncate text-[0.6875rem] font-semibold text-foreground/75">{label}</span>
     </a>
   )
 }

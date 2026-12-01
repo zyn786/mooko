@@ -29,6 +29,9 @@ function send(restaurantId: string, type: TrackType) {
  */
 export function Tracker({ restaurantId, view }: { restaurantId: string; view?: "profile_view" | "menu_view" }) {
   useEffect(() => {
+    // Inside the dashboard's live preview (framed by Mooko): the owner looking at their
+    // own page must not count as guest traffic.
+    if (window.self !== window.top) return
     if (view) send(restaurantId, view)
     function onClick(event: MouseEvent) {
       const target = (event.target as Element | null)?.closest<HTMLElement>("[data-track]")

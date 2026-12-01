@@ -10,9 +10,10 @@ async function noHorizontalOverflow(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
+/** Phones/tablets: the full navigation lives under the tab bar's "More". */
 async function openNav(page: Page) {
-  const menu = page.getByRole("button", { name: "Open menu" })
-  if (await menu.isVisible()) await menu.click()
+  const more = page.getByRole("navigation", { name: "Quick navigation" }).getByRole("button", { name: "More" })
+  if (await more.isVisible()) await more.click()
 }
 
 test.describe("owner", () => {
@@ -30,6 +31,40 @@ test.describe("owner", () => {
     await expect(page).toHaveURL(/\/dashboard\/staff$/)
     await expect(page.getByRole("button", { name: "Invite" })).toBeVisible()
     await noHorizontalOverflow(page)
+  })
+
+  test("overview quick actions; tab bar on small screens, live preview on wide ones", async ({ page }, info) => {
+    await page.goto("/dashboard")
+    const quick = page.getByRole("navigation", { name: "Quick actions" })
+    await expect(quick.getByRole("link", { name: /Edit menu/ })).toHaveAttribute("href", "/dashboard/menu")
+
+    const tabs = page.getByRole("navigation", { name: "Quick navigation" })
+    const preview = page.getByRole("complementary", { name: "Live preview" })
+    if (info.project.name === "desktop") {
+      await expect(tabs).toBeHidden()
+      // e2e-cafe is approved and published, so the phone-frame preview and QR show.
+      const frame = preview.frameLocator("iframe")
+      await expect(frame.getByRole("heading", { level: 1, name: "E2E Café" })).toBeVisible({ timeout: 20_000 })
+      await expect(preview.getByRole("img", { name: /QR code for .*\/b\/e2e-cafe/ })).toBeVisible()
+      await preview.getByRole("tab", { name: "Menu" }).click()
+      await expect(frame.getByRole("heading", { level: 1, name: "Menu" })).toBeVisible({ timeout: 20_000 })
+    } else {
+      await expect(preview).toBeHidden()
+      await tabs.getByRole("link", { name: "QR" }).click()
+      await expect(page).toHaveURL(/\/dashboard\/qr$/)
+      await expect(tabs.getByRole("link", { name: "QR" })).toHaveAttribute("aria-current", "page")
+    }
+    await noHorizontalOverflow(page)
+  })
+
+  test("only public guest pages can be framed, and only by Mooko", async ({ request }) => {
+    const guest = await request.get("/b/e2e-cafe")
+    expect(guest.headers()["x-frame-options"]).toBe("SAMEORIGIN")
+    expect(guest.headers()["content-security-policy"]).toContain("frame-ancestors 'self'")
+    for (const path of ["/dashboard", "/login", "/super-admin", "/"]) {
+      const res = await request.get(path, { maxRedirects: 0 })
+      expect(res.headers()["x-frame-options"], path).toBe("DENY")
+    }
   })
 
   test("edits the profile and the change persists", async ({ page }) => {

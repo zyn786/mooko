@@ -1,9 +1,11 @@
 "use server"
 
+import { revalidateTag } from "next/cache"
 import { after } from "next/server"
 import { visitorSessionHash } from "@/features/engagement/record"
 import { notifyNewFeedback } from "./notify"
 import { parseSections } from "@/features/public-page/schemas"
+import { restaurantTag } from "@/features/public-page/tags"
 import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { rateLimit } from "@/lib/security/rate-limit"
 import { getClientIp, hashIdentifier } from "@/lib/security/request"
@@ -62,6 +64,8 @@ export async function submitFeedback(input: unknown): Promise<ActionResult> {
     console.error("[feedback] insert failed", error.code, error.message)
     return { ok: false, error: "We couldn't send your feedback. Please try again." }
   }
+  // The public page shows the aggregate rating: refresh it in the background.
+  revalidateTag(restaurantTag(f.restaurantId), "max")
   after(() => notifyNewFeedback(f.restaurantId, f.overall, f.message))
   return { ok: true, message: "Thank you! Your feedback was sent privately to the restaurant." }
 }

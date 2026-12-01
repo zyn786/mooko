@@ -5,6 +5,11 @@ All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.
 ## [Unreleased]
 
 ### Fixed
+- Feedback form lost the typed comment and unticked "may contact me" after any failed
+  attempt (React resets forms after `action`); now uses onSubmit. Regression-tested.
+- Long bar in Stack couldn't turn against the right wall (wider wall kicks).
+- Recurring super-admin E2E flake: success toast also matched the admin row.
+- Garbled em dash / ellipsis (encoding damage) in the create-restaurant form.
 - Saving social links failed with "You don't have permission to do that." (upsert
   needed UPDATE on restaurant_id/platform, which column grants withhold). Now updates
   existing rows and inserts new ones; E2E covers both paths.
@@ -17,6 +22,22 @@ All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.
   deferred to V2 (owner decision 2026-12-01).
 
 ### Added
+- Dashboard: live phone-frame preview (Home/Menu, reload) + QR of the public page on
+  desktop; iOS-style bottom tab bar on phones; overview quick actions, latest feedback,
+  menu/branch counts; checklist hides when done; softer cards, frosted bars.
+- Guest pages may be framed by Mooko only (`frame-ancestors 'self'`); all else DENY.
+  Framed previews aren't counted as visits.
+- Public guest rating (average stars + count, 12 months, ≥5 ratings, owner toggle) via
+  `restaurant_public_rating` RPC; comments stay private; feedback copy updated.
+- Feedback opens as a bottom sheet on the restaurant page; "may contact me" requires
+  a phone or email (client + server).
+- Swipe left → menu (slides in from right), swipe right → "Stack", an original
+  falling-block mini game (owner toggle "Mini game"; best score stored on device only).
+- Social links: lime circles with black icons in one compact row.
+
+### Removed
+- X (Twitter) social platform (DB constraint, forms, icons); existing X links deleted.
+
 - Guest pages redesigned to the supplied mockups: rounded cover + centred identity,
   "View menu" bar, Wi-Fi/Feedback tiles, Google review button, Hours / Location &
   contact / Branches accordions, social icon grid; Wi-Fi sheet with masked password +

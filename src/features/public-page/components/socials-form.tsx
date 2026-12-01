@@ -16,7 +16,6 @@ const PLACEHOLDERS: Record<SocialPlatform, string> = {
   tiktok: "@yourcafe",
   whatsapp: "0300 1234567",
   youtube: "@yourcafe",
-  x: "@yourcafe",
 }
 
 export function SocialsForm({

@@ -105,7 +105,8 @@ test.describe("admin operations", () => {
     await fillStable(page.getByLabel("Email"), "e2e-admin2@test.mooko.app")
     await page.getByRole("button", { name: "Make platform admin" }).click()
     await expect(page.getByText(/is now a platform admin/)).toBeVisible({ timeout: 15_000 })
-    const row = page.getByRole("listitem").filter({ hasText: "e2e-admin2@test.mooko.app" })
+    // Scoped to <main>: the success toast is also a listitem containing the email.
+    const row = page.getByRole("main").getByRole("listitem").filter({ hasText: "e2e-admin2@test.mooko.app" })
     await expect(row).toBeVisible()
     page.once("dialog", (d) => void d.accept())
     await row.getByRole("button", { name: "Remove" }).click()

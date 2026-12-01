@@ -41,12 +41,6 @@ export function SocialIcon({ platform, className = "size-5" }: { platform: Socia
           <path d="m10 9 5 3-5 3V9Z" fill="currentColor" />
         </svg>
       )
-    case "x":
-      return (
-        <svg {...common}>
-          <path d="M4 4l16 16M20 4 4 20" />
-        </svg>
-      )
     case "whatsapp":
       return (
         <svg {...common}>

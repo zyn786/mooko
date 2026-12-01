@@ -10,7 +10,10 @@ const optionalRating = z.coerce
   .max(5)
   .transform((v) => (v === 0 ? null : v))
 
-export const submitFeedbackSchema = z.object({
+export const CONTACT_REQUIRED_MESSAGE = "Add a phone number or email so they can reach you."
+
+export const submitFeedbackSchema = z
+  .object({
   restaurantId: z.uuid(),
   overall: rating,
   food: optionalRating,
@@ -20,9 +23,17 @@ export const submitFeedbackSchema = z.object({
   contactName: optionalText(80, "Name"),
   contactEmail: optionalEmail,
   contactPhone: optionalPhone,
+  /** Guest ticked "may contact me": then a phone or email is required. */
+  contactConsent: z.boolean().optional().default(false),
   /** Honeypot: hidden from people, filled by naive bots. Must stay empty. */
   website: z.string().max(0).optional().default(""),
-})
+  })
+  .superRefine((v, ctx) => {
+    if (v.contactConsent && !v.contactPhone && !v.contactEmail) {
+      ctx.addIssue({ code: "custom", path: ["contactPhone"], message: CONTACT_REQUIRED_MESSAGE })
+      ctx.addIssue({ code: "custom", path: ["contactEmail"], message: CONTACT_REQUIRED_MESSAGE })
+    }
+  })
 
 export const FEEDBACK_STATUSES = ["new", "reviewed", "archived"] as const
 export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number]
