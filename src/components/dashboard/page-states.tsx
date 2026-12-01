@@ -50,15 +50,15 @@ export function NoRestaurantState({ isAdmin }: { isAdmin: boolean }) {
     <EmptyState
       icon={<StoreIcon className="size-5" aria-hidden />}
       title="No restaurant linked yet"
-      body="When the Mooko team adds your restaurant and invites you, it will appear here."
+      body="Register your restaurant to get started, or wait for an invitation from your team."
       action={
         isAdmin ? (
           <Button asChild>
             <Link href="/super-admin">Open Super Admin</Link>
           </Button>
         ) : (
-          <Button asChild variant="outline">
-            <Link href="/contact">Contact Mooko</Link>
+          <Button asChild>
+            <Link href="/onboarding">Register your restaurant</Link>
           </Button>
         )
       }

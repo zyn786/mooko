@@ -22,6 +22,13 @@ All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.
   deferred to V2 (owner decision 2026-12-01).
 
 ### Added
+- Self-signup (D18): /register (name + email → one-time code; same response for existing
+  emails; honeypot; rate limits) and /onboarding (name, auto web address, category, city,
+  phone, address) → `register_restaurant` creates a PENDING, unpublished restaurant with
+  an active owner; one pending per person, max 3. Login and empty dashboard link to it.
+  Plain-language /privacy and /terms pages. SQL smoke test + E2E.
+- Restaurant profile split into tabs (Details, Hours, Wi-Fi, Social, Page sections) with
+  the live phone preview beside it on desktop.
 - Super Admin: dark grouped sidebar on desktop (tabs on mobile) with quick restaurant
   search on every page; Subscriptions page (current/all/per-status, links to the
   restaurant's Plan tab); restaurant detail split into Overview / Team / Plan (with

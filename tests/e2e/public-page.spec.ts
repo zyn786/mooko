@@ -62,7 +62,7 @@ test.describe("owner → visitor", () => {
     test.skip(info.project.name !== "desktop", "shared fixture row; one project is enough")
     const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
     const o = await owner.newPage()
-    await o.goto("/dashboard/profile")
+    await o.goto("/dashboard/profile?tab=social")
     const instagram = o.getByLabel("Instagram", { exact: true })
 
     // Clear first so the next save takes the insert path.
@@ -94,12 +94,16 @@ test.describe("owner → visitor", () => {
     const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
     const ownerPage = await owner.newPage()
     await ownerPage.goto("/dashboard/profile")
+    // Tabs: Wi-Fi lives on its own tab now.
+    await ownerPage.getByRole("navigation", { name: "Profile sections" }).getByRole("link", { name: "Wi-Fi" }).click()
+    await expect(ownerPage).toHaveURL(/tab=wifi/)
 
     await fillStable(ownerPage.getByLabel("Network name (SSID)"), "E2E-Guest")
     await fillStable(ownerPage.getByLabel("Password", { exact: true }), "coffee-1234")
     await ownerPage.getByRole("button", { name: "Save Wi-Fi" }).click()
     await expect(ownerPage.getByText("Wi-Fi saved.")).toBeVisible({ timeout: 15_000 })
 
+    await ownerPage.goto("/dashboard/profile?tab=hours")
     const monday = ownerPage.getByRole("switch", { name: "Monday open" })
     if ((await monday.getAttribute("aria-checked")) !== "true") await monday.click()
     await expect(ownerPage.getByLabel("Monday opens")).toBeVisible()

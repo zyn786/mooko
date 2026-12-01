@@ -14,9 +14,9 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       description="We'll email you a one-time code. No password needed."
       footer={
         <>
-          Mooko accounts are created by invitation. Restaurant owner without an invite?{" "}
-          <Link href="/contact" className="font-medium text-foreground underline underline-offset-4">
-            Contact us
+          New to Mooko?{" "}
+          <Link href="/register" className="font-medium text-foreground underline underline-offset-4">
+            Register your restaurant
           </Link>
           .
         </>

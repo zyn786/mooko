@@ -36,7 +36,7 @@ export async function requestLoginCode(_prev: FormState, formData: FormData): Pr
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
-      // V1: accounts are created by invitation only (restaurant team / admins).
+      // Sign-in never creates accounts: they come from invitations or /register.
       shouldCreateUser: false,
       emailRedirectTo: `${appUrl}/auth/callback?next=${encodeURIComponent(next)}`,
     },

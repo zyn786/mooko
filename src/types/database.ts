@@ -964,6 +964,17 @@ export type Database = {
         Returns: boolean
       }
       record_scan: { Args: { p_access_point: string; p_session_hash: string }; Returns: undefined }
+      register_restaurant: {
+        Args: {
+          p_address: string
+          p_category: string | null
+          p_city: string
+          p_name: string
+          p_phone: string
+          p_slug: string
+        }
+        Returns: string
+      }
       reorder_menu_categories: { Args: { p_ids: string[]; p_menu: string }; Returns: number }
       reorder_menu_items: { Args: { p_category: string; p_ids: string[] }; Returns: number }
       restaurant_has_wifi: { Args: { p_restaurant: string }; Returns: boolean }

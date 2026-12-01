@@ -89,3 +89,13 @@ OTP in E2E: read from local Supabase Inbucket/Mailpit (local) or use Supabase ad
 
 A phase is not complete unless: typecheck 0 errors, lint 0 errors, all unit +
 integration + RLS tests pass, phase-relevant E2E pass, build succeeds.
+
+## Rate limits on staging (repeated local runs)
+All E2E traffic comes from one IP, so many full runs within an hour can hit the real
+per-IP limits (feedback, Wi-Fi reveal, registration) and fail with "Please try again
+later". That is the protection working. To reset on **staging only**, run in the SQL
+editor: `delete from app.rate_limits where split_part(bucket, ':', 1) in ('wifi','feedback','feedback-ip','register');`
+
+## SQL smoke tests
+`supabase/tests/*.sql` run as simulated users inside a transaction and always roll back;
+success is the error message `ALL_PASSED: ...` (rls_foundation, rpc_team, staff, self_signup).

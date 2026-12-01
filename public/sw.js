@@ -4,7 +4,7 @@
  *   - the offline page, icons and manifest (precached)
  *   - hashed Next.js build assets under /_next/static (cache-first, immutable)
  *   - public Cloudinary images (stale-while-revalidate, capped)
- * Never caches: /api, /dashboard, /super-admin, /auth, login pages, scan links,
+ * Never caches: /api, /dashboard, /super-admin, /auth, login/register/onboarding pages, scan links,
  * React Server Component payloads, or any non-GET request. No offline queues.
  */
 const VERSION = "v1"
@@ -14,7 +14,9 @@ const OFFLINE_URL = "/offline"
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png", "/manifest.webmanifest"]
 const MAX_IMAGES = 150
 
-const PRIVATE_PREFIXES = ["/api/", "/dashboard", "/super-admin", "/auth/", "/login", "/forgot-password", "/t/"]
+const PRIVATE_PREFIXES = [
+  "/api/", "/dashboard", "/super-admin", "/auth/", "/login", "/forgot-password", "/t/", "/register", "/onboarding",
+]
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(STATIC_CACHE).then((cache) => cache.addAll(PRECACHE)))
