@@ -30,23 +30,30 @@ export function PageIntro({ eyebrow, title, children }: { eyebrow: string; title
 }
 
 export function Section({
+  eyebrow,
   title,
   intro,
   children,
   className,
   id,
+  background,
 }: {
+  eyebrow?: string
   title: string
   intro?: ReactNode
   children: ReactNode
   className?: string
   id?: string
+  /** Decorative background layers, rendered behind the section content. */
+  background?: ReactNode
 }) {
   return (
-    <section id={id} aria-labelledby={id ? `${id}-title` : undefined} className={cn("safe-px py-16 sm:py-24", className)}>
-      <div className="mx-auto max-w-6xl">
+    <section id={id} aria-labelledby={id ? `${id}-title` : undefined} className={cn("safe-px relative py-16 sm:py-24", className)}>
+      {background}
+      <div className="relative mx-auto max-w-6xl">
         <div className="reveal max-w-2xl">
-          <h2 id={id ? `${id}-title` : undefined} className="text-3xl font-extrabold text-balance sm:text-4xl">
+          {eyebrow ? <p className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">{eyebrow}</p> : null}
+          <h2 id={id ? `${id}-title` : undefined} className={cn("text-3xl font-extrabold text-balance sm:text-4xl", eyebrow && "mt-3")}>
             {title}
           </h2>
           {intro ? <p className="mt-3 text-lg text-pretty text-muted-foreground">{intro}</p> : null}
@@ -57,23 +64,48 @@ export function Section({
   )
 }
 
+/**
+ * The real Mooko QR code — https://mooko.app, error correction M, generated with the
+ * repo's own `qrcode` library. Inlined as SVG modules; decorative in marketing
+ * mockups (aria-hidden) but genuinely scannable.
+ */
+export function QrSvgMini({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 25 25" shapeRendering="crispEdges" className={className} aria-hidden>
+      <path
+        fill="#111111"
+        d="M0 0h7v1h-7zM9 0h1v1h-1zM11 0h1v1h-1zM13 0h1v1h-1zM15 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM11 1h5v1h-5zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h3v1h-3zM12 2h2v1h-2zM15 2h1v1h-1zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM14 3h3v1h-3zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h3v1h-3zM12 4h1v1h-1zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM15 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM8 7h1v1h-1zM12 7h1v1h-1zM14 7h2v1h-2zM0 8h1v1h-1zM2 8h5v1h-5zM15 8h2v1h-2zM18 8h5v1h-5zM3 9h2v1h-2zM7 9h3v1h-3zM11 9h1v1h-1zM13 9h2v1h-2zM16 9h1v1h-1zM19 9h1v1h-1zM23 9h1v1h-1zM1 10h2v1h-2zM5 10h2v1h-2zM8 10h2v1h-2zM13 10h5v1h-5zM19 10h1v1h-1zM21 10h1v1h-1zM23 10h2v1h-2zM1 11h1v1h-1zM7 11h1v1h-1zM12 11h2v1h-2zM15 11h1v1h-1zM17 11h1v1h-1zM19 11h2v1h-2zM24 11h1v1h-1zM1 12h1v1h-1zM3 12h4v1h-4zM8 12h5v1h-5zM14 12h2v1h-2zM17 12h2v1h-2zM20 12h1v1h-1zM22 12h3v1h-3zM0 13h5v1h-5zM9 13h1v1h-1zM16 13h1v1h-1zM19 13h1v1h-1zM21 13h1v1h-1zM23 13h1v1h-1zM0 14h1v1h-1zM2 14h2v1h-2zM5 14h2v1h-2zM9 14h1v1h-1zM11 14h2v1h-2zM15 14h1v1h-1zM17 14h1v1h-1zM19 14h3v1h-3zM23 14h2v1h-2zM0 15h1v1h-1zM2 15h2v1h-2zM5 15h1v1h-1zM10 15h2v1h-2zM14 15h1v1h-1zM16 15h2v1h-2zM19 15h2v1h-2zM24 15h1v1h-1zM0 16h1v1h-1zM3 16h2v1h-2zM6 16h1v1h-1zM8 16h1v1h-1zM11 16h1v1h-1zM16 16h5v1h-5zM22 16h1v1h-1zM8 17h2v1h-2zM12 17h5v1h-5zM20 17h2v1h-2zM0 18h7v1h-7zM13 18h2v1h-2zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM22 18h3v1h-3zM0 19h1v1h-1zM6 19h1v1h-1zM8 19h2v1h-2zM12 19h2v1h-2zM15 19h2v1h-2zM20 19h2v1h-2zM23 19h2v1h-2zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM12 20h1v1h-1zM14 20h7v1h-7zM22 20h1v1h-1zM24 20h1v1h-1zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM8 21h1v1h-1zM16 21h3v1h-3zM20 21h5v1h-5zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM8 22h5v1h-5zM16 22h1v1h-1zM21 22h2v1h-2zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM11 23h1v1h-1zM14 23h3v1h-3zM19 23h3v1h-3zM24 23h1v1h-1zM0 24h7v1h-7zM8 24h2v1h-2zM11 24h1v1h-1zM17 24h1v1h-1zM19 24h6v1h-6z"
+      />
+    </svg>
+  )
+}
+
 export function CtaBand() {
   return (
     <section className="safe-px pb-20">
-      <div className="reveal mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-brand-black px-6 py-14 text-center text-white sm:px-12">
-        <h2 className="text-3xl font-extrabold text-balance sm:text-4xl">Your restaurant, one tap away.</h2>
-        <p className="mx-auto mt-3 max-w-xl text-white/70">
-          Register in two minutes. We review every restaurant before it goes live.
-        </p>
-        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <Button asChild size="lg" className="h-12 rounded-full bg-brand-lime px-7 text-base text-brand-black hover:bg-brand-lime-strong">
-            <Link href="/register">
-              Register your restaurant <ArrowRightIcon aria-hidden />
-            </Link>
-          </Button>
-          <Button asChild size="lg" variant="ghost" className="h-12 rounded-full px-7 text-base text-white hover:bg-white/10 hover:text-white">
-            <Link href="/#contact">Talk to us</Link>
-          </Button>
+      <div className="reveal relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-brand-black px-6 py-16 text-white sm:px-12 lg:py-20">
+        {/* Layered background: dot pattern, lime glow, slow shapes, top hairline */}
+        <span aria-hidden className="bg-dots-white absolute inset-0" />
+        <span aria-hidden className="absolute inset-0 bg-[radial-gradient(50%_70%_at_72%_45%,rgb(199_243_107/0.16),transparent_65%)]" />
+        <span aria-hidden className="float-slow absolute -bottom-28 -left-24 size-72 rounded-full border border-white/10" />
+        <span aria-hidden className="float-slow absolute -top-24 right-1/4 size-44 rounded-full border border-brand-lime/25 [animation-delay:-4.5s]" />
+        <span aria-hidden className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-brand-lime/40 to-transparent" />
+        <div className="relative text-center">
+          <h2 className="rise text-3xl font-extrabold text-balance sm:text-4xl">Your restaurant, one tap away.</h2>
+          <p className="rise mx-auto mt-3 max-w-xl text-white/70 [--i:1]">
+            Register in two minutes. We review every restaurant before it goes live.
+          </p>
+          <div className="rise mt-8 flex flex-col justify-center gap-3 sm:flex-row [--i:2]">
+            <Button asChild size="lg" className="group pop h-12 rounded-full bg-brand-lime px-7 text-base text-brand-black hover:bg-brand-lime-strong [--i:2]">
+              <Link href="/register">
+                Register your restaurant{" "}
+                <ArrowRightIcon className="transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden />
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="ghost" className="h-12 rounded-full px-7 text-base text-white hover:bg-white/10 hover:text-white">
+              <Link href="/#contact">Talk to us</Link>
+            </Button>
+          </div>
         </div>
       </div>
     </section>

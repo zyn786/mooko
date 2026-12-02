@@ -278,6 +278,73 @@
   animation: ripple 1400ms var(--ease-ios) both;
   animation-delay: calc(var(--i, 0) * 70ms);
 }
+/* Slow ambient motion for decorative background shapes (transform-only, subtle). */
+@keyframes float-slow {
+  from {
+    transform: translateY(0) rotate(0deg);
+  }
+  to {
+    transform: translateY(-10px) rotate(4deg);
+  }
+}
+@keyframes pulse-soft {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.2;
+  }
+}
+@keyframes grow-line {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+/* Gentle NFC signal waves: staggered opacity/scale pulse. */
+@keyframes signal {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+@utility float-slow {
+  animation: float-slow 9s ease-in-out infinite alternate;
+}
+@utility pulse-soft {
+  animation: pulse-soft 3.2s var(--ease-ios) infinite;
+}
+@utility signal {
+  animation: signal 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 300ms);
+}
+/* Connecting line that draws itself as its section enters the viewport. */
+@utility grow-line {
+  @supports (animation-timeline: view()) {
+    animation: grow-line linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
+  }
+}
+/* Faint dot patterns for section backgrounds. */
+@utility bg-dots {
+  background-image: radial-gradient(rgb(17 17 17 / 0.055) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+@utility bg-dots-white {
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
 @media (prefers-reduced-motion: reduce) {
   .draw,
   .ripple,
@@ -286,7 +353,11 @@
   .rise,
   .settle,
   .pop,
-  .reveal {
+  .reveal,
+  .float-slow,
+  .pulse-soft,
+  .grow-line,
+  .signal {
     animation: none !important;
   }
 }

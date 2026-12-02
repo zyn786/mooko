@@ -35,9 +35,10 @@ export default function HomePage() {
               feedback, behind a single QR code or NFC tap. No app download.
             </p>
             <div className="rise mt-8 flex flex-col gap-3 sm:flex-row [--i:3]">
-              <Button asChild size="lg" className="h-12 rounded-full px-7 text-base">
+              <Button asChild size="lg" className="group h-12 rounded-full px-7 text-base">
                 <Link href="/register">
-                  Register your restaurant <ArrowRightIcon aria-hidden />
+                  Register your restaurant{" "}
+                  <ArrowRightIcon className="transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden />
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="h-12 rounded-full bg-white px-7 text-base">
