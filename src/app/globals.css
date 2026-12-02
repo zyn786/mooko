@@ -110,6 +110,13 @@
     text-size-adjust: 100%;
     /* No grey flash on tap (iOS/Android); our own :active states give feedback. */
     -webkit-tap-highlight-color: transparent;
+    /* Prevent accidental horizontal scroll on small screens. On <html> this
+       propagates to the viewport, so it can't break position: sticky the way
+       overflow on <body> does in some mobile browsers. */
+    overflow-x: hidden;
+    overflow-x: clip;
+    /* No sideways rubber-band/swipe-jank on mobile. */
+    overscroll-behavior-x: none;
   }
   @media (prefers-reduced-motion: no-preference) {
     html {
@@ -118,12 +125,13 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    /* Prevent accidental horizontal scroll on small screens. */
-    overflow-x: clip;
     text-rendering: optimizeLegibility;
+    overscroll-behavior-x: none;
   }
-  /* Touch devices: no visible scrollbars anywhere (scrolling still works). */
-  @media (pointer: coarse) {
+  /* Touch devices (or anything without hover): no visible scrollbars anywhere —
+     scrolling still works. `hover: none` also covers emulated mobile viewports
+     where `pointer: coarse` isn't reported. */
+  @media (pointer: coarse), (hover: none) {
     * {
       scrollbar-width: none;
     }
@@ -132,7 +140,7 @@
     }
   }
   /* Mouse/trackpad: slim, quiet scrollbars instead of the chunky defaults. */
-  @media (pointer: fine) {
+  @media (pointer: fine) and (hover: hover) {
     * {
       scrollbar-width: thin;
       scrollbar-color: rgb(17 17 17 / 0.18) transparent;

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <style>@keyframes cardTilt{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-3deg)}} .card{transform-box:fill-box;transform-origin:center;animation:cardTilt 2.6s ease-in-out infinite}</style>
+  <g class="card">
+    <rect x="9" y="13" width="30" height="22" rx="3" fill="none" stroke="#000000" stroke-width="2.8"/>
+    <path d="M9 20h30" stroke="#000000" stroke-width="3"/>
+    <path d="M14 27h5M30 27h4" stroke="#000000" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+</svg>

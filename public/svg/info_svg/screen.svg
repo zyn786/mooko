@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <style>@keyframes dotHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}} .idot{animation:dotHop 1.8s ease-in-out infinite}</style>
+  <circle cx="24" cy="24" r="14" fill="none" stroke="#000000" stroke-width="2.8"/>
+  <circle class="idot" cx="24" cy="17.5" r="1.8" fill="#000000"/>
+  <path d="M24 23v9" stroke="#000000" stroke-width="3" stroke-linecap="round"/>
+</svg>

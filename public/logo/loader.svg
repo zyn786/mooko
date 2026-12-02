@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" preserveAspectRatio="xMidYMid meet" fill="none" role="img" aria-label="MOOKO Loading">
+  <style>
+    .oo-rotate {
+      transform-origin: 128px 128px;
+      animation: mookoSpin 2.6s linear infinite;
+    }
+
+    @keyframes mookoSpin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .oo-rotate {
+        animation: none !important;
+        transform: none !important;
+      }
+    }
+  </style>
+
+  <defs>
+    <mask id="icon-mask-left" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <rect width="256" height="256" fill="white"/>
+      <circle cx="162" cy="128" r="66" stroke="black" stroke-width="40" stroke-dasharray="92 323" stroke-dashoffset="-94"/>
+    </mask>
+    <mask id="icon-mask-right" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <rect width="256" height="256" fill="white"/>
+      <circle cx="94" cy="128" r="66" stroke="black" stroke-width="40" stroke-dasharray="92 323" stroke-dashoffset="-301"/>
+    </mask>
+  </defs>
+
+  <g class="oo-rotate">
+    <g mask="url(#icon-mask-left)">
+      <circle cx="94" cy="128" r="66" stroke="#C7F36B" stroke-width="30"/>
+    </g>
+    <g mask="url(#icon-mask-right)">
+      <circle cx="162" cy="128" r="66" stroke="#C7F36B" stroke-width="30"/>
+    </g>
+  </g>
+</svg>

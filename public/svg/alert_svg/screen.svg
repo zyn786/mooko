@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <style>@keyframes alertRing{0%,100%{transform:rotate(0deg)}25%{transform:rotate(8deg)}50%{transform:rotate(-8deg)}75%{transform:rotate(4deg)}} @keyframes ringWave{0%,100%{opacity:0.25}50%{opacity:1}} .abell{transform-box:fill-box;transform-origin:top center;animation:alertRing 1.8s ease-in-out infinite} .aw1{animation:ringWave 1.4s ease-in-out infinite} .aw2{animation:ringWave 1.4s ease-in-out .35s infinite}</style>
+  <g class="abell">
+    <path d="M15 22a8 8 0 0 1 16 0c0 5.5 2.5 8.5 2.5 8.5h-21S15 27.5 15 22z" fill="none" stroke="#000000" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M20 30.5a3 3 0 0 0 6 0M23 11v3" fill="none" stroke="#000000" stroke-width="2.8" stroke-linecap="round"/>
+  </g>
+  <path class="aw1" d="M35 16a7 7 0 0 1 0 10" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="round"/>
+  <path class="aw2" d="M38.5 13.5a11 11 0 0 1 0 15" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

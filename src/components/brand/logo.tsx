@@ -1,17 +1,20 @@
+import Image from "next/image"
 import { cn } from "cn"
 
-/** Mooko wordmark: black text with a lime dot. Pure SVG/CSS, no image request. */
+/**
+ * Mooko wordmark from /logo/logo.svg (black text, animated lime O's).
+ * Height 1em so it scales with surrounding text ("Powered by", headers…).
+ * `inverted` for dark backgrounds: invert swaps black→white, hue-rotate(180°)
+ * puts the lime back on the wheel after the invert.
+ */
 export function Logo({ className, inverted = false }: { className?: string; inverted?: boolean }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 font-heading text-xl font-extrabold tracking-tight",
-        inverted ? "text-white" : "text-brand-black",
-        className,
-      )}
-    >
-      <span aria-hidden className="size-2.5 rounded-full bg-brand-lime ring-2 ring-brand-black" />
-      mooko
-    </span>
+    <Image
+      src="/logo/logo.svg"
+      alt="Mooko"
+      width={512}
+      height={146}
+      className={cn("h-[1em] w-auto select-none text-2xl", inverted && "invert hue-rotate-180", className)}
+    />
   )
 }

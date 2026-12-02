@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <style>@keyframes plusSpin{0%,100%{transform:rotate(0deg) scale(1)}50%{transform:rotate(90deg) scale(1.08)}} .plus{transform-box:fill-box;transform-origin:center;animation:plusSpin 2.6s ease-in-out infinite}</style>
+  <circle cx="24" cy="24" r="13.5" fill="none" stroke="#000000" stroke-width="2.8"/>
+  <path class="plus" d="M24 17.5v13M17.5 24h13" stroke="#000000" stroke-width="2.8" stroke-linecap="round"/>
+</svg>

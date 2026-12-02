@@ -576,12 +576,12 @@ export function HowItWorksSection() {
       id="how-it-works"
       title="From sign-up to first scan in an afternoon."
       intro="No hardware to buy, nothing for guests to install, no training for your team."
-      className="bg-dots scroll-mt-16"
+      className="scroll-mt-16 bg-brand-lime"
     >
       <div className="grid gap-10 lg:grid-cols-2">
         <div className="relative">
-          {/* Subtle lime glow behind the process */}
-          <span aria-hidden className="pointer-events-none absolute -inset-x-6 -inset-y-10 bg-[radial-gradient(55%_60%_at_35%_25%,rgb(199_243_107/0.22),transparent_70%)]" />
+          {/* Subtle lime glow behind the process; inset matches safe-px so it never overflows the viewport */}
+          <span aria-hidden className="pointer-events-none absolute -inset-x-4 -inset-y-10 bg-[radial-gradient(55%_60%_at_35%_25%,rgb(199_243_107/0.22),transparent_70%)]" />
           <ol className="relative space-y-3">
             {/* Connecting line draws itself as the section enters the viewport */}
             <span aria-hidden className="grow-line absolute top-6 bottom-6 left-10 w-px origin-top bg-black/10" />
