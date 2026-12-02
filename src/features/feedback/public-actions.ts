@@ -8,6 +8,7 @@ import { parseSections } from "@/features/public-page/schemas"
 import { restaurantTag } from "@/features/public-page/tags"
 import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { rateLimit } from "@/lib/security/rate-limit"
+import { CAPTCHA_FAILED, verifyTurnstile } from "@/lib/security/turnstile"
 import { getClientIp, hashIdentifier } from "@/lib/security/request"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { submitFeedbackSchema } from "./schemas"
@@ -33,6 +34,11 @@ export async function submitFeedback(input: unknown): Promise<ActionResult> {
     (await rateLimit(`feedback:${session}:${f.restaurantId}`, 5, 60 * 60)) &&
     (await rateLimit(`feedback-ip:${ip}`, 30, 60 * 60))
   if (!allowed) return { ok: false, error: "You've sent several messages already. Please try again later." }
+
+  const token = (input as { turnstileToken?: unknown } | null)?.turnstileToken
+  if ((await verifyTurnstile(typeof token === "string" ? token : null, await getClientIp())) === "failed") {
+    return { ok: false, error: CAPTCHA_FAILED }
+  }
 
   const admin = createAdminClient()
   if (!admin) return { ok: false, error: "Feedback is unavailable right now." }

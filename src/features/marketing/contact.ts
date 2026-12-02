@@ -5,6 +5,7 @@ import { zodFieldErrors } from "@/lib/action-result"
 import { normalizePhone } from "@/lib/phone"
 import { rateLimit } from "@/lib/security/rate-limit"
 import { getClientIp, hashIdentifier } from "@/lib/security/request"
+import { CAPTCHA_FAILED, verifyTurnstile } from "@/lib/security/turnstile"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { z } from "zod"
 
@@ -60,6 +61,10 @@ export async function sendContactRequest(_prev: ContactState, formData: FormData
     (await rateLimit(`contact:ip:${ip}`, 5, 60 * 60)) &&
     (await rateLimit(`contact:email:${hashIdentifier(parsed.data.email)}`, 3, 60 * 60))
   if (!allowed) return { status: "error", error: "You've sent a few messages already. Please try again later.", values }
+
+  if ((await verifyTurnstile(read(formData, "cf-turnstile-response"), await getClientIp())) === "failed") {
+    return { status: "error", error: CAPTCHA_FAILED, values }
+  }
 
   const admin = createAdminClient()
   if (!admin) return { status: "error", error: "Messages can't be sent right now. Email hello@mooko.app instead.", values }

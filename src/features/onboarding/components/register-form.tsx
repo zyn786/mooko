@@ -7,6 +7,7 @@ import { describedBy, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
 import { FormError } from "@/components/ui/form-error"
 import { Input } from "@/components/ui/input"
+import { Turnstile } from "@/components/turnstile"
 import { startRegistration, type RegisterState } from "../actions"
 
 const initial: RegisterState = { error: null }
@@ -26,7 +27,7 @@ export function RegisterForm() {
           autoComplete="name"
           defaultValue={v.fullName}
           required
-          className="h-12 bg-white"
+          className="h-12 bg-white transition-shadow duration-200 focus-visible:shadow-[0_0_0_4px_rgb(199_243_107/0.4)]"
           aria-invalid={e.fullName ? true : undefined}
           aria-describedby={describedBy("fullName", e.fullName)}
         />
@@ -43,7 +44,7 @@ export function RegisterForm() {
           defaultValue={v.email}
           required
           placeholder="you@restaurant.com"
-          className="h-12 bg-white"
+          className="h-12 bg-white transition-shadow duration-200 focus-visible:shadow-[0_0_0_4px_rgb(199_243_107/0.4)]"
           aria-invalid={e.email ? true : undefined}
           aria-describedby={describedBy("email", e.email)}
         />
@@ -86,8 +87,9 @@ export function RegisterForm() {
         ) : null}
       </div>
 
+      <Turnstile />
       <FormError message={state.error && !Object.keys(e).length ? state.error : null} />
-      <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={pending}>
+      <Button type="submit" size="lg" className="h-12 w-full text-base transition-transform duration-300 hover:-translate-y-0.5" disabled={pending}>
         {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
         {pending ? "Sending code…" : "Continue"}
       </Button>

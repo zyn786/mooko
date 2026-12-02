@@ -7,6 +7,7 @@ type ServerSecret =
   | "CLOUDINARY_CLOUD_NAME"
   | "CLOUDINARY_API_KEY"
   | "CLOUDINARY_API_SECRET"
+  | "TURNSTILE_SECRET_KEY"
 
 /** Returns a server secret or null when it is not configured. */
 export function optionalServerEnv(name: ServerSecret): string | null {

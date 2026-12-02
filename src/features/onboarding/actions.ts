@@ -11,6 +11,7 @@ import { zodFieldErrors } from "@/lib/action-result"
 import { friendlyDbError } from "@/lib/errors"
 import { rateLimit } from "@/lib/security/rate-limit"
 import { getClientIp, hashIdentifier } from "@/lib/security/request"
+import { CAPTCHA_FAILED, verifyTurnstile } from "@/lib/security/turnstile"
 import { createClient } from "@/lib/supabase/server"
 import { registerSchema, restaurantSignupSchema } from "./schemas"
 
@@ -51,6 +52,10 @@ export async function startRegistration(_prev: RegisterState, formData: FormData
     (await rateLimit(`register:ip:${ip}`, 5, 60 * 60)) &&
     (await rateLimit(`otp:email:${hashIdentifier(email)}`, 5, 15 * 60))
   if (!allowed) return { error: "Too many attempts. Please wait a few minutes and try again.", values }
+
+  if ((await verifyTurnstile(text(formData, "cf-turnstile-response"), await getClientIp())) === "failed") {
+    return { error: CAPTCHA_FAILED, values }
+  }
 
   const account = await ensureAccountForEmail(email, fullName)
   if ("error" in account) return { error: "We couldn't start your registration right now. Please try again.", values }

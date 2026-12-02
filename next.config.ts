@@ -1,19 +1,56 @@
 import type { NextConfig } from "next"
 
-// Baseline security headers. A nonce-based CSP is added in the security phase.
+const isDev = process.env.NODE_ENV !== "production"
+const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : ""
+const turnstile = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ? "https://challenges.cloudflare.com" : ""
+
+/**
+ * Content-Security-Policy (allow-list; see SECURITY_MODEL §10e).
+ * Nonce-based CSP would force dynamic rendering of every page (no cached guest pages), so
+ * scripts are limited to our own origin + inline (Next's hydration data). The strong parts:
+ * no eval in production, and the browser may only talk to us, Supabase and Cloudinary —
+ * so even injected code can't exfiltrate anywhere else.
+ */
+function csp(frameAncestors: "'none'" | "'self'") {
+  const directives: Record<string, string[]> = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : []), turnstile].filter(Boolean),
+    "style-src": ["'self'", "'unsafe-inline'"],
+    "img-src": ["'self'", "data:", "blob:", "https://res.cloudinary.com"],
+    "font-src": ["'self'"],
+    "connect-src": ["'self'", supabaseOrigin, "https://api.cloudinary.com", ...(isDev ? ["ws:"] : [])].filter(Boolean),
+    "frame-src": ["'self'", turnstile].filter(Boolean),
+    "worker-src": ["'self'"],
+    "manifest-src": ["'self'"],
+    "object-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "form-action": ["'self'"],
+    "frame-ancestors": [frameAncestors],
+  }
+  const policy = Object.entries(directives).map(([k, v]) => `${k} ${v.join(" ")}`)
+  // Only on real HTTPS deployments (a local prod build on http://localhost must keep working).
+  if (process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://")) policy.push("upgrade-insecure-requests")
+  return policy.join("; ")
+}
+
 const baseHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ]
 // Everything (dashboard, admin, auth, API) refuses to be framed.
-const securityHeaders = [...baseHeaders, { key: "X-Frame-Options", value: "DENY" }]
+const securityHeaders = [
+  ...baseHeaders,
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: csp("'none'") },
+]
 // Public guest pages may be framed by Mooko itself only — the dashboard's live preview.
 const guestPageHeaders = [
   ...baseHeaders,
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
-  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+  { key: "Content-Security-Policy", value: csp("'self'") },
 ]
 
 const nextConfig: NextConfig = {

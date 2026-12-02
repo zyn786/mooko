@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { FormError } from "@/components/ui/form-error"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { Turnstile } from "@/components/turnstile"
 import { submitFeedback } from "../public-actions"
 import { CONTACT_REQUIRED_MESSAGE } from "../schemas"
 import { StarRating } from "./star-rating"
@@ -92,6 +93,7 @@ export function FeedbackForm({
         contactPhone: showContact ? String(formData.get("contactPhone") ?? "") : "",
         website: String(formData.get("website") ?? ""),
         contactConsent: showContact,
+        turnstileToken: String(formData.get("cf-turnstile-response") ?? ""),
       })
       if (result.ok) {
         setSent(true)
@@ -273,6 +275,7 @@ export function FeedbackForm({
         average shown on its Mooko page.
       </p>
 
+      <Turnstile className="flex justify-center" />
       <FormError message={formError} />
       <Button type="submit" size="lg" className="h-[3.25rem] w-full rounded-2xl text-base" disabled={pending}>
         {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
