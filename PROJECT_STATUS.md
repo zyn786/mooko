@@ -1,6 +1,6 @@
 # Mooko — Project Status
 
-_Last updated: 2026-12-01_
+_Last updated: 2026-12-03_
 
 ## Current phase
 
@@ -8,6 +8,12 @@ _Last updated: 2026-12-01_
 
 > Scope change 2026-12-01: loyalty, rewards, terminal, customer accounts/wallet moved
 > to V2. DoD items below for those areas are V2 and not tracked for V1.
+>
+> **New in V1 (2026-12-03): subscription system — 30-day free trial + manual payment
+> verification, implemented end-to-end (Phase 12).** Details:
+> `docs/SUBSCRIPTION_SYSTEM_AUDIT_AND_PLAN.md`, worklog: `docs/WORKLOG_2026-12-02_to_03.md`.
+> Registration now auto-publishes with a trial (D26); expired public links redirect to
+> the homepage; payments are manual, verified by SUPER_ADMIN, activation is atomic.
 
 ## Phase 0 audit findings
 

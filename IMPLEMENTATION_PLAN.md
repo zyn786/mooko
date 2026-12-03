@@ -31,6 +31,7 @@ Owner moved loyalty to V2. The active V1 sequence is:
 | 9b | UI/UX spec alignment (customer → dashboard → admin → auth → marketing) | see `docs/UI_UX_GAP_ANALYSIS.md` |
 | 10 | Security, integration, E2E | |
 | 11 | Performance & production | |
+| 12 | **Subscriptions: 30-day trial + manual payments** | ✅ 2026-12-03 — see `docs/SUBSCRIPTION_SYSTEM_AUDIT_AND_PLAN.md` + `docs/WORKLOG_2026-12-02_to_03.md` |
 
 **V2 backlog (designed, not built):** customer identity & wallet · loyalty engine
 (stamps/points) · rewards & redemption · staff Speed Terminal · dashboard customers /
@@ -212,4 +213,8 @@ in Cache Storage (Playwright check).
 | D22 | X (Twitter) removed as a social platform; existing X links deleted | Owner decision 2026-12-01 |
 | D23 | Guest swipe: left → menu, right → "Stack" original mini game (not a Tetris clone; owner toggle) | Owner request 2026-12-01 |
 | D24 | Guest pages framable same-origin only, for the dashboard live preview | Owner request 2026-12-01 |
+| D25 | **Subscription system in V1**: open registration, 30-day free trial, manual payments verified by SUPER_ADMIN, expired public links redirect to the Mooko homepage (spec owner pasted 2026-12-03) | Owner decision 2026-12-03 |
+| D26 | **Registration auto-publishes** (no admin approval; supersedes D18's pending flow) + trial starts immediately; marketing copy updated | Owner decision 2026-12-03 (spec §1) |
+| D27 | Trial plan = `starter` row (`plan_id` is NOT NULL); existing active restaurants backfilled with an indefinite subscription | Schema constraint; audit 2026-12-03 |
+| D28 | Reminder emails via pg_cron → pg_net → app `/api/cron/subscriptions` (deduped in `subscription_notifications`); per-request entitlement checks never depend on cron | Spec §9/§10 |
 | D11 | Points formula (V2) `floor(amount_minor × points_per_unit / unit_amount_minor)` | Integer maths, matches "10 points per PKR 100" |
