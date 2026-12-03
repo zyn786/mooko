@@ -41,6 +41,19 @@ async function Overview() {
         <StatTile label="Suspended" value={o.suspended} definition="Public page offline; team can't edit." />
         <StatTile label="Archived" value={o.archived} definition="Closed restaurants kept for history." />
       </section>
+      <h2 className="mt-8 mb-3 text-lg font-semibold">Subscriptions</h2>
+      <section aria-label="Subscriptions" className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <StatTile label="Free trial" value={o.trialing} definition="Restaurants currently on the 30-day free trial." />
+        <StatTile label="Active subs" value={o.subActive} definition="Restaurants with an active paid subscription." />
+        <StatTile label="Expired" value={o.subExpired} definition="Trial or subscription elapsed — public links redirect to the homepage." />
+        <StatTile label="Payments to review" value={o.paymentsPending} definition="Pending / under-review payment submissions." />
+        <StatTile label="Revenue (30d)" value={o.revenue30} suffix="PKR" definition="Sum of approved payment amounts (PKR) in the last 30 days." />
+      </section>
+      <section aria-label="Payment decisions" className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatTile label="Approved payments" value={o.paymentsApproved} definition="Payment submissions approved (all time)." />
+        <StatTile label="Rejected payments" value={o.paymentsRejected} definition="Payment submissions rejected (all time)." />
+        <StatTile label="Trial conversion" value={o.trialConversion} suffix="%" definition="Active paid subscriptions ÷ all restaurants." />
+      </section>
       <h2 className="mt-8 mb-3 text-lg font-semibold">Last 30 days</h2>
       <section aria-label="Platform activity" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatTile label="Page views" value={o.views30} definition="Restaurant page opens across all restaurants." />

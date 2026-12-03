@@ -1,6 +1,6 @@
 import "server-only"
 import { notFound } from "next/navigation"
-import { requireUser, type SessionUser } from "@/features/auth/session"
+import { getSessionUser, requireUser, type SessionUser } from "@/features/auth/session"
 import { isPlatformAdmin } from "@/features/restaurants/queries"
 
 export type AdminGate =
@@ -16,4 +16,15 @@ export async function getAdminGate(): Promise<AdminGate> {
   const user = await requireUser("/super-admin")
   if (!(await isPlatformAdmin(user.id))) notFound()
   return user.aal === "aal2" ? { kind: "ok", user } : { kind: "needs-mfa", user }
+}
+
+/**
+ * Session user with the super_admin role AND AAL2, or null. Used by privileged
+ * server actions and API routes. (Lives here, not in the "use server" actions
+ * module, so route handlers can import it.)
+ */
+export async function requireAdminAal2(): Promise<SessionUser | null> {
+  const user = await getSessionUser()
+  if (!user || user.aal !== "aal2" || !(await isPlatformAdmin(user.id))) return null
+  return user
 }

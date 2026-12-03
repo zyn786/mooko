@@ -2,12 +2,12 @@
 
 import { refresh, updateTag } from "next/cache"
 import { appUrl } from "@/config/env"
-import { getSessionUser } from "@/features/auth/session"
+import { requireAdminAal2 as adminAal2 } from "@/features/super-admin/guard"
 import { PLANS_TAG } from "@/features/marketing/queries"
 import { invalidatePublicRestaurant } from "@/features/public-page/invalidate"
-import { isPlatformAdmin } from "@/features/restaurants/queries"
 import { ensureAccountForEmail } from "@/features/team/accounts"
 import { inviteEmail } from "@/features/team/emails"
+import { z } from "zod"
 import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { sendEmail } from "@/lib/email"
 import { friendlyDbError } from "@/lib/errors"
@@ -67,12 +67,13 @@ export async function savePlan(input: unknown): Promise<ActionResult> {
     return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
   }
   if (!(await requireAdminAal2())) return ADMIN_REQUIRED
-  const { id, slug, name, description, price, billingPeriod, limits, isActive, sortOrder } = parsed.data
+  const { id, slug, name, description, price, billingPeriod, priceYearly, limits, isActive, sortOrder } = parsed.data
   const cleanLimits = Object.fromEntries(Object.entries(limits).filter(([, v]) => v !== null))
   const values = {
     name,
     description,
     price_minor: price,
+    price_yearly_minor: priceYearly,
     billing_period: billingPeriod,
     limits: cleanLimits,
     is_active: isActive,
@@ -131,8 +132,38 @@ export async function endSubscription(input: unknown): Promise<ActionResult> {
     .maybeSingle()
   if (error) return { ok: false, error: friendlyDbError(error, "admin.subscription.status") }
   if (!data) return { ok: false, error: "Subscription not found." }
+  invalidatePublicRestaurant(parsed.data.restaurantId)
   refresh()
-  return { ok: true, message: "Subscription updated." }
+  return { ok: true, message: "Subscription ended." }
+}
+
+export const extendTrialSchema = z.object({
+  restaurantId: z.uuid(),
+  days: z.coerce.number().int().min(1).max(365),
+  reason: z.string().trim().min(3, "Document the reason.").max(500),
+})
+
+/** Extend an active trial — documented reason required (spec §12). */
+export async function extendTrial(input: unknown): Promise<ActionResult> {
+  const parsed = extendTrialSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
+  }
+  const admin = await requireAdminAal2()
+  if (!admin) return ADMIN_REQUIRED
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("admin_extend_trial", {
+    p_restaurant: parsed.data.restaurantId,
+    p_days: parsed.data.days,
+    p_reason: parsed.data.reason,
+  })
+  if (error) {
+    if (error.message === "no_active_trial") return { ok: false, error: "This restaurant has no active trial." }
+    return { ok: false, error: friendlyDbError(error, "admin.trial") }
+  }
+  invalidatePublicRestaurant(parsed.data.restaurantId)
+  refresh()
+  return { ok: true, message: `Trial extended by ${parsed.data.days} days.` }
 }
 
 export async function addOwner(input: unknown): Promise<ActionResult<{ emailed: boolean; loginUrl: string }>> {
@@ -187,10 +218,8 @@ export async function revokeAdmin(input: unknown): Promise<ActionResult> {
   return { ok: true, message: "Admin access removed." }
 }
 
-async function requireAdminAal2() {
-  const user = await getSessionUser()
-  if (!user || user.aal !== "aal2" || !(await isPlatformAdmin(user.id))) return null
-  return user
+export async function requireAdminAal2() {
+  return adminAal2()
 }
 
 export type CreateRestaurantResult = ActionResult<{ restaurantId: string; emailed: boolean; loginUrl: string }>
@@ -246,7 +275,7 @@ export async function setRestaurantStatus(input: unknown): Promise<ActionResult>
   const { error } = await supabase.rpc("admin_set_restaurant_status", {
     p_restaurant: parsed.data.restaurantId,
     p_status: parsed.data.status,
-    p_reason: parsed.data.reason ?? null,
+    p_reason: parsed.data.reason ?? undefined,
   })
   if (error) return { ok: false, error: friendlyDbError(error, "admin.status") }
 

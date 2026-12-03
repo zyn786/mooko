@@ -7,12 +7,12 @@ import { Logo } from "@/components/brand/logo"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tracker } from "@/features/engagement/components/tracker"
 import { FeedbackForm } from "@/features/feedback/components/feedback-form"
-import { getPublicRestaurant } from "@/features/public-page/queries"
+import { getPublicRestaurant, requirePublicRestaurant } from "@/features/public-page/queries"
 
 export async function generateMetadata({ params }: PageProps<"/feedback/[restaurantSlug]">): Promise<Metadata> {
   const { restaurantSlug } = await params
-  const r = await getPublicRestaurant(restaurantSlug.toLowerCase())
-  return { title: r ? `Feedback · ${r.name}` : "Feedback", robots: { index: false } }
+  const state = await getPublicRestaurant(restaurantSlug.toLowerCase())
+  return { title: state.kind === "active" ? `Feedback · ${state.restaurant.name}` : "Feedback", robots: { index: false } }
 }
 
 export default function FeedbackPage({ params }: PageProps<"/feedback/[restaurantSlug]">) {
@@ -27,8 +27,8 @@ export default function FeedbackPage({ params }: PageProps<"/feedback/[restauran
 
 async function Content({ params }: Pick<PageProps<"/feedback/[restaurantSlug]">, "params">) {
   const { restaurantSlug } = await params
-  const r = await getPublicRestaurant(restaurantSlug.toLowerCase())
-  if (!r || !r.sections.feedback) notFound()
+  const r = await requirePublicRestaurant(restaurantSlug.toLowerCase())
+  if (!r.sections.feedback) notFound()
 
   return (
     <article className="mx-auto min-h-dvh max-w-xl bg-background sm:min-h-0 sm:rounded-3xl sm:border">

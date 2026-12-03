@@ -556,7 +556,7 @@ export function FeaturesSection() {
 /* ---------------- How it works ---------------- */
 
 const STEPS = [
-  { title: "Register your restaurant", body: "Your name, email and restaurant details. About two minutes. We review every restaurant before it goes live." },
+  { title: "Register your restaurant", body: "Your name, email and restaurant details. About two minutes. Your page goes live instantly with a 30-day free trial." },
   { title: "Set up your page", body: "Logo, cover, menu, hours, Wi-Fi and links, with a live phone preview as you go." },
   { title: "Place QR codes and NFC tags", body: "A code per table or counter. Print ready-made table cards, or write NFC tags." },
   { title: "Guests tap and go", body: "Menu, Wi-Fi, directions and private feedback, right in their browser." },

@@ -7,6 +7,7 @@ import { notifyNewFeedback } from "./notify"
 import { parseSections } from "@/features/public-page/schemas"
 import { restaurantTag } from "@/features/public-page/tags"
 import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
+import { getEntitlement } from "@/lib/subscriptions/entitlement"
 import { rateLimit } from "@/lib/security/rate-limit"
 import { CAPTCHA_FAILED, verifyTurnstile } from "@/lib/security/turnstile"
 import { getClientIp, hashIdentifier } from "@/lib/security/request"
@@ -51,6 +52,10 @@ export async function submitFeedback(input: unknown): Promise<ActionResult> {
     .eq("is_published", true)
     .maybeSingle()
   if (!restaurant || !parseSections(restaurant.section_visibility).feedback) {
+    return { ok: false, error: "This restaurant isn't accepting feedback right now." }
+  }
+  // Expired subscription: reject without leaking anything (spec §2/§9).
+  if ((await getEntitlement(restaurant.id)) !== "active") {
     return { ok: false, error: "This restaurant isn't accepting feedback right now." }
   }
 

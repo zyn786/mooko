@@ -8,7 +8,7 @@ import { describedBy, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { addOwner, assignPlan, endSubscription } from "../actions"
+import { addOwner, assignPlan, endSubscription, extendTrial } from "../actions"
 
 export function AssignPlanForm({
   restaurantId,
@@ -90,6 +90,51 @@ export function EndSubscriptionButton({ restaurantId, subscriptionId }: { restau
     >
       Cancel
     </Button>
+  )
+}
+
+/** Extend an active trial by N days — documented reason required (spec §12). */
+export function ExtendTrialForm({ restaurantId }: { restaurantId: string }) {
+  const [pending, startTransition] = useTransition()
+  const [error, setError] = useState<string | undefined>()
+
+  function onSubmit(formData: FormData) {
+    startTransition(async () => {
+      const result = await extendTrial({
+        restaurantId,
+        days: String(formData.get("days") ?? ""),
+        reason: String(formData.get("reason") ?? ""),
+      })
+      if (result.ok) {
+        toast.success(result.message ?? "Trial extended.")
+        setError(undefined)
+      } else {
+        setError(result.fieldErrors?.reason ?? result.error)
+        toast.error(result.error)
+      }
+    })
+  }
+
+  return (
+    <form action={onSubmit} className="grid gap-3 sm:grid-cols-[6rem_1fr_auto] sm:items-end">
+      <FormField id="extend-days" label="Days">
+        <Input id="extend-days" name="days" inputMode="numeric" defaultValue="7" className="h-11" />
+      </FormField>
+      <FormField id="extend-reason" label="Reason (documented)" error={error}>
+        <Input
+          id="extend-reason"
+          name="reason"
+          className="h-11"
+          placeholder="e.g. awaiting first bank payment"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy("extend-reason", error)}
+        />
+      </FormField>
+      <Button type="submit" variant="outline" className="h-11 bg-white" disabled={pending}>
+        {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
+        Extend trial
+      </Button>
+    </form>
   )
 }
 

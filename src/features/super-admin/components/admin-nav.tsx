@@ -7,10 +7,12 @@ import {
   InboxIcon,
   LayoutDashboardIcon,
   LayersIcon,
+  ReceiptTextIcon,
   ScrollTextIcon,
   ShieldCheckIcon,
   StoreIcon,
   TagsIcon,
+  WalletCardsIcon,
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "cn"
@@ -34,6 +36,8 @@ const GROUPS: { label: string; links: { href: string; label: string; icon: Lucid
   {
     label: "Billing",
     links: [
+      { href: "/super-admin/payments", label: "Payments", icon: ReceiptTextIcon },
+      { href: "/super-admin/payment-settings", label: "Payment settings", icon: WalletCardsIcon },
       { href: "/super-admin/plans", label: "Plans", icon: LayersIcon },
       { href: "/super-admin/subscriptions", label: "Subscriptions", icon: CreditCardIcon },
     ],

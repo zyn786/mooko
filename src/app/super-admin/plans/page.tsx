@@ -39,6 +39,7 @@ async function Content() {
           name: "",
           description: null,
           price_minor: 0,
+          price_yearly_minor: null,
           billing_period: "monthly",
           limits: {},
           is_active: true,

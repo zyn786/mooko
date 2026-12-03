@@ -1,6 +1,5 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import {
   ArrowRightIcon,
@@ -26,15 +25,16 @@ import { SocialIcon } from "@/features/public-page/components/social-icon"
 import { SwipeNav } from "@/features/public-page/components/swipe-nav"
 import { WifiButton } from "@/features/public-page/components/wifi-button"
 import { hasAnyHours } from "@/features/public-page/hours"
-import { getPublicRestaurant, type PublicRestaurant } from "@/features/public-page/queries"
+import { getPublicRestaurant, requirePublicRestaurant, type PublicRestaurant } from "@/features/public-page/queries"
 import { SOCIAL_LABELS } from "@/features/public-page/schemas"
 import { cldSrcSet, cldUrl } from "@/lib/cloudinary-url"
 import { formatPhoneForDisplay } from "@/lib/phone"
 
 export async function generateMetadata({ params }: PageProps<"/b/[slug]">): Promise<Metadata> {
   const { slug } = await params
-  const r = await getPublicRestaurant(slug.toLowerCase())
-  if (!r) return { title: "Restaurant not found", robots: { index: false } }
+  const state = await getPublicRestaurant(slug.toLowerCase())
+  if (state.kind !== "active") return { title: "Mooko", robots: { index: false } }
+  const r = state.restaurant
   const description =
     r.description?.slice(0, 160) ?? `${r.name}${r.city ? ` in ${r.city}` : ""} — menu, Wi-Fi and more on Mooko.`
   const image = r.coverUrl ? cldUrl(r.coverUrl, { width: 1200, height: 630 }) : undefined
@@ -58,8 +58,7 @@ export default function RestaurantPage({ params }: PageProps<"/b/[slug]">) {
 
 async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
   const { slug } = await params
-  const r = await getPublicRestaurant(slug.toLowerCase())
-  if (!r) notFound()
+  const r = await requirePublicRestaurant(slug.toLowerCase())
 
   const s = r.sections
   const menu = s.menu ? await getPublicMenu(r.id) : null

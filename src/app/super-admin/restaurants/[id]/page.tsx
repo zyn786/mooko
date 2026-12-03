@@ -15,6 +15,7 @@ import {
   AddOwnerForm,
   AssignPlanForm,
   EndSubscriptionButton,
+  ExtendTrialForm,
 } from "@/features/super-admin/components/restaurant-admin-panels"
 import { StatusActions } from "@/features/super-admin/components/status-actions"
 import { getAdminGate } from "@/features/super-admin/guard"
@@ -198,6 +199,12 @@ async function Detail({
               </div>
             ) : null}
             <AssignPlanForm restaurantId={r.id} plans={d.plans} />
+            {current?.status === "trialing" ? (
+              <div className="border-t pt-4">
+                <p className="mb-2 text-sm font-semibold">Extend trial</p>
+                <ExtendTrialForm restaurantId={r.id} />
+              </div>
+            ) : null}
             <p className="text-xs text-muted-foreground">Billing is manual in V1. Plan limits are recorded, not enforced yet.</p>
           </CardContent>
         </Card>

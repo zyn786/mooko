@@ -72,7 +72,10 @@ export async function getPlatformOverview() {
   }
   const restaurants = () => supabase.from("restaurants").select("id", head)
   const events = () => supabase.from("engagement_events").select("id", head).gte("created_at", since)
-  const [total, active, pending, suspended, archived, teamMembers, feedback30, scans30, views30, recent] =
+  const subs = () => supabase.from("restaurant_subscriptions").select("id", head)
+  const pays = () => supabase.from("subscription_payments").select("id", head)
+  const approvedPay = () => pays().eq("status", "approved")
+  const [total, active, pending, suspended, archived, teamMembers, feedback30, scans30, views30, trialing, subActive, subExpired, paymentsPending, paymentsApproved, paymentsRejected, recent] =
     await Promise.all([
       n(restaurants()),
       n(restaurants().eq("status", "active")),
@@ -83,9 +86,28 @@ export async function getPlatformOverview() {
       n(supabase.from("feedback").select("id", head).gte("created_at", since)),
       n(events().eq("type", "scan")),
       n(events().eq("type", "profile_view")),
+      n(subs().eq("status", "trialing")),
+      n(subs().eq("status", "active")),
+      n(subs().eq("status", "expired")),
+      n(pays().in("status", ["pending", "under_review"])),
+      n(approvedPay()),
+      n(pays().eq("status", "rejected")),
       getAuditLog({ pageSize: 10 }),
     ])
-  return { total, active, pending, suspended, archived, teamMembers, feedback30, scans30, views30, recent: recent.rows }
+  const supabase2 = await createClient()
+  const rev30 = await supabase2
+    .from("subscription_payments")
+    .select("amount_minor, currency")
+    .eq("status", "approved")
+    .gte("reviewed_at", since)
+  const revenue30 = (rev30.data ?? []).reduce((acc, p) => acc + (p.currency === "PKR" ? p.amount_minor : 0), 0)
+  return {
+    total, active, pending, suspended, archived, teamMembers, feedback30, scans30, views30,
+    trialing, subActive, subExpired, paymentsPending, paymentsApproved, paymentsRejected,
+    revenue30,
+    trialConversion: total > 0 ? Math.round((subActive / total) * 100) : 0,
+    recent: recent.rows,
+  }
 }
 
 export type AuditRow = {
@@ -294,7 +316,7 @@ export async function listPlansForAdmin() {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("plans")
-    .select("id, slug, name, description, price_minor, currency, billing_period, limits, is_active, sort_order, restaurant_subscriptions(count)")
+    .select("id, slug, name, description, price_minor, price_yearly_minor, currency, billing_period, limits, is_active, sort_order, restaurant_subscriptions(count)")
     .order("sort_order")
   if (error) throw new Error(`Failed to load plans: ${error.message}`)
   return (data ?? []).map((p) => ({

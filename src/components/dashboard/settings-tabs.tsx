@@ -6,6 +6,7 @@ import { cn } from "cn"
 
 const TABS = [
   { href: "/dashboard/settings", label: "Restaurant" },
+  { href: "/dashboard/settings/billing", label: "Subscription" },
   { href: "/dashboard/settings/account", label: "Account" },
   { href: "/dashboard/settings/security", label: "Security" },
 ]

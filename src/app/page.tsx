@@ -46,7 +46,7 @@ export default function HomePage() {
               </Button>
             </div>
             <p className="rise mt-4 text-sm text-muted-foreground [--i:4]">
-              Register in two minutes · We review every restaurant before it goes live.
+              Register in two minutes · 30-day free trial, no credit card.
             </p>
           </div>
           <div className="pop [--i:2]">

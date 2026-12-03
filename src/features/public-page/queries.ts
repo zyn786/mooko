@@ -1,6 +1,8 @@
 import "server-only"
 import { cacheLife, cacheTag } from "next/cache"
-import { createPublicClient } from "@/lib/supabase/public"
+import { notFound, redirect } from "next/navigation"
+import { getEntitlement } from "@/lib/subscriptions/entitlement"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { parseOpeningHours, type OpeningHours } from "./hours"
 import { parseSections, type SectionVisibility, type SocialPlatform } from "./schemas"
 import { restaurantSlugTag, restaurantTag } from "./tags"
@@ -30,27 +32,38 @@ export type PublicRestaurant = {
   branches: { id: string; name: string; address: string | null; city: string | null; phone: string | null; isDefault: boolean }[]
 }
 
+export type PublicRestaurantState =
+  | { kind: "missing" }
+  | { kind: "active"; restaurant: PublicRestaurant }
+  | { kind: "expired" }
+
 /**
- * Public profile data, as `anon` (RLS: approved + published only). Cached and tagged
- * by slug and restaurant id; owner/admin mutations expire the tags immediately.
+ * Public profile data with subscription entitlement (spec §2/§9). A short revalidate
+ * window means a cron-driven expiry stops being served within ~1 minute; admin-driven
+ * transitions (approve/reject/extend) invalidate the tags immediately. Cached and
+ * tagged by slug and restaurant id.
  */
-export async function getPublicRestaurant(slug: string): Promise<PublicRestaurant | null> {
+export async function getPublicRestaurant(slug: string): Promise<PublicRestaurantState> {
   "use cache"
-  cacheLife("hours")
+  cacheLife({ stale: 30, revalidate: 60, expire: 86400 })
   cacheTag(restaurantSlugTag(slug))
 
-  const supabase = createPublicClient()
+  const supabase = createAdminClient()
+  if (!supabase) return { kind: "missing" }
   const { data, error } = await supabase
     .from("restaurants")
     .select(
-      "id, slug, name, description, logo_url, cover_url, phone, email, website, address, city, timezone, opening_hours, google_maps_url, google_review_url, section_visibility, category:business_categories(name), branches:restaurant_branches(id, name, address, city, phone, is_default), socials:restaurant_social_links(platform, url, sort_order)",
+      "id, slug, name, description, logo_url, cover_url, phone, email, website, address, city, timezone, opening_hours, google_maps_url, google_review_url, section_visibility, status, is_published, category:business_categories(name), branches:restaurant_branches(id, name, address, city, phone, is_default), socials:restaurant_social_links(platform, url, sort_order)",
     )
     .eq("slug", slug)
     .maybeSingle()
 
   if (error) throw new Error(`Failed to load restaurant: ${error.message}`)
-  if (!data) return null
+  if (!data || data.status !== "active" || !data.is_published) return { kind: "missing" }
   cacheTag(restaurantTag(data.id))
+
+  // Expired subscriptions redirect to the Mooko homepage — no restaurant content leaks.
+  if ((await getEntitlement(data.id)) !== "active") return { kind: "expired" }
 
   const [wifi, rating] = await Promise.all([
     supabase.rpc("restaurant_has_wifi", { p_restaurant: data.id }),
@@ -61,30 +74,44 @@ export async function getPublicRestaurant(slug: string): Promise<PublicRestauran
   const ratingRow = rating.data?.[0]
 
   return {
-    id: data.id,
-    slug: data.slug,
-    name: data.name,
-    description: data.description,
-    category: data.category?.name ?? null,
-    logoUrl: data.logo_url,
-    coverUrl: data.cover_url,
-    phone: data.phone,
-    email: data.email,
-    website: data.website,
-    address: data.address,
-    city: data.city,
-    timezone: data.timezone,
-    hours: parseOpeningHours(data.opening_hours),
-    googleMapsUrl: data.google_maps_url,
-    googleReviewUrl: data.google_review_url,
-    sections: parseSections(data.section_visibility),
-    hasWifi: wifi.data === true,
-    rating: ratingRow ? { average: Number(ratingRow.average), total: ratingRow.total } : null,
-    socials: (data.socials ?? [])
-      .sort((a, b) => a.sort_order - b.sort_order)
-      .map((s) => ({ platform: s.platform as SocialPlatform, url: s.url })),
-    branches: (data.branches ?? [])
-      .sort((a, b) => Number(b.is_default) - Number(a.is_default))
-      .map((b) => ({ id: b.id, name: b.name, address: b.address, city: b.city, phone: b.phone, isDefault: b.is_default })),
+    kind: "active",
+    restaurant: {
+      id: data.id,
+      slug: data.slug,
+      name: data.name,
+      description: data.description,
+      category: data.category?.name ?? null,
+      logoUrl: data.logo_url,
+      coverUrl: data.cover_url,
+      phone: data.phone,
+      email: data.email,
+      website: data.website,
+      address: data.address,
+      city: data.city,
+      timezone: data.timezone,
+      hours: parseOpeningHours(data.opening_hours),
+      googleMapsUrl: data.google_maps_url,
+      googleReviewUrl: data.google_review_url,
+      sections: parseSections(data.section_visibility),
+      hasWifi: wifi.data === true,
+      rating: ratingRow ? { average: Number(ratingRow.average), total: ratingRow.total } : null,
+      socials: (data.socials ?? [])
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((s) => ({ platform: s.platform as SocialPlatform, url: s.url })),
+      branches: (data.branches ?? [])
+        .sort((a, b) => Number(b.is_default) - Number(a.is_default))
+        .map((b) => ({ id: b.id, name: b.name, address: b.address, city: b.city, phone: b.phone, isDefault: b.is_default })),
+    },
   }
+}
+
+/**
+ * Page helper: missing slug → 404; expired subscription → redirect to the Mooko
+ * homepage (spec §2, server-side); otherwise the restaurant data.
+ */
+export async function requirePublicRestaurant(slug: string): Promise<PublicRestaurant> {
+  const state = await getPublicRestaurant(slug)
+  if (state.kind === "missing") notFound()
+  if (state.kind === "expired") redirect("/")
+  return state.restaurant
 }

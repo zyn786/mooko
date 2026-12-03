@@ -93,7 +93,7 @@ export function CtaBand() {
         <div className="relative text-center">
           <h2 className="rise text-3xl font-extrabold text-balance sm:text-4xl">Your restaurant, one tap away.</h2>
           <p className="rise mx-auto mt-3 max-w-xl text-white/70 [--i:1]">
-            Register in two minutes. We review every restaurant before it goes live.
+            Register in two minutes. 30-day free trial, no credit card.
           </p>
           <div className="rise mt-8 flex flex-col justify-center gap-3 sm:flex-row [--i:2]">
             <Button asChild size="lg" className="group pop h-12 rounded-full bg-brand-lime px-7 text-base text-brand-black hover:bg-brand-lime-strong [--i:2]">

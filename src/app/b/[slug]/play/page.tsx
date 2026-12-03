@@ -6,12 +6,12 @@ import { ArrowRightIcon } from "lucide-react"
 import { Logo } from "@/components/brand/logo"
 import { Skeleton } from "@/components/ui/skeleton"
 import { StackGame } from "@/features/game/stack-game"
-import { getPublicRestaurant } from "@/features/public-page/queries"
+import { getPublicRestaurant, requirePublicRestaurant } from "@/features/public-page/queries"
 
 export async function generateMetadata({ params }: PageProps<"/b/[slug]/play">): Promise<Metadata> {
   const { slug } = await params
-  const r = await getPublicRestaurant(slug.toLowerCase())
-  return { title: r ? `Play Stack · ${r.name}` : "Stack", robots: { index: false } }
+  const state = await getPublicRestaurant(slug.toLowerCase())
+  return { title: state.kind === "active" ? `Play Stack · ${state.restaurant.name}` : "Stack", robots: { index: false } }
 }
 
 export default function PlayPage({ params }: PageProps<"/b/[slug]/play">) {
@@ -26,8 +26,8 @@ export default function PlayPage({ params }: PageProps<"/b/[slug]/play">) {
 
 async function Play({ params }: Pick<PageProps<"/b/[slug]/play">, "params">) {
   const { slug } = await params
-  const r = await getPublicRestaurant(slug.toLowerCase())
-  if (!r || !r.sections.game) notFound()
+  const r = await requirePublicRestaurant(slug.toLowerCase())
+  if (!r.sections.game) notFound()
 
   return (
     <article className="push-in-left mx-auto min-h-dvh max-w-xl bg-background sm:min-h-0 sm:rounded-3xl sm:border">

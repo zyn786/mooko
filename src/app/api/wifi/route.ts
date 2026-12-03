@@ -3,6 +3,7 @@ import { z } from "zod"
 import { recordEvent, visitorSessionHash } from "@/features/engagement/record"
 import { parseSections } from "@/features/public-page/schemas"
 import { decryptSecret } from "@/lib/crypto"
+import { getEntitlement } from "@/lib/subscriptions/entitlement"
 import { isSameOrigin } from "@/lib/security/origin"
 import { rateLimit } from "@/lib/security/rate-limit"
 import { getClientIp, hashIdentifier } from "@/lib/security/request"
@@ -42,6 +43,10 @@ export async function POST(request: NextRequest) {
     !restaurant.is_published ||
     !parseSections(restaurant.section_visibility).wifi
   ) {
+    return NextResponse.json({ error: "Not found" }, { status: 404, headers })
+  }
+  // Expired subscription: never reveal Wi-Fi credentials (spec §2/§9).
+  if ((await getEntitlement(restaurantId)) !== "active") {
     return NextResponse.json({ error: "Not found" }, { status: 404, headers })
   }
 

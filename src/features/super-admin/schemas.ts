@@ -74,6 +74,18 @@ export const planSchema = z.object({
       return minor
     }),
   billingPeriod: z.enum(["monthly", "yearly", "one_time"]),
+  priceYearly: z
+    .string()
+    .trim()
+    .transform((v, ctx) => {
+      if (!v) return null
+      const minor = parseMajorToMinor(v)
+      if (minor === null || minor <= 0) {
+        ctx.addIssue({ code: "custom", message: "Enter a yearly price like 25000, or leave blank." })
+        return z.NEVER
+      }
+      return minor
+    }),
   limits: z.object(Object.fromEntries(PLAN_LIMIT_KEYS.map((k) => [k, limit])) as Record<(typeof PLAN_LIMIT_KEYS)[number], typeof limit>),
   isActive: z.boolean(),
   sortOrder: z.coerce.number().int().min(0).max(10000),

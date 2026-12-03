@@ -19,7 +19,7 @@ export default function RegisterPage() {
         </Link>
         <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">Register your restaurant</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Step 1 of 2 · Tell us who you are. We&apos;ll review your restaurant before it goes live.
+          Step 1 of 2 · Tell us who you are. Your page goes live instantly with a 30-day free trial.
         </p>
         <div className="mt-6">
           <RegisterForm />

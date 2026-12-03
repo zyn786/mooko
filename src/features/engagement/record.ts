@@ -1,5 +1,6 @@
 import "server-only"
 import { headers } from "next/headers"
+import { getEntitlement } from "@/lib/subscriptions/entitlement"
 import { rateLimit } from "@/lib/security/rate-limit"
 import { getClientIp, hashIdentifier } from "@/lib/security/request"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -41,6 +42,8 @@ export async function recordEvent(restaurantId: string, type: EventType, session
       .eq("is_published", true)
       .maybeSingle()
     if (!restaurant) return
+    // Expired subscription: guests never reach the page, so no events should land either.
+    if ((await getEntitlement(restaurantId)) !== "active") return
     const { error } = await admin.from("engagement_events").insert({ restaurant_id: restaurantId, type, session_hash: session })
     if (error) console.error("[events] insert failed", error.code, error.message)
   } catch (error) {

@@ -1,0 +1,118 @@
+import { expect, test } from "@playwright/test"
+import { adminClient } from "./support/fixtures"
+
+// Fixture creation is not parallel-safe; run this file serially.
+test.describe.configure({ mode: "serial" })
+
+/**
+ * Subscription entitlement lifecycle (spec §17), guest-facing half:
+ * expired restaurant → every public surface redirects home with zero leak;
+ * reactivation through the QR short-link restores it immediately.
+ * Fixture is idempotent and always left in the expired state.
+ */
+const SLUG = "e2e-expired-cafe"
+const NAME = "E2E Expired Cafe"
+
+async function ensureExpired() {
+  const admin = adminClient()
+  const { data: plan } = await admin.from("plans").select("id").eq("slug", "starter").single()
+  if (!plan) throw new Error("starter plan missing")
+  const { data: existing } = await admin.from("restaurants").select("id").eq("slug", SLUG).maybeSingle()
+  let id = existing?.id as string | undefined
+  if (!id) {
+    const { data: created, error } = await admin
+      .from("restaurants")
+      .insert({
+        slug: SLUG,
+        name: NAME,
+        city: "Lahore",
+        phone: "+923009876543",
+        address: "E2E street",
+        status: "active",
+        is_published: true,
+      })
+      .select("id")
+      .single()
+    if (error && error.code !== "23505") throw error
+    if (created) id = created.id
+    if (!id) {
+      const { data: raced } = await admin.from("restaurants").select("id").eq("slug", SLUG).single()
+      id = raced.id
+    }
+    // QR code entry point — like a printed code on the wall.
+    const { data: existingAp } = await admin.from("access_points").select("id").eq("code", "e2eexpcafe").maybeSingle()
+    if (!existingAp) {
+      await admin.from("access_points").insert({
+        restaurant_id: id,
+        code: "e2eexpcafe",
+        label: "E2E expired QR",
+        destination: "profile",
+        is_active: true,
+      })
+    }
+  }
+  // Always end expired: cancel anything current and insert an expired trial.
+  await admin
+    .from("restaurant_subscriptions")
+    .update({ status: "cancelled" })
+    .eq("restaurant_id", id)
+    .in("status", ["trialing", "active", "past_due"])
+  await admin.from("restaurant_subscriptions").insert({
+    restaurant_id: id,
+    plan_id: plan.id,
+    status: "expired",
+    trial_started_at: new Date(Date.now() - 40 * 86_400_000).toISOString(),
+    trial_ends_at: new Date(Date.now() - 10 * 86_400_000).toISOString(),
+  })
+  return id as string
+}
+
+async function activate(id: string) {
+  const admin = adminClient()
+  const { data: plan } = await admin.from("plans").select("id").eq("slug", "starter").single()
+  await admin
+    .from("restaurant_subscriptions")
+    .update({ status: "cancelled" })
+    .eq("restaurant_id", id)
+    .in("status", ["trialing", "active", "past_due"])
+  await admin.from("restaurant_subscriptions").insert({
+    restaurant_id: id,
+    plan_id: plan!.id,
+    status: "active",
+    current_period_start: new Date().toISOString(),
+    current_period_end: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+  })
+}
+
+test.beforeAll(async () => {
+  await ensureExpired()
+})
+
+test.afterAll(async () => {
+  await ensureExpired()
+})
+
+test("expired profile redirects to the homepage with no restaurant data", async ({ page }) => {
+  await page.goto(`/b/${SLUG}`)
+  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 })
+  await expect(page.getByText(NAME)).toHaveCount(0)
+})
+
+test("expired menu, play and feedback all redirect home", async ({ page }) => {
+  for (const path of [`/b/${SLUG}/menu`, `/b/${SLUG}/play`, `/feedback/${SLUG}`]) {
+    await page.goto(path)
+    await expect(page).toHaveURL(/\/$/, { timeout: 15_000 })
+    await expect(page.getByText(NAME)).toHaveCount(0)
+  }
+})
+
+test("expired QR code redirects home; approval restores it immediately", async ({ page }) => {
+  await page.goto("/t/e2eexpcafe")
+  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 })
+
+  // Admin approves a payment → active subscription; the same printed code works again.
+  const id = await ensureExpired()
+  await activate(id)
+  await page.goto("/t/e2eexpcafe")
+  await expect(page).toHaveURL(new RegExp(`/b/${SLUG}$`), { timeout: 15_000 })
+})

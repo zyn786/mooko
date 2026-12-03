@@ -73,6 +73,7 @@ type Plan = {
   name: string
   description: string | null
   price_minor: number
+  price_yearly_minor: number | null
   billing_period: string
   limits: Record<string, number>
   is_active: boolean
@@ -103,6 +104,7 @@ export function PlanCard({ plan }: { plan: Plan }) {
         name: String(formData.get("name") ?? ""),
         description: String(formData.get("description") ?? ""),
         price: String(formData.get("price") ?? ""),
+        priceYearly: String(formData.get("priceYearly") ?? ""),
         billingPeriod,
         limits: Object.fromEntries(PLAN_LIMIT_KEYS.map((k) => [k, String(formData.get(k) ?? "")])),
         isActive,
@@ -118,15 +120,25 @@ export function PlanCard({ plan }: { plan: Plan }) {
     <Card>
       <CardContent>
         <form action={onSubmit} className="space-y-4" noValidate>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-4">
             <FormField id={`${prefix}-name`} label="Name" error={errors.name}>
               <Input id={`${prefix}-name`} name="name" defaultValue={plan.name} className="h-11" />
             </FormField>
             <FormField id={`${prefix}-slug`} label="Slug" error={errors.slug}>
               <Input id={`${prefix}-slug`} name="slug" defaultValue={plan.slug} disabled={!isNew} className="h-11" />
             </FormField>
-            <FormField id={`${prefix}-price`} label="Price (PKR)" error={errors.price}>
+            <FormField id={`${prefix}-price`} label="Price / month (PKR)" error={errors.price}>
               <Input id={`${prefix}-price`} name="price" inputMode="decimal" defaultValue={minorToMajorInput(plan.price_minor)} className="h-11" />
+            </FormField>
+            <FormField id={`${prefix}-price-yearly`} label="Price / year (PKR)" error={errors.priceYearly}>
+              <Input
+                id={`${prefix}-price-yearly`}
+                name="priceYearly"
+                inputMode="decimal"
+                placeholder="Optional"
+                defaultValue={plan.price_yearly_minor != null ? minorToMajorInput(plan.price_yearly_minor) : ""}
+                className="h-11"
+              />
             </FormField>
           </div>
           <FormField id={`${prefix}-desc`} label="Description" error={errors.description}>

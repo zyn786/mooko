@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { isValidCode } from "@/features/access-points/code"
 import { visitorSessionHash } from "@/features/engagement/record"
+import { getEntitlement } from "@/lib/subscriptions/entitlement"
 import { rateLimit } from "@/lib/security/rate-limit"
 import { getClientIp, hashIdentifier } from "@/lib/security/request"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -11,11 +12,14 @@ const noStore = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }
  * Universal QR / NFC entry point: https://mooko.app/t/<code>
  * Counts the scan, then redirects to the restaurant's live page. Printed codes keep
  * working when the restaurant changes its web address; lost tags can be deactivated.
+ * Expired subscriptions redirect to the Mooko homepage — codes are never regenerated,
+ * so links recover the moment a payment is approved (spec §2/§9).
  */
 export async function GET(request: NextRequest, { params }: RouteContext<"/t/[code]">) {
   const { code: raw } = await params
   const code = raw.toLowerCase()
   const notFound = NextResponse.redirect(new URL("/t-not-found", request.url), { status: 302, headers: noStore })
+  const home = NextResponse.redirect(new URL("/", request.url), { status: 302, headers: noStore })
 
   if (!isValidCode(code)) return notFound
   if (!(await rateLimit(`scan:${hashIdentifier(await getClientIp())}`, 120, 60))) {
@@ -27,13 +31,15 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/t/[co
 
   const { data: ap } = await admin
     .from("access_points")
-    .select("id, destination, is_active, restaurant:restaurants!inner(slug, status, is_published)")
+    .select("id, destination, is_active, restaurant:restaurants!inner(slug, id, status, is_published)")
     .eq("code", code)
     .maybeSingle()
 
   if (!ap || !ap.is_active || ap.restaurant.status !== "active" || !ap.restaurant.is_published) {
     return notFound
   }
+
+  if ((await getEntitlement(ap.restaurant.id)) !== "active") return home
 
   const { error } = await admin.rpc("record_scan", {
     p_access_point: ap.id,

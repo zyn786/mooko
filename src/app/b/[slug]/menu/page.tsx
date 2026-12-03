@@ -7,12 +7,13 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tracker } from "@/features/engagement/components/tracker"
 import { MenuBrowser } from "@/features/menu/components/public/menu-browser"
 import { getPublicMenu } from "@/features/menu/queries"
-import { getPublicRestaurant } from "@/features/public-page/queries"
+import { getPublicRestaurant, requirePublicRestaurant } from "@/features/public-page/queries"
 
 export async function generateMetadata({ params }: PageProps<"/b/[slug]/menu">): Promise<Metadata> {
   const { slug } = await params
-  const r = await getPublicRestaurant(slug.toLowerCase())
-  if (!r) return { title: "Menu not found", robots: { index: false } }
+  const state = await getPublicRestaurant(slug.toLowerCase())
+  if (state.kind !== "active") return { title: "Mooko", robots: { index: false } }
+  const r = state.restaurant
   return {
     title: `Menu · ${r.name}`,
     description: `Browse the menu at ${r.name}${r.city ? `, ${r.city}` : ""}.`,
@@ -32,8 +33,8 @@ export default function MenuPage({ params }: PageProps<"/b/[slug]/menu">) {
 
 async function MenuContent({ params }: Pick<PageProps<"/b/[slug]/menu">, "params">) {
   const { slug } = await params
-  const r = await getPublicRestaurant(slug.toLowerCase())
-  if (!r || !r.sections.menu) notFound()
+  const r = await requirePublicRestaurant(slug.toLowerCase())
+  if (!r.sections.menu) notFound()
   const menu = await getPublicMenu(r.id)
 
   return (

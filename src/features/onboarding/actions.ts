@@ -107,7 +107,7 @@ export async function registerRestaurant(_prev: RegisterState, formData: FormDat
   const { data: id, error } = await supabase.rpc("register_restaurant", {
     p_name: d.name,
     p_slug: d.slug,
-    p_category: d.categoryId,
+    p_category: d.categoryId ?? undefined,
     p_city: d.city,
     p_phone: d.phone,
     p_address: d.address,
