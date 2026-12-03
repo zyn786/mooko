@@ -48,3 +48,48 @@ export async function notifyRestaurantOwner(
   }
   return sent
 }
+
+/**
+ * Alerts every platform admin (SUPER_ADMIN) about a new payment to verify.
+ * Deduped the same way as owner emails, keyed by restaurant + payment id.
+ */
+export async function notifyPlatformAdmins(
+  restaurantId: string,
+  email: Extract<BillingEmail, { kind: "admin_payment_submitted" }>,
+): Promise<boolean> {
+  const admin = createAdminClient()
+  if (!admin) return false
+
+  const { error: claimError } = await admin.from("subscription_notifications").insert({
+    restaurant_id: restaurantId,
+    kind: email.kind,
+    dedupe_key: email.paymentId,
+  })
+  if (claimError) {
+    if (claimError.code !== "23505") console.error("[billing-email] admin dedupe claim failed", claimError.message)
+    return false
+  }
+
+  const { data: roles, error: rolesError } = await admin.from("user_roles").select("user_id").eq("role", "super_admin")
+  if (rolesError || !roles?.length) {
+    if (rolesError) console.error("[billing-email] admin lookup failed", rolesError.message)
+    return false
+  }
+  const { data: profiles, error: profilesError } = await admin
+    .from("profiles")
+    .select("email")
+    .in(
+      "id",
+      roles.map((r) => r.user_id),
+    )
+  if (profilesError) {
+    console.error("[billing-email] admin profile lookup failed", profilesError.message)
+    return false
+  }
+
+  let sent = false
+  for (const p of profiles ?? []) {
+    if (p.email && (await sendBillingEmail(p.email, email))) sent = true
+  }
+  return sent
+}

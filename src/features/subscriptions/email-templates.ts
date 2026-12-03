@@ -12,6 +12,8 @@ export type BillingEmail =
   | { kind: "payment_approved"; plan: string; name: string }
   | { kind: "payment_rejected"; reason: string; name: string }
   | { kind: "subscription_activated"; plan: string; until: Date; name: string }
+  | { kind: "subscription_renewed"; plan: string; until: Date; name: string }
+  | { kind: "admin_payment_submitted"; paymentId: string; ref: string; amount: string; plan: string; name: string }
 
 /** Brand email shell: white background, black text, electric lime accents. */
 function baseEmail({ title, intro, rows = [], cta }: { title: string; intro: string; rows?: [string, string][]; cta?: { label: string; href: string } }) {
@@ -20,7 +22,7 @@ function baseEmail({ title, intro, rows = [], cta }: { title: string; intro: str
       ([k, v]) => `
       <tr>
         <td style="padding:8px 0;color:#70756D;font-size:13px;border-bottom:1px solid #E8EAE5">${escapeHtml(k)}</td>
-        <td style="padding:8px 0;font-size:13px;border-bottom:1px solid #E8EAE5;text-align:right">${v}</td>
+        <td style="padding:8px 0;font-size:13px;border-bottom:1px solid #E8EAE5;text-align:right">${escapeHtml(v)}</td>
       </tr>`,
     )
     .join("")
@@ -69,6 +71,10 @@ export function billingEmailSubject(e: BillingEmail): string {
       return "Update on your Mooko payment"
     case "subscription_activated":
       return "Your Mooko subscription is active"
+    case "subscription_renewed":
+      return "Your Mooko subscription was renewed"
+    case "admin_payment_submitted":
+      return `Payment to verify: ${e.name}`
   }
 }
 
@@ -134,6 +140,28 @@ export function billingEmailHtml(e: BillingEmail): string {
         title: "Your subscription is active",
         intro: `Your ${e.name} page is live on ${e.plan} until ${dateFmt.format(e.until)}.`,
         cta: { label: "View subscription", href: billingHref },
+      })
+    case "subscription_renewed":
+      return baseEmail({
+        title: "Your subscription was renewed",
+        intro: `Thanks for renewing. Your ${e.name} page stays live on ${e.plan}.`,
+        rows: [
+          ["Plan", e.plan],
+          ["Paid through", dateFmt.format(e.until)],
+        ],
+        cta: { label: "View subscription", href: billingHref },
+      })
+    case "admin_payment_submitted":
+      return baseEmail({
+        title: "New payment to verify",
+        intro: `${e.name} submitted a manual payment. Check the proof and reference, then approve or reject.`,
+        rows: [
+          ["Restaurant", e.name],
+          ["Plan", e.plan],
+          ["Amount", e.amount],
+          ["Reference", e.ref],
+        ],
+        cta: { label: "Review payment", href: `${appUrl}/super-admin/payments/${encodeURIComponent(e.paymentId)}` },
       })
   }
 }

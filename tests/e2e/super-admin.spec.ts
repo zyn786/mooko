@@ -33,7 +33,7 @@ test.describe("admin operations", () => {
     test.skip(info.project.name !== "desktop", "mutates shared platform data; run once")
   })
 
-  test("search, filter and open a restaurant; assign and cancel a plan", async ({ page }) => {
+  test("search and open a restaurant's team", async ({ page }) => {
     await page.goto("/super-admin/restaurants")
     await page.getByLabel("Search restaurants").fill("e2e-cafe")
     await page.getByRole("button", { name: "Search" }).click()
@@ -44,6 +44,15 @@ test.describe("admin operations", () => {
     await sections.getByRole("link", { name: /^Team/ }).click()
     await expect(page).toHaveURL(/tab=team/)
     await expect(page.getByRole("listitem").filter({ hasText: E2E.ownerEmail }).first()).toBeVisible()
+  })
+
+  // Uses the status fixture, not e2e-cafe: cancelling a plan takes a restaurant's public
+  // pages offline, and other projects browse e2e-cafe in parallel.
+  test("assign and cancel a plan; activity is audited", async ({ page }) => {
+    await page.goto(`/super-admin/restaurants?q=${STATUS_RESTAURANT_SLUG}`)
+    await page.getByRole("link", { name: "E2E Status Café", exact: true }).click()
+    await expect(page.getByRole("heading", { level: 1, name: "E2E Status Café" })).toBeVisible()
+    const sections = page.getByRole("navigation", { name: "Restaurant sections" })
     await sections.getByRole("link", { name: "Plan" }).click()
 
     await page.getByRole("button", { name: "Assign plan" }).click()
@@ -52,8 +61,12 @@ test.describe("admin operations", () => {
 
     page.once("dialog", (d) => void d.accept())
     await page.getByRole("button", { name: "Cancel" }).click()
-    await expect(page.getByText("Subscription updated.")).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText("Subscription ended.")).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText("No plan assigned.")).toBeVisible()
+
+    // Leave the fixture entitled again for the suspend/reactivate test below.
+    await page.getByRole("button", { name: "Assign plan" }).click()
+    await expect(page.getByText(/Current: Starter \(active\)/)).toBeVisible({ timeout: 15_000 })
 
     // Activity tab records it, and the full log can be filtered to this restaurant
     await sections.getByRole("link", { name: "Activity" }).click()
@@ -97,8 +110,9 @@ test.describe("admin operations", () => {
     const plan = page.locator("h2", { hasText: "Add a plan" }).locator("xpath=following-sibling::*[1]")
     await fillStable(plan.getByLabel("Name"), `E2E Plan ${tag}`)
     await fillStable(plan.getByLabel("Slug"), `e2e-plan-${tag}`)
-    await fillStable(plan.getByLabel("Price (PKR)"), "4999")
+    await fillStable(plan.getByLabel("Price / month (PKR)"), "4999")
     await fillStable(plan.getByLabel("Branches"), "3")
+    await fillStable(plan.getByLabel("Features (one per line)"), "Digital menu\nQR codes")
     await plan.getByRole("button", { name: "Add plan" }).click()
     await expect(page.getByText("Plan added.")).toBeVisible({ timeout: 15_000 })
     await page.reload()

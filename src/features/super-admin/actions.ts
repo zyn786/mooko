@@ -67,7 +67,7 @@ export async function savePlan(input: unknown): Promise<ActionResult> {
     return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
   }
   if (!(await requireAdminAal2())) return ADMIN_REQUIRED
-  const { id, slug, name, description, price, billingPeriod, priceYearly, limits, isActive, sortOrder } = parsed.data
+  const { id, slug, name, description, price, billingPeriod, priceYearly, limits, features, isActive, sortOrder } = parsed.data
   const cleanLimits = Object.fromEntries(Object.entries(limits).filter(([, v]) => v !== null))
   const values = {
     name,
@@ -76,6 +76,7 @@ export async function savePlan(input: unknown): Promise<ActionResult> {
     price_yearly_minor: priceYearly,
     billing_period: billingPeriod,
     limits: cleanLimits,
+    features,
     is_active: isActive,
     sort_order: sortOrder,
   }
@@ -137,7 +138,7 @@ export async function endSubscription(input: unknown): Promise<ActionResult> {
   return { ok: true, message: "Subscription ended." }
 }
 
-export const extendTrialSchema = z.object({
+const extendTrialSchema = z.object({
   restaurantId: z.uuid(),
   days: z.coerce.number().int().min(1).max(365),
   reason: z.string().trim().min(3, "Document the reason.").max(500),

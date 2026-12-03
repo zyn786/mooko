@@ -42,6 +42,7 @@ async function Content() {
           price_yearly_minor: null,
           billing_period: "monthly",
           limits: {},
+          features: [],
           is_active: true,
           sort_order: (plans.at(-1)?.sort_order ?? 0) + 10,
         }}

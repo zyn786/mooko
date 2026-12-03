@@ -43,8 +43,11 @@ export default async function globalSetup() {
   const statusId = await ensureRestaurant(STATUS_RESTAURANT_SLUG, "E2E Status Café")
   await admin.from("restaurants").update({ status: "active", is_published: true }).eq("id", statusId)
 
+  // Public pages need an entitlement: every fixture restaurant starts each run on a fresh trial.
+  for (const id of [cafeId, otherId, statusId]) await ensureFreshTrial(id)
+  await admin.from("subscription_payments").delete().in("restaurant_id", [cafeId, otherId, statusId])
+
   // Leftovers from earlier admin runs.
-  await admin.from("restaurant_subscriptions").delete().eq("restaurant_id", cafeId)
   await admin.from("business_categories").delete().like("slug", "e2e-cat-%")
   await admin.from("plans").delete().like("slug", "e2e-plan-%")
   const extraAdminId = await ensureUser("e2e-admin2@test.mooko.app", "E2E Admin Two")
@@ -102,6 +105,25 @@ export default async function globalSetup() {
         await admin.from("menu_items").insert({ ...item, restaurant_id: restaurantId, category_id: fixture, sort_order: i })
       }
     }
+  }
+
+  async function ensureFreshTrial(restaurantId: string) {
+    const { data: plan, error } = await admin.from("plans").select("id").eq("slug", "starter").single()
+    if (error || !plan) throw new Error("starter plan missing")
+    await admin
+      .from("restaurant_subscriptions")
+      .update({ status: "cancelled" })
+      .eq("restaurant_id", restaurantId)
+      .in("status", ["trialing", "active", "past_due"])
+    const now = Date.now()
+    const { error: insertError } = await admin.from("restaurant_subscriptions").insert({
+      restaurant_id: restaurantId,
+      plan_id: plan.id,
+      status: "trialing",
+      trial_started_at: new Date(now).toISOString(),
+      trial_ends_at: new Date(now + 30 * 86_400_000).toISOString(),
+    })
+    if (insertError) throw insertError
   }
 
   async function ensureRestaurant(slug: string, name: string) {

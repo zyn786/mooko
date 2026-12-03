@@ -1,8 +1,11 @@
 import { expect, test } from "@playwright/test"
 import { adminClient } from "./support/fixtures"
 
-// Fixture creation is not parallel-safe; run this file serially.
+// One shared fixture whose subscription the tests flip: run serially, and on one project
+// only — parallel projects would cancel each other's activation. Redirects don't depend
+// on the viewport.
 test.describe.configure({ mode: "serial" })
+const ONLY_PROJECT = "desktop"
 
 /**
  * Subscription entitlement lifecycle (spec §17), guest-facing half:
@@ -37,7 +40,7 @@ async function ensureExpired() {
     if (created) id = created.id
     if (!id) {
       const { data: raced } = await admin.from("restaurants").select("id").eq("slug", SLUG).single()
-      id = raced.id
+      id = raced?.id
     }
     // QR code entry point — like a printed code on the wall.
     const { data: existingAp } = await admin.from("access_points").select("id").eq("code", "e2eexpcafe").maybeSingle()
@@ -84,12 +87,13 @@ async function activate(id: string) {
   })
 }
 
-test.beforeAll(async () => {
+test.beforeAll(async ({}, info) => {
+  test.skip(info.project.name !== ONLY_PROJECT, "mutates a shared fixture; run once")
   await ensureExpired()
 })
 
-test.afterAll(async () => {
-  await ensureExpired()
+test.afterAll(async ({}, info) => {
+  if (info.project.name === ONLY_PROJECT) await ensureExpired()
 })
 
 test("expired profile redirects to the homepage with no restaurant data", async ({ page }) => {

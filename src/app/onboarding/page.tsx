@@ -15,7 +15,7 @@ export default function OnboardingPage() {
   return (
     <AuthShell
       title="Set up your restaurant"
-      description="Step 2 of 2 · The basics for your Mooko page. You can add your menu, Wi-Fi, photos and hours after approval."
+      description="Step 2 of 2 · The basics for your Mooko page. Your 30-day free trial starts right away; add your menu, Wi-Fi, photos and hours next."
     >
       <Suspense fallback={<FormSkeleton />}>
         <Onboarding />

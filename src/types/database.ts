@@ -585,6 +585,7 @@ export type Database = {
           created_at: string
           currency: string
           description: string | null
+          features: string[]
           id: string
           is_active: boolean
           limits: NonNullable<Json>
@@ -601,6 +602,7 @@ export type Database = {
           created_at?: string
           currency?: string
           description?: string | null
+          features?: string[]
           id?: string
           is_active?: boolean
           limits?: NonNullable<Json>
@@ -616,6 +618,7 @@ export type Database = {
           created_at?: string
           currency?: string
           description?: string | null
+          features?: string[]
           id?: string
           is_active?: boolean
           limits?: NonNullable<Json>
@@ -1140,6 +1143,7 @@ export type Database = {
       subscription_payments: {
         Row: {
           amount_minor: number
+          billing_interval: string
           created_at: string
           currency: string
           id: string
@@ -1162,6 +1166,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount_minor: number
+          billing_interval?: string
           created_at?: string
           currency?: string
           id?: string
@@ -1183,6 +1188,7 @@ export type Database = {
         }
         Update: {
           amount_minor?: number
+          billing_interval?: string
           created_at?: string
           currency?: string
           id?: string
@@ -1304,27 +1310,15 @@ export type Database = {
         Args: { p_restaurant: string; p_user: string }
         Returns: string
       }
-      admin_create_restaurant:
-        | {
-            Args: {
-              p_address: string
-              p_category: string
-              p_city: string
-              p_name: string
-              p_phone: string
-              p_slug: string
-            }
-            Returns: string
-          }
-        | {
-            Args: {
-              p_category: string
-              p_name: string
-              p_owner: string
-              p_slug: string
-            }
-            Returns: string
-          }
+      admin_create_restaurant: {
+        Args: {
+          p_category: string
+          p_name: string
+          p_owner: string
+          p_slug: string
+        }
+        Returns: string
+      }
       admin_delete_payment_method: {
         Args: { p_id: string }
         Returns: undefined
@@ -1339,43 +1333,25 @@ export type Database = {
       }
       admin_review_payment: {
         Args: { p_approve: boolean; p_id: string; p_reason?: string }
-        Returns: undefined
+        Returns: string
       }
-      admin_save_payment_method:
-        | {
-            Args: {
-              p_account_holder: string
-              p_account_number: string
-              p_bank_name: string
-              p_currency: string
-              p_iban: string
-              p_id: string
-              p_instructions: string
-              p_is_active: boolean
-              p_name: string
-              p_provider: string
-              p_sort_order: number
-              p_wallet_number: string
-            }
-            Returns: string
-          }
-        | {
-            Args: {
-              p_account_holder?: string
-              p_account_number?: string
-              p_bank_name?: string
-              p_currency?: string
-              p_iban?: string
-              p_id?: string
-              p_instructions?: string
-              p_is_active?: boolean
-              p_name: string
-              p_provider?: string
-              p_sort_order?: number
-              p_wallet_number?: string
-            }
-            Returns: string
-          }
+      admin_save_payment_method: {
+        Args: {
+          p_account_holder?: string
+          p_account_number?: string
+          p_bank_name?: string
+          p_currency?: string
+          p_iban?: string
+          p_id?: string
+          p_instructions?: string
+          p_is_active?: boolean
+          p_name: string
+          p_provider?: string
+          p_sort_order?: number
+          p_wallet_number?: string
+        }
+        Returns: string
+      }
       admin_set_platform_admin: {
         Args: { p_grant: boolean; p_user: string }
         Returns: undefined
@@ -1408,29 +1384,17 @@ export type Database = {
         Args: { p_access_point: string; p_session_hash: string }
         Returns: undefined
       }
-      register_restaurant:
-        | {
-            Args: {
-              p_address: string
-              p_category: string
-              p_city: string
-              p_name: string
-              p_phone: string
-              p_slug: string
-            }
-            Returns: string
-          }
-        | {
-            Args: {
-              p_address: string
-              p_category?: string
-              p_city: string
-              p_name: string
-              p_phone: string
-              p_slug: string
-            }
-            Returns: string
-          }
+      register_restaurant: {
+        Args: {
+          p_address: string
+          p_category?: string
+          p_city: string
+          p_name: string
+          p_phone: string
+          p_slug: string
+        }
+        Returns: string
+      }
       reorder_menu_categories: {
         Args: { p_ids: string[]; p_menu: string }
         Returns: number
@@ -1483,34 +1447,21 @@ export type Database = {
         Args: { p_available: boolean; p_item: string }
         Returns: undefined
       }
-      submit_payment:
-        | {
-            Args: {
-              p_amount: number
-              p_currency: string
-              p_method: string
-              p_note?: string
-              p_payment_date?: string
-              p_plan: string
-              p_proof_path?: string
-              p_reference: string
-              p_restaurant: string
-            }
-            Returns: string
-          }
-        | {
-            Args: {
-              p_amount: number
-              p_currency: string
-              p_method: string
-              p_payment_date: string
-              p_plan: string
-              p_proof_path: string
-              p_reference: string
-              p_restaurant: string
-            }
-            Returns: string
-          }
+      submit_payment: {
+        Args: {
+          p_amount: number
+          p_currency: string
+          p_interval?: string
+          p_method: string
+          p_note?: string
+          p_payment_date?: string
+          p_plan: string
+          p_proof_path?: string
+          p_reference: string
+          p_restaurant: string
+        }
+        Returns: string
+      }
       subscriptions_maintenance: {
         Args: Record<PropertyKey, never>
         Returns: undefined

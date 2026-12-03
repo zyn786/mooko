@@ -47,12 +47,14 @@ async function Overview() {
         <StatTile label="Active subs" value={o.subActive} definition="Restaurants with an active paid subscription." />
         <StatTile label="Expired" value={o.subExpired} definition="Trial or subscription elapsed — public links redirect to the homepage." />
         <StatTile label="Payments to review" value={o.paymentsPending} definition="Pending / under-review payment submissions." />
-        <StatTile label="Revenue (30d)" value={o.revenue30} suffix="PKR" definition="Sum of approved payment amounts (PKR) in the last 30 days." />
+        <StatTile label="Total restaurants" value={o.total} definition="All restaurants on the platform." />
       </section>
-      <section aria-label="Payment decisions" className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <section aria-label="Payment decisions" className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-5">
+        <StatTile label="Revenue this month" value={o.revenueMonth} suffix="PKR" definition="Approved (verified) PKR payments this calendar month, Pakistan time. Pending and rejected payments never count." />
+        <StatTile label="Revenue this year" value={o.revenueYear} suffix="PKR" definition="Approved (verified) PKR payments this calendar year, Pakistan time." />
         <StatTile label="Approved payments" value={o.paymentsApproved} definition="Payment submissions approved (all time)." />
         <StatTile label="Rejected payments" value={o.paymentsRejected} definition="Payment submissions rejected (all time)." />
-        <StatTile label="Trial conversion" value={o.trialConversion} suffix="%" definition="Active paid subscriptions ÷ all restaurants." />
+        <StatTile label="Trial conversion" value={o.trialConversion} suffix="%" definition="Restaurants on an active paid subscription ÷ all restaurants." />
       </section>
       <h2 className="mt-8 mb-3 text-lg font-semibold">Last 30 days</h2>
       <section aria-label="Platform activity" className="grid grid-cols-2 gap-3 md:grid-cols-4">

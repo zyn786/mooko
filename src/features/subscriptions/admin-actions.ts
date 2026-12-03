@@ -28,7 +28,7 @@ export async function reviewPaymentAction(input: unknown): Promise<ActionResult>
   const { paymentId, approve, reason } = parsed.data
 
   const supabase = await createClient()
-  const { error } = await supabase.rpc("admin_review_payment", {
+  const { data: outcome, error } = await supabase.rpc("admin_review_payment", {
     p_id: paymentId,
     p_approve: approve,
     p_reason: reason || undefined,
@@ -66,15 +66,16 @@ export async function reviewPaymentAction(input: unknown): Promise<ActionResult>
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle()
+      const renewed = outcome === "renewed"
       notifyRestaurantOwner(
         pay.restaurant_id,
         {
-          kind: "subscription_activated",
+          kind: renewed ? "subscription_renewed" : "subscription_activated",
           plan,
           until: new Date(sub?.current_period_end ?? Date.now()),
           name,
         },
-        `activated:${paymentId}`,
+        `${renewed ? "renewed" : "activated"}:${paymentId}`,
       ).catch(() => undefined)
     } else {
       notifyRestaurantOwner(
@@ -87,7 +88,12 @@ export async function reviewPaymentAction(input: unknown): Promise<ActionResult>
 
   revalidatePath("/super-admin/payments")
   revalidatePath(`/super-admin/payments/${paymentId}`)
-  return { ok: true, message: approve ? "Payment approved — subscription activated." : "Payment rejected." }
+  const message = !approve
+    ? "Payment rejected."
+    : outcome === "renewed"
+      ? "Payment approved — subscription renewed."
+      : "Payment approved — subscription activated."
+  return { ok: true, message }
 }
 
 export async function startReviewAction(input: unknown): Promise<ActionResult> {

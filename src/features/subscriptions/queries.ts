@@ -36,7 +36,7 @@ export type BillingData = {
     priceYearlyMinor: number | null
     currency: string
     billingPeriod: string
-    limits: Record<string, unknown>
+    features: string[]
   }[]
   methods: {
     id: string
@@ -105,7 +105,10 @@ export async function getBillingData(restaurantId: string): Promise<BillingData>
       planName: p.plan?.name ?? null,
       methodName: p.payment_method?.name ?? null,
     })),
-    plans: (plans.data ?? []).map((p) => ({
+    // Free plans (the trial plan) cannot be bought; only priced options are listed.
+    plans: (plans.data ?? [])
+      .filter((p) => p.price_minor > 0 || (p.price_yearly_minor ?? 0) > 0)
+      .map((p) => ({
       id: p.id,
       name: p.name,
       description: p.description,
@@ -113,7 +116,7 @@ export async function getBillingData(restaurantId: string): Promise<BillingData>
       priceYearlyMinor: p.price_yearly_minor,
       currency: p.currency,
       billingPeriod: p.billing_period,
-      limits: (p.limits ?? {}) as Record<string, unknown>,
+      features: p.features ?? [],
     })),
     methods: (methods.data ?? []).map((m) => ({
       id: m.id,

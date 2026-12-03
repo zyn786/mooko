@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useState, useTransition } from "react"
-import { Loader2Icon } from "lucide-react"
+import { CheckIcon, Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { CopyButton } from "@/components/copy-button"
@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { formatMoney, minorToMajorInput } from "@/lib/money"
 import { submitPaymentAction } from "../actions"
+import { type BillingInterval, type PriceOption, priceOptions } from "../pricing"
 import type { BillingData } from "../queries"
 
 const STATUS_LABEL: Record<string, string> = {
@@ -25,6 +26,17 @@ const STATUS_LABEL: Record<string, string> = {
   cancelled: "Cancelled",
 }
 
+type Plan = BillingData["plans"][number]
+type Interval = BillingInterval
+
+const INTERVAL_LABEL: Record<Interval, string> = { monthly: "month", yearly: "year", one_time: "one-time" }
+
+function priceLabel(o: PriceOption, currency: string) {
+  return o.interval === "one_time"
+    ? `${formatMoney(o.amountMinor, currency)} one-time`
+    : `${formatMoney(o.amountMinor, currency)} / ${INTERVAL_LABEL[o.interval]}`
+}
+
 export function BillingClient({
   restaurantId,
   data,
@@ -33,6 +45,7 @@ export function BillingClient({
   data: BillingData
 }) {
   const [planId, setPlanId] = useState<string>("")
+  const [billingInterval, setBillingInterval] = useState<Interval | null>(null)
   const [methodId, setMethodId] = useState<string>(data.methods[0]?.id ?? "")
   const [file, setFile] = useState<File | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
@@ -42,19 +55,28 @@ export function BillingClient({
   const fileRef = useRef<HTMLInputElement>(null)
 
   const plan = data.plans.find((p) => p.id === planId)
+  const options = plan ? priceOptions(plan) : []
+  const option = options.find((o) => o.interval === billingInterval) ?? options[0]
   const method = data.methods.find((m) => m.id === methodId)
+  const hasOpenPayment = data.payments.some((p) => p.status === "pending" || p.status === "under_review")
+
+  function choosePlan(p: Plan) {
+    setPlanId(p.id)
+    setBillingInterval(priceOptions(p)[0]?.interval ?? null)
+  }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setFieldErrors({})
     setFormError(null)
-    const form = new FormData(e.currentTarget)
-    const amount = String(form.get("amount") ?? "")
+    // Keep the element: React clears e.currentTarget once the handler yields (await).
+    const formEl = e.currentTarget
+    const form = new FormData(formEl)
     const reference = String(form.get("reference") ?? "")
     const paymentDate = String(form.get("paymentDate") ?? "")
     const note = String(form.get("note") ?? "")
 
-    if (!planId) {
+    if (!plan || !option) {
       setFormError("Choose a plan.")
       return
     }
@@ -62,10 +84,8 @@ export function BillingClient({
       setFormError("Choose a payment method.")
       return
     }
-    if (!amount.trim()) {
-      setFieldErrors((p) => ({ ...p, amount: "Enter the amount you paid." }))
-      return
-    }
+    // The amount is fixed by the plan; the server re-checks it against the plan price.
+    const amount = minorToMajorInput(option.amountMinor)
     if (reference.trim().length < 3) {
       setFieldErrors((p) => ({ ...p, reference: "Enter the transaction/reference ID." }))
       return
@@ -101,7 +121,8 @@ export function BillingClient({
         planId,
         methodId,
         amount,
-        currency: method?.currency ?? "PKR",
+        currency: plan.currency,
+        interval: option.interval,
         reference,
         paymentDate,
         proofPath,
@@ -109,9 +130,10 @@ export function BillingClient({
       })
       if (result.ok) {
         toast.success(result.message ?? "Payment submitted.")
-        e.currentTarget.reset()
+        formEl.reset()
         setFile(null)
         setPlanId("")
+        setBillingInterval(null)
         if (fileRef.current) fileRef.current.value = ""
       } else {
         setFormError(result.error)
@@ -127,34 +149,55 @@ export function BillingClient({
         <h2 id="plans-title" className="font-heading text-lg font-bold">
           Choose a plan
         </h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {data.plans.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPlanId(p.id)}
-              aria-pressed={planId === p.id}
-              className={cn(
-                "pressable rounded-2xl border bg-white p-4 text-left ring-1 ring-black/[0.05] transition-colors",
-                planId === p.id ? "border-brand-black ring-2 ring-brand-black" : "hover:border-black/20",
-              )}
-            >
-              <span className="flex items-center justify-between gap-2">
-                <span className="font-heading font-bold">{p.name}</span>
-                <span className="text-sm font-semibold tabular-nums">{formatMoney(p.priceMinor, p.currency)}</span>
-              </span>
-              {p.priceYearlyMinor != null ? (
-                <span className="mt-1 block text-sm text-muted-foreground tabular-nums">
-                  or {formatMoney(p.priceYearlyMinor, p.currency)} / year
-                </span>
-              ) : null}
-              {p.description ? <span className="mt-1 block text-sm text-muted-foreground">{p.description}</span> : null}
-            </button>
-          ))}
-        </div>
+        {data.plans.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">Plans are being set up. Check back shortly.</p>
+        ) : (
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {data.plans.map((p) => {
+              const [first, ...rest] = priceOptions(p)
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => choosePlan(p)}
+                  aria-pressed={planId === p.id}
+                  className={cn(
+                    "pressable rounded-2xl border bg-white p-4 text-left ring-1 ring-black/[0.05] transition-colors",
+                    planId === p.id ? "border-brand-black ring-2 ring-brand-black" : "hover:border-black/20",
+                  )}
+                >
+                  <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                    <span className="font-heading font-bold">{p.name}</span>
+                    {first ? <span className="text-sm font-semibold tabular-nums">{priceLabel(first, p.currency)}</span> : null}
+                  </span>
+                  {rest.map((o) => (
+                    <span key={o.interval} className="mt-1 block text-sm text-muted-foreground tabular-nums">
+                      or {priceLabel(o, p.currency)}
+                    </span>
+                  ))}
+                  {p.description ? <span className="mt-1 block text-sm text-muted-foreground">{p.description}</span> : null}
+                  {p.features.length > 0 ? (
+                    <span className="mt-3 block space-y-1">
+                      {p.features.map((f) => (
+                        <span key={f} className="flex items-start gap-2 text-sm">
+                          <CheckIcon className="mt-0.5 size-4 shrink-0 text-brand-black" aria-hidden />
+                          <span>{f}</span>
+                        </span>
+                      ))}
+                    </span>
+                  ) : null}
+                </button>
+              )
+            })}
+          </div>
+        )}
       </section>
 
-      {/* Payment methods + submission */}
+      {hasOpenPayment ? (
+        <p className="rounded-2xl border bg-white p-4 text-sm text-muted-foreground ring-1 ring-black/[0.05]">
+          Your payment is being reviewed. You can submit a new payment once the review is finished.
+        </p>
+      ) : (
       <form onSubmit={onSubmit} className="space-y-5">
         <section aria-labelledby="methods-title" className="space-y-3">
           <h2 id="methods-title" className="font-heading text-lg font-bold">
@@ -217,19 +260,48 @@ export function BillingClient({
           <h2 id="submit-title" className="font-heading text-lg font-bold">
             Submit payment details
           </h2>
-          <FormField id="amount" label="Amount paid" error={fieldErrors.amount}>
+          {options.length > 1 ? (
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">Billing</legend>
+              <div className="flex flex-wrap gap-2">
+                {options.map((o) => (
+                  <label
+                    key={o.interval}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-2 rounded-full border bg-white px-3 py-2 text-sm",
+                      option?.interval === o.interval && "border-brand-black ring-1 ring-brand-black",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="interval"
+                      checked={option?.interval === o.interval}
+                      onChange={() => setBillingInterval(o.interval)}
+                      className="size-4 accent-brand-black"
+                    />
+                    <span className="tabular-nums">{priceLabel(o, plan?.currency ?? "PKR")}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+          <FormField id="amount" label="Amount to pay" error={fieldErrors.amount}>
             <Input
               id="amount"
               name="amount"
-              inputMode="decimal"
-              required
-              placeholder={plan ? minorToMajorInput(plan.priceMinor) : "0"}
-              defaultValue={plan ? minorToMajorInput(plan.priceMinor) : ""}
-              className="h-11 bg-white"
+              readOnly
+              value={plan && option ? formatMoney(option.amountMinor, plan.currency) : ""}
+              placeholder="Choose a plan above"
+              className="h-11 bg-muted/40 tabular-nums"
               aria-invalid={fieldErrors.amount ? true : undefined}
               aria-describedby={describedBy("amount", fieldErrors.amount)}
             />
           </FormField>
+          {plan && method && method.currency !== plan.currency ? (
+            <p className="text-sm text-destructive">
+              {method.name} accepts {method.currency}; this plan is billed in {plan.currency}. Choose another method.
+            </p>
+          ) : null}
           <FormField id="reference" label="Transaction / reference ID" error={fieldErrors.reference}>
             <Input
               id="reference"
@@ -267,6 +339,7 @@ export function BillingClient({
           </Button>
         </section>
       </form>
+      )}
 
       {/* History */}
       <section aria-labelledby="history-title">

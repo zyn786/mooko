@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
 import { minorToMajorInput } from "@/lib/money"
 import { savePlan, saveCategory } from "../actions"
 import { PLAN_LIMIT_KEYS } from "../schemas"
@@ -76,6 +77,7 @@ type Plan = {
   price_yearly_minor: number | null
   billing_period: string
   limits: Record<string, number>
+  features: string[]
   is_active: boolean
   sort_order: number
   subscriptions?: number
@@ -107,6 +109,7 @@ export function PlanCard({ plan }: { plan: Plan }) {
         priceYearly: String(formData.get("priceYearly") ?? ""),
         billingPeriod,
         limits: Object.fromEntries(PLAN_LIMIT_KEYS.map((k) => [k, String(formData.get(k) ?? "")])),
+        features: String(formData.get("features") ?? ""),
         isActive,
         sortOrder: String(formData.get("sortOrder") ?? "0"),
       })
@@ -143,6 +146,15 @@ export function PlanCard({ plan }: { plan: Plan }) {
           </div>
           <FormField id={`${prefix}-desc`} label="Description" error={errors.description}>
             <Input id={`${prefix}-desc`} name="description" defaultValue={plan.description ?? ""} className="h-11" />
+          </FormField>
+          <FormField id={`${prefix}-features`} label="Features (one per line)" error={errors.features}>
+            <Textarea
+              id={`${prefix}-features`}
+              name="features"
+              rows={4}
+              defaultValue={plan.features.join("\n")}
+              placeholder={"Digital menu\nQR & NFC codes\nPrivate guest feedback"}
+            />
           </FormField>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {PLAN_LIMIT_KEYS.map((k) => (

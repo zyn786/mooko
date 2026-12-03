@@ -7,8 +7,21 @@ import { parseMajorToMinor } from "@/lib/money"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { createClient } from "@/lib/supabase/server"
 import { formatMoney } from "@/lib/money"
-import { notifyRestaurantOwner } from "./notify"
+import { notifyPlatformAdmins, notifyRestaurantOwner } from "./notify"
 import { paymentSchema } from "./schemas"
+
+/** RPC error codes from submit_payment mapped to owner-facing messages. */
+const SUBMIT_ERRORS: Record<string, { message: string; field?: string }> = {
+  amount_mismatch: { message: "The amount must match the plan price exactly.", field: "amount" },
+  currency_mismatch: { message: "This payment method doesn't accept this plan's currency. Choose another method." },
+  invalid_interval: { message: "That billing option isn't available for this plan." },
+  plan_not_purchasable: { message: "This plan can't be purchased. Choose another plan." },
+  plan_not_found: { message: "This plan is no longer available. Refresh and choose again." },
+  method_not_found: { message: "This payment method is no longer available. Refresh and choose again." },
+  payment_pending: { message: "You already have a payment under review. Wait for the result before submitting again." },
+  invalid_reference: { message: "Enter the transaction/reference ID.", field: "reference" },
+  not_authorized: { message: "Only the restaurant owner can submit payments." },
+}
 
 /**
  * Owner submits a manual-payment verification request. Never activates anything —
@@ -44,27 +57,38 @@ export async function submitPaymentAction(input: unknown): Promise<ActionResult>
     p_payment_date: d.paymentDate || undefined,
     p_proof_path: d.proofPath || undefined,
     p_note: d.note || undefined,
+    p_interval: d.interval,
   })
   if (error) {
+    const known = SUBMIT_ERRORS[error.message]
+    if (known) return { ok: false, error: known.message, fieldErrors: known.field ? { [known.field]: known.message } : undefined }
     if (error.code === "23505") {
       return { ok: false, error: "This transaction reference was already submitted." }
     }
     return { ok: false, error: friendlyDbError(error, "billing") }
   }
 
-  // Confirmation email to the owner (spec §10); deduped by payment id.
-  const { data: restaurant } = await supabase
-    .from("restaurants")
-    .select("name")
-    .eq("id", d.restaurantId)
-    .maybeSingle()
+  // Confirmation email to the owner + alert to platform admins (spec §10); deduped by payment id.
+  const [{ data: restaurant }, { data: plan }] = await Promise.all([
+    supabase.from("restaurants").select("name").eq("id", d.restaurantId).maybeSingle(),
+    supabase.from("plans").select("name").eq("id", d.planId).maybeSingle(),
+  ])
   const paymentId = id
   if (paymentId && restaurant) {
+    const amount = formatMoney(minor, d.currency)
     notifyRestaurantOwner(
       d.restaurantId,
-      { kind: "payment_submitted", ref: d.reference, amount: formatMoney(minor, d.currency), name: restaurant.name },
+      { kind: "payment_submitted", ref: d.reference, amount, name: restaurant.name },
       paymentId,
     ).catch(() => undefined)
+    notifyPlatformAdmins(d.restaurantId, {
+      kind: "admin_payment_submitted",
+      paymentId,
+      ref: d.reference,
+      amount,
+      plan: plan?.name ?? "Plan",
+      name: restaurant.name,
+    }).catch(() => undefined)
   }
 
   revalidatePath("/dashboard/settings/billing")

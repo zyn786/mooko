@@ -29,7 +29,7 @@ Owner moved loyalty to V2. The active V1 sequence is:
 | 8 | Super Admin | ✅ |
 | 9 | PWA & mobile optimisation | ✅ |
 | 9b | UI/UX spec alignment (customer → dashboard → admin → auth → marketing) | see `docs/UI_UX_GAP_ANALYSIS.md` |
-| 10 | Security, integration, E2E | |
+| 10 | Security, integration, E2E | 🟡 2026-12-03 — subscription hardening, RLS tenant matrix, advisors, billing E2E done; V1 journey E2E open (see `PROJECT_STATUS.md`) |
 | 11 | Performance & production | |
 | 12 | **Subscriptions: 30-day trial + manual payments** | ✅ 2026-12-03 — see `docs/SUBSCRIPTION_SYSTEM_AUDIT_AND_PLAN.md` + `docs/WORKLOG_2026-12-02_to_03.md` |
 
@@ -217,4 +217,9 @@ in Cache Storage (Playwright check).
 | D26 | **Registration auto-publishes** (no admin approval; supersedes D18's pending flow) + trial starts immediately; marketing copy updated | Owner decision 2026-12-03 (spec §1) |
 | D27 | Trial plan = `starter` row (`plan_id` is NOT NULL); existing active restaurants backfilled with an indefinite subscription | Schema constraint; audit 2026-12-03 |
 | D28 | Reminder emails via pg_cron → pg_net → app `/api/cron/subscriptions` (deduped in `subscription_notifications`); per-request entitlement checks never depend on cron | Spec §9/§10 |
+| D29 | **Strict payment amount**: `submit_payment` derives the expected amount from the plan + chosen interval (base period or optional yearly price) and rejects any other amount/currency; free prices are never purchasable; one open (pending/under-review) request per restaurant | Owner decision 2026-12-03 (Phase 10) |
+| D30 | Leaked-password protection stays **off**: sign-in is email OTP only, no passwords | Owner decision 2026-12-03 |
+| D31 | Repo migrations mirror `supabase_migrations.schema_migrations` exactly (MCP assigns the version; rename the file to match). Stale RPC overloads are dropped explicitly | Phase 10 audit found drift + duplicate versions |
+| D32 | Entitlement RPC `has_active_subscription` is service-role only; `restaurant_has_wifi` / `restaurant_public_rating` stay anon-callable by design (boolean / aggregate only, no secrets) | Advisor review 2026-12-03 |
+| D33 | Outbound email is never sent to fixture domains (`@test.mooko.app`, `@t.mooko`) — protects Resend sender reputation during E2E | Phase 10 |
 | D11 | Points formula (V2) `floor(amount_minor × points_per_unit / unit_amount_minor)` | Integer maths, matches "10 points per PKR 100" |

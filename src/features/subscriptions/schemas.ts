@@ -6,6 +6,7 @@ export const paymentSchema = z.object({
   methodId: z.uuid(),
   amount: z.string().min(1, "Enter the amount you paid."),
   currency: z.string().regex(/^[A-Z]{3}$/),
+  interval: z.enum(["monthly", "yearly", "one_time"]),
   reference: z.string().trim().min(3, "Enter the transaction/reference ID.").max(120),
   paymentDate: z
     .string()

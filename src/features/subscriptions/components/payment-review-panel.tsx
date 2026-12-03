@@ -56,8 +56,8 @@ export function PaymentReviewPanel({ payment }: { payment: AdminPaymentRow }) {
     ["Payment date", payment.paymentDate ?? "—"],
     ["Submitted", new Date(payment.submittedAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi" })],
     ["Method", payment.method?.name ?? "—"],
-    ["Plan", `${payment.plan?.name ?? "—"} (${payment.plan?.billingPeriod ?? "—"})`],
-    ["Reviewer note", payment.submitterNote ?? "—"],
+    ["Plan", `${payment.plan?.name ?? "—"} (${payment.billingInterval.replace("_", "-")})`],
+    ["Owner note", payment.submitterNote ?? "—"],
   ]
 
   return (

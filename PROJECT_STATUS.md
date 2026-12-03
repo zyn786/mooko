@@ -4,7 +4,7 @@ _Last updated: 2026-12-03_
 
 ## Current phase
 
-**Phase 1 — Foundation, database, auth: in progress.**
+**Phase 10 — Security, integration, E2E: in progress** (Phase 1 still awaits owner config; see phase log).
 
 > Scope change 2026-12-01: loyalty, rewards, terminal, customer accounts/wallet moved
 > to V2. DoD items below for those areas are V2 and not tracked for V1.
@@ -58,7 +58,7 @@ _Last updated: 2026-12-03_
 - [ ] Offline fallback · [ ] No sensitive cache · [ ] Auth behaviour · [ ] Responsive
 
 ### Security
-- [ ] RLS verified · [ ] Cross-tenant blocked · [ ] Unauthorised rejected
+- [x] RLS verified · [x] Cross-tenant blocked · [x] Unauthorised rejected
 - [ ] Duplicates prevented · [ ] Secrets protected
 
 ### Quality
@@ -80,7 +80,61 @@ _Last updated: 2026-12-03_
 | 8 Super Admin | ✅ Done | 2026-12-01 | See Phase 8 report below |
 | 9 PWA | ✅ Done | 2026-12-01 | See Phase 9 report + `docs/pwa.md` |
 | UI/UX spec | 🟡 Received | 2026-12-01 | `docs/UI_UX_SPEC.md`, gaps in `docs/UI_UX_GAP_ANALYSIS.md` |
-| 10–11 | Not started | | Security/E2E hardening, production |
+| 12 Subscriptions | ✅ Done | 2026-12-03 | Trial + manual payments; hardened in Phase 10 |
+| 10 Security / E2E | 🟡 In progress | 2026-12-03 | See Phase 10 report below |
+| 11 Production | Not started | | Mumbai project, cron secrets, domain |
+
+## Phase 10 report (2026-12-03) — in progress
+
+**Subscription audit fixes (owner: "A–D, strict amount, leave password off")**
+- Migration `20261203132124_subscription_hardening`: strict amount per plan + interval
+  (D29), currency check, free prices not purchasable, one open payment request per
+  restaurant, renewals extend from the current paid end, admin-created restaurants get a
+  trial, plan `features` list, stale RPC overloads dropped, FK indexes, entitlement RPC
+  service-role only, `pg_net` moved to `extensions`.
+- Repo migrations renamed to match remote versions exactly (D31).
+- App: fixed-amount billing form with monthly/yearly choice; admin alert email on
+  submission; "renewed" email; revenue tiles fixed (were showing paisa as PKR, 100×);
+  subscriptions table shows owner, trial end, last payment, paid-through.
+- Security fix: owner-supplied values in billing emails were injected unescaped (HTML
+  injection) — now escaped, unit-tested.
+- Fixture-domain emails are never sent (D33).
+
+**Bugs found by the full E2E run and fixed**
+- `super-admin/actions.ts` exported a Zod schema from a `"use server"` file → every
+  admin page with that module crashed in production builds.
+- Billing form crashed after submit (`e.currentTarget` is null after `await`).
+- `public/icons/icon-192.png` had been renamed to `icon-192s.png` → 404, which broke the
+  service-worker precache (all PWA tests). All icons were also 1px off their declared
+  sizes; resized exactly.
+- Onboarding copy and E2E still described the pre-D26 approval flow; updated.
+- Login E2E used the old button label.
+
+**Verification**
+- `supabase/tests/rls_tenant_matrix.sql` (new): all 16 tenant tables — outsider owner
+  can't read/update/delete/insert; anon sees nothing while unpublished and only menu,
+  branches and social links once published (never Wi-Fi secrets, feedback, team,
+  billing, settings, events, audit); owner positive control. **ALL_PASSED.** The test
+  fails if a new `restaurant_id` table isn't added to the matrix.
+- `subscriptions_smoke.sql`: 13 checks ALL_PASSED. `rpc_team_smoke.sql`: ALL_PASSED.
+- Advisors: remaining warnings accepted by design (D30, D32; SECURITY DEFINER RPCs
+  re-check the caller).
+- Unit 166/166 · typecheck · lint green.
+- E2E: first full run 255 passed / 30 failed (causes above). Final full run
+  **279 passed, 0 failed** (58 skipped = single-project tests on other viewports).
+- Test hygiene: `subscription-lifecycle` now runs on desktop only (parallel projects
+  were flipping one shared fixture); stale "Subscription updated." / login-label
+  assertions fixed.
+- Note: many full local runs within an hour exhaust the real per-IP limits (contact
+  5/h, feedback) on staging — the limiter working, not a bug. Clear `app.rate_limits`
+  buckets on staging if a rerun hits "try again later".
+- V1 journey coverage: admin → owner (`super-admin`, `self-signup`), profile + menu
+  (`public-page`, `menu`), QR create/scan (`qr`), Wi-Fi + Google review + feedback
+  (`guest-experience`, `feedback`), owner triage + analytics (`feedback`,
+  `analytics-settings`), billing (`billing`), all on 4 viewports incl. 320px.
+
+**Open:** single chained "journey" spec (currently covered across specs), rate-limit
+review, production deploy (Phase 11).
 
 ## Phase 9 report (2026-12-01)
 

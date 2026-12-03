@@ -1,7 +1,3 @@
--- Subscription maintenance cron. Applied separately because pg_cron must be
--- enabled in the Supabase dashboard (Database → Extensions) first. Everything
--- is guarded so this migration succeeds either way.
-
 do $$
 begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
@@ -16,8 +12,6 @@ begin
   end if;
 end $$;
 
--- Expire elapsed trials and paid periods. Per-request entitlement checks do NOT
--- depend on this; cron keeps statuses and notifications in sync.
 create or replace function public.subscriptions_maintenance()
 returns void
 language plpgsql

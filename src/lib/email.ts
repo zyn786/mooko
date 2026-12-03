@@ -11,6 +11,9 @@ export type EmailMessage = { to: string; subject: string; html: string; text: st
 export async function sendEmail(message: EmailMessage): Promise<{ sent: boolean }> {
   const apiKey = optionalServerEnv("RESEND_API_KEY")
   if (!apiKey) return { sent: false }
+  // Test fixtures use undeliverable addresses; sending would only produce bounces that
+  // hurt the sender reputation. Callers see { sent: false } exactly as if email were off.
+  if (isTestAddress(message.to)) return { sent: false }
   const from = process.env.RESEND_FROM_EMAIL || "Mooko <hello@mooko.app>"
 
   const response = await fetch("https://api.resend.com/emails", {
@@ -23,6 +26,11 @@ export async function sendEmail(message: EmailMessage): Promise<{ sent: boolean 
     return { sent: false }
   }
   return { sent: true }
+}
+
+/** Reserved fixture domains used by E2E and SQL tests. */
+export function isTestAddress(email: string): boolean {
+  return /@(test\.mooko\.app|t\.mooko)$/i.test(email.trim())
 }
 
 export { escapeHtml } from "./email-escape"

@@ -31,7 +31,7 @@ test("verify page without a pending login goes back to login", async ({ page }) 
 test("login does not reveal whether an account exists", async ({ page }) => {
   await page.goto("/login")
   await page.getByLabel("Work email").fill(`nobody-${Date.now()}@example.com`)
-  await page.getByRole("button", { name: /sign-in code/i }).click()
+  await page.getByRole("button", { name: /continue with email/i }).click()
   // Round-trips to Supabase Auth (staging is in Tokyo), so allow extra time.
   // Repeated local runs can hit the per-IP rate limit (10 / 15 min); that response is
   // equally generic, so both outcomes prove no account enumeration.
@@ -44,7 +44,7 @@ test("login does not reveal whether an account exists", async ({ page }) => {
 test("login validates email on the server", async ({ page }) => {
   await page.goto("/login")
   await page.getByLabel("Work email").fill("not-an-email")
-  await page.getByRole("button", { name: /sign-in code/i }).click()
+  await page.getByRole("button", { name: /continue with email/i }).click()
   await expect(page.locator("#login-error")).toContainText(/valid email/i)
 })
 

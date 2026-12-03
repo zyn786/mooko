@@ -38,7 +38,7 @@ test("register: validation keeps typed values; terms required; bots get no email
   }
 })
 
-test("onboarding: a new owner registers a restaurant that waits for approval", async ({ page, browser }, info) => {
+test("onboarding: a new owner registers a restaurant that goes live on a 30-day trial", async ({ page, browser }, info) => {
   test.skip(info.project.name !== "desktop", "creates platform data; run once")
   test.setTimeout(90_000)
   const tag = Date.now().toString(36)
@@ -63,21 +63,27 @@ test("onboarding: a new owner registers a restaurant that waits for approval", a
     await page.getByRole("button", { name: "Create my restaurant" }).click()
     await expect(page).toHaveURL(/\/dashboard\?welcome=1/, { timeout: 20_000 })
     await expect(page.getByRole("heading", { level: 1, name: `E2E Signup Café ${tag}` })).toBeVisible()
-    await expect(page.getByText(/Mooko approves the restaurant/).first()).toBeVisible()
+    await expect(page.getByText("Your public page is live.").first()).toBeVisible()
 
+    // D26: registration publishes immediately and starts a 30-day trial.
     const { data } = await admin.from("restaurants").select("id, status, is_published, phone").eq("slug", `e2e-signup-cafe-${tag}`).single()
     restaurantId = data!.id
-    expect(data).toMatchObject({ status: "pending", is_published: false, phone: "+923007654321" })
+    expect(data).toMatchObject({ status: "active", is_published: true, phone: "+923007654321" })
+    const { data: sub } = await admin
+      .from("restaurant_subscriptions")
+      .select("status, trial_ends_at")
+      .eq("restaurant_id", restaurantId)
+      .single()
+    expect(sub!.status).toBe("trialing")
+    const days = (new Date(sub!.trial_ends_at!).getTime() - Date.now()) / 86_400_000
+    expect(days).toBeGreaterThan(29)
+    expect(days).toBeLessThanOrEqual(30)
 
-    // Can't register a second one while pending.
-    await page.goto("/onboarding")
-    await expect(page.getByText(/is waiting for approval/)).toBeVisible()
-
-    // Not public until approved.
+    // Public right away.
     const guest = await browser.newContext()
     const g = await guest.newPage()
     await g.goto(`/b/e2e-signup-cafe-${tag}`)
-    await expect(g.getByRole("heading", { name: /isn.t available/ })).toBeVisible()
+    await expect(g.getByRole("heading", { level: 1, name: `E2E Signup Café ${tag}` })).toBeVisible()
     await guest.close()
   } finally {
     if (restaurantId) await admin.from("restaurants").delete().eq("id", restaurantId)

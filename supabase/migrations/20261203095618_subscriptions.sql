@@ -1,17 +1,7 @@
--- Subscriptions: 30-day trial, manual payments, entitlement enforcement.
--- Spec: docs/SUBSCRIPTION_SYSTEM_AUDIT_AND_PLAN.md (owner approved 2026-12-03).
--- D1 decided: open registration — restaurants publish immediately, no approval step.
-
--- ---------------------------------------------------------------------------
--- plans: yearly price option (monthly stays price_minor)
--- ---------------------------------------------------------------------------
 alter table public.plans
   add column price_yearly_minor bigint check (price_yearly_minor >= 0);
 grant update (price_yearly_minor) on public.plans to authenticated;
 
--- ---------------------------------------------------------------------------
--- payment_methods: SUPER_ADMIN-configured manual payment options
--- ---------------------------------------------------------------------------
 create table public.payment_methods (
   id              uuid primary key default gen_random_uuid(),
   name            text not null check (char_length(name) between 2 and 80),
@@ -38,14 +28,9 @@ create index payment_methods_active_idx on public.payment_methods (is_active, so
 alter table public.payment_methods enable row level security;
 revoke all on public.payment_methods from anon, authenticated;
 grant select on public.payment_methods to authenticated;
--- Owners see active methods (billing page); admins see all (RLS or super_admin).
 create policy payment_methods_select on public.payment_methods for select
   using (is_active or (select app.is_super_admin()));
--- Writes go through admin_save_payment_method / admin_delete_payment_method only.
 
--- ---------------------------------------------------------------------------
--- subscription_payments: manual payment verification requests
--- ---------------------------------------------------------------------------
 create table public.subscription_payments (
   id                     uuid primary key default gen_random_uuid(),
   restaurant_id          uuid not null references public.restaurants (id) on delete cascade,
@@ -59,7 +44,6 @@ create table public.subscription_payments (
   proof_storage_path     text check (char_length(proof_storage_path) <= 500),
   status                 text not null default 'pending'
                          check (status in ('pending', 'under_review', 'approved', 'rejected', 'cancelled')),
-  submitter_note         text check (char_length(submitter_note) <= 1000),
   submitted_at           timestamptz not null default now(),
   reviewed_at            timestamptz,
   reviewed_by            uuid references public.profiles (id) on delete set null,
@@ -74,7 +58,6 @@ create trigger subscription_payments_audit after insert or update on public.subs
   for each row execute function app.audit_row_change('payment');
 create index subscription_payments_restaurant_idx on public.subscription_payments (restaurant_id, created_at desc);
 create index subscription_payments_status_idx on public.subscription_payments (status, created_at desc);
--- Duplicate transaction references blocked while a payment is live (not rejected/cancelled).
 create unique index subscription_payments_active_ref_uq on public.subscription_payments
   (payment_method_id, upper(transaction_reference))
   where status in ('pending', 'under_review', 'approved');
@@ -82,16 +65,12 @@ create unique index subscription_payments_active_ref_uq on public.subscription_p
 alter table public.subscription_payments enable row level security;
 revoke all on public.subscription_payments from anon, authenticated;
 grant select on public.subscription_payments to authenticated;
--- Owner (own restaurant) or super_admin reads; all writes via RPCs only.
 create policy subscription_payments_select on public.subscription_payments for select
   using (
     restaurant_id in (select app.my_restaurant_ids('{owner}'))
     or (select app.is_super_admin())
   );
 
--- ---------------------------------------------------------------------------
--- subscription_notifications: email dedupe ledger (reminders / payment emails)
--- ---------------------------------------------------------------------------
 create table public.subscription_notifications (
   id             bigint generated always as identity primary key,
   restaurant_id  uuid not null references public.restaurants (id) on delete cascade,
@@ -106,11 +85,7 @@ create table public.subscription_notifications (
 );
 alter table public.subscription_notifications enable row level security;
 revoke all on public.subscription_notifications from anon, authenticated;
--- Service-role / cron only. No user-facing reads.
 
--- ---------------------------------------------------------------------------
--- restaurant_subscriptions: trial + period timestamps, price snapshot
--- ---------------------------------------------------------------------------
 alter table public.restaurant_subscriptions
   add column trial_started_at      timestamptz,
   add column trial_ends_at         timestamptz,
@@ -120,8 +95,6 @@ alter table public.restaurant_subscriptions
   add column price_snapshot_currency char(3),
   add column activated_by          uuid references public.profiles (id) on delete set null;
 
--- Existing active/published restaurants (pre-subscription era) get an indefinite
--- active subscription on the starter plan so entitlement checks never break them.
 insert into public.restaurant_subscriptions
   (restaurant_id, plan_id, status, current_period_start, current_period_end, created_by)
 select r.id, pl.id, 'active', now(), now() + interval '100 years', r.created_by
@@ -130,10 +103,6 @@ join (select id from public.plans where slug = 'starter' limit 1) pl on true
 where r.status = 'active' and r.is_published
   and not exists (select 1 from public.restaurant_subscriptions s where s.restaurant_id = r.id);
 
--- ---------------------------------------------------------------------------
--- Entitlement check: true while any current subscription is within its window.
--- Legacy rows (no current_period_end) count as active when ends_at is open.
--- ---------------------------------------------------------------------------
 create or replace function public.has_active_subscription(p_restaurant uuid)
 returns boolean
 language sql
@@ -155,16 +124,13 @@ $$;
 revoke all on function public.has_active_subscription(uuid) from public;
 grant execute on function public.has_active_subscription(uuid) to anon, authenticated;
 
--- ---------------------------------------------------------------------------
--- register_restaurant (D1): open registration — active + published + 30-day trial
--- ---------------------------------------------------------------------------
 create or replace function public.register_restaurant(
   p_name text,
   p_slug text,
+  p_category uuid,
   p_city text,
   p_phone text,
-  p_address text,
-  p_category uuid default null
+  p_address text
 )
 returns uuid
 language plpgsql
@@ -205,11 +171,9 @@ begin
   insert into public.restaurant_settings (restaurant_id, notification_prefs, privacy_prefs)
   values (v_id, coalesce(v_defaults -> 'notification_prefs', '{}'), coalesce(v_defaults -> 'privacy_prefs', '{}'));
 
-  -- Ownership active immediately; email already verified to get here.
   insert into public.restaurant_members (restaurant_id, user_id, role, status, activated_at)
   values (v_id, v_uid, 'owner', 'active', now());
 
-  -- 30-day free trial, full access (spec §1/§7).
   insert into public.restaurant_subscriptions
     (restaurant_id, plan_id, status, trial_started_at, trial_ends_at, created_by)
   select v_id, p.id, 'trialing', now(), now() + interval '30 days', v_uid
@@ -223,12 +187,9 @@ begin
   return v_id;
 end;
 $$;
-revoke all on function public.register_restaurant(text, text, text, text, text, uuid) from public;
-grant execute on function public.register_restaurant(text, text, text, text, text, uuid) to authenticated;
+revoke all on function public.register_restaurant(text, text, uuid, text, text, text) from public;
+grant execute on function public.register_restaurant(text, text, uuid, text, text, text) to authenticated;
 
--- ---------------------------------------------------------------------------
--- admin_create_restaurant: admin-created restaurants also get a trial
--- ---------------------------------------------------------------------------
 create or replace function public.admin_create_restaurant(
   p_name text,
   p_slug text,
@@ -283,9 +244,6 @@ $$;
 revoke all on function public.admin_create_restaurant(text, text, uuid, text, text, text) from public;
 grant execute on function public.admin_create_restaurant(text, text, uuid, text, text, text) to authenticated;
 
--- ---------------------------------------------------------------------------
--- submit_payment: owner submits a manual-payment verification request
--- ---------------------------------------------------------------------------
 create or replace function public.submit_payment(
   p_restaurant uuid,
   p_plan uuid,
@@ -294,8 +252,7 @@ create or replace function public.submit_payment(
   p_currency char(3),
   p_reference text,
   p_payment_date date,
-  p_proof_path text,
-  p_note text default null
+  p_proof_path text
 )
 returns uuid
 language plpgsql
@@ -329,9 +286,9 @@ begin
 
   insert into public.subscription_payments
     (restaurant_id, plan_id, payment_method_id, amount_minor, currency,
-     transaction_reference, payment_date, proof_storage_path, submitter_note, status)
+     transaction_reference, payment_date, proof_storage_path, status)
   values (p_restaurant, p_plan, p_method, p_amount, upper(p_currency),
-          trim(p_reference), p_payment_date, p_proof_path, nullif(trim(p_note), ''), 'pending')
+          trim(p_reference), p_payment_date, p_proof_path, 'pending')
   returning id into v_id;
 
   perform app.audit('payment.submit', 'payment', v_id, p_restaurant,
@@ -340,14 +297,9 @@ begin
   return v_id;
 end;
 $$;
-revoke all on function public.submit_payment(uuid, uuid, uuid, bigint, char, text, date, text, text) from public;
-grant execute on function public.submit_payment(uuid, uuid, uuid, bigint, char, text, date, text, text) to authenticated;
+revoke all on function public.submit_payment(uuid, uuid, uuid, bigint, char, text, date, text) from public;
+grant execute on function public.submit_payment(uuid, uuid, uuid, bigint, char, text, date, text) to authenticated;
 
--- ---------------------------------------------------------------------------
--- admin_review_payment: atomic approve/reject (idempotent; only pending/under_review)
--- Approve → cancel current subscription, insert active period from plan, mark approved.
--- Reject  → requires reason; subscription untouched.
--- ---------------------------------------------------------------------------
 create or replace function public.admin_review_payment(
   p_id uuid,
   p_approve boolean,
@@ -377,7 +329,6 @@ begin
   end if;
 
   if p_approve then
-    -- Keep renewal continuity: extend from the end of the previous period if in future.
     select max(greatest(
              coalesce(current_period_end, 'epoch'),
              (ends_at + 1)::timestamptz))
@@ -427,9 +378,6 @@ $$;
 revoke all on function public.admin_review_payment(uuid, boolean, text) from public;
 grant execute on function public.admin_review_payment(uuid, boolean, text) to authenticated;
 
--- ---------------------------------------------------------------------------
--- admin_extend_trial: documented trial extension
--- ---------------------------------------------------------------------------
 create or replace function public.admin_extend_trial(
   p_restaurant uuid,
   p_days integer,
@@ -468,22 +416,19 @@ $$;
 revoke all on function public.admin_extend_trial(uuid, integer, text) from public;
 grant execute on function public.admin_extend_trial(uuid, integer, text) to authenticated;
 
--- ---------------------------------------------------------------------------
--- admin_save_payment_method / admin_delete_payment_method
--- ---------------------------------------------------------------------------
 create or replace function public.admin_save_payment_method(
+  p_id uuid,
   p_name text,
-  p_provider text default null,
-  p_account_holder text default null,
-  p_bank_name text default null,
-  p_account_number text default null,
-  p_iban text default null,
-  p_wallet_number text default null,
-  p_instructions text default null,
-  p_currency char(3) default 'PKR',
-  p_is_active boolean default true,
-  p_sort_order integer default 0,
-  p_id uuid default null
+  p_provider text,
+  p_account_holder text,
+  p_bank_name text,
+  p_account_number text,
+  p_iban text,
+  p_wallet_number text,
+  p_instructions text,
+  p_currency char(3),
+  p_is_active boolean,
+  p_sort_order integer
 )
 returns uuid
 language plpgsql
@@ -528,8 +473,8 @@ begin
   return v_id;
 end;
 $$;
-revoke all on function public.admin_save_payment_method(text, text, text, text, text, text, text, text, char, boolean, integer, uuid) from public;
-grant execute on function public.admin_save_payment_method(text, text, text, text, text, text, text, text, char, boolean, integer, uuid) to authenticated;
+revoke all on function public.admin_save_payment_method(uuid, text, text, text, text, text, text, text, text, char, boolean, integer) from public;
+grant execute on function public.admin_save_payment_method(uuid, text, text, text, text, text, text, text, text, char, boolean, integer) to authenticated;
 
 create or replace function public.admin_delete_payment_method(p_id uuid)
 returns void
@@ -547,7 +492,6 @@ begin
   if not found then
     raise exception 'method_not_found' using errcode = 'P0001';
   end if;
-  -- FK restrict on subscription_payments.payment_method_id blocks deletes with history.
   delete from public.payment_methods where id = p_id;
   perform app.audit('payment_method.delete', 'payment_method', p_id, null,
                     jsonb_build_object('name', v_name));
@@ -556,62 +500,6 @@ $$;
 revoke all on function public.admin_delete_payment_method(uuid) from public;
 grant execute on function public.admin_delete_payment_method(uuid) to authenticated;
 
--- ---------------------------------------------------------------------------
--- admin_start_payment_review / admin_note_payment: review workflow helpers
--- ---------------------------------------------------------------------------
-create or replace function public.admin_start_payment_review(p_id uuid)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  pay record;
-begin
-  if not (select app.is_super_admin()) then
-    raise exception 'not_authorized' using errcode = '42501';
-  end if;
-  select * into pay from public.subscription_payments where id = p_id for update;
-  if not found then
-    raise exception 'payment_not_found' using errcode = 'P0001';
-  end if;
-  if pay.status <> 'pending' then
-    raise exception 'already_reviewed' using errcode = 'P0001';
-  end if;
-  update public.subscription_payments set status = 'under_review', updated_at = now() where id = p_id;
-  perform app.audit('payment_verification.start_review', 'payment', p_id, pay.restaurant_id, jsonb_build_object());
-end;
-$$;
-revoke all on function public.admin_start_payment_review(uuid) from public;
-grant execute on function public.admin_start_payment_review(uuid) to authenticated;
-
-create or replace function public.admin_note_payment(p_id uuid, p_note text)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  pay record;
-begin
-  if not (select app.is_super_admin()) then
-    raise exception 'not_authorized' using errcode = '42501';
-  end if;
-  select * into pay from public.subscription_payments where id = p_id for update;
-  if not found then
-    raise exception 'payment_not_found' using errcode = 'P0001';
-  end if;
-  update public.subscription_payments
-    set internal_note = nullif(trim(p_note), ''), updated_at = now()
-    where id = p_id;
-end;
-$$;
-revoke all on function public.admin_note_payment(uuid, text) from public;
-grant execute on function public.admin_note_payment(uuid, text) to authenticated;
-
--- ---------------------------------------------------------------------------
--- Private storage bucket for payment proofs
--- ---------------------------------------------------------------------------
 insert into storage.buckets (id, name, public)
 values ('payment-proofs', 'payment-proofs', false)
 on conflict (id) do nothing;

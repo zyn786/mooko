@@ -1,5 +1,6 @@
 import "server-only"
 import { createClient } from "@/lib/supabase/server"
+import { revenuePeriodStarts, sumRevenuePkr } from "./revenue"
 import type { Database, Json } from "@/types/database"
 
 /* All queries rely on RLS: only super admins with an AAL2 session get rows. */
@@ -94,18 +95,24 @@ export async function getPlatformOverview() {
       n(pays().eq("status", "rejected")),
       getAuditLog({ pageSize: 10 }),
     ])
-  const supabase2 = await createClient()
-  const rev30 = await supabase2
-    .from("subscription_payments")
-    .select("amount_minor, currency")
-    .eq("status", "approved")
-    .gte("reviewed_at", since)
-  const revenue30 = (rev30.data ?? []).reduce((acc, p) => acc + (p.currency === "PKR" ? p.amount_minor : 0), 0)
+  // Revenue = verified (approved) payments only, never pending/rejected (spec §12).
+  const { monthStart, yearStart } = revenuePeriodStarts(new Date())
+  const [revenueRows, paidActive] = await Promise.all([
+    supabase
+      .from("subscription_payments")
+      .select("amount_minor, currency, reviewed_at")
+      .eq("status", "approved")
+      .gte("reviewed_at", yearStart.toISOString()),
+    n(subs().eq("status", "active").not("price_snapshot_minor", "is", null)),
+  ])
+  if (revenueRows.error) throw new Error(`Failed to load revenue: ${revenueRows.error.message}`)
+  const { month: revenueMonth, year: revenueYear } = sumRevenuePkr(revenueRows.data ?? [], monthStart)
   return {
     total, active, pending, suspended, archived, teamMembers, feedback30, scans30, views30,
     trialing, subActive, subExpired, paymentsPending, paymentsApproved, paymentsRejected,
-    revenue30,
-    trialConversion: total > 0 ? Math.round((subActive / total) * 100) : 0,
+    revenueMonth,
+    revenueYear,
+    trialConversion: total > 0 ? Math.round((paidActive / total) * 100) : 0,
     recent: recent.rows,
   }
 }
@@ -225,9 +232,14 @@ export type AdminSubscriptionRow = {
   status: string
   startsAt: string
   endsAt: string | null
+  trialEndsAt: string | null
+  /** End of the paid period (current_period_end, or legacy ends_at). */
+  paidThrough: string | null
   notes: string | null
   plan: { name: string; priceMinor: number; billingPeriod: string } | null
-  restaurant: { id: string; name: string; slug: string } | null
+  restaurant: { id: string; name: string; slug: string; createdAt: string } | null
+  ownerEmail: string | null
+  lastPayment: { amountMinor: number; currency: string; reviewedAt: string | null } | null
 }
 
 /** All subscriptions across restaurants ("current" = trialing/active/past_due). */
@@ -237,7 +249,7 @@ export async function listSubscriptionsForAdmin(opts: { status?: SubscriptionSta
   let query = supabase
     .from("restaurant_subscriptions")
     .select(
-      "id, status, starts_at, ends_at, notes, plan:plans(name, price_minor, billing_period), restaurant:restaurants(id, name, slug)",
+      "id, status, starts_at, ends_at, trial_ends_at, current_period_end, notes, plan:plans(name, price_minor, billing_period), restaurant:restaurants(id, name, slug, created_at)",
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
@@ -247,14 +259,51 @@ export async function listSubscriptionsForAdmin(opts: { status?: SubscriptionSta
   const from = (page - 1) * ADMIN_PAGE_SIZE
   const { data, error, count } = await query.range(from, from + ADMIN_PAGE_SIZE - 1)
   if (error) throw new Error(`Failed to load subscriptions: ${error.message}`)
+
+  const restaurantIds = [...new Set((data ?? []).map((s) => s.restaurant?.id).filter(Boolean) as string[])]
+  const [owners, payments] = restaurantIds.length
+    ? await Promise.all([
+        supabase
+          .from("restaurant_members")
+          .select("restaurant_id, profiles!restaurant_members_user_id_fkey(email)")
+          .in("restaurant_id", restaurantIds)
+          .eq("role", "owner")
+          .in("status", ["active", "invited"]),
+        supabase
+          .from("subscription_payments")
+          .select("restaurant_id, amount_minor, currency, reviewed_at")
+          .in("restaurant_id", restaurantIds)
+          .eq("status", "approved")
+          .order("reviewed_at", { ascending: false }),
+      ])
+    : [null, null]
+  if (owners?.error) throw new Error(`Failed to load owners: ${owners.error.message}`)
+  if (payments?.error) throw new Error(`Failed to load payments: ${payments.error.message}`)
+  const ownerBy = new Map<string, string>()
+  for (const o of owners?.data ?? []) {
+    if (o.profiles?.email && !ownerBy.has(o.restaurant_id)) ownerBy.set(o.restaurant_id, o.profiles.email)
+  }
+  const lastPaymentBy = new Map<string, AdminSubscriptionRow["lastPayment"]>()
+  for (const p of payments?.data ?? []) {
+    if (!lastPaymentBy.has(p.restaurant_id)) {
+      lastPaymentBy.set(p.restaurant_id, { amountMinor: p.amount_minor, currency: p.currency, reviewedAt: p.reviewed_at })
+    }
+  }
+
   const rows: AdminSubscriptionRow[] = (data ?? []).map((s) => ({
     id: s.id,
     status: s.status,
     startsAt: s.starts_at,
     endsAt: s.ends_at,
+    trialEndsAt: s.trial_ends_at,
+    paidThrough: s.status === "trialing" ? null : (s.current_period_end ?? s.ends_at),
     notes: s.notes,
     plan: s.plan ? { name: s.plan.name, priceMinor: s.plan.price_minor, billingPeriod: s.plan.billing_period } : null,
-    restaurant: s.restaurant ? { id: s.restaurant.id, name: s.restaurant.name, slug: s.restaurant.slug } : null,
+    restaurant: s.restaurant
+      ? { id: s.restaurant.id, name: s.restaurant.name, slug: s.restaurant.slug, createdAt: s.restaurant.created_at }
+      : null,
+    ownerEmail: s.restaurant ? (ownerBy.get(s.restaurant.id) ?? null) : null,
+    lastPayment: s.restaurant ? (lastPaymentBy.get(s.restaurant.id) ?? null) : null,
   }))
   return { rows, total: count ?? 0 }
 }
@@ -316,7 +365,7 @@ export async function listPlansForAdmin() {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("plans")
-    .select("id, slug, name, description, price_minor, price_yearly_minor, currency, billing_period, limits, is_active, sort_order, restaurant_subscriptions(count)")
+    .select("id, slug, name, description, price_minor, price_yearly_minor, currency, billing_period, limits, features, is_active, sort_order, restaurant_subscriptions(count)")
     .order("sort_order")
   if (error) throw new Error(`Failed to load plans: ${error.message}`)
   return (data ?? []).map((p) => ({

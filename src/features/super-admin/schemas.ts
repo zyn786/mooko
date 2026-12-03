@@ -87,6 +87,13 @@ export const planSchema = z.object({
       return minor
     }),
   limits: z.object(Object.fromEntries(PLAN_LIMIT_KEYS.map((k) => [k, limit])) as Record<(typeof PLAN_LIMIT_KEYS)[number], typeof limit>),
+  /** One feature per line; blank lines dropped. */
+  features: z
+    .string()
+    .max(2000)
+    .default("")
+    .transform((v) => v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean))
+    .pipe(z.array(z.string().max(120, "Keep each feature under 120 characters.")).max(20, "Up to 20 features.")),
   isActive: z.boolean(),
   sortOrder: z.coerce.number().int().min(0).max(10000),
 })

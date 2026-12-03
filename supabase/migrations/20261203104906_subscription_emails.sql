@@ -1,7 +1,3 @@
--- Subscription reminder emails: pg_net (if enabled) pokes the app's internal
--- cron endpoint hourly; the app sends + dedupes emails. Guarded so this
--- migration succeeds even before pg_net is enabled in the dashboard.
-
 do $$
 begin
   if not exists (select 1 from pg_extension where extname = 'pg_net') then
@@ -15,8 +11,9 @@ begin
 end $$;
 
 -- Cron secret lives in Vault. Set the real value in production:
+--   update vault.decrypted_secrets is not allowed; use:
 --   select vault.create_secret('app-cron-secret', '<same as CRON_SECRET on the app host>');
--- (replaces the placeholder below after deploy)
+-- (replace the placeholder below after deploy)
 select vault.create_secret('app-cron-secret', 'unset')
 where not exists (select 1 from vault.decrypted_secrets where name = 'app-cron-secret');
 

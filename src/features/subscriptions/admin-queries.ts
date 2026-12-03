@@ -10,6 +10,7 @@ export type AdminPaymentRow = {
   status: string
   amountMinor: number
   currency: string
+  billingInterval: string
   transactionReference: string
   paymentDate: string | null
   submittedAt: string
@@ -75,6 +76,7 @@ export async function listPaymentsForAdmin(
     status: p.status,
     amountMinor: p.amount_minor,
     currency: p.currency,
+    billingInterval: p.billing_interval,
     transactionReference: p.transaction_reference,
     paymentDate: p.payment_date,
     submittedAt: p.submitted_at,
@@ -106,6 +108,7 @@ export async function getPaymentForAdmin(id: string): Promise<AdminPaymentRow | 
     status: data.status,
     amountMinor: data.amount_minor,
     currency: data.currency,
+    billingInterval: data.billing_interval,
     transactionReference: data.transaction_reference,
     paymentDate: data.payment_date,
     submittedAt: data.submitted_at,

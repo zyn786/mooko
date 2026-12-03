@@ -30,6 +30,13 @@ const LABEL: Record<string, string> = {
 const BADGE = { trialing: "outline", active: "default", past_due: "destructive", cancelled: "secondary", expired: "secondary" } as const
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" })
 
+/** Grandfathered accounts carry a ~100-year period; show that as "No expiry". */
+function paidThroughLabel(value: string | null) {
+  if (!value) return "—"
+  const d = new Date(value)
+  return d.getUTCFullYear() - new Date().getUTCFullYear() > 50 ? "No expiry" : dateFmt.format(d)
+}
+
 export default function SubscriptionsPage({ searchParams }: PageProps<"/super-admin/subscriptions">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
@@ -83,15 +90,18 @@ async function Subscriptions({ searchParams }: Pick<PageProps<"/super-admin/subs
         />
       ) : (
         <div className="overflow-x-auto rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]">
-          <table className="w-full min-w-[40rem] text-sm">
+          <table className="w-full min-w-[64rem] text-sm">
             <caption className="sr-only">Subscriptions</caption>
             <thead className="border-b text-left text-xs tracking-wide text-muted-foreground uppercase">
               <tr>
                 <th scope="col" className="px-4 py-3 font-semibold">Restaurant</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Owner</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Registered</th>
                 <th scope="col" className="px-4 py-3 font-semibold">Plan</th>
                 <th scope="col" className="px-4 py-3 font-semibold">Status</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Started</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Ends</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Trial ends</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Last payment</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Paid through</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -106,6 +116,10 @@ async function Subscriptions({ searchParams }: Pick<PageProps<"/super-admin/subs
                       "—"
                     )}
                     {s.notes ? <span className="block max-w-xs truncate text-xs text-muted-foreground">{s.notes}</span> : null}
+                  </td>
+                  <td className="max-w-[14rem] truncate px-4 py-3 text-muted-foreground">{s.ownerEmail ?? "—"}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    {s.restaurant ? dateFmt.format(new Date(s.restaurant.createdAt)) : "—"}
                   </td>
                   <td className="px-4 py-3">
                     {s.plan ? (
@@ -122,9 +136,25 @@ async function Subscriptions({ searchParams }: Pick<PageProps<"/super-admin/subs
                   <td className="px-4 py-3">
                     <Badge variant={BADGE[s.status as keyof typeof BADGE] ?? "outline"}>{LABEL[s.status] ?? s.status}</Badge>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">{dateFmt.format(new Date(s.startsAt))}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    {s.trialEndsAt ? dateFmt.format(new Date(s.trialEndsAt)) : "—"}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    {s.lastPayment ? (
+                      <>
+                        <span className="tabular-nums">{formatMoney(s.lastPayment.amountMinor, s.lastPayment.currency)}</span>
+                        {s.lastPayment.reviewedAt ? (
+                          <span className="block text-xs text-muted-foreground">
+                            {dateFmt.format(new Date(s.lastPayment.reviewedAt))}
+                          </span>
+                        ) : null}
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
                   <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
-                    {s.endsAt ? dateFmt.format(new Date(s.endsAt)) : "No end date"}
+                    {paidThroughLabel(s.paidThrough)}
                   </td>
                 </tr>
               ))}
