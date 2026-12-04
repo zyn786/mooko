@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
-import { SettingsTabs } from "@/components/dashboard/settings-tabs"
+import { SettingsBack } from "@/components/dashboard/settings-back"
 import { requireUser } from "@/features/auth/session"
 import { AccountForm } from "@/features/settings/components/account-form"
 import { createClient } from "@/lib/supabase/server"
@@ -11,8 +11,8 @@ export const metadata: Metadata = { title: "Account" }
 export default function AccountPage() {
   return (
     <>
-      <PageHeader title="Settings" />
-      <SettingsTabs />
+      <SettingsBack />
+      <PageHeader title="Your account" description="Name, email and phone." />
       <Suspense fallback={<PageSkeleton />}>
         <Content />
       </Suspense>

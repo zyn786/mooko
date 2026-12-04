@@ -7,6 +7,7 @@ import { z } from "zod"
 import { cn } from "cn"
 import { LivePreview } from "@/components/dashboard/live-preview"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { SettingsBack } from "@/components/dashboard/settings-back"
 import { ViewPublicPage } from "@/components/dashboard/view-public-page"
 import { HoursForm } from "@/features/public-page/components/hours-form"
 import { SectionsForm } from "@/features/public-page/components/sections-form"
@@ -58,6 +59,7 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
   return (
     <div className="flex gap-8">
       <div className="min-w-0 flex-1">
+        <SettingsBack />
         <PageHeader
           title="Restaurant profile"
           description="What guests see when they scan your QR code."

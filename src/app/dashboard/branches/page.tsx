@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import { PlusIcon } from "lucide-react"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { SettingsBack } from "@/components/dashboard/settings-back"
 import { Button } from "@/components/ui/button"
 import { BranchDialog } from "@/features/branches/components/branch-dialog"
 import { BranchList } from "@/features/branches/components/branch-list"
@@ -30,6 +31,7 @@ async function Branches() {
 
   return (
     <>
+      <SettingsBack />
       <PageHeader
         title="Branches"
         description="Each location of your restaurant."

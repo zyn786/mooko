@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { SettingsBack } from "@/components/dashboard/settings-back"
 import { getBranches } from "@/features/branches/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { PlanLimitNotice } from "@/features/subscriptions/components/plan-limit-notice"
@@ -34,6 +35,7 @@ async function Team() {
 
   return (
     <>
+      <SettingsBack />
       <PageHeader
         title="Team"
         description={

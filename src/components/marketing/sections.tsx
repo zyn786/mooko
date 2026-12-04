@@ -11,7 +11,6 @@ import {
   ChevronDownIcon,
   ClockIcon,
   CopyIcon,
-  GamepadIcon,
   Globe2Icon,
   HeartHandshakeIcon,
   MailIcon,
@@ -60,7 +59,7 @@ function IconBadge({ icon: Icon, dark = true }: { icon: LucideIcon; dark?: boole
 
 /* ---------------- Features ---------------- */
 
-type ShowcaseVisual = "wifi" | "location" | "hours" | "feedback" | "game" | "qr" | "nfc" | "analytics" | "team"
+type ShowcaseVisual = "wifi" | "location" | "hours" | "feedback" | "qr" | "nfc" | "analytics" | "team"
 
 type ShowcaseFeature = { icon: LucideIcon; title: string; body: string; visual: ShowcaseVisual; span?: string; wide?: boolean }
 
@@ -84,21 +83,14 @@ const GUEST_FEATURES: ShowcaseFeature[] = [
     title: "Opening hours",
     body: "Today's hours and a live open or closed status, in your restaurant's time zone.",
     visual: "hours",
-    span: "lg:col-span-4",
+    span: "lg:col-span-6",
   },
   {
     icon: MessageSquareHeartIcon,
     title: "Private guest feedback",
     body: "Ratings for food, service and atmosphere, sent only to your team, not posted publicly.",
     visual: "feedback",
-    span: "lg:col-span-4",
-  },
-  {
-    icon: GamepadIcon,
-    title: "Something fun while they wait",
-    body: "An optional mini-game guests can play while their order is on its way.",
-    visual: "game",
-    span: "lg:col-span-4",
+    span: "lg:col-span-6",
   },
 ]
 
@@ -313,31 +305,6 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
           <p className="mt-2.5 flex items-center gap-1.5 text-[0.6875rem] font-medium text-muted-foreground">
             <LockIcon className="size-3" /> Private · only your team sees this
           </p>
-        </div>
-      )
-    case "game":
-      return (
-        <div
-          aria-hidden
-          className="relative flex w-full items-end justify-between gap-4 overflow-hidden rounded-2xl bg-brand-black p-4 text-white"
-        >
-          <span className="bg-dots-white absolute inset-0" />
-          {/* A stacked tower, each block slightly offset like a real game state. */}
-          <span className="relative flex flex-col items-start gap-1">
-            {[
-              ["w-10", "ml-3", "bg-brand-lime"],
-              ["w-14", "ml-1", "bg-white/25"],
-              ["w-14", "ml-2", "bg-brand-lime"],
-              ["w-16", "ml-0", "bg-white/25"],
-            ].map(([w, ml, bg], i) => (
-              <span key={i} className={cn("h-4 rounded-[0.3125rem]", w, ml, bg)} />
-            ))}
-          </span>
-          <span className="relative text-right">
-            <span className="block text-[0.625rem] font-semibold tracking-wide text-white/60 uppercase">Score</span>
-            <span className="block font-heading text-2xl font-extrabold text-brand-lime tabular-nums">128</span>
-            <span className="mt-1 block text-[0.6875rem] text-white/60">Stack · optional</span>
-          </span>
         </div>
       )
     case "qr":

@@ -60,14 +60,12 @@ export const SECTION_KEYS = [
   "feedback",
   "socials",
   "branches",
-  "game",
 ] as const
 export type SectionKey = (typeof SECTION_KEYS)[number]
 
 export const SECTION_LABELS: Record<SectionKey, { label: string; hint: string }> = {
   menu: { label: "Digital menu", hint: "The Menu button and your menu page." },
   hours: { label: "Opening hours", hint: "Weekly hours and an open/closed badge." },
-  game: { label: "Mini game", hint: "Guests swipe right on your page to play Stack while they wait." },
   rating: {
     label: "Guest rating",
     hint: "Average stars from Mooko feedback (last 12 months), shown once you have 5 ratings. Comments stay private.",

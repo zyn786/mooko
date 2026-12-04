@@ -68,11 +68,16 @@ const nextConfig: NextConfig = {
   // One-page site: old marketing URLs land on the matching section of the home page.
   // (/pricing is a real page since 2026-12-04.)
   async redirects() {
-    return ["features", "how-it-works", "about", "contact"].map((section) => ({
-      source: `/${section}`,
-      destination: `/#${section}`,
-      permanent: false,
-    }))
+    // 308 (permanent): old links, bookmarks and search results move here for good.
+    return [
+      ...["features", "how-it-works", "about", "contact"].map((section) => ({
+        source: `/${section}`,
+        destination: `/#${section}`,
+        permanent: true,
+      })),
+      // Mini-game removed from V1 (2026-12-04); shared links land on the guest page.
+      { source: "/b/:slug/play", destination: "/b/:slug", permanent: true },
+    ]
   },
   async headers() {
     return [

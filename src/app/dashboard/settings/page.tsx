@@ -1,54 +1,111 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { Suspense } from "react"
+import {
+  BellIcon,
+  ChevronRightIcon,
+  CreditCardIcon,
+  MapPinIcon,
+  ShieldCheckIcon,
+  StoreIcon,
+  UserIcon,
+  UsersIcon,
+  type LucideIcon,
+} from "lucide-react"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
-import { SettingsTabs } from "@/components/dashboard/settings-tabs"
-import { optionalServerEnv } from "@/config/server-env"
+import type { MemberRole } from "@/features/restaurants/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
-import { getRestaurant } from "@/features/restaurants/queries"
-import { RestaurantSettingsForm } from "@/features/settings/components/restaurant-settings-form"
-import { parseNotificationPrefs } from "@/features/settings/schemas"
-import { createClient } from "@/lib/supabase/server"
 
 export const metadata: Metadata = { title: "Settings" }
+
+type Entry = { href: string; label: string; hint: string; icon: LucideIcon; roles?: MemberRole[] }
+
+/** Everything outside the 4 daily sections (Home, Menu, QR & NFC, Feedback) lives here. */
+const GROUPS: { label: string; entries: Entry[] }[] = [
+  {
+    label: "Restaurant",
+    entries: [
+      {
+        href: "/dashboard/profile",
+        label: "Restaurant profile",
+        hint: "Name, photos, hours, Wi-Fi, page sections",
+        icon: StoreIcon,
+      },
+      { href: "/dashboard/branches", label: "Branches", hint: "Locations, addresses and phone numbers", icon: MapPinIcon },
+      { href: "/dashboard/staff", label: "Team", hint: "Invite people and choose what they can do", icon: UsersIcon },
+      {
+        href: "/dashboard/settings/notifications",
+        label: "Notifications & region",
+        hint: "Feedback emails and time zone",
+        icon: BellIcon,
+      },
+    ],
+  },
+  {
+    label: "Account",
+    entries: [
+      {
+        href: "/dashboard/settings/billing",
+        label: "Subscription & billing",
+        hint: "Plan, usage and payments",
+        icon: CreditCardIcon,
+        roles: ["owner"],
+      },
+      { href: "/dashboard/settings/account", label: "Your account", hint: "Name, email and phone", icon: UserIcon },
+      {
+        href: "/dashboard/settings/security",
+        label: "Security",
+        hint: "Signed-in devices and sign out everywhere",
+        icon: ShieldCheckIcon,
+      },
+    ],
+  },
+]
 
 export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" />
-      <SettingsTabs />
       <Suspense fallback={<PageSkeleton />}>
-        <Content />
+        <Hub />
       </Suspense>
     </>
   )
 }
 
-async function Content() {
+async function Hub() {
   const access = await getRestaurantAccess()
   if (access.kind === "no-restaurant") return <NoRestaurantState isAdmin={access.ctx.isAdmin} />
   if (access.kind === "forbidden") return <ForbiddenState />
+  const role = access.active.role
 
-  const supabase = await createClient()
-  const [restaurant, { data: settings }] = await Promise.all([
-    getRestaurant(access.active.restaurant.id),
-    supabase
-      .from("restaurant_settings")
-      .select("notification_prefs")
-      .eq("restaurant_id", access.active.restaurant.id)
-      .maybeSingle(),
-  ])
-  if (!restaurant) return <ForbiddenState />
-
-  const zones = Intl.supportedValuesOf("timeZone")
   return (
-    <RestaurantSettingsForm
-      restaurantId={restaurant.id}
-      timezone={restaurant.timezone}
-      currency={restaurant.currency}
-      country={restaurant.country}
-      notifications={parseNotificationPrefs(settings?.notification_prefs)}
-      emailConfigured={Boolean(optionalServerEnv("RESEND_API_KEY"))}
-      zones={zones.includes(restaurant.timezone) ? zones : [restaurant.timezone, ...zones]}
-    />
+    <div className="max-w-2xl space-y-8">
+      {GROUPS.map((group) => (
+        <section key={group.label} aria-labelledby={`settings-${group.label}`}>
+          <h2 id={`settings-${group.label}`} className="mb-2 px-1 text-sm font-semibold text-muted-foreground">
+            {group.label}
+          </h2>
+          <ul className="divide-y overflow-hidden rounded-2xl border bg-white">
+            {group.entries
+              .filter((e) => !e.roles || e.roles.includes(role))
+              .map(({ href, label, hint, icon: Icon }) => (
+                <li key={href}>
+                  <Link href={href} className="pressable flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-muted/50">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-lime text-brand-black">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{label}</span>
+                      <span className="block text-sm text-muted-foreground">{hint}</span>
+                    </span>
+                    <ChevronRightIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   )
 }

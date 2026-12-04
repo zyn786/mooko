@@ -15,7 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "cn"
-import type { NavGroup, NavIcon } from "./nav-config"
+import { isNavActive, type NavGroup, type NavIcon } from "./nav-config"
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   overview: LayoutDashboardIcon,
@@ -45,11 +45,13 @@ export function NavLinks({
     <nav aria-label="Dashboard" className="space-y-6">
       {groups.map((group) => (
         <div key={group.label}>
-          <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{group.label}</p>
+          {group.label ? (
+            <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{group.label}</p>
+          ) : null}
           <ul className="space-y-0.5">
             {group.items.map((item) => {
               const Icon = ICONS[item.icon]
-              const active = item.href === "/dashboard" ? pathname === item.href : pathname.startsWith(item.href)
+              const active = isNavActive(item, pathname)
               const count = item.badge ? (badges[item.badge] ?? 0) : 0
               return (
                 <li key={item.href}>

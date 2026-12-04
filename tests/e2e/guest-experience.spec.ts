@@ -4,9 +4,7 @@ import { adminClient, E2E } from "./support/fixtures"
 test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
 
 async function noHorizontalOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  )
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
@@ -19,7 +17,10 @@ test.describe("restaurant page", () => {
     // Wi-Fi + Feedback at most (Wi-Fi depends on other tests' fixture state).
     expect(await actions.locator(":scope > *").count()).toBeLessThanOrEqual(2)
     await expect(page.getByRole("region", { name: "Featured" }).getByText("Fixture Espresso")).toBeVisible()
-    await expect(page.getByRole("link", { name: "Review us on Google" })).toHaveAttribute("href", "https://g.page/r/e2e-test/review")
+    await expect(page.getByRole("link", { name: "Review us on Google" })).toHaveAttribute(
+      "href",
+      "https://g.page/r/e2e-test/review",
+    )
     await noHorizontalOverflow(page)
   })
 
@@ -62,7 +63,10 @@ test.describe("menu", () => {
     await expect(results).toContainText("No matches")
 
     await page.getByRole("button", { name: "Close search" }).click()
-    await page.getByRole("button", { name: /Fixture Kashmiri Chai/ }).first().click()
+    await page
+      .getByRole("button", { name: /Fixture Kashmiri Chai/ })
+      .first()
+      .click()
     const sheet = page.getByRole("dialog")
     await expect(sheet.getByRole("heading", { name: "Fixture Kashmiri Chai" })).toBeVisible()
     await expect(sheet).toContainText(/PKR\s?380\.50/)
@@ -86,7 +90,10 @@ test.describe("feedback copy", () => {
 test.describe("feedback sheet", () => {
   test("opens over the restaurant page; contact consent needs a phone or email", async ({ page }, info) => {
     await page.goto(`/b/${E2E.restaurantSlug}`)
-    await page.getByRole("navigation", { name: "Quick actions" }).getByRole("button", { name: /^Feedback/ }).click()
+    await page
+      .getByRole("navigation", { name: "Quick actions" })
+      .getByRole("button", { name: /^Feedback/ })
+      .click()
     const sheet = page.getByRole("dialog", { name: /Feedback for/ })
     await expect(sheet.getByRole("heading", { level: 2, name: "How was your visit?" })).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}$`))
@@ -131,7 +138,7 @@ test.describe("menu navigation", () => {
     )
   }
 
-  test("swipe left opens the menu; swipe right opens the game", async ({ page }, info) => {
+  test("swipe left opens the menu; old game link lands on the guest page", async ({ page }, info) => {
     test.skip(!info.project.use.hasTouch, "touch gesture")
     const menuUrl = new RegExp(`/b/${E2E.restaurantSlug}/menu$`)
     await page.goto(`/b/${E2E.restaurantSlug}`)
@@ -143,26 +150,10 @@ test.describe("menu navigation", () => {
     await expect(page.locator("article.push-in")).toBeVisible()
     await noHorizontalOverflow(page)
 
-    await page.goto(`/b/${E2E.restaurantSlug}`)
-    await expect(async () => {
-      await swipe(page, 60, 280)
-      await expect(page).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}/play$`), { timeout: 1_000 })
-    }).toPass({ timeout: 15_000 })
-    await expect(page.locator("article.push-in-left")).toBeVisible()
-  })
-
-  test("Stack game starts, responds to controls and pauses", async ({ page }) => {
-    await page.goto(`/b/${E2E.restaurantSlug}/play`)
-    await expect(page.getByRole("heading", { level: 1, name: "Stack" })).toBeVisible()
-    await page.getByRole("button", { name: "Play" }).click()
-    const board = page.getByRole("img", { name: /Stack board/ })
-    await expect(board).toBeVisible()
-    await page.getByRole("button", { name: "Drop", exact: true }).click()
-    // A hard drop scores points straight away.
-    await expect(board).not.toHaveAttribute("aria-label", /Score 0,/)
-    await page.getByRole("button", { name: "Pause" }).click()
-    await expect(page.getByRole("button", { name: "Resume" })).toBeVisible()
-    await noHorizontalOverflow(page)
+    // The mini-game was removed from V1: shared /play links must still land somewhere useful.
+    const old = await page.request.get(`/b/${E2E.restaurantSlug}/play`, { maxRedirects: 0 })
+    expect(old.status()).toBe(308)
+    expect(old.headers().location).toMatch(new RegExp(`/b/${E2E.restaurantSlug}$`))
   })
 })
 test.describe("public guest rating", () => {
@@ -171,7 +162,11 @@ test.describe("public guest rating", () => {
     const { createClient } = await import("@supabase/supabase-js")
     const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!)
     const admin = adminClient()
-    const { data: cafe } = await admin.from("restaurants").select("id, section_visibility").eq("slug", E2E.restaurantSlug).single()
+    const { data: cafe } = await admin
+      .from("restaurants")
+      .select("id, section_visibility")
+      .eq("slug", E2E.restaurantSlug)
+      .single()
     const id = cafe!.id as string
 
     // Guests can never read individual feedback…

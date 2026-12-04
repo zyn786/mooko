@@ -12,14 +12,14 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "cn"
-import type { NavGroup } from "./nav-config"
+import { isNavActive, type NavGroup } from "./nav-config"
 import type { NavBadges } from "./nav-links"
 
 const TABS: { href: string; label: string; icon: LucideIcon; badge?: "feedback" }[] = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboardIcon },
   { href: "/dashboard/menu", label: "Menu", icon: UtensilsIcon },
+  { href: "/dashboard/qr", label: "QR & NFC", icon: QrCodeIcon },
   { href: "/dashboard/feedback", label: "Feedback", icon: MessageSquareHeartIcon, badge: "feedback" },
-  { href: "/dashboard/qr", label: "QR", icon: QrCodeIcon },
 ]
 
 const TAB = "pressable flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold"
@@ -50,7 +50,7 @@ export function TabBar({
     >
       <ul className="mx-auto flex max-w-lg items-stretch px-2">
         {tabs.map(({ href, label, icon: Icon, badge }) => {
-          const active = href === "/dashboard" ? pathname === href : pathname.startsWith(href)
+          const active = isNavActive({ href }, pathname)
           const count = badge ? (badges[badge] ?? 0) : 0
           return (
             <li key={href} className="flex flex-1">

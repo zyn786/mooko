@@ -103,8 +103,8 @@ test("expired profile shows the friendly unavailable page with no restaurant dat
   await expect(page.getByText(NAME)).toHaveCount(0)
 })
 
-test("expired menu, play and feedback all land on the unavailable page", async ({ page }) => {
-  for (const path of [`/b/${SLUG}/menu`, `/b/${SLUG}/play`, `/feedback/${SLUG}`]) {
+test("expired menu and feedback land on the unavailable page", async ({ page }) => {
+  for (const path of [`/b/${SLUG}/menu`, `/feedback/${SLUG}`]) {
     await page.goto(path)
     await expect(page).toHaveURL(/\/unavailable$/, { timeout: 15_000 })
     await expect(page.getByText(NAME)).toHaveCount(0)

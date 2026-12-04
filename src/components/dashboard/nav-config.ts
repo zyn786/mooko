@@ -9,6 +9,8 @@ export type NavItem = {
   roles: MemberRole[]
   /** Key into the badge counts passed to NavLinks. */
   badge?: "feedback"
+  /** Other path prefixes that count as this section (e.g. pages hosted under Settings). */
+  also?: string[]
 }
 export type NavGroup = { label: string; items: NavItem[] }
 
@@ -17,33 +19,34 @@ const STAFF_UP: MemberRole[] = ["owner", "manager"]
 const ALL_ROLES: MemberRole[] = ["owner", "manager", "staff"]
 
 /**
- * Only pages that exist are listed — new sections are added as their phase ships.
+ * Main navigation: 5 items (decision 2026-12-04). Profile, branches and team live under
+ * Settings (their URLs are unchanged); analytics folds into the Home overview.
  * (Loyalty, rewards, customers and the terminal are V2.)
  */
 export const NAV_GROUPS: NavGroup[] = [
-  { label: "Overview", items: [{ href: "/dashboard", label: "Dashboard", icon: "overview", roles: STAFF_UP }] },
   {
-    label: "Business",
+    label: "",
     items: [
-      { href: "/dashboard/profile", label: "Restaurant profile", icon: "profile", roles: STAFF_UP },
-      { href: "/dashboard/branches", label: "Branches", icon: "branches", roles: STAFF_UP },
-      { href: "/dashboard/menu", label: "Digital menu", icon: "menu", roles: ALL_ROLES },
-    ],
-  },
-  {
-    label: "Guests",
-    items: [{ href: "/dashboard/feedback", label: "Feedback", icon: "feedback", roles: ALL_ROLES, badge: "feedback" }],
-  },
-  {
-    label: "Operations",
-    items: [
-      { href: "/dashboard/staff", label: "Team", icon: "team", roles: STAFF_UP },
+      { href: "/dashboard", label: "Home", icon: "overview", roles: STAFF_UP },
+      { href: "/dashboard/menu", label: "Menu", icon: "menu", roles: ALL_ROLES },
       { href: "/dashboard/qr", label: "QR & NFC", icon: "qr", roles: STAFF_UP },
+      { href: "/dashboard/feedback", label: "Feedback", icon: "feedback", roles: ALL_ROLES, badge: "feedback" },
+      {
+        href: "/dashboard/settings",
+        label: "Settings",
+        icon: "settings",
+        roles: STAFF_UP,
+        also: ["/dashboard/profile", "/dashboard/branches", "/dashboard/staff", "/dashboard/analytics"],
+      },
     ],
   },
-  { label: "Insights", items: [{ href: "/dashboard/analytics", label: "Analytics", icon: "analytics", roles: STAFF_UP }] },
-  { label: "Settings", items: [{ href: "/dashboard/settings", label: "Settings", icon: "settings", roles: STAFF_UP }] },
 ]
+
+/** True when `pathname` belongs to this nav item (its own section or one it hosts). */
+export function isNavActive(item: Pick<NavItem, "href" | "also">, pathname: string): boolean {
+  if (item.href === "/dashboard") return pathname === "/dashboard"
+  return [item.href, ...(item.also ?? [])].some((p) => pathname === p || pathname.startsWith(`${p}/`))
+}
 
 export function navForRole(role: MemberRole | null): NavGroup[] {
   if (!role) return []

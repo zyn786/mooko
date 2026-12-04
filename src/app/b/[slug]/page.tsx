@@ -145,15 +145,11 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
             </span>
           </Link>
         ) : null}
-        {hasMenu || s.game ? (
+        {hasMenu ? (
           <>
-            <SwipeNav left={hasMenu ? `/b/${r.slug}/menu` : undefined} right={s.game ? `/b/${r.slug}/play` : undefined} />
+            <SwipeNav left={`/b/${r.slug}/menu`} />
             <p aria-hidden className="rise mt-2 hidden text-xs text-muted-foreground [--i:5] [@media(pointer:coarse)]:block">
-              {hasMenu && s.game
-                ? "Swipe left for the menu · right to play a game"
-                : hasMenu
-                  ? "Tip: swipe left for the menu"
-                  : "Tip: swipe right to play a game"}
+              Tip: swipe left for the menu
             </p>
           </>
         ) : null}

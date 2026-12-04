@@ -73,7 +73,7 @@ test.describe("settings", () => {
     const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
     const o = await owner.newPage()
 
-    await o.goto("/dashboard/settings")
+    await o.goto("/dashboard/settings/notifications")
     await o.getByLabel("Time zone").selectOption("Asia/Dubai")
     await o.getByRole("switch", { name: "Only for 1–3 star feedback" }).click()
     await o.getByRole("button", { name: "Save settings" }).click()

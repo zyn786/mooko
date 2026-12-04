@@ -23,7 +23,7 @@ test("staff land on the availability board and only see Menu and Feedback", asyn
   const more = page.getByRole("navigation", { name: "Quick navigation" }).getByRole("button", { name: "More" })
   if (await more.isVisible()) await more.click()
   const nav = page.getByRole("navigation", { name: "Dashboard" }).first()
-  await expect(nav.getByRole("link")).toHaveText([/Digital menu/, /Feedback/])
+  await expect(nav.getByRole("link")).toHaveText([/Menu/, /Feedback/])
 })
 
 test("every other dashboard page is off-limits", async ({ page }) => {

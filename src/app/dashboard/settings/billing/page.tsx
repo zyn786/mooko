@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
-import { SettingsTabs } from "@/components/dashboard/settings-tabs"
+import { SettingsBack } from "@/components/dashboard/settings-back"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { BillingClient, TrialCard } from "@/features/subscriptions/components/billing-client"
 import { getBillingData } from "@/features/subscriptions/queries"
@@ -11,8 +11,8 @@ export const metadata: Metadata = { title: "Subscription & billing" }
 export default function BillingPage() {
   return (
     <>
+      <SettingsBack />
       <PageHeader title="Subscription & billing" description="Free trial, plans and manual payment." />
-      <SettingsTabs />
       <Suspense fallback={<PageSkeleton />}>
         <Content />
       </Suspense>

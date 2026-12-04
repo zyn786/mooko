@@ -4,9 +4,7 @@ import { AUTH_FILES, fillStable } from "./support/fixtures"
 test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
 
 async function noHorizontalOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  )
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
@@ -26,8 +24,11 @@ test.describe("owner", () => {
     await expect(page.getByText("E2E Other Café")).toHaveCount(0)
     await noHorizontalOverflow(page)
 
+    // Main nav is 5 items; Team lives under the Settings hub.
     await openNav(page)
-    await page.getByRole("link", { name: "Team" }).first().click()
+    await page.getByRole("navigation", { name: "Dashboard" }).getByRole("link", { name: "Settings" }).last().click()
+    await expect(page).toHaveURL(/\/dashboard\/settings$/)
+    await page.getByRole("link", { name: /^Team/ }).click()
     await expect(page).toHaveURL(/\/dashboard\/staff$/)
     await expect(page.getByRole("button", { name: "Invite" })).toBeVisible()
     await noHorizontalOverflow(page)
@@ -88,7 +89,10 @@ test.describe("owner", () => {
   test("edits the main branch", async ({ page }) => {
     const city = `Lahore ${Date.now() % 100000}`
     await page.goto("/dashboard/branches")
-    await page.getByRole("button", { name: /^Edit / }).first().click()
+    await page
+      .getByRole("button", { name: /^Edit / })
+      .first()
+      .click()
     await fillStable(page.getByLabel("City"), city)
     await page.getByRole("button", { name: "Save branch" }).click()
     await expect(page.getByText(city)).toBeVisible({ timeout: 15_000 })
