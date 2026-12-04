@@ -14,8 +14,7 @@ export default function CodeNotFoundPage() {
       </span>
       <h1 className="text-2xl font-bold">This code isn&apos;t active</h1>
       <p className="max-w-sm text-muted-foreground">
-        The QR code or NFC tag you scanned isn&apos;t linked to a live restaurant page. Please ask the staff for
-        help.
+        The QR code or NFC tag you scanned isn&apos;t linked to a live restaurant page. Please ask the staff for help.
       </p>
       <Button asChild variant="outline">
         <Link href="/">

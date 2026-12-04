@@ -45,14 +45,11 @@ export function NavLinks({
     <nav aria-label="Dashboard" className="space-y-6">
       {groups.map((group) => (
         <div key={group.label}>
-          <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-            {group.label}
-          </p>
+          <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{group.label}</p>
           <ul className="space-y-0.5">
             {group.items.map((item) => {
               const Icon = ICONS[item.icon]
-              const active =
-                item.href === "/dashboard" ? pathname === item.href : pathname.startsWith(item.href)
+              const active = item.href === "/dashboard" ? pathname === item.href : pathname.startsWith(item.href)
               const count = item.badge ? (badges[item.badge] ?? 0) : 0
               return (
                 <li key={item.href}>
@@ -62,9 +59,7 @@ export function NavLinks({
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "pressable flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium",
-                      active
-                        ? "bg-brand-black text-white"
-                        : "text-foreground/80 hover:bg-sidebar-accent hover:text-foreground",
+                      active ? "bg-brand-black text-white" : "text-foreground/80 hover:bg-sidebar-accent hover:text-foreground",
                     )}
                   >
                     <Icon className={cn("size-4", active && "text-brand-lime")} aria-hidden />

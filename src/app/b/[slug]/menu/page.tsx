@@ -42,7 +42,7 @@ async function MenuContent({ params }: Pick<PageProps<"/b/[slug]/menu">, "params
       <Tracker restaurantId={r.id} view="menu_view" />
       <MenuBrowser categories={menu.categories} restaurantName={r.name} restaurantSlug={r.slug} logoUrl={r.logoUrl} />
       <footer className="safe-pb border-t py-6 text-center text-xs text-muted-foreground">
-        <Link href="/" className="inline-flex items-center gap-2 hover:text-foreground">
+        <Link href="/" className="inline-flex min-h-11 items-center gap-2 hover:text-foreground">
           Powered by <Logo className="text-sm" />
         </Link>
       </footer>
@@ -52,7 +52,11 @@ async function MenuContent({ params }: Pick<PageProps<"/b/[slug]/menu">, "params
 
 function MenuSkeleton() {
   return (
-    <div className="mx-auto max-w-xl space-y-4 bg-white px-5 py-6 sm:rounded-3xl sm:border" aria-busy="true" aria-label="Loading menu">
+    <div
+      className="mx-auto max-w-xl space-y-4 bg-white px-5 py-6 sm:rounded-3xl sm:border"
+      aria-busy="true"
+      aria-label="Loading menu"
+    >
       <Skeleton className="h-8 w-32" />
       <div className="flex gap-2">
         <Skeleton className="h-10 w-24 rounded-full" />

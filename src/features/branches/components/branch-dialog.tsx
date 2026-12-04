@@ -18,15 +18,7 @@ import { Input } from "@/components/ui/input"
 import { saveBranch } from "@/features/restaurants/actions"
 import type { Branch } from "../queries"
 
-export function BranchDialog({
-  restaurantId,
-  branch,
-  trigger,
-}: {
-  restaurantId: string
-  branch?: Branch
-  trigger: ReactNode
-}) {
+export function BranchDialog({ restaurantId, branch, trigger }: { restaurantId: string; branch?: Branch; trigger: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
   const [errors, setErrors] = useState<Record<string, string>>({})

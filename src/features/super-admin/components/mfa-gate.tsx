@@ -81,13 +81,17 @@ export function MfaGate() {
         </div>
       ) : null}
 
-      {state.step === "error" ? <div className="mt-6"><FormError message={state.message} /></div> : null}
+      {state.step === "error" ? (
+        <div className="mt-6">
+          <FormError message={state.message} />
+        </div>
+      ) : null}
 
       {state.step === "enroll" ? (
         <div className="mt-2 space-y-4">
           <p className="text-muted-foreground">
-            Super Admin access requires an authenticator app (Google Authenticator, 1Password, Authy…). Scan
-            this QR code, then enter the 6-digit code.
+            Super Admin access requires an authenticator app (Google Authenticator, 1Password, Authy…). Scan this QR code, then
+            enter the 6-digit code.
           </p>
           {/* eslint-disable-next-line @next/next/no-img-element -- QR is an inline data URL from Supabase */}
           <img src={state.qr} alt="Authenticator QR code" className="mx-auto size-48 rounded-lg border p-2" />

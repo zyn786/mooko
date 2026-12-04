@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { saveOpeningHours } from "../actions"
-import { DAYS, DAY_LABELS, type DayKey, type OpeningHours } from "../hours"
+import { DAYS, DAY_LABELS, type DayKey, type OpeningHours } from "../hours-core"
 
 type Row = { open: boolean; from: string; to: string }
 
@@ -29,9 +29,7 @@ export function HoursForm({ restaurantId, initial }: { restaurantId: string; ini
   const update = (day: DayKey, patch: Partial<Row>) => setRows((r) => ({ ...r, [day]: { ...r[day], ...patch } }))
 
   function save() {
-    const hours = Object.fromEntries(
-      DAYS.map((d) => [d, rows[d].open ? [[rows[d].from, rows[d].to]] : []]),
-    ) as OpeningHours
+    const hours = Object.fromEntries(DAYS.map((d) => [d, rows[d].open ? [[rows[d].from, rows[d].to]] : []])) as OpeningHours
     startTransition(async () => {
       const result = await saveOpeningHours({ restaurantId, hours })
       if (result.ok) toast.success(result.message ?? "Saved.")

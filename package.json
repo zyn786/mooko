@@ -12,7 +12,9 @@
         "test:watch": "vitest",
         "test:e2e": "playwright test",
         "db:types": "supabase gen types typescript --project-id kriyplhzbsveafxbutew --schema public > src/types/database.ts",
-        "admin:grant": "node --env-file=.env.local scripts/grant-super-admin.mjs"
+        "admin:grant": "node --env-file=.env.local scripts/grant-super-admin.mjs",
+        "smoke": "node scripts/smoke.mjs",
+        "check:env": "node --env-file=.env.local scripts/check-env.mjs"
     },
     "dependencies": {
         "@hookform/resolvers": "^7.0.10",

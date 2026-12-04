@@ -8,7 +8,12 @@ export type TeamRole = (typeof V1_TEAM_ROLES)[number]
 export const inviteMemberSchema = z.object({
   restaurantId: z.uuid(),
   email: emailSchema,
-  fullName: z.string().trim().max(120).optional().transform((v) => (v ? v : undefined)),
+  fullName: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
   role: z.enum(V1_TEAM_ROLES),
 })
 

@@ -9,7 +9,7 @@ import { SectionNav } from "./section-nav"
 export const SITE_LINKS = [
   { href: "/#features", label: "Features" },
   { href: "/#how-it-works", label: "How it works" },
-  { href: "/#pricing", label: "Pricing" },
+  { href: "/pricing", label: "Pricing" },
   { href: "/#about", label: "About" },
   { href: "/#contact", label: "Contact" },
 ] as const
@@ -18,7 +18,7 @@ export function SiteHeader() {
   return (
     <header className="safe-px safe-pt sticky top-0 z-40 border-b border-black/5 bg-background/80 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:backdrop-blur-xl before:backdrop-saturate-150 before:content-['']">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4">
-        <Link href="/" aria-label="Mooko home" className="pressable">
+        <Link href="/" aria-label="Mooko home" className="pressable relative hit-target">
           <Logo />
         </Link>
         <SectionNav links={SITE_LINKS.map((l) => ({ ...l }))} />
@@ -49,7 +49,7 @@ export function SiteFooter() {
             href={SUPPORT_WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold hover:underline"
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold hover:underline"
           >
             WhatsApp support: {SUPPORT_WHATSAPP_DISPLAY}
           </a>
@@ -59,7 +59,7 @@ export function SiteFooter() {
           links={[
             { href: "/#features", label: "Features" },
             { href: "/#how-it-works", label: "How it works" },
-            { href: "/#pricing", label: "Pricing" },
+            { href: "/pricing", label: "Pricing" },
             { href: "/install", label: "Install the app" },
           ]}
         />
@@ -94,7 +94,7 @@ function FooterColumn({ title, links }: { title: string; links: { href: string; 
       <ul className="mt-3 space-y-1">
         {links.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="inline-flex min-h-9 items-center text-sm text-muted-foreground hover:text-foreground">
+            <Link href={l.href} className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground">
               {l.label}
             </Link>
           </li>

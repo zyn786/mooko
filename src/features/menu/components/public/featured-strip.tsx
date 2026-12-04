@@ -20,7 +20,6 @@ export function FeaturedStrip({ items }: { items: MenuItem[] }) {
               type="button"
               onClick={() => setSelected(item)}
               className="flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring active:bg-muted/60"
-              aria-label={`${item.name}, ${formatMoney(item.priceMinor, item.currency)}${item.isAvailable ? "" : ", sold out"}`}
             >
               {item.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- Cloudinary thumbnail

@@ -22,10 +22,13 @@ export function CreateAccessPointDialog({
   restaurantId,
   defaultLabel = "Main QR",
   triggerLabel = "New QR / NFC",
+  trigger,
 }: {
   restaurantId: string
   defaultLabel?: string
   triggerLabel?: string
+  /** Custom trigger element (rendered with asChild); defaults to a primary button. */
+  trigger?: React.ReactElement
 }) {
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState<"qr" | "nfc">("qr")
@@ -55,16 +58,16 @@ export function CreateAccessPointDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="h-11">
-          <PlusIcon aria-hidden /> {triggerLabel}
-        </Button>
+        {trigger ?? (
+          <Button className="h-11">
+            <PlusIcon aria-hidden /> {triggerLabel}
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>New QR code or NFC tag</DialogTitle>
-          <DialogDescription>
-            Make one per table stand, counter or tag to see where guests scan from.
-          </DialogDescription>
+          <DialogDescription>Make one per table stand, counter or tag to see where guests scan from.</DialogDescription>
         </DialogHeader>
         <form action={onSubmit} className="space-y-4" noValidate>
           <FormField id="ap-label" label="Name" error={errors.label}>

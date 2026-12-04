@@ -1,5 +1,6 @@
 import "server-only"
 import { createClient } from "@/lib/supabase/server"
+import { parsePlanUsage, type PlanUsage } from "./limits"
 
 export type BillingData = {
   /** Server timestamp (ms) at fetch time, for days-remaining math without client Date.now(). */
@@ -107,17 +108,17 @@ export async function getBillingData(restaurantId: string): Promise<BillingData>
     })),
     // Free plans (the trial plan) cannot be bought; only priced options are listed.
     plans: (plans.data ?? [])
-      .filter((p) => p.price_minor > 0 || (p.price_yearly_minor ?? 0) > 0)
+      .filter((p) => !p.contact_sales && (p.price_minor > 0 || (p.price_yearly_minor ?? 0) > 0))
       .map((p) => ({
-      id: p.id,
-      name: p.name,
-      description: p.description,
-      priceMinor: p.price_minor,
-      priceYearlyMinor: p.price_yearly_minor,
-      currency: p.currency,
-      billingPeriod: p.billing_period,
-      features: p.features ?? [],
-    })),
+        id: p.id,
+        name: p.name,
+        description: p.description,
+        priceMinor: p.price_minor,
+        priceYearlyMinor: p.price_yearly_minor,
+        currency: p.currency,
+        billingPeriod: p.billing_period,
+        features: p.features ?? [],
+      })),
     methods: (methods.data ?? []).map((m) => ({
       id: m.id,
       name: m.name,
@@ -131,4 +132,15 @@ export async function getBillingData(restaurantId: string): Promise<BillingData>
       currency: m.currency,
     })),
   }
+}
+
+/** Used vs allowed per limit kind (RPC re-checks membership). Null if it can't be read. */
+export async function getPlanUsage(restaurantId: string): Promise<PlanUsage | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc("plan_usage", { p_restaurant: restaurantId })
+  if (error) {
+    console.error("[plan_usage]", error.code, error.message)
+    return null
+  }
+  return parsePlanUsage(data)
 }

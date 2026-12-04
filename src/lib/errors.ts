@@ -1,3 +1,5 @@
+import { limitReachedMessage } from "@/features/subscriptions/limits"
+
 /**
  * Maps stable error codes raised by Mooko RPCs (P0001 + code in message) and common
  * Postgres errors to user-facing messages. Unknown errors get a generic message;
@@ -20,11 +22,13 @@ const MESSAGES: Record<string, string> = {
   invalid_timezone: "Choose a valid time zone.",
 }
 
-type PgLikeError = { code?: string; message?: string; details?: string | null } | null | undefined
+type PgLikeError = { code?: string; message?: string; details?: string | null; hint?: string | null } | null | undefined
 
 export function friendlyDbError(error: PgLikeError, context = "db"): string {
   if (!error) return "Something went wrong. Please try again."
   const message = error.message ?? ""
+  // Plan limits (DB trigger): detail = kind, hint = limit.
+  if (message === "plan_limit_reached") return limitReachedMessage(error.details, error.hint)
   const key = Object.keys(MESSAGES).find((k) => message === k || message.startsWith(`${k}:`))
   if (key) return MESSAGES[key]!
 

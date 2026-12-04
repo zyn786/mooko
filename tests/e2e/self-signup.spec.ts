@@ -26,7 +26,7 @@ test("register: validation keeps typed values; terms required; bots get no email
   // Honeypot filled → same "check your email" screen, nothing sent.
   await fillStable(page.getByLabel("Work email"), "bot@example.com")
   await page.getByRole("checkbox").check()
-  await page.locator("input[name=website]").evaluate((el: HTMLInputElement) => (el.value = "spam"))
+  await page.locator("input[name=mk_trap_7f3]").evaluate((el: HTMLInputElement) => (el.value = "spam"))
   await page.getByRole("button", { name: "Continue" }).click()
   await expect(page).toHaveURL(/\/auth\/verify/)
 

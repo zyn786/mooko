@@ -29,8 +29,8 @@ export default function InstallPage() {
           <div>
             <h1 className="text-3xl font-extrabold sm:text-4xl">Install Mooko</h1>
             <p className="mt-3 text-lg text-muted-foreground">
-              Mooko works in any browser. Installing it is optional — it adds an icon to your home screen and opens
-              full-screen like an app. Guests never need to install anything to see a restaurant&apos;s page.
+              Mooko works in any browser. Installing it is optional — it adds an icon to your home screen and opens full-screen
+              like an app. Guests never need to install anything to see a restaurant&apos;s page.
             </p>
           </div>
           <InstallButton />
@@ -57,8 +57,8 @@ export default function InstallPage() {
             steps={["Open mooko.app.", "Click the install icon at the right end of the address bar.", "Click “Install”."]}
           />
           <p className="text-sm text-muted-foreground">
-            Installed Mooko still needs an internet connection to load menus and save changes. You&apos;ll be told
-            when you&apos;re offline — nothing is sent until you&apos;re back online.
+            Installed Mooko still needs an internet connection to load menus and save changes. You&apos;ll be told when
+            you&apos;re offline — nothing is sent until you&apos;re back online.
           </p>
         </div>
       </main>

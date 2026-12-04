@@ -19,12 +19,12 @@ export function CategoryNav({
   const barRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const sections = categories
-      .map((c) => document.getElementById(`cat-${c.id}`))
-      .filter((el): el is HTMLElement => Boolean(el))
+    const sections = categories.map((c) => document.getElementById(`cat-${c.id}`)).filter((el): el is HTMLElement => Boolean(el))
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
         if (visible[0]) setActive(visible[0].target.id.replace(/^cat-/, ""))
       },
       { rootMargin: "-140px 0px -55% 0px" },
@@ -51,12 +51,12 @@ export function CategoryNav({
             data-cat={c.id}
             aria-current={active === c.id ? "true" : undefined}
             className={cn(
-              "pressable inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap",
-              active === c.id ? "bg-brand-black text-white shadow-sm" : "bg-muted text-muted-foreground hover:text-foreground",
+              "pressable inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap",
+              active === c.id ? "bg-brand-black text-white shadow-sm" : "bg-muted text-foreground/70 hover:text-foreground",
             )}
           >
             {c.name}
-            {c.count !== undefined ? <span className="ml-1 font-medium opacity-80">({c.count})</span> : null}
+            {c.count !== undefined ? <span className="ml-1 font-medium">({c.count})</span> : null}
           </a>
         ))}
       </div>

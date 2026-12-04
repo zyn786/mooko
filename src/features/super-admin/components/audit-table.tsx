@@ -1,66 +1,158 @@
 import Link from "next/link"
+import {
+  CreditCardIcon,
+  LayersIcon,
+  ReceiptTextIcon,
+  ScrollTextIcon,
+  ShieldCheckIcon,
+  StoreIcon,
+  TagsIcon,
+  UsersIcon,
+  UtensilsIcon,
+  type LucideIcon,
+} from "lucide-react"
+import { cn } from "cn"
+import { auditActionLabel, auditArea, auditFieldNames } from "../audit-labels"
 import type { AuditRow } from "../queries"
 
-const fmt = new Intl.DateTimeFormat("en-GB", {
+const TZ = "Asia/Karachi"
+const timeFmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: TZ })
+const dayFmt = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: TZ,
+})
+const shortFmt = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "Asia/Karachi",
+  timeZone: TZ,
 })
+const dayKeyFmt = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: TZ })
+
+const AREA_ICON: Record<string, LucideIcon> = {
+  restaurant: StoreIcon,
+  member: UsersIcon,
+  menu: UtensilsIcon,
+  payment: ReceiptTextIcon,
+  subscription: CreditCardIcon,
+  plan: LayersIcon,
+  business_category: TagsIcon,
+  admin: ShieldCheckIcon,
+}
 
 function describeMeta(meta: AuditRow["metadata"]): string {
   if (!meta || typeof meta !== "object" || Array.isArray(meta)) return ""
   const m = meta as Record<string, unknown>
   if (m.from && m.to) return `${m.from} → ${m.to}${m.reason ? ` (${m.reason})` : ""}`
-  if (Array.isArray(m.changed)) return `changed: ${m.changed.join(", ")}`
-  if (m.role) return `role: ${m.role}`
+  if (Array.isArray(m.changed)) return `Changed ${auditFieldNames(m.changed.map(String)).join(", ")}`
+  if (m.role) return `Role: ${m.role}`
   if (m.slug) return `/${m.slug}`
   return ""
 }
 
-/** Read-only audit trail. Values are rendered as text (never HTML). */
-export function AuditTable({ rows, showRestaurant = true }: { rows: AuditRow[]; showRestaurant?: boolean }) {
-  if (!rows.length) return <p className="text-sm text-muted-foreground">No audit events.</p>
+function dayLabel(key: string, now: Date) {
+  const today = dayKeyFmt.format(now)
+  const yesterday = dayKeyFmt.format(new Date(now.getTime() - 86_400_000))
+  const date = dayFmt.format(new Date(`${key}T12:00:00+05:00`))
+  if (key === today) return `Today · ${date}`
+  if (key === yesterday) return `Yesterday · ${date}`
+  return date
+}
+
+function Entry({ r, showRestaurant, showDate }: { r: AuditRow; showRestaurant: boolean; showDate: boolean }) {
+  const Icon = AREA_ICON[auditArea(r.action)] ?? ScrollTextIcon
+  const details = describeMeta(r.metadata)
   return (
-    <div className="overflow-x-auto rounded-xl border bg-white">
-      <table className="w-full min-w-[640px] text-sm">
-        <thead className="bg-muted/50 text-left">
-          <tr>
-            <th scope="col" className="px-4 py-2 font-medium">When (PKT)</th>
-            <th scope="col" className="px-3 py-2 font-medium">Action</th>
-            <th scope="col" className="px-3 py-2 font-medium">By</th>
-            {showRestaurant ? <th scope="col" className="px-3 py-2 font-medium">Restaurant</th> : null}
-            <th scope="col" className="px-4 py-2 font-medium">Details</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id} className="border-t align-top">
-              <td className="px-4 py-2 whitespace-nowrap text-muted-foreground">
-                <time dateTime={r.createdAt}>{fmt.format(new Date(r.createdAt))}</time>
-              </td>
-              <td className="px-3 py-2 font-mono text-xs">{r.action}</td>
-              <td className="px-3 py-2 break-all">
-                {r.actorEmail ?? <span className="text-muted-foreground">system</span>}
-                {r.actorRole === "super_admin" ? <span className="ml-1 text-xs text-muted-foreground">(admin)</span> : null}
-              </td>
-              {showRestaurant ? (
-                <td className="px-3 py-2">
-                  {r.restaurantId && r.restaurantName ? (
-                    <Link href={`/super-admin/restaurants/${r.restaurantId}`} className="underline-offset-4 hover:underline">
-                      {r.restaurantName}
-                    </Link>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </td>
-              ) : null}
-              <td className="px-4 py-2 text-muted-foreground">{describeMeta(r.metadata)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <li className="flex gap-3 px-4 py-3.5">
+      <span aria-hidden className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-foreground/70">
+        <Icon className="size-4" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-medium">{auditActionLabel(r.action)}</span>
+            {showRestaurant && r.restaurantName ? (
+              r.restaurantId && r.restaurantName !== "deleted restaurant" ? (
+                <Link
+                  href={`/super-admin/restaurants/${r.restaurantId}`}
+                  className="relative hit-target inline-flex max-w-full items-center gap-1 truncate rounded-full bg-muted px-2 py-0.5 text-xs font-medium underline-offset-4 hover:underline"
+                >
+                  <StoreIcon className="size-3 shrink-0" aria-hidden />
+                  {r.restaurantName}
+                </Link>
+              ) : (
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{r.restaurantName}</span>
+              )
+            ) : null}
+          </p>
+          <time dateTime={r.createdAt} className="shrink-0 text-xs text-muted-foreground tabular-nums">
+            {showDate ? shortFmt.format(new Date(r.createdAt)) : timeFmt.format(new Date(r.createdAt))}
+          </time>
+        </div>
+        {details ? <p className="mt-0.5 text-sm text-muted-foreground">{details}</p> : null}
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+          <span className="break-all">
+            {r.actorEmail ?? <span title="Recorded by the system (database trigger or scheduled job)">Automatic</span>}
+          </span>
+          {r.actorRole === "super_admin" ? (
+            <span className="rounded-full bg-brand-black px-1.5 py-px text-[0.625rem] font-semibold text-brand-lime">Admin</span>
+          ) : null}
+          <span aria-hidden>·</span>
+          <code className="font-mono">{r.action}</code>
+        </p>
+      </div>
+    </li>
+  )
+}
+
+/**
+ * Read-only audit trail as a feed (works at 320px without sideways scrolling).
+ * `grouped` adds day headings; otherwise each entry shows its date. Values render as text, never HTML.
+ */
+export function AuditTable({
+  rows,
+  showRestaurant = true,
+  grouped = false,
+}: {
+  rows: AuditRow[]
+  showRestaurant?: boolean
+  grouped?: boolean
+}) {
+  if (!rows.length) return <p className="text-sm text-muted-foreground">No audit events.</p>
+
+  const list = (items: AuditRow[], showDate: boolean) => (
+    <ol className={cn("divide-y overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.06]")}>
+      {items.map((r) => (
+        <Entry key={r.id} r={r} showRestaurant={showRestaurant} showDate={showDate} />
+      ))}
+    </ol>
+  )
+
+  if (!grouped) return list(rows, true)
+
+  const days = new Map<string, AuditRow[]>()
+  for (const r of rows) {
+    const key = dayKeyFmt.format(new Date(r.createdAt))
+    days.set(key, [...(days.get(key) ?? []), r])
+  }
+  const now = new Date()
+  return (
+    <div className="space-y-6">
+      {[...days.entries()].map(([key, items]) => (
+        <section key={key} aria-label={dayLabel(key, now)}>
+          <h2 className="mb-2 flex items-center justify-between text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            <span>{dayLabel(key, now)}</span>
+            <span className="font-medium normal-case tabular-nums">
+              {items.length} {items.length === 1 ? "entry" : "entries"}
+            </span>
+          </h2>
+          {list(items, false)}
+        </section>
+      ))}
     </div>
   )
 }

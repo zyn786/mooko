@@ -7,16 +7,18 @@ export function FormField({
   label,
   hint,
   error,
+  className,
   children,
 }: {
   id: string
   label: string
   hint?: ReactNode
   error?: string
+  className?: string
   children: ReactNode
 }) {
   return (
-    <div className="space-y-2">
+    <div className={className ? `space-y-2 ${className}` : "space-y-2"}>
       <Label htmlFor={id}>{label}</Label>
       {children}
       {error ? (

@@ -50,7 +50,10 @@ export async function updateRestaurantProfile(input: unknown): Promise<ActionRes
   const access = await requireManagerOf(data.restaurantId)
   if (!access) return { ok: false, error: "You don't have permission to edit this restaurant." }
 
-  for (const [field, url] of [["logoUrl", data.logoUrl], ["coverUrl", data.coverUrl]] as const) {
+  for (const [field, url] of [
+    ["logoUrl", data.logoUrl],
+    ["coverUrl", data.coverUrl],
+  ] as const) {
     if (url && !isRestaurantImageUrl(url, data.restaurantId)) {
       return { ok: false, error: "Upload images with the uploader.", fieldErrors: { [field]: "Invalid image." } }
     }
@@ -142,4 +145,26 @@ export async function setBranchActive(input: unknown): Promise<ActionResult> {
   invalidatePublicRestaurant(restaurantId, [access.membership.restaurant.slug])
   refresh()
   return { ok: true, message: active ? "Branch activated." : "Branch deactivated." }
+}
+
+const branchDeleteSchema = z.object({ restaurantId: z.uuid(), branchId: z.uuid() })
+
+/** Removes a non-main branch. The RPC re-checks owner/manager and refuses the main branch. */
+export async function deleteBranch(input: unknown): Promise<ActionResult> {
+  const parsed = branchDeleteSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Invalid request." }
+  const { restaurantId, branchId } = parsed.data
+  const access = await requireManagerOf(restaurantId)
+  if (!access) return { ok: false, error: "You don't have permission to manage branches." }
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("delete_branch", { p_restaurant: restaurantId, p_branch: branchId })
+  if (error) {
+    if (error.code === "23514") return { ok: false, error: "The main branch can't be removed." }
+    if (error.code === "P0002") return { ok: false, error: "This branch no longer exists." }
+    return { ok: false, error: friendlyDbError(error, "branch.delete") }
+  }
+  invalidatePublicRestaurant(restaurantId, [access.membership.restaurant.slug])
+  refresh()
+  return { ok: true, message: "Branch removed." }
 }

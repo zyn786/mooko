@@ -45,7 +45,12 @@ export function LoginForm() {
         />
       </div>
       <FormError id="login-error" message={state.error} />
-      <Button type="submit" size="lg" className="h-12 w-full text-base transition-transform duration-300 hover:-translate-y-0.5" disabled={pending}>
+      <Button
+        type="submit"
+        size="lg"
+        className="h-12 w-full text-base transition-transform duration-300 hover:-translate-y-0.5"
+        disabled={pending}
+      >
         {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
         {pending ? "Sending code…" : "Continue with email"}
       </Button>

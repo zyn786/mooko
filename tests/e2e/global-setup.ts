@@ -100,7 +100,10 @@ export default async function globalSetup() {
     for (const [i, item] of items.entries()) {
       const { data } = await admin.from("menu_items").select("id").eq("category_id", fixture).eq("name", item.name).maybeSingle()
       if (data) {
-        await admin.from("menu_items").update({ ...item, is_available: true, is_visible: true }).eq("id", data.id)
+        await admin
+          .from("menu_items")
+          .update({ ...item, is_available: true, is_visible: true })
+          .eq("id", data.id)
       } else {
         await admin.from("menu_items").insert({ ...item, restaurant_id: restaurantId, category_id: fixture, sort_order: i })
       }
@@ -122,6 +125,8 @@ export default async function globalSetup() {
       status: "trialing",
       trial_started_at: new Date(now).toISOString(),
       trial_ends_at: new Date(now + 30 * 86_400_000).toISOString(),
+      // Fixtures create far more rows than Starter allows; plan-limit behaviour has its own tests.
+      custom_limits: { branches: 1000, menu_items: 10000, team_members: 1000, access_points: 10000 },
     })
     if (insertError) throw insertError
   }
@@ -140,11 +145,7 @@ export default async function globalSetup() {
     return created.id as string
   }
 
-  async function ensureMember(
-    restaurantId: string,
-    userId: string,
-    role: "owner" | "manager" | "staff",
-  ): Promise<string> {
+  async function ensureMember(restaurantId: string, userId: string, role: "owner" | "manager" | "staff"): Promise<string> {
     const { data } = await admin
       .from("restaurant_members")
       .select("id, status, role")

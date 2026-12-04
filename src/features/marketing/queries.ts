@@ -11,6 +11,10 @@ export type PublicPlan = {
   description: string | null
   priceMinor: number
   billingPeriod: string
+  /** Custom-priced (Chain): "Contact us", never purchasable in-app. */
+  contactSales: boolean
+  /** "Most popular". */
+  isFeatured: boolean
   limits: { branches?: number; menu_items?: number; team_members?: number; access_points?: number }
 }
 
@@ -21,7 +25,7 @@ export async function getPublicPlans(): Promise<PublicPlan[]> {
   cacheTag(PLANS_TAG)
   const { data, error } = await createPublicClient()
     .from("plans")
-    .select("id, slug, name, description, price_minor, billing_period, limits")
+    .select("id, slug, name, description, price_minor, billing_period, limits, contact_sales, is_featured")
     .eq("is_active", true)
     .order("sort_order")
   if (error) throw new Error(`Failed to load plans: ${error.message}`)
@@ -32,6 +36,8 @@ export async function getPublicPlans(): Promise<PublicPlan[]> {
     description: p.description,
     priceMinor: p.price_minor,
     billingPeriod: p.billing_period,
+    contactSales: p.contact_sales,
+    isFeatured: p.is_featured,
     limits: (p.limits ?? {}) as PublicPlan["limits"],
   }))
 }

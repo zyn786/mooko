@@ -37,7 +37,10 @@ async function Detail({ params }: Pick<PageProps<"/super-admin/payments/[id]">, 
         title={`Payment · ${payment.restaurant?.name ?? payment.transactionReference}`}
         description="Review the manual payment submission."
       />
-      <Link href="/super-admin/payments" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link
+        href="/super-admin/payments"
+        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
         <ChevronLeftIcon className="size-4" aria-hidden /> Back to payments
       </Link>
       <PaymentReviewPanel payment={payment} />

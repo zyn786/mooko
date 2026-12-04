@@ -163,7 +163,7 @@ in Cache Storage (Playwright check).
   critical journey in Playwright against staging DB, mobile viewports.
 
 ## Phase 14 — Performance & production
-- Lighthouse/CWV pass, bundle analysis, indexes review (`get_advisors`),
+- Lighthouse/CWV pass (local baseline recorded 2026-12-03, see PROJECT_STATUS), bundle analysis, indexes review (`get_advisors`),
   production Supabase project, Vercel prod env, domain, Resend domain, backups,
   monitoring, smoke tests. See `docs/deployment.md`.
 
@@ -222,4 +222,8 @@ in Cache Storage (Playwright check).
 | D31 | Repo migrations mirror `supabase_migrations.schema_migrations` exactly (MCP assigns the version; rename the file to match). Stale RPC overloads are dropped explicitly | Phase 10 audit found drift + duplicate versions |
 | D32 | Entitlement RPC `has_active_subscription` is service-role only; `restaurant_has_wifi` / `restaurant_public_rating` stay anon-callable by design (boolean / aggregate only, no secrets) | Advisor review 2026-12-03 |
 | D33 | Outbound email is never sent to fixture domains (`@test.mooko.app`, `@t.mooko`) — protects Resend sender reputation during E2E | Phase 10 |
+| D34 | QR/NFC codes and branches can be **removed for good** (owner/manager, confirm dialog) via `delete_access_point` / `delete_branch` SECURITY DEFINER RPCs that re-check role and write an audit row. Past scans stay in analytics; a removed code's link shows "code not active". "Turn off" remains the reversible option | Owner request 2026-12-03 |
+| D35 | Form honeypot field has a meaningless name (`mk_trap_7f3`, shared `<Honeypot />`) plus password-manager opt-outs. A field named `website` was autofilled by browsers, silently treating real sign-ups as bots (fake "check your email", nothing sent) | Bug report 2026-12-03 |
+| D36 | Dashboard trial banner shows only in the **last 3 days** of the trial; the billing page always shows trial status | Owner request 2026-12-03 |
+| D37 | Scroll-reveal animation is movement-only (no fade): muted text has ~4.7:1 contrast, so any opacity drop fails WCAG AA. Grey text never sits on lime (`Section onLime`) | Lighthouse a11y audit 2026-12-03 |
 | D11 | Points formula (V2) `floor(amount_minor × points_per_unit / unit_amount_minor)` | Integer maths, matches "10 points per PKR 100" |

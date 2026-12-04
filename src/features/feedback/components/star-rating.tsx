@@ -76,13 +76,20 @@ export function StarRating({
         {stars}
         <p aria-live="polite" className="mt-3 min-h-7">
           {value > 0 ? (
-            <span key={value} className="pop inline-flex items-center rounded-full bg-brand-lime px-3 py-1 text-xs font-semibold text-brand-black">
+            <span
+              key={value}
+              className="pop inline-flex items-center rounded-full bg-brand-lime px-3 py-1 text-xs font-semibold text-brand-black"
+            >
               {RATING_WORDS[value - 1]}
             </span>
           ) : null}
         </p>
         {error ? (
-          <p id={`${id}-error`} role="alert" className="mt-1 rounded-xl bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+          <p
+            id={`${id}-error`}
+            role="alert"
+            className="mt-1 rounded-xl bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+          >
             {error}
           </p>
         ) : null}

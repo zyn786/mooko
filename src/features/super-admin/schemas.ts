@@ -8,7 +8,12 @@ export const createRestaurantSchema = z.object({
   slug: slugSchema,
   categoryId: z.uuid("Choose a category."),
   ownerEmail: emailSchema,
-  ownerName: z.string().trim().max(120).optional().transform((v) => (v ? v : undefined)),
+  ownerName: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
 })
 
 export type CreateRestaurantInput = z.input<typeof createRestaurantSchema>
@@ -61,7 +66,11 @@ export const planSchema = z.object({
   id: z.uuid().optional(),
   slug: kebab,
   name: z.string().trim().min(2).max(60),
-  description: z.string().trim().max(300).transform((v) => v || null),
+  description: z
+    .string()
+    .trim()
+    .max(300)
+    .transform((v) => v || null),
   price: z
     .string()
     .trim()
@@ -86,29 +95,59 @@ export const planSchema = z.object({
       }
       return minor
     }),
-  limits: z.object(Object.fromEntries(PLAN_LIMIT_KEYS.map((k) => [k, limit])) as Record<(typeof PLAN_LIMIT_KEYS)[number], typeof limit>),
+  limits: z.object(
+    Object.fromEntries(PLAN_LIMIT_KEYS.map((k) => [k, limit])) as Record<(typeof PLAN_LIMIT_KEYS)[number], typeof limit>,
+  ),
   /** One feature per line; blank lines dropped. */
   features: z
     .string()
     .max(2000)
     .default("")
-    .transform((v) => v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean))
+    .transform((v) =>
+      v
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean),
+    )
     .pipe(z.array(z.string().max(120, "Keep each feature under 120 characters.")).max(20, "Up to 20 features.")),
   isActive: z.boolean(),
   sortOrder: z.coerce.number().int().min(0).max(10000),
 })
 
-export const assignPlanSchema = z.object({
-  restaurantId: z.uuid(),
-  planId: z.uuid(),
-  status: z.enum(["trialing", "active"]),
-  endsAt: z
-    .string()
-    .trim()
-    .transform((v) => v || null)
-    .refine((v) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v), "Use a valid date."),
-  notes: z.string().trim().max(500).transform((v) => v || null),
-})
+const limitField = z
+  .union([z.literal(""), z.coerce.number().int("Whole numbers only.").min(0, "Can't be negative.").max(1_000_000)])
+  .optional()
+  .transform((v) => (v === "" || v === undefined ? undefined : v))
+
+/** Super Admin: set plan, status, renewal date and (Chain) custom limits in place. */
+export const setSubscriptionSchema = z
+  .object({
+    restaurantId: z.uuid(),
+    planId: z.uuid("Choose a plan."),
+    status: z.enum(["trialing", "active", "past_due", "suspended"]),
+    renewsOn: z
+      .string()
+      .trim()
+      .transform((v) => v || null)
+      .refine((v) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v), "Use a valid date."),
+    useCustomLimits: z.boolean(),
+    limits: z.object({
+      branches: limitField,
+      menu_items: limitField,
+      team_members: limitField,
+      access_points: limitField,
+    }),
+    note: z.string().trim().max(500, "Keep the note under 500 characters."),
+  })
+  .superRefine((d, ctx) => {
+    if ((d.status === "trialing" || d.status === "past_due") && !d.renewsOn) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["renewsOn"],
+        message: d.status === "trialing" ? "Set when the trial ends." : "Set when payment was due (grace runs 7 days from it).",
+      })
+    }
+  })
 
 export const endSubscriptionSchema = z.object({
   restaurantId: z.uuid(),

@@ -8,7 +8,11 @@ export type PriceOption = { interval: BillingInterval; amountMinor: number }
  * Free prices are skipped, so the trial plan can never be bought. The server
  * (submit_payment) applies the same rule and is the source of truth.
  */
-export function priceOptions(plan: { priceMinor: number; priceYearlyMinor: number | null; billingPeriod: string }): PriceOption[] {
+export function priceOptions(plan: {
+  priceMinor: number
+  priceYearlyMinor: number | null
+  billingPeriod: string
+}): PriceOption[] {
   const base = plan.billingPeriod as BillingInterval
   const options: PriceOption[] = []
   if (plan.priceMinor > 0) options.push({ interval: base, amountMinor: plan.priceMinor })

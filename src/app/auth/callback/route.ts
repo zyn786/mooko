@@ -4,14 +4,7 @@ import { activatePendingInvites } from "@/features/auth/invites"
 import { safeNextPath } from "@/lib/navigation"
 import { createClient } from "@/lib/supabase/server"
 
-const EMAIL_OTP_TYPES = new Set<EmailOtpType>([
-  "email",
-  "magiclink",
-  "invite",
-  "recovery",
-  "signup",
-  "email_change",
-])
+const EMAIL_OTP_TYPES = new Set<EmailOtpType>(["email", "magiclink", "invite", "recovery", "signup", "email_change"])
 
 /**
  * Completes email-link sign-in. Supports both:

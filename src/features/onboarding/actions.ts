@@ -11,6 +11,7 @@ import { zodFieldErrors } from "@/lib/action-result"
 import { friendlyDbError } from "@/lib/errors"
 import { rateLimit } from "@/lib/security/rate-limit"
 import { getClientIp, hashIdentifier } from "@/lib/security/request"
+import { HONEYPOT_FIELD } from "@/components/honeypot"
 import { CAPTCHA_FAILED, verifyTurnstile } from "@/lib/security/turnstile"
 import { createClient } from "@/lib/supabase/server"
 import { registerSchema, restaurantSignupSchema } from "./schemas"
@@ -33,7 +34,7 @@ export async function startRegistration(_prev: RegisterState, formData: FormData
   const values = { fullName: text(formData, "fullName"), email: text(formData, "email") }
   // Honeypot first: a bot gets exactly the normal "check your email" flow, but no
   // account is created and nothing is sent.
-  if (text(formData, "website")) {
+  if (text(formData, HONEYPOT_FIELD)) {
     await writePendingLogin({ email: values.email.slice(0, 254), next: "/onboarding" })
     redirect("/auth/verify")
   }
@@ -49,8 +50,7 @@ export async function startRegistration(_prev: RegisterState, formData: FormData
 
   const ip = hashIdentifier(await getClientIp())
   const allowed =
-    (await rateLimit(`register:ip:${ip}`, 5, 60 * 60)) &&
-    (await rateLimit(`otp:email:${hashIdentifier(email)}`, 5, 15 * 60))
+    (await rateLimit(`register:ip:${ip}`, 5, 60 * 60)) && (await rateLimit(`otp:email:${hashIdentifier(email)}`, 5, 15 * 60))
   if (!allowed) return { error: "Too many attempts. Please wait a few minutes and try again.", values }
 
   if ((await verifyTurnstile(text(formData, "cf-turnstile-response"), await getClientIp())) === "failed") {

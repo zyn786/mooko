@@ -13,6 +13,7 @@ import {
   UtensilsIcon,
 } from "lucide-react"
 import { cn } from "cn"
+import { AutoRefresh } from "@/components/dashboard/auto-refresh"
 import { LivePreview } from "@/components/dashboard/live-preview"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { ViewPublicPage } from "@/components/dashboard/view-public-page"
@@ -29,6 +30,8 @@ import { getMenuForDashboard } from "@/features/menu/queries"
 import { hasAnyHours, parseOpeningHours } from "@/features/public-page/hours"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getRestaurant, type RestaurantStatus } from "@/features/restaurants/queries"
+import { getBillingData, type BillingData } from "@/features/subscriptions/queries"
+import { getEntitlement } from "@/lib/subscriptions/entitlement"
 
 export default function DashboardOverviewPage() {
   return (
@@ -67,15 +70,23 @@ async function Overview() {
   }
 
   const restaurantId = access.active.restaurant.id
-  const [restaurant, menu, branches, feedback, latest] = await Promise.all([
-    getRestaurant(restaurantId),
+  const isOwner = access.active.role === "owner"
+  const restaurantP = getRestaurant(restaurantId)
+  // Analytics only needs the restaurant's timezone: start it as soon as that row lands,
+  // alongside everything else, instead of after the whole batch.
+  const weekP = restaurantP.then((r) => (r ? getAnalytics(r.id, resolveRange({ range: "7" }, r.timezone)) : null))
+  const [restaurant, menu, branches, feedback, latest, entitlement, billing, week] = await Promise.all([
+    restaurantP,
     getMenuForDashboard(restaurantId),
     getBranches(restaurantId),
     getFeedbackSummary(restaurantId),
     getFeedbackPage(restaurantId, { status: "all", rating: "all", sort: "newest", page: 1, q: "" }),
+    getEntitlement(restaurantId),
+    // Billing rows are owner-only under RLS.
+    isOwner ? getBillingData(restaurantId) : Promise.resolve(null),
+    weekP,
   ])
-  if (!restaurant) return <ForbiddenState />
-  const week = await getAnalytics(restaurant.id, resolveRange({ range: "7" }, restaurant.timezone))
+  if (!restaurant || !week) return <ForbiddenState />
   const menuItems = menu.categories.reduce((sum, c) => sum + c.items.length, 0)
   const recent = latest.entries.slice(0, 3)
 
@@ -85,15 +96,27 @@ async function Overview() {
     { done: Boolean(restaurant.description), label: "Write a short description", href: "/dashboard/profile" },
     { done: Boolean(restaurant.phone || restaurant.email), label: "Add contact details", href: "/dashboard/profile" },
     { done: Boolean(restaurant.address), label: "Add your address", href: "/dashboard/profile" },
-    { done: hasAnyHours(parseOpeningHours(restaurant.opening_hours)), label: "Set opening hours", href: "/dashboard/profile" },
+    {
+      done: hasAnyHours(parseOpeningHours(restaurant.opening_hours)),
+      label: "Set opening hours",
+      href: "/dashboard/profile?tab=hours",
+    },
     { done: menuItems > 0, label: "Build your menu", href: "/dashboard/menu" },
     { done: Boolean(restaurant.google_review_url), label: "Add your Google review link", href: "/dashboard/profile" },
     { done: restaurant.is_published, label: "Publish your profile", href: "/dashboard/profile" },
   ]
   const completed = steps.filter((s) => s.done).length
   const setupDone = completed === steps.length
-  const live = restaurant.status === "active" && restaurant.is_published
+  const nextStep = steps.find((s) => !s.done)
+  const entitled = entitlement === "active"
+  // Same rule guests hit: active, published AND an active trial/subscription.
+  const live = restaurant.status === "active" && restaurant.is_published && entitled
   const status = STATUS[restaurant.status]
+  const description = live
+    ? "Your public page is live."
+    : restaurant.status === "active" && restaurant.is_published && !entitled
+      ? "Your trial or subscription has ended, so guests see a 'temporarily unavailable' page."
+      : status.body
 
   const quickActions = [
     { href: "/dashboard/menu", label: "Edit menu", icon: UtensilsIcon },
@@ -107,9 +130,13 @@ async function Overview() {
       <div className="min-w-0 flex-1 space-y-6">
         <PageHeader
           title={restaurant.name}
-          description={live ? "Your public page is live." : status.body}
+          description={description}
           actions={live ? <ViewPublicPage slug={restaurant.slug} /> : null}
         />
+
+        {billing ? <PlanBanner data={billing} entitled={entitled} /> : null}
+
+        {setupDone ? null : <SetupCard steps={steps} completed={completed} nextStep={nextStep} className="rise [--i:1]" />}
 
         <InstallCard />
 
@@ -137,7 +164,10 @@ async function Overview() {
             <h2 id="week-heading" className="text-lg font-semibold">
               Last 7 days
             </h2>
-            <Link href="/dashboard/analytics" className="text-sm font-medium underline-offset-4 hover:underline">
+            <Link
+              href="/dashboard/analytics"
+              className="relative hit-target text-sm font-medium underline-offset-4 hover:underline"
+            >
               View analytics
             </Link>
           </div>
@@ -169,7 +199,18 @@ async function Overview() {
                   {recent.map((f) => (
                     <li key={f.id} className="py-3 first:pt-0 last:pb-0">
                       <div className="flex items-center justify-between gap-3 text-sm">
-                        <span className="font-semibold tabular-nums">{f.overall}/5</span>
+                        <span className="inline-flex items-center gap-0.5" aria-label={`${f.overall} out of 5`}>
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <StarIcon
+                              key={n}
+                              aria-hidden
+                              className={cn(
+                                "size-3.5",
+                                n <= f.overall ? "fill-amber-400 stroke-amber-500" : "fill-muted stroke-black/15",
+                              )}
+                            />
+                          ))}
+                        </span>
                         <span className="text-xs text-muted-foreground">
                           {new Date(f.createdAt).toLocaleDateString("en-PK", {
                             day: "numeric",
@@ -201,19 +242,37 @@ async function Overview() {
               <CardTitle>At a glance</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <Row label="Account">
-                <Badge variant={restaurant.status === "active" ? "default" : "outline"}>{status.label}</Badge>
-              </Row>
               <Row label="Public page">
                 <Badge variant={live ? "default" : "outline"}>{live ? "Live" : "Offline"}</Badge>
               </Row>
+              {restaurant.status !== "active" ? (
+                <Row label="Account">
+                  <Badge variant="outline">{status.label}</Badge>
+                </Row>
+              ) : null}
+              {billing ? (
+                <Row label="Plan">
+                  <Link
+                    href="/dashboard/settings/billing"
+                    className="relative hit-target font-medium underline-offset-4 hover:underline"
+                  >
+                    {planLabel(billing)}
+                  </Link>
+                </Row>
+              ) : null}
               <Row label="Menu items">
-                <Link href="/dashboard/menu" className="font-semibold tabular-nums underline-offset-4 hover:underline">
+                <Link
+                  href="/dashboard/menu"
+                  className="relative hit-target font-semibold tabular-nums underline-offset-4 hover:underline"
+                >
                   {menuItems}
                 </Link>
               </Row>
               <Row label="Branches">
-                <Link href="/dashboard/branches" className="inline-flex items-center gap-1 font-semibold tabular-nums underline-offset-4 hover:underline">
+                <Link
+                  href="/dashboard/branches"
+                  className="relative hit-target inline-flex items-center gap-1 font-semibold tabular-nums underline-offset-4 hover:underline"
+                >
                   <MapPinIcon className="size-3.5 text-muted-foreground" aria-hidden />
                   {branches.length}
                 </Link>
@@ -228,53 +287,225 @@ async function Overview() {
             </CardContent>
           </Card>
         </div>
-
-        {setupDone ? null : (
-          <Card className="rise [--i:4]">
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between gap-3">
-                <span>Set up your profile</span>
-                <span className="text-sm font-medium text-muted-foreground">
-                  {completed}/{steps.length}
-                </span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div
-                className="mb-5 h-2 overflow-hidden rounded-full bg-muted"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={steps.length}
-                aria-valuenow={completed}
-                aria-label="Profile setup progress"
-              >
-                <div
-                  className="h-full rounded-full bg-brand-lime-strong transition-[width] duration-700 ease-(--ease-ios)"
-                  style={{ width: `${(completed / steps.length) * 100}%` }}
-                />
-              </div>
-              <ul className="grid gap-1 sm:grid-cols-2">
-                {steps.map((step) => (
-                  <li key={step.label}>
-                    <Link href={step.href} className="flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm hover:bg-muted">
-                      {step.done ? (
-                        <CheckCircle2Icon className="size-5 shrink-0 text-success" aria-hidden />
-                      ) : (
-                        <CircleIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-                      )}
-                      <span className={step.done ? "text-muted-foreground line-through" : ""}>{step.label}</span>
-                      <span className="sr-only">{step.done ? "(done)" : "(to do)"}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        )}
       </div>
 
-      <LivePreview slug={restaurant.slug} live={live} />
+      <LivePreview slug={restaurant.slug} live={live} version={restaurant.updated_at} />
+      <AutoRefresh />
     </div>
+  )
+}
+
+const DAY_MS = 86_400_000
+const shortDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Karachi" })
+
+function planLabel(data: BillingData) {
+  const s = data.subscription
+  if (!s || !["trialing", "active", "past_due"].includes(s.status)) return "No active plan"
+  if (s.status === "trialing") return "Free trial"
+  return s.planName ?? "Active"
+}
+
+const TRIAL_WARN_DAYS = 3
+
+/** Owner-only: where the subscription stands and the one thing to do about it. */
+function PlanBanner({ data, entitled }: { data: BillingData; entitled: boolean }) {
+  const s = data.subscription
+  const pending = data.payments.some((p) => p.status === "pending" || p.status === "under_review")
+  const now = data.now
+
+  if (pending) {
+    return (
+      <BannerShell
+        tone="info"
+        title="Your payment is being reviewed"
+        body="We'll activate your plan as soon as it's verified."
+        cta={{ href: "/dashboard/settings/billing", label: "View billing" }}
+      />
+    )
+  }
+  if (!entitled) {
+    return (
+      <BannerShell
+        tone="danger"
+        title="Your page is offline"
+        body={
+          s?.status === "suspended"
+            ? "Your subscription is suspended, so guests see a 'temporarily unavailable' page. Submit a payment or contact us to reactivate."
+            : "Your trial or subscription has ended. Choose a plan to bring your QR codes and page back."
+        }
+        cta={{ href: "/dashboard/settings/billing", label: "Choose a plan" }}
+      />
+    )
+  }
+  // Overdue but inside the 7-day grace: still live, say until when.
+  if (
+    (s?.status === "past_due" || s?.status === "active") &&
+    s.currentPeriodEnd &&
+    new Date(s.currentPeriodEnd).getTime() <= now
+  ) {
+    const graceEnd = new Date(new Date(s.currentPeriodEnd).getTime() + 7 * DAY_MS).toISOString()
+    return (
+      <BannerShell
+        tone="danger"
+        title="Your payment is overdue"
+        body={`Your page stays online until ${shortDate(graceEnd)}. Pay now to avoid any interruption.`}
+        cta={{ href: "/dashboard/settings/billing", label: "Pay now" }}
+      />
+    )
+  }
+  if (s?.status === "trialing" && s.trialEndsAt && s.trialStartedAt) {
+    const end = new Date(s.trialEndsAt).getTime()
+    const start = new Date(s.trialStartedAt).getTime()
+    const daysLeft = Math.max(0, Math.ceil((end - now) / DAY_MS))
+    const used = Math.min(1, Math.max(0, (now - start) / Math.max(1, end - start)))
+    // Quiet for most of the trial; only shown in the last 3 days.
+    if (daysLeft > TRIAL_WARN_DAYS) return null
+    return (
+      <div className="rise flex flex-col gap-4 rounded-2xl bg-brand-black p-5 text-white sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-white/70">Free trial ending soon</p>
+          <p className="font-heading text-xl font-bold">
+            {daysLeft} {daysLeft === 1 ? "day" : "days"} left
+            <span className="ml-2 text-sm font-medium text-white/60">ends {shortDate(s.trialEndsAt)}</span>
+          </p>
+          <div
+            className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15"
+            role="progressbar"
+            aria-label="Trial used"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(used * 100)}
+          >
+            <div className="h-full rounded-full bg-brand-lime" style={{ width: `${used * 100}%` }} />
+          </div>
+        </div>
+        <Link
+          href="/dashboard/settings/billing"
+          className="pressable inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-brand-lime px-5 text-sm font-semibold text-brand-black"
+        >
+          Choose a plan <ArrowRightIcon className="size-4" aria-hidden />
+        </Link>
+      </div>
+    )
+  }
+  // Paid: only worth a banner when renewal is close.
+  if (s?.currentPeriodEnd) {
+    const daysLeft = Math.ceil((new Date(s.currentPeriodEnd).getTime() - now) / DAY_MS)
+    if (daysLeft <= 7) {
+      return (
+        <BannerShell
+          tone="info"
+          title={`${s.planName ?? "Your plan"} renews in ${daysLeft} ${daysLeft === 1 ? "day" : "days"}`}
+          body={`Paid through ${shortDate(s.currentPeriodEnd)}. Submit your next payment to stay online.`}
+          cta={{ href: "/dashboard/settings/billing", label: "Pay now" }}
+        />
+      )
+    }
+  }
+  return null
+}
+
+function BannerShell({
+  tone,
+  title,
+  body,
+  cta,
+}: {
+  tone: "info" | "danger"
+  title: string
+  body: string
+  cta: { href: string; label: string }
+}) {
+  return (
+    <div
+      role={tone === "danger" ? "alert" : "status"}
+      className={cn(
+        "rise flex flex-col gap-3 rounded-2xl p-5 ring-1 sm:flex-row sm:items-center",
+        tone === "danger" ? "bg-red-50 text-red-950 ring-red-200" : "bg-white ring-black/[0.06]",
+      )}
+    >
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">{title}</p>
+        <p className={cn("text-sm", tone === "danger" ? "text-red-900/80" : "text-muted-foreground")}>{body}</p>
+      </div>
+      <Link
+        href={cta.href}
+        className="pressable inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-brand-black px-5 text-sm font-semibold text-white"
+      >
+        {cta.label} <ArrowRightIcon className="size-4" aria-hidden />
+      </Link>
+    </div>
+  )
+}
+
+type Step = { done: boolean; label: string; href: string }
+
+/** Profile checklist with the next step called out as the obvious action. */
+function SetupCard({
+  steps,
+  completed,
+  nextStep,
+  className,
+}: {
+  steps: Step[]
+  completed: number
+  nextStep?: Step
+  className?: string
+}) {
+  return (
+    <Card className={className}>
+      <CardHeader>
+        <CardTitle className="flex items-center justify-between gap-3">
+          <span>Set up your profile</span>
+          <span className="text-sm font-medium text-muted-foreground tabular-nums">
+            {completed}/{steps.length} done
+          </span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div
+          className="mb-4 h-2 overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={steps.length}
+          aria-valuenow={completed}
+          aria-label="Profile setup progress"
+        >
+          <div
+            className="h-full rounded-full bg-brand-lime-strong transition-[width] duration-700 ease-(--ease-ios)"
+            style={{ width: `${(completed / steps.length) * 100}%` }}
+          />
+        </div>
+        {nextStep ? (
+          <Link
+            href={nextStep.href}
+            className="pressable mb-4 flex min-h-14 items-center justify-between gap-3 rounded-xl bg-brand-lime px-4 text-sm font-semibold text-brand-black"
+          >
+            <span>
+              <span className="block text-xs font-medium text-brand-black/70">Next step</span>
+              {nextStep.label}
+            </span>
+            <ArrowRightIcon className="size-4 shrink-0" aria-hidden />
+          </Link>
+        ) : null}
+        <ul className="grid gap-1 sm:grid-cols-2">
+          {steps.map((step) => (
+            <li key={step.label}>
+              <Link href={step.href} className="flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm hover:bg-muted">
+                {step.done ? (
+                  <CheckCircle2Icon className="size-5 shrink-0 text-success" aria-hidden />
+                ) : (
+                  <CircleIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                )}
+                <span className={step.done ? "text-muted-foreground line-through" : ""}>{step.label}</span>
+                <span className="sr-only">{step.done ? "(done)" : "(to do)"}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
   )
 }
 

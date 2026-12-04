@@ -87,13 +87,7 @@ export function ItemDialog({
           <DialogDescription>Prices are shown in {currency}.</DialogDescription>
         </DialogHeader>
         <form action={onSubmit} className="space-y-4" noValidate>
-          <ImageUpload
-            restaurantId={restaurantId}
-            kind="menu"
-            label="Photo (optional)"
-            value={imageUrl}
-            onChange={setImageUrl}
-          />
+          <ImageUpload restaurantId={restaurantId} kind="menu" label="Photo (optional)" value={imageUrl} onChange={setImageUrl} />
           <FormField id="item-name" label="Name" error={errors.name}>
             <Input
               id="item-name"
@@ -149,7 +143,9 @@ export function ItemDialog({
           <label className="flex items-center justify-between gap-3 text-sm">
             <span>
               <span className="block">Featured</span>
-              <span className="block text-xs text-muted-foreground">Highlighted on your restaurant page and at the top of the menu.</span>
+              <span className="block text-xs text-muted-foreground">
+                Highlighted on your restaurant page and at the top of the menu.
+              </span>
             </span>
             <Switch checked={isFeatured} onCheckedChange={setIsFeatured} aria-label="Featured" />
           </label>

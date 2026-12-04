@@ -37,7 +37,7 @@ export function CompactTitleBar({ name, menuHref }: { name: string; menuHref: st
         {menuHref ? (
           <Link
             href={menuHref}
-            className="pressable inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-brand-black px-3.5 text-sm font-semibold text-white"
+            className="pressable relative hit-target inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-brand-black px-3.5 text-sm font-semibold text-white"
             tabIndex={show ? 0 : -1}
           >
             <UtensilsIcon className="size-4" aria-hidden /> Menu

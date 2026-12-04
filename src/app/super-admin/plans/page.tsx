@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import { PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { PlanCard } from "@/features/super-admin/components/catalog-editors"
+import { AdminSectionTabs } from "@/features/super-admin/components/section-tabs"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { listPlansForAdmin } from "@/features/super-admin/queries"
 
@@ -21,10 +22,11 @@ async function Content() {
   const plans = await listPlansForAdmin()
   return (
     <>
-      <PageHeader
-        title="Plans"
-        description="Billing is manual in V1 — assign plans on each restaurant's page. Limits are recorded for reference and not enforced yet."
-      />
+      <PageHeader title="Subscriptions" description="Every restaurant's plan and trial, and the plans owners can buy." />
+      <AdminSectionTabs section="subscriptions" />
+      <p className="-mt-2 mb-5 text-sm text-muted-foreground">
+        Prices and features owners see on their billing page. Limits are recorded for reference, not enforced yet.
+      </p>
       <ul className="space-y-4">
         {plans.map((p) => (
           <li key={p.id}>

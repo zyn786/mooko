@@ -2,15 +2,7 @@
 
 import { UtensilsIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet"
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { cldUrl } from "@/lib/cloudinary-url"
 import { formatMoney } from "@/lib/money"
 import type { MenuItem } from "../../queries"
@@ -44,9 +36,7 @@ export function ItemSheet({ item, onOpenChange }: { item: MenuItem | null; onOpe
             </SheetHeader>
             <div className="space-y-3 px-5 pb-2">
               {!item.isAvailable ? (
-                <p className="inline-flex rounded-full bg-muted px-3 py-1 text-sm font-medium text-muted-foreground">
-                  Sold out
-                </p>
+                <p className="inline-flex rounded-full bg-muted px-3 py-1 text-sm font-medium text-muted-foreground">Sold out</p>
               ) : null}
               {item.description ? (
                 <p className="leading-relaxed whitespace-pre-line text-muted-foreground">{item.description}</p>

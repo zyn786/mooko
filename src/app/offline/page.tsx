@@ -13,7 +13,16 @@ export default function OfflinePage() {
   return (
     <main
       className="safe-px flex min-h-dvh flex-col items-center justify-center gap-4 text-center"
-      style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center", fontFamily: "system-ui, sans-serif" }}
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 24,
+        textAlign: "center",
+        fontFamily: "system-ui, sans-serif",
+      }}
     >
       <Logo />
       <span className="grid size-14 place-items-center rounded-full bg-muted" style={{ marginTop: 16 }}>
@@ -23,8 +32,8 @@ export default function OfflinePage() {
         You&apos;re offline
       </h1>
       <p className="max-w-sm text-muted-foreground" style={{ maxWidth: 360, color: "#777C73" }}>
-        Mooko needs an internet connection to show menus and save changes. Nothing was sent while you were
-        offline. Check your connection and try again.
+        Mooko needs an internet connection to show menus and save changes. Nothing was sent while you were offline. Check your
+        connection and try again.
       </p>
       <ReloadButton />
     </main>

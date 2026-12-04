@@ -7,6 +7,7 @@ import { describedBy, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
 import { FormError } from "@/components/ui/form-error"
 import { Input } from "@/components/ui/input"
+import { Honeypot } from "@/components/honeypot"
 import { Turnstile } from "@/components/turnstile"
 import { startRegistration, type RegisterState } from "../actions"
 
@@ -51,12 +52,7 @@ export function RegisterForm() {
       </FormField>
 
       {/* Honeypot — hidden from people and assistive tech. */}
-      <div aria-hidden className="absolute -left-[9999px] h-0 overflow-hidden">
-        <label>
-          Website
-          <input name="website" tabIndex={-1} autoComplete="off" />
-        </label>
-      </div>
+      <Honeypot />
 
       <div>
         <label className="flex items-start gap-3 text-sm">
@@ -64,7 +60,7 @@ export function RegisterForm() {
             type="checkbox"
             name="terms"
             required
-            className="mt-0.5 size-4 shrink-0 accent-brand-black"
+            className="relative hit-target mt-0.5 size-5 shrink-0 accent-brand-black"
             aria-invalid={e.terms ? true : undefined}
             aria-describedby={e.terms ? "terms-error" : undefined}
           />
@@ -89,7 +85,12 @@ export function RegisterForm() {
 
       <Turnstile />
       <FormError message={state.error && !Object.keys(e).length ? state.error : null} />
-      <Button type="submit" size="lg" className="h-12 w-full text-base transition-transform duration-300 hover:-translate-y-0.5" disabled={pending}>
+      <Button
+        type="submit"
+        size="lg"
+        className="h-12 w-full text-base transition-transform duration-300 hover:-translate-y-0.5"
+        disabled={pending}
+      >
         {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
         {pending ? "Sending code…" : "Continue"}
       </Button>

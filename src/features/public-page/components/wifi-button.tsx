@@ -4,15 +4,7 @@ import { useState } from "react"
 import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon, Loader2Icon, LockIcon, WifiIcon } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { ActionTile } from "./action-tile"
 
 type WifiInfo = { ssid: string; security: string; password: string | null }
@@ -152,8 +144,7 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
                 {copied ? "Password copied" : ""}
               </p>
               <p className="px-1 text-sm leading-relaxed text-muted-foreground">
-                Open Wi-Fi in your phone&apos;s settings, choose{" "}
-                <span className="font-medium text-foreground">{info.ssid}</span>
+                Open Wi-Fi in your phone&apos;s settings, choose <span className="font-medium text-foreground">{info.ssid}</span>
                 {info.password ? " and paste the password." : "."}
               </p>
             </>

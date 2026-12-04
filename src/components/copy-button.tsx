@@ -4,13 +4,27 @@ import { useState } from "react"
 import { CheckIcon, CopyIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
-export function CopyButton({ value, label = "Copy", className }: { value: string; label?: string; className?: string }) {
+export function CopyButton({
+  value,
+  label = "Copy",
+  className,
+  iconOnly = false,
+}: {
+  value: string
+  label?: string
+  className?: string
+  /** Square icon button; `label` stays the accessible name. */
+  iconOnly?: boolean
+}) {
   const [copied, setCopied] = useState(false)
   return (
     <Button
       type="button"
       variant="outline"
-      className={className ?? "h-11 bg-white"}
+      size={iconOnly ? "icon" : undefined}
+      aria-label={iconOnly ? (copied ? "Copied" : label) : undefined}
+      title={iconOnly ? label : undefined}
+      className={className ?? (iconOnly ? "size-9 shrink-0 bg-white" : "h-11 bg-white")}
       onClick={async () => {
         await navigator.clipboard.writeText(value)
         setCopied(true)
@@ -18,7 +32,7 @@ export function CopyButton({ value, label = "Copy", className }: { value: string
       }}
     >
       {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-      {copied ? "Copied" : label}
+      {iconOnly ? null : copied ? "Copied" : label}
     </Button>
   )
 }

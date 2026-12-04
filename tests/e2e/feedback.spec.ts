@@ -72,5 +72,5 @@ test("guest sends private feedback; owner triages it; other owners can't see it"
 
 test("feedback form is unavailable for unpublished restaurants", async ({ page }) => {
   await page.goto(`/feedback/${E2E.otherRestaurantSlug}`)
-  await expect(page.getByRole("heading", { name: /isn.t available|could not be found/i }).first()).toBeVisible()
+  await expect(page.getByRole("heading", { name: /isn.t available|could not be found|page not found/i }).first()).toBeVisible()
 })

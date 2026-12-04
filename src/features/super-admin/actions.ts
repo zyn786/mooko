@@ -14,7 +14,6 @@ import { friendlyDbError } from "@/lib/errors"
 import { createClient } from "@/lib/supabase/server"
 import {
   addOwnerSchema,
-  assignPlanSchema,
   categorySchema,
   contactStatusSchema,
   createRestaurantSchema,
@@ -23,6 +22,7 @@ import {
   planSchema,
   revokeAdminSchema,
   setStatusSchema,
+  setSubscriptionSchema,
 } from "./schemas"
 
 const ADMIN_REQUIRED: ActionResult = { ok: false, error: "Admin verification required." }
@@ -38,7 +38,11 @@ export async function saveCategory(input: unknown): Promise<ActionResult> {
   const { error } = id
     ? await supabase.from("business_categories").update({ name, sort_order: sortOrder, is_active: isActive }).eq("id", id)
     : await supabase.from("business_categories").insert({ slug, name, sort_order: sortOrder, is_active: isActive })
-  if (error) return { ok: false, error: error.code === "23505" ? "That category slug already exists." : friendlyDbError(error, "admin.category") }
+  if (error)
+    return {
+      ok: false,
+      error: error.code === "23505" ? "That category slug already exists." : friendlyDbError(error, "admin.category"),
+    }
   refresh()
   return { ok: true, message: id ? "Category saved." : "Category added." }
 }
@@ -84,39 +88,55 @@ export async function savePlan(input: unknown): Promise<ActionResult> {
   const { error } = id
     ? await supabase.from("plans").update(values).eq("id", id)
     : await supabase.from("plans").insert({ ...values, slug })
-  if (error) return { ok: false, error: error.code === "23505" ? "That plan slug already exists." : friendlyDbError(error, "admin.plan") }
+  if (error)
+    return { ok: false, error: error.code === "23505" ? "That plan slug already exists." : friendlyDbError(error, "admin.plan") }
   updateTag(PLANS_TAG) // /pricing shows the change immediately
   refresh()
   return { ok: true, message: id ? "Plan saved." : "Plan added." }
 }
 
-/** Replaces the restaurant's current subscription (the old one is marked cancelled). */
-export async function assignPlan(input: unknown): Promise<ActionResult> {
-  const parsed = assignPlanSchema.safeParse(input)
+const SET_SUB_ERRORS: Record<string, string> = {
+  renewal_date_required: "Set a renewal date for this status.",
+  invalid_status: "Choose a valid status.",
+  invalid_limits: "Limits must be whole numbers of 0 or more.",
+  plan_not_found: "That plan no longer exists.",
+  restaurant_not_found: "Restaurant not found.",
+}
+
+/**
+ * Manual billing control (V1 has no payment gateway): plan, status, renewal date and optional
+ * custom limits, updated in place and audited by the RPC. Reactivate = status active + a new date.
+ */
+export async function setSubscription(input: unknown): Promise<ActionResult> {
+  const parsed = setSubscriptionSchema.safeParse(input)
   if (!parsed.success) {
     return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
   }
-  const admin = await requireAdminAal2()
-  if (!admin) return ADMIN_REQUIRED
-  const { restaurantId, planId, status, endsAt, notes } = parsed.data
+  if (!(await requireAdminAal2())) return ADMIN_REQUIRED
+  const d = parsed.data
+  const custom = d.useCustomLimits ? Object.fromEntries(Object.entries(d.limits).filter(([, v]) => v !== undefined)) : null
+  if (d.useCustomLimits && Object.keys(custom ?? {}).length === 0) {
+    return { ok: false, error: "Enter at least one custom limit, or turn custom limits off." }
+  }
   const supabase = await createClient()
-  const { error: endError } = await supabase
-    .from("restaurant_subscriptions")
-    .update({ status: "cancelled", ends_at: new Date().toISOString().slice(0, 10) })
-    .eq("restaurant_id", restaurantId)
-    .in("status", ["trialing", "active", "past_due"])
-  if (endError) return { ok: false, error: friendlyDbError(endError, "admin.subscription.end") }
-  const { error } = await supabase.from("restaurant_subscriptions").insert({
-    restaurant_id: restaurantId,
-    plan_id: planId,
-    status,
-    ends_at: endsAt,
-    notes,
-    created_by: admin.id,
+  const { error } = await supabase.rpc("admin_set_subscription", {
+    p_restaurant: d.restaurantId,
+    p_plan: d.planId,
+    p_status: d.status,
+    // The renewal date ends at midnight Pakistan time.
+    p_renews_at: d.renewsOn ? `${d.renewsOn}T23:59:59+05:00` : undefined,
+    p_custom_limits: custom ?? undefined,
+    p_clear_custom_limits: !d.useCustomLimits,
+    p_note: d.note || undefined,
   })
-  if (error) return { ok: false, error: friendlyDbError(error, "admin.subscription.insert") }
+  if (error) {
+    const known = SET_SUB_ERRORS[error.message]
+    return { ok: false, error: known ?? friendlyDbError(error, "admin.subscription.set") }
+  }
+  const { data: restaurant } = await supabase.from("restaurants").select("slug").eq("id", d.restaurantId).maybeSingle()
+  invalidatePublicRestaurant(d.restaurantId, [restaurant?.slug])
   refresh()
-  return { ok: true, message: "Plan assigned." }
+  return { ok: true, message: "Subscription updated." }
 }
 
 export async function endSubscription(input: unknown): Promise<ActionResult> {
@@ -205,7 +225,10 @@ export async function grantAdmin(input: unknown): Promise<ActionResult> {
   const { error } = await supabase.rpc("admin_set_platform_admin", { p_user: account.userId, p_grant: true })
   if (error) return { ok: false, error: friendlyDbError(error, "admin.grant") }
   refresh()
-  return { ok: true, message: `${parsed.data.email} is now a platform admin. They must set up an authenticator app on first visit.` }
+  return {
+    ok: true,
+    message: `${parsed.data.email} is now a platform admin. They must set up an authenticator app on first visit.`,
+  }
 }
 
 export async function revokeAdmin(input: unknown): Promise<ActionResult> {
@@ -219,7 +242,8 @@ export async function revokeAdmin(input: unknown): Promise<ActionResult> {
   return { ok: true, message: "Admin access removed." }
 }
 
-export async function requireAdminAal2() {
+// Not exported: every export of a "use server" file is a callable endpoint.
+async function requireAdminAal2() {
   return adminAal2()
 }
 
@@ -255,9 +279,7 @@ export async function createRestaurant(input: unknown): Promise<CreateRestaurant
     }
   }
 
-  const { sent } = await sendEmail(
-    inviteEmail({ to: ownerEmail, restaurantName: name, role: "owner", invitedBy: null }),
-  )
+  const { sent } = await sendEmail(inviteEmail({ to: ownerEmail, restaurantName: name, role: "owner", invitedBy: null }))
   refresh()
   return {
     ok: true,
@@ -281,11 +303,7 @@ export async function setRestaurantStatus(input: unknown): Promise<ActionResult>
   if (error) return { ok: false, error: friendlyDbError(error, "admin.status") }
 
   // Suspensions must take the public page offline immediately.
-  const { data: restaurant } = await supabase
-    .from("restaurants")
-    .select("slug")
-    .eq("id", parsed.data.restaurantId)
-    .maybeSingle()
+  const { data: restaurant } = await supabase.from("restaurants").select("slug").eq("id", parsed.data.restaurantId).maybeSingle()
   invalidatePublicRestaurant(parsed.data.restaurantId, [restaurant?.slug])
   refresh()
   return { ok: true, message: "Status updated." }

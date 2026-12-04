@@ -1,10 +1,11 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import { KeyRoundIcon, LogOutIcon, ShieldCheckIcon } from "lucide-react"
+import { KeyRoundIcon, LogOutIcon, ShieldCheckIcon, type LucideIcon } from "lucide-react"
+import { cn } from "cn"
 import { PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { SettingsTabs } from "@/components/dashboard/settings-tabs"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { getDashboardContext } from "@/features/restaurants/context"
 import { signOutEverywhere } from "@/features/settings/actions"
 
@@ -22,53 +23,73 @@ export default function SecurityPage() {
   )
 }
 
+function Row({
+  icon: Icon,
+  title,
+  children,
+  tone = "default",
+}: {
+  icon: LucideIcon
+  title: string
+  children: React.ReactNode
+  tone?: "default" | "ok" | "danger"
+}) {
+  return (
+    <Card className="gap-0">
+      <CardHeader className="flex flex-row items-start gap-3">
+        <span
+          className={cn(
+            "grid size-10 shrink-0 place-items-center rounded-xl",
+            tone === "danger" ? "bg-red-50 text-red-600" : "bg-brand-black text-brand-lime",
+          )}
+        >
+          <Icon className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <CardTitle className="flex flex-wrap items-center gap-2">{title}</CardTitle>
+          <div className="mt-1.5 text-sm text-muted-foreground">{children}</div>
+        </div>
+      </CardHeader>
+    </Card>
+  )
+}
+
 async function Content() {
   const { user, isAdmin } = await getDashboardContext()
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <KeyRoundIcon className="size-5" aria-hidden /> How you sign in
-          </CardTitle>
-          <CardDescription>
-            Mooko has no passwords. Each sign-in uses a one-time code sent to {user.email}, so keep that inbox
-            secure.
-          </CardDescription>
-        </CardHeader>
-      </Card>
+    <div className="rise space-y-4 [--i:1]">
+      <Row icon={KeyRoundIcon} title="How you sign in">
+        Mooko has no passwords. Each sign-in uses a one-time code sent to{" "}
+        <span className="font-medium break-all text-foreground">{user.email}</span>, so keep that inbox secure.
+      </Row>
 
       {isAdmin ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ShieldCheckIcon className="size-5" aria-hidden /> Two-factor authentication
-            </CardTitle>
-            <CardDescription>
-              Required for Super Admin.{" "}
-              {user.aal === "aal2" ? "Verified in this session." : "You'll be asked for your authenticator code when you open Super Admin."}
-            </CardDescription>
-          </CardHeader>
-        </Card>
+        <Row icon={ShieldCheckIcon} title="Two-factor authentication">
+          <span className="mb-1.5 inline-flex rounded-full bg-brand-lime px-2 py-0.5 text-xs font-semibold text-brand-black">
+            {user.aal === "aal2" ? "Verified in this session" : "Required for Super Admin"}
+          </span>
+          <span className="block">
+            {user.aal === "aal2"
+              ? "Super Admin asks for your authenticator code at each sign-in."
+              : "You'll be asked for your authenticator code when you open Super Admin."}
+          </span>
+        </Row>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <LogOutIcon className="size-5" aria-hidden /> Sign out everywhere
-          </CardTitle>
-          <CardDescription>
-            Lost a phone or used a shared computer? This signs you out on every device, including this one.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form action={signOutEverywhere}>
-            <Button type="submit" variant="outline" className="h-11 bg-white">
-              Sign out of all devices
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+      <Row icon={LogOutIcon} title="Sign out everywhere" tone="danger">
+        <span className="block">
+          Lost a phone or used a shared computer? This signs you out on every device, including this one.
+        </span>
+        <form action={signOutEverywhere} className="mt-4">
+          <Button
+            type="submit"
+            variant="outline"
+            className="h-11 w-full border-red-200 bg-white text-red-700 hover:bg-red-50 hover:text-red-800 sm:w-auto"
+          >
+            Sign out of all devices
+          </Button>
+        </form>
+      </Row>
     </div>
   )
 }

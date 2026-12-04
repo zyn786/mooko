@@ -23,7 +23,8 @@ accounts or wallet in V1. Don't build or show them. Active phase list is at top 
 
 ## Commands
 `pnpm dev` · `pnpm build` · `pnpm start` · `pnpm lint` · `pnpm typecheck` ·
-`pnpm test` · `pnpm test:e2e` · `pnpm db:types` (regenerate `src/types/database.ts`)
+`pnpm test` · `pnpm test:e2e` · `pnpm db:types` (regenerate `src/types/database.ts`) ·
+`pnpm smoke <url>` (post-deploy smoke test) · `pnpm check:env` (env vars; `--production` mode, see `docs/deployment.md`)
 
 ## Hard rules
 - Every table: RLS enabled. Every privileged mutation: SECURITY DEFINER RPC with

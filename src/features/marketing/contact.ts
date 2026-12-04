@@ -1,10 +1,13 @@
 "use server"
 
+import { SUPPORT_EMAIL } from "@/config/site"
+
 import { emailSchema } from "@/features/auth/schemas"
 import { zodFieldErrors } from "@/lib/action-result"
 import { normalizePhone } from "@/lib/phone"
 import { rateLimit } from "@/lib/security/rate-limit"
 import { getClientIp, hashIdentifier } from "@/lib/security/request"
+import { HONEYPOT_FIELD } from "@/components/honeypot"
 import { CAPTCHA_FAILED, verifyTurnstile } from "@/lib/security/turnstile"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { z } from "zod"
@@ -24,8 +27,16 @@ const contactSchema = z.object({
       }
       return e164
     }),
-  restaurantName: z.string().trim().max(120, "Too long.").transform((v) => v || null),
-  city: z.string().trim().max(80, "Too long.").transform((v) => v || null),
+  restaurantName: z
+    .string()
+    .trim()
+    .max(120, "Too long.")
+    .transform((v) => v || null),
+  city: z
+    .string()
+    .trim()
+    .max(80, "Too long.")
+    .transform((v) => v || null),
   message: z.string().trim().min(10, "Tell us a little more (at least 10 characters).").max(2000, "Message is too long."),
 })
 
@@ -49,7 +60,7 @@ export async function sendContactRequest(_prev: ContactState, formData: FormData
     message: read(formData, "message"),
   }
   // Honeypot: bots see the normal success screen; nothing is stored.
-  if (read(formData, "website")) return { status: "sent" }
+  if (read(formData, HONEYPOT_FIELD)) return { status: "sent" }
 
   const parsed = contactSchema.safeParse(values)
   if (!parsed.success) {
@@ -67,7 +78,7 @@ export async function sendContactRequest(_prev: ContactState, formData: FormData
   }
 
   const admin = createAdminClient()
-  if (!admin) return { status: "error", error: "Messages can't be sent right now. Email hello@mooko.app instead.", values }
+  if (!admin) return { status: "error", error: `Messages can't be sent right now. Email ${SUPPORT_EMAIL} instead.`, values }
   const d = parsed.data
   const { error } = await admin.from("contact_requests").insert({
     name: d.name,

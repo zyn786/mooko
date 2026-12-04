@@ -7,6 +7,7 @@ import { cn } from "cn"
 import { EmptyState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { AdminSectionTabs } from "@/features/super-admin/components/section-tabs"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { ADMIN_PAGE_SIZE, listSubscriptionsForAdmin, SUBSCRIPTION_STATUSES } from "@/features/super-admin/queries"
 import { formatMoney } from "@/lib/money"
@@ -27,7 +28,13 @@ const LABEL: Record<string, string> = {
   cancelled: "Cancelled",
   expired: "Expired",
 }
-const BADGE = { trialing: "outline", active: "default", past_due: "destructive", cancelled: "secondary", expired: "secondary" } as const
+const BADGE = {
+  trialing: "outline",
+  active: "default",
+  past_due: "destructive",
+  cancelled: "secondary",
+  expired: "secondary",
+} as const
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" })
 
 /** Grandfathered accounts carry a ~100-year period; show that as "No expiry". */
@@ -61,10 +68,8 @@ async function Subscriptions({ searchParams }: Pick<PageProps<"/super-admin/subs
 
   return (
     <>
-      <PageHeader
-        title="Subscriptions"
-        description="Manual billing in V1: assign or end plans from each restaurant's page."
-      />
+      <PageHeader title="Subscriptions" description="Every restaurant's plan and trial, and the plans owners can buy." />
+      <AdminSectionTabs section="subscriptions" />
 
       <nav aria-label="Filter by status" className="no-scrollbar -mx-1 mb-6 flex gap-2 overflow-x-auto px-1">
         {(["current", "all", ...SUBSCRIPTION_STATUSES] as const).map((s) => (
@@ -73,8 +78,10 @@ async function Subscriptions({ searchParams }: Pick<PageProps<"/super-admin/subs
             href={href({ status: s })}
             aria-current={filter.status === s ? "true" : undefined}
             className={cn(
-              "pressable inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold",
-              filter.status === s ? "bg-brand-black text-white" : "bg-white text-muted-foreground ring-1 ring-black/[0.06] hover:text-foreground",
+              "pressable inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold",
+              filter.status === s
+                ? "bg-brand-black text-white"
+                : "bg-white text-muted-foreground ring-1 ring-black/[0.06] hover:text-foreground",
             )}
           >
             {LABEL[s]}
@@ -94,14 +101,30 @@ async function Subscriptions({ searchParams }: Pick<PageProps<"/super-admin/subs
             <caption className="sr-only">Subscriptions</caption>
             <thead className="border-b text-left text-xs tracking-wide text-muted-foreground uppercase">
               <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">Restaurant</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Owner</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Registered</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Plan</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Status</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Trial ends</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Last payment</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Paid through</th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Restaurant
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Owner
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Registered
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Plan
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Status
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Trial ends
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Last payment
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Paid through
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -109,7 +132,10 @@ async function Subscriptions({ searchParams }: Pick<PageProps<"/super-admin/subs
                 <tr key={s.id}>
                   <td className="px-4 py-3">
                     {s.restaurant ? (
-                      <Link href={`/super-admin/restaurants/${s.restaurant.id}?tab=plan`} className="font-medium underline-offset-4 hover:underline">
+                      <Link
+                        href={`/super-admin/restaurants/${s.restaurant.id}?tab=plan`}
+                        className="relative hit-target font-medium underline-offset-4 hover:underline"
+                      >
                         {s.restaurant.name}
                       </Link>
                     ) : (
@@ -136,9 +162,7 @@ async function Subscriptions({ searchParams }: Pick<PageProps<"/super-admin/subs
                   <td className="px-4 py-3">
                     <Badge variant={BADGE[s.status as keyof typeof BADGE] ?? "outline"}>{LABEL[s.status] ?? s.status}</Badge>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    {s.trialEndsAt ? dateFmt.format(new Date(s.trialEndsAt)) : "—"}
-                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">{s.trialEndsAt ? dateFmt.format(new Date(s.trialEndsAt)) : "—"}</td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     {s.lastPayment ? (
                       <>
@@ -153,9 +177,7 @@ async function Subscriptions({ searchParams }: Pick<PageProps<"/super-admin/subs
                       "—"
                     )}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
-                    {paidThroughLabel(s.paidThrough)}
-                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">{paidThroughLabel(s.paidThrough)}</td>
                 </tr>
               ))}
             </tbody>

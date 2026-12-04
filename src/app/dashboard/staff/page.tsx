@@ -1,13 +1,10 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import {
-  ForbiddenState,
-  NoRestaurantState,
-  PageHeader,
-  PageSkeleton,
-} from "@/components/dashboard/page-states"
+import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { getBranches } from "@/features/branches/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
+import { PlanLimitNotice } from "@/features/subscriptions/components/plan-limit-notice"
+import { getPlanUsage } from "@/features/subscriptions/queries"
 import { InviteDialog } from "@/features/team/components/invite-dialog"
 import { TeamList } from "@/features/team/components/team-list"
 import { getTeam } from "@/features/team/queries"
@@ -29,7 +26,11 @@ async function Team() {
 
   const restaurantId = access.active.restaurant.id
   const isOwner = access.active.role === "owner"
-  const [members, branches] = await Promise.all([getTeam(restaurantId), getBranches(restaurantId)])
+  const [members, branches, usage] = await Promise.all([
+    getTeam(restaurantId),
+    getBranches(restaurantId),
+    getPlanUsage(restaurantId),
+  ])
 
   return (
     <>
@@ -42,6 +43,7 @@ async function Team() {
         }
         actions={isOwner ? <InviteDialog restaurantId={restaurantId} /> : null}
       />
+      <PlanLimitNotice kind="team_members" usage={usage?.team_members} canUpgrade={isOwner} className="mb-6" />
       <TeamList
         members={members}
         currentUserId={access.ctx.user.id}

@@ -7,16 +7,16 @@ import { CopyLinkButton, PreviewFrame } from "./preview-frame"
  * Desktop-only side panel: the live guest page in a phone frame, plus a QR code to
  * open the same page on a real phone. Only shown when the page is actually public.
  */
-export async function LivePreview({ slug, live }: { slug: string; live: boolean }) {
+export async function LivePreview({ slug, live, version }: { slug: string; live: boolean; version?: string }) {
   const url = `${appUrl}/b/${slug}`
   const qr = live ? await qrSvgDataUrl(url) : null
 
   return (
-    <aside aria-label="Live preview" className="sticky top-8 hidden w-[340px] shrink-0 space-y-4 xl:block">
+    <aside aria-label="Live preview" className="sticky top-10 hidden w-[340px] shrink-0 space-y-4 self-start xl:block">
       {live ? (
-        <PreviewFrame slug={slug} />
+        <PreviewFrame slug={slug} version={version} />
       ) : (
-        <div className="grid h-[660px] place-items-center rounded-[46px] border-2 border-dashed bg-white p-8 text-center">
+        <div className="grid h-[clamp(440px,calc(100dvh-17rem),660px)] place-items-center rounded-[46px] border-2 border-dashed bg-white p-8 text-center">
           <div className="space-y-2">
             <EyeOffIcon className="mx-auto size-6 text-muted-foreground" aria-hidden />
             <p className="font-heading font-semibold">Your page isn&apos;t live yet</p>

@@ -7,7 +7,7 @@ import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { friendlyDbError } from "@/lib/errors"
 import { createClient } from "@/lib/supabase/server"
 import { generateCode } from "./code"
-import { createAccessPointSchema, updateAccessPointSchema } from "./schemas"
+import { createAccessPointSchema, deleteAccessPointSchema, updateAccessPointSchema } from "./schemas"
 
 const MAX_ACCESS_POINTS = 100
 
@@ -74,4 +74,22 @@ export async function updateAccessPoint(input: unknown): Promise<ActionResult> {
   if (!data) return { ok: false, error: "Code not found." }
   refresh()
   return { ok: true, message: isActive ? "Saved." : "Deactivated. Scans now show “code not active”." }
+}
+
+export async function deleteAccessPoint(input: unknown): Promise<ActionResult> {
+  const parsed = deleteAccessPointSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Invalid request." }
+  const { restaurantId, id } = parsed.data
+  const access = await requireManagerOf(restaurantId)
+  if (!access) return { ok: false, error: "You don't have permission to manage QR codes." }
+
+  const supabase = await createClient()
+  // The RPC re-checks the role, locks the row, deletes and audits in one transaction.
+  const { error } = await supabase.rpc("delete_access_point", { p_restaurant: restaurantId, p_id: id })
+  if (error) {
+    if (error.code === "P0002") return { ok: false, error: "That code was already removed." }
+    return { ok: false, error: friendlyDbError(error, "access_point.delete") }
+  }
+  refresh()
+  return { ok: true, message: "Code removed. Its past scans stay in analytics." }
 }

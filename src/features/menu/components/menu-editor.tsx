@@ -10,10 +10,12 @@ import {
   PencilIcon,
   PlusIcon,
   SearchIcon,
+  StarIcon,
   Trash2Icon,
   UtensilsIcon,
 } from "lucide-react"
 import { toast } from "sonner"
+import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
@@ -41,7 +43,9 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
         ? menu.categories
         : menu.categories
             .map((c) =>
-              fold(c.name).includes(q) ? c : { ...c, items: c.items.filter((i) => fold(`${i.name} ${i.description ?? ""}`).includes(q)) },
+              fold(c.name).includes(q)
+                ? c
+                : { ...c, items: c.items.filter((i) => fold(`${i.name} ${i.description ?? ""}`).includes(q)) },
             )
             .filter((c) => c.items.length > 0 || fold(c.name).includes(q)),
     [menu.categories, q, searching],
@@ -77,13 +81,39 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
     )
   }
 
-  const itemCount = menu.categories.reduce((n, c) => n + c.items.length, 0)
+  const allItems = menu.categories.flatMap((c) => c.items)
+  const itemCount = allItems.length
+  const soldOut = allItems.filter((i) => !i.isAvailable).length
+  const hidden = allItems.filter((i) => !i.isVisible).length + menu.categories.filter((c) => !c.isVisible).length
+  const stats = [
+    { label: menu.categories.length === 1 ? "category" : "categories", value: menu.categories.length },
+    { label: itemCount === 1 ? "item" : "items", value: itemCount },
+    { label: "sold out", value: soldOut, tone: soldOut ? "warn" : undefined },
+    { label: "hidden", value: hidden },
+  ]
 
   return (
     <div className="space-y-6" aria-busy={pending}>
+      <ul aria-label="Menu at a glance" className="rise flex flex-wrap gap-2 [--i:1]">
+        {stats.map((s) => (
+          <li
+            key={s.label}
+            className={cn(
+              "inline-flex items-baseline gap-1.5 rounded-full px-3.5 py-1.5 text-sm ring-1",
+              s.tone === "warn" ? "bg-amber-50 text-amber-950 ring-amber-200" : "bg-white ring-black/[0.06]",
+            )}
+          >
+            <span className="font-heading font-bold tabular-nums">{s.value}</span>
+            <span className={s.tone === "warn" ? "text-amber-900/80" : "text-muted-foreground"}>{s.label}</span>
+          </li>
+        ))}
+      </ul>
       {itemCount > 0 ? (
         <div className="relative max-w-md">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <SearchIcon
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
           <Input
             type="search"
             value={query}
@@ -113,30 +143,36 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
               </h2>
               <p className="text-sm text-muted-foreground">
                 {category.items.length} {category.items.length === 1 ? "item" : "items"}
+                {category.items.some((i) => !i.isAvailable)
+                  ? ` · ${category.items.filter((i) => !i.isAvailable).length} sold out`
+                  : ""}
               </p>
+              {category.description ? (
+                <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{category.description}</p>
+              ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-1">
               {searching ? null : (
-              <>
-              <Button
-                variant="ghost"
-                size="icon-lg"
-                aria-label={`Move ${category.name} up`}
-                disabled={pending || ci === 0}
-                onClick={() => run(() => moveCategory({ restaurantId, id: category.id, direction: "up" }), true)}
-              >
-                <ArrowUpIcon />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-lg"
-                aria-label={`Move ${category.name} down`}
-                disabled={pending || ci === menu.categories.length - 1}
-                onClick={() => run(() => moveCategory({ restaurantId, id: category.id, direction: "down" }), true)}
-              >
-                <ArrowDownIcon />
-              </Button>
-              </>
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon-lg"
+                    aria-label={`Move ${category.name} up`}
+                    disabled={pending || ci === 0}
+                    onClick={() => run(() => moveCategory({ restaurantId, id: category.id, direction: "up" }), true)}
+                  >
+                    <ArrowUpIcon />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-lg"
+                    aria-label={`Move ${category.name} down`}
+                    disabled={pending || ci === menu.categories.length - 1}
+                    onClick={() => run(() => moveCategory({ restaurantId, id: category.id, direction: "down" }), true)}
+                  >
+                    <ArrowDownIcon />
+                  </Button>
+                </>
               )}
               <CategoryDialog
                 restaurantId={restaurantId}
@@ -177,15 +213,29 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
                         <ImageIcon className="size-5 text-muted-foreground" aria-hidden />
                       )}
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{item.name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {formatMoney(item.priceMinor, item.currency)}
-                        {item.isFeatured ? " · Featured" : ""}
-                        {!item.isVisible ? " · Hidden" : ""}
+                    <div className="min-w-0 flex-1 basis-40">
+                      <p className={cn("truncate font-medium", !item.isAvailable && "text-muted-foreground")}>{item.name}</p>
+                      {item.description ? <p className="truncate text-sm text-muted-foreground">{item.description}</p> : null}
+                      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
+                        <span className="font-semibold tabular-nums">{formatMoney(item.priceMinor, item.currency)}</span>
+                        {item.isFeatured ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-brand-lime px-2 py-px text-xs font-semibold text-brand-black">
+                            <StarIcon className="size-3" aria-hidden /> Featured
+                          </span>
+                        ) : null}
+                        {!item.isAvailable ? (
+                          <span className="rounded-full bg-amber-100 px-2 py-px text-xs font-semibold text-amber-900">
+                            Sold out
+                          </span>
+                        ) : null}
+                        {!item.isVisible ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-px text-xs font-semibold text-muted-foreground">
+                            <EyeOffIcon className="size-3" aria-hidden /> Hidden
+                          </span>
+                        ) : null}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-end max-sm:border-t max-sm:pt-2">
                       <label className="mr-2 flex items-center gap-2 text-xs text-muted-foreground">
                         <Switch
                           checked={item.isAvailable}
@@ -198,26 +248,26 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
                         <span className="hidden sm:inline">{item.isAvailable ? "Available" : "Unavailable"}</span>
                       </label>
                       {searching ? null : (
-                      <>
-                      <Button
-                        variant="ghost"
-                        size="icon-lg"
-                        aria-label={`Move ${item.name} up`}
-                        disabled={pending || ii === 0}
-                        onClick={() => run(() => moveItem({ restaurantId, id: item.id, direction: "up" }), true)}
-                      >
-                        <ArrowUpIcon />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-lg"
-                        aria-label={`Move ${item.name} down`}
-                        disabled={pending || ii === category.items.length - 1}
-                        onClick={() => run(() => moveItem({ restaurantId, id: item.id, direction: "down" }), true)}
-                      >
-                        <ArrowDownIcon />
-                      </Button>
-                      </>
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="icon-lg"
+                            aria-label={`Move ${item.name} up`}
+                            disabled={pending || ii === 0}
+                            onClick={() => run(() => moveItem({ restaurantId, id: item.id, direction: "up" }), true)}
+                          >
+                            <ArrowUpIcon />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-lg"
+                            aria-label={`Move ${item.name} down`}
+                            disabled={pending || ii === category.items.length - 1}
+                            onClick={() => run(() => moveItem({ restaurantId, id: item.id, direction: "down" }), true)}
+                          >
+                            <ArrowDownIcon />
+                          </Button>
+                        </>
                       )}
                       <Button
                         variant="ghost"
@@ -257,9 +307,15 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
                 ))}
               </ul>
             ) : (
-              <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
-                No items yet.
-              </p>
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed bg-background/60 px-4 py-8 text-center">
+                <span aria-hidden className="grid size-11 place-items-center rounded-full bg-brand-lime text-brand-black">
+                  <UtensilsIcon className="size-5" />
+                </span>
+                <p className="font-medium">No items in {category.name} yet</p>
+                <p className="max-w-xs text-sm text-muted-foreground">
+                  Add a name and price. A photo and description are optional.
+                </p>
+              </div>
             )}
             <ItemDialog
               restaurantId={restaurantId}
@@ -267,8 +323,12 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
               defaultCategoryId={category.id}
               currency={currency}
               trigger={
-                <Button variant="outline" className="h-11 bg-white" aria-label={`Add item to ${category.name}`}>
-                  <PlusIcon aria-hidden /> Add item
+                <Button
+                  variant={category.items.length ? "outline" : "default"}
+                  className={cn("h-11", category.items.length ? "bg-white" : "w-full sm:w-auto")}
+                  aria-label={`Add item to ${category.name}`}
+                >
+                  <PlusIcon aria-hidden /> {category.items.length ? "Add item" : "Add first item"}
                 </Button>
               }
             />

@@ -1,15 +1,6 @@
 import type { MemberRole } from "@/features/restaurants/queries"
 
-export type NavIcon =
-  | "overview"
-  | "profile"
-  | "branches"
-  | "menu"
-  | "team"
-  | "qr"
-  | "feedback"
-  | "analytics"
-  | "settings"
+export type NavIcon = "overview" | "profile" | "branches" | "menu" | "team" | "qr" | "feedback" | "analytics" | "settings"
 
 export type NavItem = {
   href: string
@@ -56,7 +47,5 @@ export const NAV_GROUPS: NavGroup[] = [
 
 export function navForRole(role: MemberRole | null): NavGroup[] {
   if (!role) return []
-  return NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => i.roles.includes(role)) })).filter(
-    (g) => g.items.length > 0,
-  )
+  return NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => i.roles.includes(role)) })).filter((g) => g.items.length > 0)
 }

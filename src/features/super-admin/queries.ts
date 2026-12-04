@@ -1,6 +1,7 @@
 import "server-only"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
-import { revenuePeriodStarts, sumRevenuePkr } from "./revenue"
+import { monthlyRevenuePkr, percentChange, pktMonthStart, revenuePeriodStarts, sumRevenuePkr } from "./revenue"
 import type { Database, Json } from "@/types/database"
 
 /* All queries rely on RLS: only super admins with an AAL2 session get rows. */
@@ -19,6 +20,33 @@ export type AdminRestaurantRow = {
   createdAt: string
   owners: { email: string | null; status: MemberStatus }[]
   plan: string | null
+  /** Current (trialing/active/past_due) subscription, if any. */
+  subscription: { status: "trialing" | "active" | "past_due"; plan: string | null; endsAt: string | null } | null
+  /** Same rule as has_active_subscription(): the guest page actually works. */
+  entitled: boolean
+}
+
+const CURRENT_SUB = ["trialing", "active", "past_due"] as const
+
+function isEntitled(sub: AdminRestaurantRow["subscription"], now: number) {
+  if (!sub) return false
+  if (sub.status === "trialing") return sub.endsAt != null && new Date(sub.endsAt).getTime() > now
+  return sub.endsAt == null || new Date(sub.endsAt).getTime() > now
+}
+
+/** Restaurant counts per status tab. */
+export async function countRestaurantsByStatus() {
+  const supabase = await createClient()
+  const head = { count: "exact" as const, head: true }
+  const statuses = ["pending", "active", "suspended", "archived"] as const
+  const results = await Promise.all(statuses.map((s) => supabase.from("restaurants").select("id", head).eq("status", s)))
+  const counts = { all: 0, pending: 0, active: 0, suspended: 0, archived: 0 }
+  results.forEach((r, i) => {
+    if (r.error) throw new Error(`Failed to count restaurants: ${r.error.message}`)
+    counts[statuses[i]] = r.count ?? 0
+    counts.all += r.count ?? 0
+  })
+  return counts
 }
 
 export const ADMIN_PAGE_SIZE = 25
@@ -29,7 +57,7 @@ export async function listRestaurantsForAdmin(opts: { q?: string; status?: Resta
   let query = supabase
     .from("restaurants")
     .select(
-      "id, name, slug, status, is_published, city, created_at, category:business_categories(name), members:restaurant_members(role, status, profile:profiles!restaurant_members_user_id_fkey(email)), subscriptions:restaurant_subscriptions(status, plan:plans(name))",
+      "id, name, slug, status, is_published, city, created_at, category:business_categories(name), members:restaurant_members(role, status, profile:profiles!restaurant_members_user_id_fkey(email)), subscriptions:restaurant_subscriptions(status, trial_ends_at, current_period_end, plan:plans(name))",
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
@@ -44,27 +72,41 @@ export async function listRestaurantsForAdmin(opts: { q?: string; status?: Resta
   const { data, error, count } = await query.range(from, from + ADMIN_PAGE_SIZE - 1)
   if (error) throw new Error(`Failed to load restaurants: ${error.message}`)
 
-  const rows: AdminRestaurantRow[] = (data ?? []).map((r) => ({
-    id: r.id,
-    name: r.name,
-    slug: r.slug,
-    status: r.status,
-    isPublished: r.is_published,
-    category: r.category?.name ?? null,
-    city: r.city,
-    createdAt: r.created_at,
-    owners: (r.members ?? [])
-      .filter((m) => m.role === "owner" && m.status !== "deactivated")
-      .map((m) => ({ email: m.profile?.email ?? null, status: m.status })),
-    plan:
-      (r.subscriptions ?? []).find((s) => ["trialing", "active", "past_due"].includes(s.status))?.plan?.name ?? null,
-  }))
+  const now = Date.now()
+  const rows: AdminRestaurantRow[] = (data ?? []).map((r) => {
+    const cur = (r.subscriptions ?? []).find((s) => (CURRENT_SUB as readonly string[]).includes(s.status))
+    const subscription = cur
+      ? {
+          status: cur.status as (typeof CURRENT_SUB)[number],
+          plan: cur.plan?.name ?? null,
+          endsAt: cur.status === "trialing" ? cur.trial_ends_at : cur.current_period_end,
+        }
+      : null
+    return {
+      id: r.id,
+      name: r.name,
+      slug: r.slug,
+      status: r.status,
+      isPublished: r.is_published,
+      category: r.category?.name ?? null,
+      city: r.city,
+      createdAt: r.created_at,
+      owners: (r.members ?? [])
+        .filter((m) => m.role === "owner" && m.status !== "deactivated")
+        .map((m) => ({ email: m.profile?.email ?? null, status: m.status })),
+      plan: subscription?.plan ?? null,
+      subscription,
+      entitled: isEntitled(subscription, now),
+    }
+  })
   return { rows, total: count ?? 0 }
 }
 
 export async function getPlatformOverview() {
   const supabase = await createClient()
-  const since = new Date(Date.now() - 30 * 86_400_000).toISOString()
+  const now = new Date()
+  const since = new Date(now.getTime() - 30 * 86_400_000).toISOString()
+  const prevSince = new Date(now.getTime() - 60 * 86_400_000).toISOString()
   const head = { count: "exact" as const, head: true }
   const n = async (query: PromiseLike<{ count: number | null; error: { message: string } | null }>) => {
     const { count, error } = await query
@@ -73,43 +115,94 @@ export async function getPlatformOverview() {
   }
   const restaurants = () => supabase.from("restaurants").select("id", head)
   const events = () => supabase.from("engagement_events").select("id", head).gte("created_at", since)
+  const prevEvents = () =>
+    supabase.from("engagement_events").select("id", head).gte("created_at", prevSince).lt("created_at", since)
   const subs = () => supabase.from("restaurant_subscriptions").select("id", head)
   const pays = () => supabase.from("subscription_payments").select("id", head)
   const approvedPay = () => pays().eq("status", "approved")
-  const [total, active, pending, suspended, archived, teamMembers, feedback30, scans30, views30, trialing, subActive, subExpired, paymentsPending, paymentsApproved, paymentsRejected, recent] =
-    await Promise.all([
-      n(restaurants()),
-      n(restaurants().eq("status", "active")),
-      n(restaurants().eq("status", "pending")),
-      n(restaurants().eq("status", "suspended")),
-      n(restaurants().eq("status", "archived")),
-      n(supabase.from("restaurant_members").select("id", head).eq("status", "active")),
-      n(supabase.from("feedback").select("id", head).gte("created_at", since)),
-      n(events().eq("type", "scan")),
-      n(events().eq("type", "profile_view")),
-      n(subs().eq("status", "trialing")),
-      n(subs().eq("status", "active")),
-      n(subs().eq("status", "expired")),
-      n(pays().in("status", ["pending", "under_review"])),
-      n(approvedPay()),
-      n(pays().eq("status", "rejected")),
-      getAuditLog({ pageSize: 10 }),
-    ])
+  const weekAhead = new Date(now.getTime() + 7 * 86_400_000).toISOString()
+  const [
+    total,
+    active,
+    pending,
+    suspended,
+    archived,
+    teamMembers,
+    feedback30,
+    scans30,
+    views30,
+    trialing,
+    subActive,
+    pastDue,
+    trialsEndingSoon,
+    paymentsPending,
+    paymentsApproved,
+    paymentsRejected,
+    recent,
+  ] = await Promise.all([
+    n(restaurants()),
+    n(restaurants().eq("status", "active")),
+    n(restaurants().eq("status", "pending")),
+    n(restaurants().eq("status", "suspended")),
+    n(restaurants().eq("status", "archived")),
+    n(supabase.from("restaurant_members").select("id", head).eq("status", "active")),
+    n(supabase.from("feedback").select("id", head).gte("created_at", since)),
+    n(events().eq("type", "scan")),
+    n(events().eq("type", "profile_view")),
+    n(subs().eq("status", "trialing")),
+    n(subs().eq("status", "active")),
+    n(subs().eq("status", "past_due")),
+    n(subs().eq("status", "trialing").gt("trial_ends_at", now.toISOString()).lte("trial_ends_at", weekAhead)),
+    n(pays().in("status", ["pending", "under_review"])),
+    n(approvedPay()),
+    n(pays().eq("status", "rejected")),
+    getAuditLog({ pageSize: 10 }),
+  ])
   // Revenue = verified (approved) payments only, never pending/rejected (spec §12).
-  const { monthStart, yearStart } = revenuePeriodStarts(new Date())
-  const [revenueRows, paidActive] = await Promise.all([
+  // Window covers this calendar year and the last 6 months for the trend chart.
+  const { monthStart, yearStart } = revenuePeriodStarts(now)
+  const trendStart = pktMonthStart(now, 5)
+  const windowStart = trendStart < yearStart ? trendStart : yearStart
+  const [revenueRows, paidActive, prevViews, prevScans, prevFeedback] = await Promise.all([
     supabase
       .from("subscription_payments")
       .select("amount_minor, currency, reviewed_at")
       .eq("status", "approved")
-      .gte("reviewed_at", yearStart.toISOString()),
+      .gte("reviewed_at", windowStart.toISOString()),
     n(subs().eq("status", "active").not("price_snapshot_minor", "is", null)),
+    n(prevEvents().eq("type", "profile_view")),
+    n(prevEvents().eq("type", "scan")),
+    n(supabase.from("feedback").select("id", head).gte("created_at", prevSince).lt("created_at", since)),
   ])
   if (revenueRows.error) throw new Error(`Failed to load revenue: ${revenueRows.error.message}`)
-  const { month: revenueMonth, year: revenueYear } = sumRevenuePkr(revenueRows.data ?? [], monthStart)
+  const rows = revenueRows.data ?? []
+  const { month: revenueMonth, year: revenueYear } = sumRevenuePkr(rows, monthStart, yearStart)
   return {
-    total, active, pending, suspended, archived, teamMembers, feedback30, scans30, views30,
-    trialing, subActive, subExpired, paymentsPending, paymentsApproved, paymentsRejected,
+    total,
+    active,
+    pending,
+    suspended,
+    archived,
+    teamMembers,
+    feedback30,
+    scans30,
+    views30,
+    change30: {
+      views: percentChange(views30, prevViews),
+      scans: percentChange(scans30, prevScans),
+      feedback: percentChange(feedback30, prevFeedback),
+    },
+    revenueTrend: monthlyRevenuePkr(rows, now, 6),
+    trialing,
+    subActive,
+    pastDue,
+    trialsEndingSoon,
+    paymentsPending,
+    paymentsApproved,
+    paymentsRejected,
+    // At most one current (trialing/active/past_due) subscription per restaurant
+    // (restaurant_subscriptions_current_uq), so this counts restaurants, not history rows.
+    noPlan: Math.max(0, total - trialing - subActive - pastDue),
     revenueMonth,
     revenueYear,
     trialConversion: total > 0 ? Math.round((paidActive / total) * 100) : 0,
@@ -140,7 +233,9 @@ export async function getAuditLog(opts: { page?: number; pageSize?: number; acti
       count: "exact",
     })
     .order("created_at", { ascending: false })
-  if (opts.action) query = query.like("action", `${opts.action.replace(/[%_]/g, "")}%`)
+  // Prefix match. Escape LIKE metacharacters instead of stripping them: stripping "_"
+  // turned "business_category." into "businesscategory." and matched nothing.
+  if (opts.action) query = query.like("action", `${opts.action.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
   if (opts.restaurantId) query = query.eq("restaurant_id", opts.restaurantId)
   const from = (page - 1) * size
   const { data, error, count } = await query.range(from, from + size - 1)
@@ -177,23 +272,25 @@ export async function getRestaurantDetailForAdmin(id: string) {
   const supabase = await createClient()
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString()
   const [restaurant, team, branches, subscriptions, plans, menuItems, codes, feedback30, scans30, audit] = await Promise.all([
-    supabase
-      .from("restaurants")
-      .select("*, category:business_categories(name)")
-      .eq("id", id)
-      .maybeSingle(),
+    supabase.from("restaurants").select("*, category:business_categories(name)").eq("id", id).maybeSingle(),
     supabase
       .from("restaurant_members")
       .select("id, role, status, activated_at, profile:profiles!restaurant_members_user_id_fkey(email, full_name)")
       .eq("restaurant_id", id)
       .order("created_at"),
-    supabase.from("restaurant_branches").select("id, name, city, is_default, is_active").eq("restaurant_id", id).order("created_at"),
+    supabase
+      .from("restaurant_branches")
+      .select("id, name, city, is_default, is_active")
+      .eq("restaurant_id", id)
+      .order("created_at"),
     supabase
       .from("restaurant_subscriptions")
-      .select("id, status, starts_at, ends_at, notes, created_at, plan:plans(id, name)")
+      .select(
+        "id, status, starts_at, ends_at, trial_ends_at, current_period_end, custom_limits, notes, created_at, plan:plans(id, name)",
+      )
       .eq("restaurant_id", id)
       .order("created_at", { ascending: false }),
-    supabase.from("plans").select("id, name, is_active").order("sort_order"),
+    supabase.from("plans").select("id, name, is_active, limits").order("sort_order"),
     supabase.from("menu_items").select("id", { count: "exact", head: true }).eq("restaurant_id", id),
     supabase.from("access_points").select("id", { count: "exact", head: true }).eq("restaurant_id", id),
     supabase.from("feedback").select("id", { count: "exact", head: true }).eq("restaurant_id", id).gte("created_at", since),
@@ -223,7 +320,7 @@ export async function getRestaurantDetailForAdmin(id: string) {
   }
 }
 
-export const SUBSCRIPTION_STATUSES = ["trialing", "active", "past_due", "cancelled", "expired"] as const
+export const SUBSCRIPTION_STATUSES = ["trialing", "active", "past_due", "suspended", "cancelled", "expired"] as const
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number]
 export const CURRENT_SUBSCRIPTION: SubscriptionStatus[] = ["trialing", "active", "past_due"]
 
@@ -344,6 +441,20 @@ export async function listContactRequests(opts: { status: "new" | "handled" | "a
   return { rows, total: count ?? 0 }
 }
 
+/** Message counts per inbox tab. */
+export async function countContactRequests() {
+  const supabase = await createClient()
+  const head = { count: "exact" as const, head: true }
+  const [fresh, handled] = await Promise.all([
+    supabase.from("contact_requests").select("id", head).eq("status", "new"),
+    supabase.from("contact_requests").select("id", head).eq("status", "handled"),
+  ])
+  if (fresh.error || handled.error) throw new Error("Failed to count inbox messages")
+  const n = fresh.count ?? 0
+  const h = handled.count ?? 0
+  return { new: n, handled: h, all: n + h }
+}
+
 export async function listCategoriesForAdmin() {
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -365,7 +476,9 @@ export async function listPlansForAdmin() {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("plans")
-    .select("id, slug, name, description, price_minor, price_yearly_minor, currency, billing_period, limits, features, is_active, sort_order, restaurant_subscriptions(count)")
+    .select(
+      "id, slug, name, description, price_minor, price_yearly_minor, currency, billing_period, limits, features, is_active, sort_order, restaurant_subscriptions(count)",
+    )
     .order("sort_order")
   if (error) throw new Error(`Failed to load plans: ${error.message}`)
   return (data ?? []).map((p) => ({
@@ -383,10 +496,25 @@ export async function listPlatformAdmins() {
     .is("revoked_at", null)
     .order("created_at")
   if (error) throw new Error(`Failed to load admins: ${error.message}`)
-  return (data ?? []).map((r) => ({
+  const admins = (data ?? []).map((r) => ({
     userId: r.user_id,
     email: r.profile?.email ?? null,
     name: r.profile?.full_name ?? null,
     since: r.created_at,
   }))
+
+  // Sign-in and authenticator status live in auth.users, readable only with the service
+  // role. Callers are already behind the AAL2 admin gate; returns null fields if no key.
+  const service = createAdminClient()
+  const security = await Promise.all(
+    admins.map(async (a) => {
+      if (!service) return { lastSignInAt: null, hasAuthenticator: null }
+      const { data: u } = await service.auth.admin.getUserById(a.userId)
+      return {
+        lastSignInAt: u.user?.last_sign_in_at ?? null,
+        hasAuthenticator: u.user ? (u.user.factors ?? []).some((f) => f.status === "verified") : null,
+      }
+    }),
+  )
+  return admins.map((a, i) => ({ ...a, ...security[i] }))
 }

@@ -128,6 +128,64 @@ export type Database = {
         }
         Relationships: []
       }
+      brand_page: {
+        Row: {
+          cta_label: string
+          cta_note: string
+          features: NonNullable<Json>
+          features_title: string
+          founder_bio: string
+          founder_link_url: string | null
+          founder_name: string
+          founder_photo_url: string | null
+          founder_role: string
+          id: boolean
+          intro: string
+          links: NonNullable<Json>
+          show_email: boolean
+          show_whatsapp: boolean
+          subtitle: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cta_label?: string
+          cta_note?: string
+          features?: NonNullable<Json>
+          features_title?: string
+          founder_bio?: string
+          founder_link_url?: string | null
+          founder_name?: string
+          founder_photo_url?: string | null
+          founder_role?: string
+          id?: boolean
+          intro?: string
+          links?: NonNullable<Json>
+          show_email?: boolean
+          show_whatsapp?: boolean
+          subtitle?: string
+          updated_at?: string
+        }
+        Update: {
+          cta_label?: string
+          cta_note?: string
+          features?: NonNullable<Json>
+          features_title?: string
+          founder_bio?: string
+          founder_link_url?: string | null
+          founder_name?: string
+          founder_photo_url?: string | null
+          founder_role?: string
+          id?: boolean
+          intro?: string
+          links?: NonNullable<Json>
+          show_email?: boolean
+          show_whatsapp?: boolean
+          subtitle?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       business_categories: {
         Row: {
           created_at: string
@@ -582,12 +640,14 @@ export type Database = {
       plans: {
         Row: {
           billing_period: string
+          contact_sales: boolean
           created_at: string
           currency: string
           description: string | null
           features: string[]
           id: string
           is_active: boolean
+          is_featured: boolean
           limits: NonNullable<Json>
           name: string
           price_minor: number
@@ -599,12 +659,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           billing_period?: string
+          contact_sales?: boolean
           created_at?: string
           currency?: string
           description?: string | null
           features?: string[]
           id?: string
           is_active?: boolean
+          is_featured?: boolean
           limits?: NonNullable<Json>
           name: string
           price_minor?: number
@@ -615,12 +677,14 @@ export type Database = {
         }
         Update: {
           billing_period?: string
+          contact_sales?: boolean
           created_at?: string
           currency?: string
           description?: string | null
           features?: string[]
           id?: string
           is_active?: boolean
+          is_featured?: boolean
           limits?: NonNullable<Json>
           name?: string
           price_minor?: number
@@ -866,6 +930,7 @@ export type Database = {
           created_by: string | null
           current_period_end: string | null
           current_period_start: string | null
+          custom_limits: Json | null
           ends_at: string | null
           id: string
           notes: string | null
@@ -886,6 +951,7 @@ export type Database = {
           created_by?: string | null
           current_period_end?: string | null
           current_period_start?: string | null
+          custom_limits?: Json | null
           ends_at?: string | null
           id?: string
           notes?: string | null
@@ -905,6 +971,7 @@ export type Database = {
           created_by?: string | null
           current_period_end?: string | null
           current_period_start?: string | null
+          custom_limits?: Json | null
           ends_at?: string | null
           id?: string
           notes?: string | null
@@ -1364,6 +1431,18 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_set_subscription: {
+        Args: {
+          p_clear_custom_limits?: boolean
+          p_custom_limits?: Json
+          p_note?: string
+          p_plan: string
+          p_renews_at?: string
+          p_restaurant: string
+          p_status: string
+        }
+        Returns: string
+      }
       admin_start_payment_review: { Args: { p_id: string }; Returns: undefined }
       can_manage_team: {
         Args: {
@@ -1372,10 +1451,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      delete_access_point: {
+        Args: { p_id: string; p_restaurant: string }
+        Returns: undefined
+      }
+      delete_branch: {
+        Args: { p_branch: string; p_restaurant: string }
+        Returns: undefined
+      }
       has_active_subscription: {
         Args: { p_restaurant: string }
         Returns: boolean
       }
+      plan_usage: { Args: { p_restaurant: string }; Returns: Json }
       rate_limit_hit: {
         Args: { p_bucket: string; p_limit: number; p_window_seconds: number }
         Returns: boolean

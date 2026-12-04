@@ -1,6 +1,8 @@
 import Link from "next/link"
 import { Suspense } from "react"
-import { PlusIcon } from "lucide-react"
+import type { ReactNode } from "react"
+import { ArrowRightIcon, CalendarClockIcon, CircleOffIcon, PlusIcon, ReceiptIcon, type LucideIcon } from "lucide-react"
+import { cn } from "cn"
 import { PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -14,6 +16,154 @@ export default function SuperAdminHome() {
     <Suspense fallback={<PageSkeleton />}>
       <Overview />
     </Suspense>
+  )
+}
+
+const pkr = (rupees: number) => `PKR ${rupees.toLocaleString("en-PK")}`
+
+function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="mt-10 mb-3 flex items-baseline justify-between gap-3">
+      <h2 className="text-lg font-semibold">{children}</h2>
+      {action}
+    </div>
+  )
+}
+
+/** Something the admin can act on: count, plain-language meaning, link to the work. */
+function ActionCard({
+  icon: Icon,
+  count,
+  label,
+  hint,
+  href,
+  cta,
+}: {
+  icon: LucideIcon
+  count: number
+  label: string
+  hint: string
+  href: string
+  cta: string
+}) {
+  const urgent = count > 0
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "group flex flex-col justify-between gap-4 rounded-2xl p-5 ring-1 transition-shadow hover:ring-black/20",
+        urgent ? "bg-brand-lime ring-black/10" : "bg-card ring-black/[0.06]",
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <span
+          className={cn(
+            "grid size-10 place-items-center rounded-xl",
+            urgent ? "bg-brand-black text-brand-lime" : "bg-muted text-muted-foreground",
+          )}
+        >
+          <Icon className="size-5" aria-hidden />
+        </span>
+        <span className="font-heading text-3xl font-bold tabular-nums">{count.toLocaleString("en-PK")}</span>
+      </div>
+      <div>
+        <p className="font-semibold">{label}</p>
+        <p className={cn("mt-0.5 text-sm", urgent ? "text-brand-black/70" : "text-muted-foreground")}>
+          {urgent ? hint : "Nothing to do right now."}
+        </p>
+        <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold">
+          {cta}
+          <ArrowRightIcon className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden />
+        </span>
+      </div>
+    </Link>
+  )
+}
+
+/** Six-month bar trend; the current month is highlighted. Text summary for screen readers. */
+function RevenueTrend({ points }: { points: { label: string; rupees: number }[] }) {
+  const max = Math.max(1, ...points.map((p) => p.rupees))
+  const summary = points.map((p) => `${p.label} ${pkr(p.rupees)}`).join(", ")
+  return (
+    <figure className="w-full sm:w-64">
+      <figcaption className="sr-only">Revenue by month: {summary}</figcaption>
+      <div aria-hidden className="flex h-24 items-end gap-2">
+        {points.map((p, i) => {
+          const current = i === points.length - 1
+          return (
+            <div key={p.label + i} className="flex h-full flex-1 flex-col justify-end">
+              <div
+                title={`${p.label}: ${pkr(p.rupees)}`}
+                style={{ height: `${Math.max(4, (p.rupees / max) * 100)}%` }}
+                className={cn("w-full rounded-t-md", current ? "bg-brand-lime" : p.rupees > 0 ? "bg-white/35" : "bg-white/10")}
+              />
+            </div>
+          )
+        })}
+      </div>
+      <div aria-hidden className="mt-1.5 flex gap-2">
+        {points.map((p, i) => (
+          <span
+            key={p.label + i}
+            className={cn(
+              "flex-1 text-center text-[0.6875rem]",
+              i === points.length - 1 ? "font-semibold text-white" : "text-white/50",
+            )}
+          >
+            {p.label}
+          </span>
+        ))}
+      </div>
+    </figure>
+  )
+}
+
+type MixSegment = { key: string; label: string; value: number; className: string; hint: string }
+
+/** Where every restaurant stands, as one stacked bar plus a legend with counts and shares. */
+function SubscriptionMix({ segments, footer }: { segments: MixSegment[]; footer: ReactNode }) {
+  const total = segments.reduce((s, x) => s + x.value, 0)
+  const share = (v: number) => (total > 0 ? Math.round((v / total) * 100) : 0)
+  return (
+    <Card className="gap-0 py-5">
+      <CardContent className="px-5">
+        <div
+          role="img"
+          aria-label={segments.map((s) => `${s.label}: ${s.value}`).join(", ")}
+          className="flex h-4 w-full gap-1 overflow-hidden rounded-full bg-muted"
+        >
+          {total > 0
+            ? segments
+                .filter((s) => s.value > 0)
+                .map((s) => (
+                  <span
+                    key={s.key}
+                    style={{ width: `${(s.value / total) * 100}%` }}
+                    className={cn("h-full min-w-2 rounded-full", s.className)}
+                  />
+                ))
+            : null}
+        </div>
+        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+          {segments.map((s) => (
+            <div key={s.key}>
+              <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", s.className)} />
+                {s.label}
+              </dt>
+              <dd className="mt-1">
+                <span className="font-heading text-2xl font-bold tabular-nums">{s.value.toLocaleString("en-PK")}</span>
+                <span className="ml-1.5 text-sm text-muted-foreground tabular-nums">{share(s.value)}%</span>
+                <span className="block text-xs text-muted-foreground">{s.hint}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-4 text-sm text-muted-foreground">
+          {footer}
+        </div>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -34,39 +184,149 @@ async function Overview() {
           </Button>
         }
       />
-      <section aria-label="Restaurants" className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <StatTile label="Restaurants" value={o.total} definition="All restaurants on Mooko, in any status." />
-        <StatTile label="Active" value={o.active} definition="Approved restaurants (public if also published)." />
-        <StatTile label="Pending" value={o.pending} definition="Created but not yet approved." />
-        <StatTile label="Suspended" value={o.suspended} definition="Public page offline; team can't edit." />
-        <StatTile label="Archived" value={o.archived} definition="Closed restaurants kept for history." />
+
+      <section aria-label="Needs attention" className="grid gap-3 md:grid-cols-3">
+        <ActionCard
+          icon={ReceiptIcon}
+          count={o.paymentsPending}
+          label="Payments to review"
+          hint="Owners are waiting for you to verify a transfer."
+          href="/super-admin/payments"
+          cta="Review payments"
+        />
+        <ActionCard
+          icon={CalendarClockIcon}
+          count={o.trialsEndingSoon}
+          label="Trials ending in 7 days"
+          hint="Good moment to check in before their page goes offline."
+          href="/super-admin/subscriptions"
+          cta="See subscriptions"
+        />
+        <ActionCard
+          icon={CircleOffIcon}
+          count={o.noPlan}
+          label="Restaurants without a plan"
+          hint="Trial or subscription ended; their public links redirect home."
+          href="/super-admin/subscriptions"
+          cta="See subscriptions"
+        />
       </section>
-      <h2 className="mt-8 mb-3 text-lg font-semibold">Subscriptions</h2>
-      <section aria-label="Subscriptions" className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <StatTile label="Free trial" value={o.trialing} definition="Restaurants currently on the 30-day free trial." />
-        <StatTile label="Active subs" value={o.subActive} definition="Restaurants with an active paid subscription." />
-        <StatTile label="Expired" value={o.subExpired} definition="Trial or subscription elapsed — public links redirect to the homepage." />
-        <StatTile label="Payments to review" value={o.paymentsPending} definition="Pending / under-review payment submissions." />
-        <StatTile label="Total restaurants" value={o.total} definition="All restaurants on the platform." />
+
+      <SectionTitle>Revenue</SectionTitle>
+      <section aria-label="Revenue" className="grid gap-3 lg:grid-cols-3">
+        <Card className="gap-0 bg-brand-black py-6 text-white lg:col-span-2">
+          <CardContent className="grid gap-6 px-6 sm:grid-cols-[1fr_auto] sm:items-end">
+            <div>
+              <p className="text-sm text-white/70">Revenue this month</p>
+              <p className="mt-1 font-heading text-4xl font-bold tabular-nums">{pkr(o.revenueMonth)}</p>
+              <p className="mt-3 text-sm text-white/70">
+                This year <span className="font-semibold text-white tabular-nums">{pkr(o.revenueYear)}</span>
+              </p>
+              <p className="mt-1 text-xs text-white/50">Approved payments only · Pakistan time</p>
+            </div>
+            <RevenueTrend points={o.revenueTrend} />
+          </CardContent>
+        </Card>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+          <StatTile
+            label="Trial conversion"
+            value={o.trialConversion}
+            suffix="%"
+            definition="Restaurants on an active paid subscription ÷ all restaurants."
+          />
+          <StatTile
+            label="Payments approved / rejected"
+            value={`${o.paymentsApproved.toLocaleString("en-PK")} / ${o.paymentsRejected.toLocaleString("en-PK")}`}
+            definition="Payment submissions decided, all time."
+          />
+        </div>
       </section>
-      <section aria-label="Payment decisions" className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-5">
-        <StatTile label="Revenue this month" value={o.revenueMonth} suffix="PKR" definition="Approved (verified) PKR payments this calendar month, Pakistan time. Pending and rejected payments never count." />
-        <StatTile label="Revenue this year" value={o.revenueYear} suffix="PKR" definition="Approved (verified) PKR payments this calendar year, Pakistan time." />
-        <StatTile label="Approved payments" value={o.paymentsApproved} definition="Payment submissions approved (all time)." />
-        <StatTile label="Rejected payments" value={o.paymentsRejected} definition="Payment submissions rejected (all time)." />
-        <StatTile label="Trial conversion" value={o.trialConversion} suffix="%" definition="Restaurants on an active paid subscription ÷ all restaurants." />
-      </section>
-      <h2 className="mt-8 mb-3 text-lg font-semibold">Last 30 days</h2>
+
+      <SectionTitle
+        action={
+          <Link
+            href="/super-admin/subscriptions"
+            className="relative hit-target text-sm font-medium underline-offset-4 hover:underline"
+          >
+            All subscriptions
+          </Link>
+        }
+      >
+        Restaurants & plans
+      </SectionTitle>
+      <SubscriptionMix
+        segments={[
+          { key: "paid", label: "Paid", value: o.subActive, className: "bg-brand-black", hint: "Active subscription" },
+          { key: "trial", label: "Free trial", value: o.trialing, className: "bg-brand-lime", hint: "On the 30-day trial" },
+          {
+            key: "due",
+            label: "Past due",
+            value: o.pastDue,
+            className: "bg-brand-black/35",
+            hint: "Live until the paid period ends",
+          },
+          {
+            key: "none",
+            label: "No plan",
+            value: o.noPlan,
+            className: "bg-[repeating-linear-gradient(135deg,#E8EAE5_0_4px,#fff_4px_8px)] ring-1 ring-inset ring-black/10",
+            hint: "Public links redirect home",
+          },
+        ]}
+        footer={
+          <>
+            <span className="font-semibold text-foreground">{o.total.toLocaleString("en-PK")} restaurants</span>
+            <span>{o.active.toLocaleString("en-PK")} active</span>
+            {o.pending > 0 ? <span>{o.pending.toLocaleString("en-PK")} pending</span> : null}
+            <span>{o.suspended.toLocaleString("en-PK")} suspended</span>
+            <span>{o.archived.toLocaleString("en-PK")} archived</span>
+            <Link
+              href="/super-admin/restaurants"
+              className="relative hit-target ml-auto font-medium text-foreground underline-offset-4 hover:underline"
+            >
+              All restaurants
+            </Link>
+          </>
+        }
+      />
+
+      <SectionTitle>Last 30 days</SectionTitle>
       <section aria-label="Platform activity" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatTile label="Page views" value={o.views30} definition="Restaurant page opens across all restaurants." />
-        <StatTile label="QR & NFC scans" value={o.scans30} definition="Scans of all Mooko codes and tags." />
-        <StatTile label="Feedback" value={o.feedback30} definition="Private feedback submitted to all restaurants." />
-        <StatTile label="Team members" value={o.teamMembers} definition="Active owner/manager memberships (all time)." />
+        <StatTile
+          label="Page views"
+          value={o.views30}
+          change={o.change30.views}
+          changeLabel="vs prior 30 days"
+          definition="Restaurant page opens across all restaurants."
+        />
+        <StatTile
+          label="QR & NFC scans"
+          value={o.scans30}
+          change={o.change30.scans}
+          changeLabel="vs prior 30 days"
+          definition="Scans of all Mooko codes and tags."
+        />
+        <StatTile
+          label="Feedback"
+          value={o.feedback30}
+          change={o.change30.feedback}
+          changeLabel="vs prior 30 days"
+          definition="Private feedback submitted to all restaurants."
+        />
+        <StatTile
+          label="Team members"
+          value={o.teamMembers}
+          definition="Active owner, manager and staff memberships (all time)."
+        />
       </section>
-      <Card className="mt-8">
+
+      <Card className="mt-10">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Recent activity</CardTitle>
-          <Link href="/super-admin/audit-logs" className="text-sm font-medium underline-offset-4 hover:underline">
+          <Link
+            href="/super-admin/audit-logs"
+            className="relative hit-target text-sm font-medium underline-offset-4 hover:underline"
+          >
             Full audit log
           </Link>
         </CardHeader>

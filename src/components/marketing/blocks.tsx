@@ -37,6 +37,7 @@ export function Section({
   className,
   id,
   background,
+  onLime,
 }: {
   eyebrow?: string
   title: string
@@ -46,17 +47,37 @@ export function Section({
   id?: string
   /** Decorative background layers, rendered behind the section content. */
   background?: ReactNode
+  /** Lime background: grey text fails contrast there (~4:1), so the header uses near-black. */
+  onLime?: boolean
 }) {
   return (
-    <section id={id} aria-labelledby={id ? `${id}-title` : undefined} className={cn("safe-px relative py-16 sm:py-24", className)}>
+    <section
+      id={id}
+      aria-labelledby={id ? `${id}-title` : undefined}
+      className={cn("safe-px relative cv-auto py-16 sm:py-24", className)}
+    >
       {background}
       <div className="relative mx-auto max-w-6xl">
         <div className="reveal max-w-2xl">
-          {eyebrow ? <p className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">{eyebrow}</p> : null}
-          <h2 id={id ? `${id}-title` : undefined} className={cn("text-3xl font-extrabold text-balance sm:text-4xl", eyebrow && "mt-3")}>
+          {eyebrow ? (
+            <p
+              className={cn(
+                "text-sm font-semibold tracking-wide uppercase",
+                onLime ? "text-brand-black/75" : "text-muted-foreground",
+              )}
+            >
+              {eyebrow}
+            </p>
+          ) : null}
+          <h2
+            id={id ? `${id}-title` : undefined}
+            className={cn("text-3xl font-extrabold text-balance sm:text-4xl", eyebrow && "mt-3")}
+          >
             {title}
           </h2>
-          {intro ? <p className="mt-3 text-lg text-pretty text-muted-foreground">{intro}</p> : null}
+          {intro ? (
+            <p className={cn("mt-3 text-lg text-pretty", onLime ? "text-brand-black/75" : "text-muted-foreground")}>{intro}</p>
+          ) : null}
         </div>
         <div className="mt-10">{children}</div>
       </div>
@@ -83,26 +104,44 @@ export function QrSvgMini({ className }: { className?: string }) {
 export function CtaBand() {
   return (
     <section className="safe-px pb-20">
-      <div className="reveal relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-brand-black px-6 py-16 text-white sm:px-12 lg:py-20">
-        {/* Layered background: dot pattern, lime glow, slow shapes, top hairline */}
-        <span aria-hidden className="bg-dots-white absolute inset-0" />
-        <span aria-hidden className="absolute inset-0 bg-[radial-gradient(50%_70%_at_72%_45%,rgb(199_243_107/0.16),transparent_65%)]" />
-        <span aria-hidden className="float-slow absolute -bottom-28 -left-24 size-72 rounded-full border border-white/10" />
-        <span aria-hidden className="float-slow absolute -top-24 right-1/4 size-44 rounded-full border border-brand-lime/25 [animation-delay:-4.5s]" />
-        <span aria-hidden className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-brand-lime/40 to-transparent" />
+      <div className="reveal relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-brand-lime px-6 py-16 text-brand-black sm:px-12 lg:py-20">
+        {/* Layered background: dot pattern, soft light glow, slow shapes, top hairline */}
+        <span aria-hidden className="bg-dots absolute inset-0" />
+        <span
+          aria-hidden
+          className="absolute inset-0 bg-[radial-gradient(50%_70%_at_72%_45%,rgb(255_255_255/0.35),transparent_65%)]"
+        />
+        <span aria-hidden className="float-slow absolute -bottom-28 -left-24 size-72 rounded-full border border-brand-black/10" />
+        <span
+          aria-hidden
+          className="float-slow absolute -top-24 right-1/4 size-44 rounded-full border border-brand-black/15 [animation-delay:-4.5s]"
+        />
+        <span
+          aria-hidden
+          className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent"
+        />
         <div className="relative text-center">
           <h2 className="rise text-3xl font-extrabold text-balance sm:text-4xl">Your restaurant, one tap away.</h2>
-          <p className="rise mx-auto mt-3 max-w-xl text-white/70 [--i:1]">
+          <p className="rise mx-auto mt-3 max-w-xl text-brand-black/70 [--i:1]">
             Register in two minutes. 30-day free trial, no credit card.
           </p>
           <div className="rise mt-8 flex flex-col justify-center gap-3 sm:flex-row [--i:2]">
-            <Button asChild size="lg" className="group pop h-12 rounded-full bg-brand-lime px-7 text-base text-brand-black hover:bg-brand-lime-strong [--i:2]">
+            <Button
+              asChild
+              size="lg"
+              className="group pop h-12 rounded-full bg-brand-black px-7 text-base text-white hover:bg-brand-black/85 [--i:2]"
+            >
               <Link href="/register">
                 Register your restaurant{" "}
                 <ArrowRightIcon className="transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="ghost" className="h-12 rounded-full px-7 text-base text-white hover:bg-white/10 hover:text-white">
+            <Button
+              asChild
+              size="lg"
+              variant="ghost"
+              className="h-12 rounded-full px-7 text-base text-brand-black hover:bg-brand-black/10 hover:text-brand-black"
+            >
               <Link href="/#contact">Talk to us</Link>
             </Button>
           </div>
@@ -226,7 +265,9 @@ export function PhoneIllustration() {
                 <WifiIcon className="size-4" />
               </span>
               <span className="min-w-0 flex-1 text-left">
-                <span className="block text-[0.5625rem] font-semibold tracking-wide text-muted-foreground uppercase">Guest Wi-Fi</span>
+                <span className="block text-[0.5625rem] font-semibold tracking-wide text-muted-foreground uppercase">
+                  Guest Wi-Fi
+                </span>
                 <span className="block text-xs font-bold">ChaiCourtyard-Guest</span>
               </span>
             </div>

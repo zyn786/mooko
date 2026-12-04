@@ -49,9 +49,7 @@ export function LineChart({ points, label, unit }: { points: Point[]; label: str
   const ticks = [0, max / 4, max / 2, (3 * max) / 4, max]
 
   const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join("")
-  const area = points.length
-    ? `${line}L${x(points.length - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`
-    : ""
+  const area = points.length ? `${line}L${x(points.length - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z` : ""
   const last = points.length - 1
   const xLabels = points.length > 2 ? [0, Math.floor(last / 2), last] : points.map((_, i) => i)
 

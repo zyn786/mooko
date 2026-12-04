@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest"
 import { paymentSchema } from "@/features/subscriptions/schemas"
 import { billingEmailHtml, billingEmailSubject } from "@/features/subscriptions/email-templates"
 import { priceOptions } from "@/features/subscriptions/pricing"
-import { revenuePeriodStarts, sumRevenuePkr } from "@/features/super-admin/revenue"
+import { monthlyRevenuePkr, percentChange, revenuePeriodStarts, sumRevenuePkr } from "@/features/super-admin/revenue"
+import { auditActionLabel, auditArea, auditFieldNames } from "@/features/super-admin/audit-labels"
 import { planSchema } from "@/features/super-admin/schemas"
 
 describe("paymentSchema", () => {
@@ -85,6 +86,65 @@ describe("revenue stats", () => {
       { amount_minor: 999, currency: "USD", reviewed_at: "2026-12-02T10:00:00Z" },
     ]
     expect(sumRevenuePkr(rows, monthStart)).toEqual({ month: 2500, year: 27500 })
+  })
+
+  it("ignores rows before the year start when one is given", () => {
+    const rows = [
+      { amount_minor: 100000, currency: "PKR", reviewed_at: "2025-11-15T10:00:00Z" },
+      { amount_minor: 250000, currency: "PKR", reviewed_at: "2026-12-02T10:00:00Z" },
+    ]
+    const { monthStart, yearStart } = revenuePeriodStarts(new Date("2026-12-03T10:00:00Z"))
+    expect(sumRevenuePkr(rows, monthStart, yearStart)).toEqual({ month: 2500, year: 2500 })
+  })
+
+  it("buckets six Pakistan-time months, oldest first", () => {
+    const rows = [
+      { amount_minor: 250000, currency: "PKR", reviewed_at: "2026-12-02T10:00:00Z" },
+      // 30 Nov 20:00 UTC = 1 Dec 01:00 in Karachi → December
+      { amount_minor: 100000, currency: "PKR", reviewed_at: "2026-11-30T20:00:00Z" },
+      { amount_minor: 50000, currency: "PKR", reviewed_at: "2026-07-10T10:00:00Z" },
+      { amount_minor: 99900, currency: "PKR", reviewed_at: "2026-05-10T10:00:00Z" }, // outside window
+      { amount_minor: 999, currency: "USD", reviewed_at: "2026-12-02T10:00:00Z" },
+    ]
+    const trend = monthlyRevenuePkr(rows, new Date("2026-12-03T10:00:00Z"), 6)
+    expect(trend.map((p) => p.label)).toEqual(["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
+    expect(trend.map((p) => p.rupees)).toEqual([500, 0, 0, 0, 0, 3500])
+  })
+
+  it("percent change needs a baseline", () => {
+    expect(percentChange(120, 100)).toBe(20)
+    expect(percentChange(50, 100)).toBe(-50)
+    expect(percentChange(5, 0)).toBeNull()
+  })
+})
+
+describe("audit action labels", () => {
+  it("reads like plain English", () => {
+    expect(auditActionLabel("admin.revoke")).toBe("Admin access revoked")
+    expect(auditActionLabel("subscription.insert")).toBe("Subscription added")
+    expect(auditActionLabel("business_category.update")).toBe("Business category updated")
+    expect(auditActionLabel("plan.delete")).toBe("Plan removed")
+    expect(auditActionLabel("weird")).toBe("weird")
+    expect(auditActionLabel("payment_verification.approve")).toBe("Payment approved")
+    expect(auditActionLabel("payment_method.save")).toBe("Payment method saved")
+    expect(auditActionLabel("access_point.delete")).toBe("QR / NFC code removed")
+    expect(auditActionLabel("branch.delete")).toBe("Branch removed")
+  })
+
+  it("groups payment and menu actions into one area", () => {
+    expect(auditArea("payment_method.update")).toBe("payment")
+    expect(auditArea("menu_item.availability")).toBe("menu")
+    expect(auditArea("plan.insert")).toBe("plan")
+  })
+
+  it("turns column names into words", () => {
+    expect(auditFieldNames(["status", "ends_at", "is_active", "subscription_id", "reviewed_by"])).toEqual([
+      "status",
+      "end date",
+      "active",
+      "subscription",
+      "reviewer",
+    ])
   })
 })
 

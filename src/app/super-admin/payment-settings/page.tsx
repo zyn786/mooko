@@ -2,11 +2,12 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import { WalletCardsIcon } from "lucide-react"
 import { EmptyState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { AdminSectionTabs } from "@/features/super-admin/components/section-tabs"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { listPaymentMethodsForAdmin } from "@/features/subscriptions/admin-queries"
 import { PaymentMethodCard } from "@/features/subscriptions/components/payment-method-card"
 
-export const metadata: Metadata = { title: "Payment settings" }
+export const metadata: Metadata = { title: "Payment methods" }
 
 export default function PaymentSettingsPage() {
   return (
@@ -23,10 +24,11 @@ async function Content() {
 
   return (
     <>
-      <PageHeader
-        title="Payment settings"
-        description="Manual payment methods shown to restaurant owners. Never shown publicly."
-      />
+      <PageHeader title="Payments" description="Verify owners' manual payments, and manage the accounts they pay into." />
+      <AdminSectionTabs section="payments" />
+      <p className="-mt-2 mb-5 text-sm text-muted-foreground">
+        Bank and wallet accounts shown to restaurant owners on their billing page. Never shown publicly.
+      </p>
       {methods.length === 0 ? (
         <EmptyState
           icon={<WalletCardsIcon className="size-5" aria-hidden />}

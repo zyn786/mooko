@@ -61,11 +61,7 @@ export type RestaurantRow = Tables<"restaurants">
 
 export async function getRestaurant(restaurantId: string): Promise<RestaurantRow | null> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("restaurants")
-    .select("*")
-    .eq("id", restaurantId)
-    .maybeSingle()
+  const { data, error } = await supabase.from("restaurants").select("*").eq("id", restaurantId).maybeSingle()
   if (error) throw new Error(`Failed to load restaurant: ${error.message}`)
   return data
 }
@@ -74,11 +70,7 @@ export type CategoryOption = { id: string; name: string }
 
 export async function getBusinessCategories(): Promise<CategoryOption[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("business_categories")
-    .select("id, name")
-    .eq("is_active", true)
-    .order("sort_order")
+  const { data, error } = await supabase.from("business_categories").select("id, name").eq("is_active", true).order("sort_order")
   if (error) throw new Error(`Failed to load categories: ${error.message}`)
   return data ?? []
 }

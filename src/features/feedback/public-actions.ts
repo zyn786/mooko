@@ -32,8 +32,7 @@ export async function submitFeedback(input: unknown): Promise<ActionResult> {
   const session = await visitorSessionHash()
   const ip = hashIdentifier(await getClientIp())
   const allowed =
-    (await rateLimit(`feedback:${session}:${f.restaurantId}`, 5, 60 * 60)) &&
-    (await rateLimit(`feedback-ip:${ip}`, 30, 60 * 60))
+    (await rateLimit(`feedback:${session}:${f.restaurantId}`, 5, 60 * 60)) && (await rateLimit(`feedback-ip:${ip}`, 30, 60 * 60))
   if (!allowed) return { ok: false, error: "You've sent several messages already. Please try again later." }
 
   const token = (input as { turnstileToken?: unknown } | null)?.turnstileToken

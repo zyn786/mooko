@@ -1,6 +1,23 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
+import {
+  ArrowRightIcon,
+  AtSignIcon,
+  CalendarIcon,
+  EyeIcon,
+  MessageSquareHeartIcon,
+  NavigationIcon,
+  NfcIcon,
+  PhoneIcon,
+  QrCodeIcon,
+  ScanLineIcon,
+  StarIcon,
+  UsersIcon,
+  UtensilsIcon,
+  WifiIcon,
+  type LucideIcon,
+} from "lucide-react"
 import { cn } from "cn"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
@@ -9,9 +26,9 @@ import { Input } from "@/components/ui/input"
 import { LineChart } from "@/features/analytics/components/line-chart"
 import { RatingBars } from "@/features/analytics/components/rating-bars"
 import { StatTile } from "@/features/analytics/components/stat-tile"
-import { EVENT_METRICS, METRICS } from "@/features/analytics/metrics"
+import { EVENT_METRICS, METRICS, type EventMetric } from "@/features/analytics/metrics"
 import { getAnalytics } from "@/features/analytics/queries"
-import { formatDay, PRESETS, resolveRange, todayIn } from "@/features/analytics/range"
+import { formatDay, percentChange, PRESETS, previousRange, resolveRange, todayIn } from "@/features/analytics/range"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getRestaurant } from "@/features/restaurants/queries"
 
@@ -25,61 +42,162 @@ export default function AnalyticsPage({ searchParams }: PageProps<"/dashboard/an
   )
 }
 
+const ACTION_ICONS: Record<EventMetric, LucideIcon> = {
+  profile_view: EyeIcon,
+  menu_view: UtensilsIcon,
+  wifi_reveal: WifiIcon,
+  review_click: StarIcon,
+  directions_click: NavigationIcon,
+  contact_click: PhoneIcon,
+  social_click: AtSignIcon,
+}
+
+const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })
+
 async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/analytics">, "searchParams">) {
   const access = await getRestaurantAccess()
   if (access.kind === "no-restaurant") return <NoRestaurantState isAdmin={access.ctx.isAdmin} />
   if (access.kind === "forbidden") return <ForbiddenState />
 
-  const restaurant = await getRestaurant(access.active.restaurant.id)
+  const [restaurant, params] = await Promise.all([getRestaurant(access.active.restaurant.id), searchParams])
   if (!restaurant) return <ForbiddenState />
-  const range = resolveRange(await searchParams, restaurant.timezone)
-  const data = await getAnalytics(restaurant.id, range)
+  const range = resolveRange(params, restaurant.timezone)
+  const prevRange = previousRange(range)
+  // Current and previous period in parallel; the previous one only feeds the "vs" badges.
+  const [data, prev] = await Promise.all([getAnalytics(restaurant.id, range), getAnalytics(restaurant.id, prevRange)])
   const t = data.totals
+  const p = prev.totals
   const today = todayIn(restaurant.timezone)
+  const vs = `vs ${prevRange.label}`
+  const spark = (k: "visitors" | "scans" | EventMetric) => data.series.map((d) => d[k])
+
+  // Plain-language highlights, only from numbers we actually have.
+  const busiest = data.series.reduce<(typeof data.series)[number] | null>(
+    (best, d) => (d.visitors > (best?.visitors ?? 0) ? d : best),
+    null,
+  )
+  const topCode = data.topAccessPoints[0]
+  const menuShare = t.profile_view ? Math.round((t.menu_view / t.profile_view) * 100) : null
+  const insights = [
+    busiest
+      ? {
+          icon: CalendarIcon,
+          title: "Busiest day",
+          body: `${weekday.format(new Date(`${busiest.day}T00:00:00Z`))} · ${busiest.visitors.toLocaleString("en-PK")} ${busiest.visitors === 1 ? "visitor" : "visitors"}`,
+        }
+      : null,
+    topCode
+      ? {
+          icon: topCode.kind === "nfc" ? NfcIcon : QrCodeIcon,
+          title: "Most-used code",
+          body: `${topCode.label} · ${topCode.scans.toLocaleString("en-PK")} ${topCode.scans === 1 ? "scan" : "scans"}`,
+        }
+      : null,
+    menuShare !== null
+      ? {
+          icon: UtensilsIcon,
+          title: "Menu views per 100 page views",
+          body: `${Math.min(menuShare, 999)}`,
+        }
+      : null,
+  ].filter((x) => x !== null)
+  const maxAction = Math.max(1, ...EVENT_METRICS.map((m) => t[m]))
+  const maxCode = Math.max(1, ...data.topAccessPoints.map((a) => a.scans))
 
   return (
     <>
       <PageHeader title="Analytics" description={`${range.label} · times in ${restaurant.timezone}`} />
 
-      {/* Filters: one row above everything they scope. */}
-      <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <nav aria-label="Date range" className="flex gap-2">
-          {PRESETS.map((p) => (
+      {/* Filters: segmented presets + custom dates, one bar. */}
+      <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-2 ring-1 ring-black/[0.05] lg:flex-row lg:items-center lg:justify-between">
+        <nav aria-label="Date range" className="flex gap-1 rounded-xl bg-muted p-1">
+          {PRESETS.map((preset) => (
             <Link
-              key={p}
-              href={`/dashboard/analytics?range=${p}`}
-              aria-current={range.preset === p ? "true" : undefined}
+              key={preset}
+              href={`/dashboard/analytics?range=${preset}`}
+              aria-current={range.preset === preset ? "true" : undefined}
               className={cn(
-                "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium",
-                range.preset === p ? "border-brand-black bg-brand-black text-white" : "bg-white hover:bg-muted",
+                "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-4 text-sm font-semibold whitespace-nowrap transition-colors lg:flex-none",
+                range.preset === preset
+                  ? "bg-brand-black text-white shadow-sm"
+                  : "text-muted-foreground hover:bg-white hover:text-foreground",
               )}
             >
-              {p} days
+              {preset} days
             </Link>
           ))}
         </nav>
-        <form method="get" className="flex flex-wrap items-end gap-2" aria-label="Custom date range">
-          <label className="text-sm">
-            <span className="mb-1 block text-muted-foreground">From</span>
-            <Input type="date" name="from" defaultValue={range.from} max={today} required className="h-11 w-40 bg-white" />
+        <form method="get" className="flex flex-wrap items-end gap-2 px-1 pb-1 lg:pb-0" aria-label="Custom date range">
+          <label className="w-full min-w-0 text-sm sm:w-auto">
+            <span className="mb-1 block text-xs text-muted-foreground">From</span>
+            <Input
+              type="date"
+              name="from"
+              defaultValue={range.from}
+              max={today}
+              required
+              className="h-11 w-full bg-white sm:w-40"
+            />
           </label>
-          <label className="text-sm">
-            <span className="mb-1 block text-muted-foreground">To</span>
-            <Input type="date" name="to" defaultValue={range.to} max={today} required className="h-11 w-40 bg-white" />
+          <label className="w-full min-w-0 text-sm sm:w-auto">
+            <span className="mb-1 block text-xs text-muted-foreground">To</span>
+            <Input type="date" name="to" defaultValue={range.to} max={today} required className="h-11 w-full bg-white sm:w-40" />
           </label>
-          <Button type="submit" variant="outline" className="h-11 bg-white">
+          <Button type="submit" className="h-10 w-full sm:w-auto">
             Apply
           </Button>
         </form>
       </div>
 
-      <section aria-label="Totals" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        <StatTile label={METRICS.visitors.label} value={t.visitors} definition={METRICS.visitors.definition} />
-        <StatTile label={METRICS.scans.label} value={t.scans} definition={METRICS.scans.definition} />
-        <StatTile label={METRICS.menu_view.label} value={t.menu_view} definition={METRICS.menu_view.definition} />
-        <StatTile label={METRICS.wifi_reveal.label} value={t.wifi_reveal} definition={METRICS.wifi_reveal.definition} />
-        <StatTile label={METRICS.review_click.label} value={t.review_click} definition={METRICS.review_click.definition} />
+      <section aria-label="Totals" className="rise grid grid-cols-2 gap-3 md:grid-cols-3 [--i:1]">
         <StatTile
+          highlight
+          icon={UsersIcon}
+          label={METRICS.visitors.label}
+          value={t.visitors}
+          definition={METRICS.visitors.definition}
+          change={percentChange(t.visitors, p.visitors)}
+          changeLabel={vs}
+          spark={spark("visitors")}
+        />
+        <StatTile
+          icon={ScanLineIcon}
+          label={METRICS.scans.label}
+          value={t.scans}
+          definition={METRICS.scans.definition}
+          change={percentChange(t.scans, p.scans)}
+          changeLabel={vs}
+          spark={spark("scans")}
+        />
+        <StatTile
+          icon={UtensilsIcon}
+          label={METRICS.menu_view.label}
+          value={t.menu_view}
+          definition={METRICS.menu_view.definition}
+          change={percentChange(t.menu_view, p.menu_view)}
+          changeLabel={vs}
+          spark={spark("menu_view")}
+        />
+        <StatTile
+          icon={WifiIcon}
+          label={METRICS.wifi_reveal.label}
+          value={t.wifi_reveal}
+          definition={METRICS.wifi_reveal.definition}
+          change={percentChange(t.wifi_reveal, p.wifi_reveal)}
+          changeLabel={vs}
+          spark={spark("wifi_reveal")}
+        />
+        <StatTile
+          icon={StarIcon}
+          label={METRICS.review_click.label}
+          value={t.review_click}
+          definition={METRICS.review_click.definition}
+          change={percentChange(t.review_click, p.review_click)}
+          changeLabel={vs}
+          spark={spark("review_click")}
+        />
+        <StatTile
+          icon={MessageSquareHeartIcon}
           label={METRICS.rating.label}
           value={t.ratingAverage === null ? null : t.ratingAverage.toFixed(1)}
           suffix=" / 5"
@@ -87,14 +205,34 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
         />
       </section>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+      {insights.length ? (
+        <ul aria-label="Highlights" className="rise mt-4 grid gap-3 sm:grid-cols-3 [--i:2]">
+          {insights.map((i) => (
+            <li key={i.title} className="flex min-w-0 items-center gap-3 rounded-2xl bg-brand-black p-4 text-white">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-lime text-brand-black">
+                <i.icon className="size-4" aria-hidden />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs text-white/60">{i.title}</span>
+                <span className="block truncate text-sm font-semibold">{i.body}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Visitors per day</CardTitle>
             <CardDescription>{METRICS.visitors.definition}</CardDescription>
           </CardHeader>
           <CardContent>
-            <LineChart label="Visitors per day" unit="visitors" points={data.series.map((d) => ({ day: d.day, value: d.visitors }))} />
+            <LineChart
+              label="Visitors per day"
+              unit="visitors"
+              points={data.series.map((d) => ({ day: d.day, value: d.visitors }))}
+            />
           </CardContent>
         </Card>
         <Card>
@@ -103,48 +241,93 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
             <CardDescription>{METRICS.scans.definition}</CardDescription>
           </CardHeader>
           <CardContent>
-            <LineChart label="QR and NFC scans per day" unit="scans" points={data.series.map((d) => ({ day: d.day, value: d.scans }))} />
+            <LineChart
+              label="QR and NFC scans per day"
+              unit="scans"
+              points={data.series.map((d) => ({ day: d.day, value: d.scans }))}
+            />
           </CardContent>
         </Card>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader>
-            <CardTitle>Top QR codes & NFC tags</CardTitle>
-            <CardDescription>Scans per code in this period.</CardDescription>
+          <CardHeader className="flex flex-row items-start justify-between gap-3">
+            <div>
+              <CardTitle>Top QR codes & NFC tags</CardTitle>
+              <CardDescription>Scans per code in this period.</CardDescription>
+            </div>
+            <Button asChild variant="ghost" size="sm" className="-mt-1 shrink-0">
+              <Link href="/dashboard/qr">
+                Manage <ArrowRightIcon aria-hidden />
+              </Link>
+            </Button>
           </CardHeader>
           <CardContent>
             {data.topAccessPoints.length ? (
-              <ol className="divide-y text-sm">
-                {data.topAccessPoints.map((ap) => (
-                  <li key={ap.id} className="flex items-center justify-between gap-3 py-2.5">
-                    <span className="min-w-0 truncate">
-                      {ap.label} <span className="text-muted-foreground uppercase">· {ap.kind}</span>
+              <ol className="space-y-3 text-sm">
+                {data.topAccessPoints.slice(0, 8).map((ap, i) => (
+                  <li key={ap.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3">
+                    <span
+                      className={cn(
+                        "grid size-6 place-items-center rounded-full text-xs font-bold",
+                        i === 0 ? "bg-brand-lime text-brand-black" : "bg-muted text-muted-foreground",
+                      )}
+                    >
+                      {i + 1}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1.5 font-medium">
+                        <span className="truncate">{ap.label}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground uppercase">{ap.kind}</span>
+                      </span>
+                      <span aria-hidden className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">
+                        <span
+                          className={cn("block h-full rounded-full", i === 0 ? "bg-brand-lime-strong" : "bg-brand-black/25")}
+                          style={{ width: `${Math.max(4, Math.round((ap.scans / maxCode) * 100))}%` }}
+                        />
+                      </span>
                     </span>
                     <span className="font-semibold tabular-nums">{ap.scans.toLocaleString("en-PK")}</span>
                   </li>
                 ))}
               </ol>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                No scans in this period. <Link href="/dashboard/qr" className="underline underline-offset-4">Create a QR code</Link>.
-              </p>
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center">
+                <QrCodeIcon className="size-6 text-muted-foreground" aria-hidden />
+                <p className="text-sm text-muted-foreground">No scans in this period.</p>
+                <Button asChild variant="outline" size="sm" className="bg-white">
+                  <Link href="/dashboard/qr">Create a QR code</Link>
+                </Button>
+              </div>
             )}
           </CardContent>
         </Card>
         <Card>
-          <CardHeader>
-            <CardTitle>Feedback ratings</CardTitle>
-            <CardDescription>
-              {t.feedback.toLocaleString("en-PK")} {t.feedback === 1 ? "response" : "responses"} in this period.
-            </CardDescription>
+          <CardHeader className="flex flex-row items-start justify-between gap-3">
+            <div>
+              <CardTitle>Feedback ratings</CardTitle>
+              <CardDescription>
+                {t.feedback.toLocaleString("en-PK")} {t.feedback === 1 ? "response" : "responses"} in this period.
+              </CardDescription>
+            </div>
+            {t.ratingAverage !== null ? (
+              <span className="shrink-0 rounded-xl bg-brand-lime px-3 py-1.5 text-right">
+                <span className="block font-heading text-xl leading-none font-extrabold tabular-nums">
+                  {t.ratingAverage.toFixed(1)}
+                </span>
+                <span className="text-[0.625rem] font-semibold text-brand-black/70">average</span>
+              </span>
+            ) : null}
           </CardHeader>
           <CardContent>
             {t.feedback ? (
               <RatingBars distribution={data.ratingDistribution} />
             ) : (
-              <p className="text-sm text-muted-foreground">No feedback in this period.</p>
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center">
+                <MessageSquareHeartIcon className="size-6 text-muted-foreground" aria-hidden />
+                <p className="text-sm text-muted-foreground">No feedback in this period.</p>
+              </div>
             )}
           </CardContent>
         </Card>
@@ -153,44 +336,89 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
       <Card className="mt-4">
         <CardHeader>
           <CardTitle>Guest actions</CardTitle>
-          <CardDescription>Totals for this period.</CardDescription>
+          <CardDescription>What guests did on your page in this period, with the change {vs}.</CardDescription>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
-            {EVENT_METRICS.map((m) => (
-              <div key={m} className="flex items-baseline justify-between gap-3 border-b pb-2">
-                <dt className="text-sm">
-                  {METRICS[m].label}
-                  <span className="block text-xs text-muted-foreground">{METRICS[m].definition}</span>
-                </dt>
-                <dd className="font-heading text-lg font-bold tabular-nums">{t[m].toLocaleString("en-PK")}</dd>
-              </div>
-            ))}
-          </dl>
+          <ul className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+            {EVENT_METRICS.map((m) => {
+              const Icon = ACTION_ICONS[m]
+              const change = percentChange(t[m], p[m])
+              return (
+                <li key={m} className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3">
+                  <span className="grid size-9 place-items-center rounded-xl bg-muted">
+                    <Icon className="size-4" aria-hidden />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">{METRICS[m].label}</span>
+                    <span className="block truncate text-xs text-muted-foreground" title={METRICS[m].definition}>
+                      {METRICS[m].definition}
+                    </span>
+                    <span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-muted">
+                      <span
+                        className="block h-full rounded-full bg-brand-black"
+                        style={{ width: `${t[m] ? Math.max(3, Math.round((t[m] / maxAction) * 100)) : 0}%` }}
+                      />
+                    </span>
+                  </span>
+                  <span className="text-right">
+                    <span className="block font-heading text-lg font-bold tabular-nums">{t[m].toLocaleString("en-PK")}</span>
+                    {change !== null ? (
+                      <span
+                        className={cn(
+                          "text-xs font-semibold tabular-nums",
+                          change > 0 ? "text-emerald-700" : change < 0 ? "text-red-600" : "text-muted-foreground",
+                        )}
+                      >
+                        {change > 0 ? "↑" : change < 0 ? "↓" : "±"}
+                        {Math.abs(change)}%
+                      </span>
+                    ) : null}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
         </CardContent>
       </Card>
-
-      <details className="mt-4 rounded-xl border bg-white">
+      <details className="mt-4 rounded-2xl bg-white ring-1 ring-black/[0.05]">
         <summary className="flex min-h-12 cursor-pointer items-center px-4 font-medium">Daily table</summary>
         <div className="overflow-x-auto border-t">
           <table className="w-full min-w-[640px] text-sm">
             <caption className="sr-only">Daily analytics for {range.label}</caption>
             <thead className="bg-muted/50 text-left">
               <tr>
-                <th scope="col" className="px-4 py-2 font-medium">Day</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Visitors</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Scans</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Page</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Menu</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Wi-Fi</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Reviews</th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">Feedback</th>
+                <th scope="col" className="px-4 py-2 font-medium">
+                  Day
+                </th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">
+                  Visitors
+                </th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">
+                  Scans
+                </th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">
+                  Page
+                </th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">
+                  Menu
+                </th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">
+                  Wi-Fi
+                </th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">
+                  Reviews
+                </th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">
+                  Feedback
+                </th>
               </tr>
             </thead>
             <tbody>
               {[...data.series].reverse().map((d) => (
                 <tr key={d.day} className="border-t">
-                  <th scope="row" className="px-4 py-2 text-left font-normal">{formatDay(d.day)}</th>
+                  <th scope="row" className="px-4 py-2 text-left font-normal">
+                    {formatDay(d.day)}
+                  </th>
                   <td className="px-3 py-2 text-right tabular-nums">{d.visitors}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{d.scans}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{d.profile_view}</td>
@@ -205,9 +433,9 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
         </div>
       </details>
 
-      <p className="mt-6 text-xs text-muted-foreground">
-        Mooko counts anonymously: no cookies, no names, and IP addresses are never stored. Sales, revenue and
-        repeat-visit numbers aren&apos;t shown because Mooko doesn&apos;t have reliable data for them.
+      <p className="mt-6 flex items-start gap-2 text-xs text-muted-foreground">
+        Mooko counts anonymously: no cookies, no names, and IP addresses are never stored. Sales, revenue and repeat-visit numbers
+        aren&apos;t shown because Mooko doesn&apos;t have reliable data for them.
       </p>
     </>
   )

@@ -72,10 +72,7 @@ export async function saveCategory(input: unknown): Promise<ActionResult> {
 
   try {
     const menuId = await ensureMenu(supabase, restaurantId)
-    const { count } = await supabase
-      .from("menu_categories")
-      .select("id", { count: "exact", head: true })
-      .eq("menu_id", menuId)
+    const { count } = await supabase.from("menu_categories").select("id", { count: "exact", head: true }).eq("menu_id", menuId)
     if ((count ?? 0) >= MAX_CATEGORIES) return { ok: false, error: `A menu can have up to ${MAX_CATEGORIES} categories.` }
     const { error } = await supabase.from("menu_categories").insert({
       restaurant_id: restaurantId,
@@ -163,7 +160,8 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
     .insert({ ...values, restaurant_id: restaurantId, sort_order: (inCategory ?? 0) + 1 })
   if (error) {
     // 23503 = category belongs to another restaurant / doesn't exist (composite FK).
-    if (error.code === "23503") return { ok: false, error: "Choose a valid category.", fieldErrors: { categoryId: "Invalid category." } }
+    if (error.code === "23503")
+      return { ok: false, error: "Choose a valid category.", fieldErrors: { categoryId: "Invalid category." } }
     return { ok: false, error: friendlyDbError(error, "menu.item.insert") }
   }
   return done(restaurantId, membership.restaurant.slug, "Item added.")
@@ -286,7 +284,11 @@ export async function moveCategory(input: unknown): Promise<ActionResult> {
     .order("created_at")
   if (error) return { ok: false, error: friendlyDbError(error, "menu.category.move") }
 
-  const order = swap((siblings ?? []).map((s) => s.id), parsed.data.id, parsed.data.direction)
+  const order = swap(
+    (siblings ?? []).map((s) => s.id),
+    parsed.data.id,
+    parsed.data.direction,
+  )
   if (!order) return { ok: true }
   const { data: updated, error: rpcError } = await supabase.rpc("reorder_menu_categories", {
     p_menu: category.menu_id,
@@ -320,7 +322,11 @@ export async function moveItem(input: unknown): Promise<ActionResult> {
     .order("created_at")
   if (error) return { ok: false, error: friendlyDbError(error, "menu.item.move") }
 
-  const order = swap((siblings ?? []).map((s) => s.id), parsed.data.id, parsed.data.direction)
+  const order = swap(
+    (siblings ?? []).map((s) => s.id),
+    parsed.data.id,
+    parsed.data.direction,
+  )
   if (!order) return { ok: true }
   const { data: updated, error: rpcError } = await supabase.rpc("reorder_menu_items", {
     p_category: item.category_id,

@@ -32,10 +32,7 @@ export type PublicRestaurant = {
   branches: { id: string; name: string; address: string | null; city: string | null; phone: string | null; isDefault: boolean }[]
 }
 
-export type PublicRestaurantState =
-  | { kind: "missing" }
-  | { kind: "active"; restaurant: PublicRestaurant }
-  | { kind: "expired" }
+export type PublicRestaurantState = { kind: "missing" } | { kind: "active"; restaurant: PublicRestaurant } | { kind: "expired" }
 
 /**
  * Public profile data with subscription entitlement (spec §2/§9). A short revalidate
@@ -62,7 +59,7 @@ export async function getPublicRestaurant(slug: string): Promise<PublicRestauran
   if (!data || data.status !== "active" || !data.is_published) return { kind: "missing" }
   cacheTag(restaurantTag(data.id))
 
-  // Expired subscriptions redirect to the Mooko homepage — no restaurant content leaks.
+  // Lapsed (past 7-day grace) or suspended → /unavailable. No restaurant content leaks.
   if ((await getEntitlement(data.id)) !== "active") return { kind: "expired" }
 
   const [wifi, rating] = await Promise.all([
@@ -106,12 +103,12 @@ export async function getPublicRestaurant(slug: string): Promise<PublicRestauran
 }
 
 /**
- * Page helper: missing slug → 404; expired subscription → redirect to the Mooko
- * homepage (spec §2, server-side); otherwise the restaurant data.
+ * Page helper: missing slug → 404; lapsed/suspended subscription → friendly
+ * "temporarily unavailable" page (server-side); otherwise the restaurant data.
  */
 export async function requirePublicRestaurant(slug: string): Promise<PublicRestaurant> {
   const state = await getPublicRestaurant(slug)
   if (state.kind === "missing") notFound()
-  if (state.kind === "expired") redirect("/")
+  if (state.kind === "expired") redirect("/unavailable")
   return state.restaurant
 }

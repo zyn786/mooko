@@ -176,9 +176,11 @@
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 /* ---------- Motion (all disabled under prefers-reduced-motion) ---------- */
+/* Starts partly visible, not at 0: content is on screen from the first frame (an opacity-0
+   start delays first contentful/largest paint, worst on slow phones), the lift still reads. */
 @keyframes rise {
   from {
-    opacity: 0;
+    opacity: 0.3;
     transform: translateY(14px);
   }
   to {
@@ -227,13 +229,18 @@
     box-shadow: none;
   }
 }
-/* Mirror of push-in: the game screen slides in from the left. */
+/* Mirror of push-in: the game screen slides in from the left. In-app navigation only
+   (see NavMarker): a fresh load paints in place. */
 @utility push-in-left {
-  animation: push-in-left 460ms var(--ease-ios) backwards;
+  :root[data-navigated] & {
+    animation: push-in-left 460ms var(--ease-ios) backwards;
+  }
 }
-/* iOS navigation "push": the next screen slides in from the right. */
+/* iOS navigation "push": the next screen slides in from the right. In-app navigation only. */
 @utility push-in {
-  animation: push-in 460ms var(--ease-ios) backwards;
+  :root[data-navigated] & {
+    animation: push-in 460ms var(--ease-ios) backwards;
+  }
 }
 /* Staggered entrance: set the step with [--i:N]. */
 @utility rise {
@@ -249,10 +256,20 @@
   animation: pop 480ms var(--ease-ios) backwards;
   animation-delay: calc(var(--i, 0) * 70ms);
 }
-/* Fade/rise as the element scrolls into view (progressive: modern browsers only). */
+/* Rise as the element scrolls into view (progressive: modern browsers only).
+   Movement only, no fade: off-screen text must keep full contrast (muted text sits at ~4.7:1,
+   so any opacity drop fails WCAG AA for readers and audits). */
+@keyframes reveal-in {
+  from {
+    transform: translateY(14px);
+  }
+  to {
+    transform: none;
+  }
+}
 @utility reveal {
   @supports (animation-timeline: view()) {
-    animation: rise linear both;
+    animation: reveal-in linear both;
     animation-timeline: view();
     animation-range: entry 0% entry 35%;
   }
@@ -344,6 +361,12 @@
     animation-range: entry 0% entry 55%;
   }
 }
+/* Long pages: skip rendering off-screen sections until they're near the viewport.
+   The intrinsic size placeholder keeps the scrollbar stable (no layout shift). */
+@utility cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
 /* Faint dot patterns for section backgrounds. */
 @utility bg-dots {
   background-image: radial-gradient(rgb(17 17 17 / 0.055) 1px, transparent 1px);
@@ -408,8 +431,26 @@
   }
 }
 /* Gentle press-down feedback, like iOS controls. Off for reduced motion. */
+/*
+ * Invisible touch area of at least 44x44 around a smaller control (Apple HIG / WCAG 2.5.5),
+ * without changing layout. Pair with `relative` (kept separate so `absolute` can override it).
+ */
+@utility hit-target {
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
 @utility pressable {
-  transition: transform 160ms var(--ease-ios), background-color 160ms ease, box-shadow 160ms ease;
+  transition:
+    transform 160ms var(--ease-ios),
+    background-color 160ms ease,
+    box-shadow 160ms ease;
   &:active {
     transform: scale(0.97);
   }
@@ -421,4 +462,13 @@
 }
 @utility safe-pt {
   padding-top: env(safe-area-inset-top);
+}
+
+/* Dashboard on phones/tablets: a sticky header (3.5rem) and a fixed tab bar sit over the content.
+   Keep focus/scroll-into-view targets clear of both (keyboard users, find-in-page, anchors). */
+@media (width < 64rem) {
+  html:has(nav[aria-label="Quick navigation"]) {
+    scroll-padding-top: calc(3.5rem + env(safe-area-inset-top) + 0.75rem);
+    scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom) + 0.75rem);
+  }
 }

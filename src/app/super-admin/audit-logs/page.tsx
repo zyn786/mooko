@@ -12,14 +12,17 @@ import { getAuditLog } from "@/features/super-admin/queries"
 
 export const metadata: Metadata = { title: "Audit log" }
 
+// Prefixes: "payment" covers payment., payment_method. and payment_verification.; "menu" covers menu_item. etc.
 const FILTERS = [
   { key: "", label: "All" },
   { key: "restaurant.", label: "Restaurants" },
   { key: "member.", label: "Team" },
-  { key: "admin.", label: "Admins" },
+  { key: "menu", label: "Menu" },
+  { key: "payment", label: "Payments" },
   { key: "subscription.", label: "Subscriptions" },
   { key: "plan.", label: "Plans" },
   { key: "business_category.", label: "Categories" },
+  { key: "admin.", label: "Admins" },
 ]
 
 const filterSchema = z.object({
@@ -68,14 +71,14 @@ async function Content({ searchParams }: Pick<PageProps<"/super-admin/audit-logs
           </Link>
         </p>
       ) : null}
-      <nav aria-label="Filter by area" className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1">
+      <nav aria-label="Filter by area" className="no-scrollbar -mx-1 mb-6 flex gap-2 overflow-x-auto px-1 pb-1">
         {FILTERS.map((f) => (
           <Link
             key={f.label}
             href={href(f.key)}
             aria-current={filter.action === f.key ? "true" : undefined}
             className={cn(
-              "inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap",
+              "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap",
               filter.action === f.key ? "border-brand-black bg-brand-black text-white" : "bg-white hover:bg-muted",
             )}
           >
@@ -83,20 +86,33 @@ async function Content({ searchParams }: Pick<PageProps<"/super-admin/audit-logs
           </Link>
         ))}
       </nav>
-      <AuditTable rows={rows} />
+      <p className="mb-3 text-sm text-muted-foreground">
+        {total.toLocaleString("en-PK")} {total === 1 ? "entry" : "entries"} · times in Pakistan time
+      </p>
+      <AuditTable rows={rows} grouped />
       {pages > 1 ? (
         <nav aria-label="Pagination" className="mt-6 flex items-center justify-between gap-2">
           {filter.page > 1 ? (
             <Button asChild variant="outline" className="h-11 bg-white">
-              <Link href={href(filter.action, filter.page - 1)}><ChevronLeftIcon aria-hidden /> Newer</Link>
+              <Link href={href(filter.action, filter.page - 1)}>
+                <ChevronLeftIcon aria-hidden /> Newer
+              </Link>
             </Button>
-          ) : <span />}
-          <span className="text-sm text-muted-foreground">Page {filter.page} of {pages}</span>
+          ) : (
+            <span />
+          )}
+          <span className="text-sm text-muted-foreground">
+            Page {filter.page} of {pages}
+          </span>
           {filter.page < pages ? (
             <Button asChild variant="outline" className="h-11 bg-white">
-              <Link href={href(filter.action, filter.page + 1)}>Older <ChevronRightIcon aria-hidden /></Link>
+              <Link href={href(filter.action, filter.page + 1)}>
+                Older <ChevronRightIcon aria-hidden />
+              </Link>
             </Button>
-          ) : <span />}
+          ) : (
+            <span />
+          )}
         </nav>
       ) : null}
     </>

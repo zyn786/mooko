@@ -9,11 +9,7 @@ export type NotificationKind = BillingEmail["kind"]
  * in subscription_notifications makes every reminder/payment email fire exactly
  * once, even under concurrent cron runs.
  */
-export async function notifyRestaurantOwner(
-  restaurantId: string,
-  email: BillingEmail,
-  dedupeKey: string,
-): Promise<boolean> {
+export async function notifyRestaurantOwner(restaurantId: string, email: BillingEmail, dedupeKey: string): Promise<boolean> {
   const admin = createAdminClient()
   if (!admin) return false
 

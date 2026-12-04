@@ -66,8 +66,9 @@ const nextConfig: NextConfig = {
     },
   },
   // One-page site: old marketing URLs land on the matching section of the home page.
+  // (/pricing is a real page since 2026-12-04.)
   async redirects() {
-    return ["features", "how-it-works", "pricing", "about", "contact"].map((section) => ({
+    return ["features", "how-it-works", "about", "contact"].map((section) => ({
       source: `/${section}`,
       destination: `/#${section}`,
       permanent: false,

@@ -35,8 +35,7 @@ export async function generateMetadata({ params }: PageProps<"/b/[slug]">): Prom
   const state = await getPublicRestaurant(slug.toLowerCase())
   if (state.kind !== "active") return { title: "Mooko", robots: { index: false } }
   const r = state.restaurant
-  const description =
-    r.description?.slice(0, 160) ?? `${r.name}${r.city ? ` in ${r.city}` : ""} — menu, Wi-Fi and more on Mooko.`
+  const description = r.description?.slice(0, 160) ?? `${r.name}${r.city ? ` in ${r.city}` : ""} — menu, Wi-Fi and more on Mooko.`
   const image = r.coverUrl ? cldUrl(r.coverUrl, { width: 1200, height: 630 }) : undefined
   return {
     title: r.name,
@@ -162,7 +161,10 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
 
       <div className="safe-px mt-4 space-y-3 sm:px-6">
         {tiles.length ? (
-          <nav aria-label="Quick actions" className={`rise [--i:5] ${tiles.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2 gap-3"}`}>
+          <nav
+            aria-label="Quick actions"
+            className={`rise [--i:5] ${tiles.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2 gap-3"}`}
+          >
             {tiles}
           </nav>
         ) : null}
@@ -248,7 +250,11 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
                     <p className="text-muted-foreground">{[b.address, b.city].filter(Boolean).join(", ")}</p>
                   ) : null}
                   {b.phone ? (
-                    <a href={`tel:${b.phone}`} data-track="contact_click" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
+                    <a
+                      href={`tel:${b.phone}`}
+                      data-track="contact_click"
+                      className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+                    >
                       {formatPhoneForDisplay(b.phone)}
                     </a>
                   ) : null}
@@ -259,7 +265,10 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
         ) : null}
 
         {showConnect ? (
-          <section aria-label="Connect" className="reveal rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.04]">
+          <section
+            aria-label="Connect"
+            className="reveal rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.04]"
+          >
             <h2 className="text-sm font-semibold">Connect &amp; social</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">Follow {r.name} for news and offers.</p>
             <ul className="no-scrollbar -mx-1 mt-3 flex justify-between gap-1 overflow-x-auto px-1">
@@ -313,7 +322,10 @@ function InfoAccordion({
           <h2 className="truncate text-sm font-semibold">{title}</h2>
           <p className="truncate text-xs text-muted-foreground">{summary}</p>
         </div>
-        <ChevronDownIcon className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+        <ChevronDownIcon
+          className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+          aria-hidden
+        />
       </summary>
       <div className="px-4 pt-1 pb-4">{children}</div>
     </details>
@@ -370,7 +382,10 @@ function Hero({ r }: { r: PublicRestaurant }) {
         // No cover photo yet: a branded backdrop instead of an empty block.
         <div className="size-full bg-[radial-gradient(circle_at_15%_85%,#c7f36b_0,transparent_45%),radial-gradient(circle_at_88%_15%,#9fd13f_0,transparent_40%),linear-gradient(140deg,#3a3d36,#111)]" />
       )}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15" />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15"
+      />
     </div>
   )
 }
@@ -398,8 +413,16 @@ function LogoBadge({ r }: { r: PublicRestaurant }) {
 
 /** "CAFE BAKLAVA" → "CB"; "Kolachi" → "K". */
 function initials(name: string) {
-  const words = name.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w))
-  return words.slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("") || "?"
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter((w) => /[\p{L}\p{N}]/u.test(w))
+  return (
+    words
+      .slice(0, 2)
+      .map((w) => w.charAt(0).toUpperCase())
+      .join("") || "?"
+  )
 }
 
 function ProfileSkeleton() {

@@ -54,6 +54,35 @@ export function createUploadSignature(restaurantId: string, kind: ImageKind) {
   }
 }
 
+/** Mooko's own images (the /b/mooko founder photo). Signed only for Super Admins. */
+export const BRAND_FOLDER = "mooko/brand"
+
+export function createBrandUploadSignature() {
+  const cfg = config()
+  if (!cfg) return null
+  const params = {
+    folder: BRAND_FOLDER,
+    timestamp: Math.floor(Date.now() / 1000),
+    allowed_formats: UPLOAD_FORMATS,
+    transformation: "c_limit,w_1200,h_1200",
+  }
+  return { cloudName: cfg.cloudName, apiKey: cfg.apiKey, signature: signParams(params, cfg.apiSecret), ...params }
+}
+
+/** True only for HTTPS delivery URLs of this account inside the brand folder. */
+export function isBrandImageUrl(url: string): boolean {
+  const cfg = config()
+  if (!cfg) return false
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol !== "https:" || parsed.hostname !== "res.cloudinary.com") return false
+    if (!parsed.pathname.startsWith(`/${cfg.cloudName}/image/upload/`)) return false
+    return parsed.pathname.includes(`/${BRAND_FOLDER}/`)
+  } catch {
+    return false
+  }
+}
+
 /** True only for HTTPS delivery URLs of this account inside the restaurant's folder. */
 export function isRestaurantImageUrl(url: string, restaurantId: string): boolean {
   const cfg = config()

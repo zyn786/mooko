@@ -57,9 +57,12 @@ export async function listPaymentsForAdmin(
 
   let q = supabase
     .from("subscription_payments")
-    .select("*, restaurant:restaurants(id, name, slug), plan:plans(id, name, billing_period), payment_method:payment_methods(id, name)", {
-      count: "exact",
-    })
+    .select(
+      "*, restaurant:restaurants(id, name, slug), plan:plans(id, name, billing_period), payment_method:payment_methods(id, name)",
+      {
+        count: "exact",
+      },
+    )
     .order("created_at", { ascending: false })
     .range(from, from + pageSize - 1)
   if (filter.status === "current") {
@@ -97,7 +100,9 @@ export async function getPaymentForAdmin(id: string): Promise<AdminPaymentRow | 
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("subscription_payments")
-    .select("*, restaurant:restaurants(id, name, slug), plan:plans(id, name, billing_period), payment_method:payment_methods(id, name)")
+    .select(
+      "*, restaurant:restaurants(id, name, slug), plan:plans(id, name, billing_period), payment_method:payment_methods(id, name)",
+    )
     .eq("id", id)
     .maybeSingle()
   if (error) throw new Error(`Failed to load payment: ${error.message}`)
@@ -143,10 +148,7 @@ export type AdminPaymentMethod = {
 /** All payment methods (incl. inactive) + how many payments reference each. */
 export async function listPaymentMethodsForAdmin(): Promise<AdminPaymentMethod[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("payment_methods")
-    .select("*, subscription_payments(count)")
-    .order("sort_order")
+  const { data, error } = await supabase.from("payment_methods").select("*, subscription_payments(count)").order("sort_order")
   if (error) throw new Error(`Failed to load payment methods: ${error.message}`)
   return (data ?? []).map((m) => ({
     id: m.id,

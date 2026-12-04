@@ -16,7 +16,17 @@ export type BillingEmail =
   | { kind: "admin_payment_submitted"; paymentId: string; ref: string; amount: string; plan: string; name: string }
 
 /** Brand email shell: white background, black text, electric lime accents. */
-function baseEmail({ title, intro, rows = [], cta }: { title: string; intro: string; rows?: [string, string][]; cta?: { label: string; href: string } }) {
+function baseEmail({
+  title,
+  intro,
+  rows = [],
+  cta,
+}: {
+  title: string
+  intro: string
+  rows?: [string, string][]
+  cta?: { label: string; href: string }
+}) {
   const rowHtml = rows
     .map(
       ([k, v]) => `
@@ -94,7 +104,7 @@ export function billingEmailHtml(e: BillingEmail): string {
     case "trial_expired":
       return baseEmail({
         title: "Your free trial has ended",
-        intro: `Your ${e.name} page is paused — guests visiting your QR or link see the Mooko homepage. Everything is preserved; activate a plan and your page is back instantly.`,
+        intro: `Your ${e.name} page is paused — guests scanning your QR code or opening your link see a "temporarily unavailable" message. Everything is preserved; activate a plan and your page is back instantly.`,
         rows: [["Status", "Expired"]],
         cta: { label: "Renew subscription", href: billingHref },
       })
@@ -108,7 +118,7 @@ export function billingEmailHtml(e: BillingEmail): string {
     case "subscription_expired":
       return baseEmail({
         title: "Your subscription has expired",
-        intro: `Your ${e.name} page is paused. Guests see the Mooko homepage instead of your menu and details. Submit a renewal payment and everything returns instantly.`,
+        intro: `Your ${e.name} page is paused. Guests see a "temporarily unavailable" message instead of your menu and details. Submit a renewal payment and everything returns instantly.`,
         rows: [["Status", "Expired"]],
         cta: { label: "Renew subscription", href: billingHref },
       })

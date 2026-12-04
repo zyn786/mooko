@@ -31,17 +31,12 @@ export function MenuBrowser({
   const inputRef = useRef<HTMLInputElement>(null)
   const deferred = useDeferredValue(query)
 
-  const allItems = useMemo(
-    () => categories.flatMap((c) => c.items.map((item) => ({ item, category: c.name }))),
-    [categories],
-  )
+  const allItems = useMemo(() => categories.flatMap((c) => c.items.map((item) => ({ item, category: c.name }))), [categories])
   const featured = useMemo(() => allItems.filter((x) => x.item.isFeatured).map((x) => x.item), [allItems])
   const results = useMemo(() => {
     const q = fold(deferred.trim())
     if (!q) return null
-    return allItems.filter(({ item, category }) =>
-      fold(`${item.name} ${item.description ?? ""} ${category}`).includes(q),
-    )
+    return allItems.filter(({ item, category }) => fold(`${item.name} ${item.description ?? ""} ${category}`).includes(q))
   }, [allItems, deferred])
 
   const hasItems = allItems.length > 0
@@ -67,7 +62,10 @@ export function MenuBrowser({
         </Link>
         {searching ? (
           <div className="relative min-w-0 flex-1">
-            <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <SearchIcon
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
             <Input
               ref={inputRef}
               type="search"
@@ -76,7 +74,7 @@ export function MenuBrowser({
               placeholder="Search the menu"
               aria-label="Search the menu"
               enterKeyHint="search"
-              className="h-10 rounded-full bg-white pl-9"
+              className="h-11 rounded-full bg-white pl-9"
             />
           </div>
         ) : (
@@ -192,7 +190,6 @@ export function FeaturedCard({ item, onSelect }: { item: MenuItem; onSelect: (it
       type="button"
       onClick={() => onSelect(item)}
       className="pressable block w-full overflow-hidden rounded-2xl bg-white text-left shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_16px_rgb(0_0_0/0.05)] ring-1 ring-black/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      aria-label={`${item.name}, ${formatMoney(item.priceMinor, item.currency)}${item.isAvailable ? "" : ", sold out"}`}
     >
       {item.imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- Cloudinary thumbnail

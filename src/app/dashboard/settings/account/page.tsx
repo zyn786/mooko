@@ -23,16 +23,8 @@ export default function AccountPage() {
 async function Content() {
   const user = await requireUser("/dashboard/settings/account")
   const supabase = await createClient()
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("email, full_name, phone")
-    .eq("id", user.id)
-    .single()
+  const { data: profile } = await supabase.from("profiles").select("email, full_name, phone").eq("id", user.id).single()
   return (
-    <AccountForm
-      email={profile?.email ?? user.email ?? ""}
-      fullName={profile?.full_name ?? ""}
-      phone={profile?.phone ?? ""}
-    />
+    <AccountForm email={profile?.email ?? user.email ?? ""} fullName={profile?.full_name ?? ""} phone={profile?.phone ?? ""} />
   )
 }

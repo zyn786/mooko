@@ -94,6 +94,24 @@ test.describe("owner", () => {
     await expect(page.getByText(city)).toBeVisible({ timeout: 15_000 })
   })
 
+  test("adds and removes a branch", async ({ page }) => {
+    const name = `E2E Branch ${test.info().project.name} ${Date.now().toString(36)}`
+    await page.goto("/dashboard/branches")
+    await page.getByRole("button", { name: "Add branch" }).click()
+    const dialog = page.getByRole("dialog")
+    await fillStable(dialog.getByLabel("Branch name"), name)
+    await dialog.getByRole("button", { name: "Add branch" }).click()
+    const card = page.getByRole("main").getByRole("listitem").filter({ hasText: name })
+    await expect(card).toBeVisible({ timeout: 15_000 })
+
+    await card.getByRole("button", { name: "Remove" }).click()
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remove branch" }).click()
+    await expect(page.getByText("Branch removed.")).toBeVisible({ timeout: 15_000 })
+    await expect(card).toHaveCount(0)
+    // The main branch can never be removed.
+    await expect(page.getByText("can't be removed")).toBeVisible()
+  })
+
   test("invites a manager", async ({ page }) => {
     await page.goto("/dashboard/staff")
     await page.getByRole("button", { name: "Invite" }).click()

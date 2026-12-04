@@ -51,8 +51,16 @@ export function PaymentReviewPanel({ payment }: { payment: AdminPaymentRow }) {
   }
 
   const rows: [string, React.ReactNode][] = [
-    ["Amount", `${new Intl.NumberFormat("en-PK", { style: "currency", currency: payment.currency, currencyDisplay: "code" }).format(payment.amountMinor / 100)}`],
-    ["Transaction reference", <span key="ref" className="font-mono text-xs">{payment.transactionReference}</span>],
+    [
+      "Amount",
+      `${new Intl.NumberFormat("en-PK", { style: "currency", currency: payment.currency, currencyDisplay: "code" }).format(payment.amountMinor / 100)}`,
+    ],
+    [
+      "Transaction reference",
+      <span key="ref" className="font-mono text-xs">
+        {payment.transactionReference}
+      </span>,
+    ],
     ["Payment date", payment.paymentDate ?? "—"],
     ["Submitted", new Date(payment.submittedAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi" })],
     ["Method", payment.method?.name ?? "—"],
@@ -106,14 +114,21 @@ export function PaymentReviewPanel({ payment }: { payment: AdminPaymentRow }) {
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          {payment.status === "approved" && `Approved ${payment.reviewedAt ? new Date(payment.reviewedAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi" }) : ""}.`}
+          {payment.status === "approved" &&
+            `Approved ${payment.reviewedAt ? new Date(payment.reviewedAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi" }) : ""}.`}
           {payment.status === "rejected" && payment.rejectionReason ? `Rejected: ${payment.rejectionReason}` : null}
         </p>
       )}
 
       <div className="space-y-3 rounded-2xl border bg-white p-4 ring-1 ring-black/[0.05]">
         <h2 className="font-heading font-bold">Internal note</h2>
-        <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} className="bg-white" placeholder="Not visible to the owner" />
+        <Textarea
+          rows={2}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          className="bg-white"
+          placeholder="Not visible to the owner"
+        />
         <Button variant="outline" className="h-11 bg-white" onClick={saveNote} disabled={pending}>
           {pending && <Loader2Icon className="animate-spin" aria-hidden />} Save note
         </Button>
@@ -121,7 +136,10 @@ export function PaymentReviewPanel({ payment }: { payment: AdminPaymentRow }) {
 
       {payment.restaurant ? (
         <p className="text-sm">
-          <Link href={`/super-admin/restaurants/${payment.restaurant.id}`} className="underline underline-offset-4 hover:text-foreground">
+          <Link
+            href={`/super-admin/restaurants/${payment.restaurant.id}`}
+            className="underline underline-offset-4 hover:text-foreground"
+          >
             Open {payment.restaurant.name} in admin →
           </Link>
         </p>

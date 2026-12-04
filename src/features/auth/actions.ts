@@ -26,8 +26,7 @@ export async function requestLoginCode(_prev: FormState, formData: FormData): Pr
 
   const ip = hashIdentifier(await getClientIp())
   const allowed =
-    (await rateLimit(`otp:ip:${ip}`, 10, 15 * 60)) &&
-    (await rateLimit(`otp:email:${hashIdentifier(email)}`, 5, 15 * 60))
+    (await rateLimit(`otp:ip:${ip}`, 10, 15 * 60)) && (await rateLimit(`otp:email:${hashIdentifier(email)}`, 5, 15 * 60))
   if (!allowed) {
     return { error: "Too many attempts. Please wait a few minutes and try again." }
   }

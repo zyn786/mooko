@@ -96,27 +96,31 @@ test.afterAll(async ({}, info) => {
   if (info.project.name === ONLY_PROJECT) await ensureExpired()
 })
 
-test("expired profile redirects to the homepage with no restaurant data", async ({ page }) => {
+test("expired profile shows the friendly unavailable page with no restaurant data", async ({ page }) => {
   await page.goto(`/b/${SLUG}`)
-  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 })
+  await expect(page).toHaveURL(/\/unavailable$/, { timeout: 15_000 })
+  await expect(page.getByRole("heading", { name: "This page is taking a short break" })).toBeVisible()
   await expect(page.getByText(NAME)).toHaveCount(0)
 })
 
-test("expired menu, play and feedback all redirect home", async ({ page }) => {
+test("expired menu, play and feedback all land on the unavailable page", async ({ page }) => {
   for (const path of [`/b/${SLUG}/menu`, `/b/${SLUG}/play`, `/feedback/${SLUG}`]) {
     await page.goto(path)
-    await expect(page).toHaveURL(/\/$/, { timeout: 15_000 })
+    await expect(page).toHaveURL(/\/unavailable$/, { timeout: 15_000 })
     await expect(page.getByText(NAME)).toHaveCount(0)
   }
 })
 
-test("expired QR code redirects home; approval restores it immediately", async ({ page }) => {
+test("expired QR code lands on the unavailable page; approval restores it immediately", async ({ page }) => {
   await page.goto("/t/e2eexpcafe")
-  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 })
+  await expect(page).toHaveURL(/\/unavailable$/, { timeout: 15_000 })
 
   // Admin approves a payment → active subscription; the same printed code works again.
   const id = await ensureExpired()
   await activate(id)
-  await page.goto("/t/e2eexpcafe")
-  await expect(page).toHaveURL(new RegExp(`/b/${SLUG}$`), { timeout: 15_000 })
+  // Activated straight in the DB (no Server Action to expire the page cache), so check the
+  // QR route itself: it re-checks entitlement on every scan and now points at the live page.
+  const res = await page.request.get("/t/e2eexpcafe", { maxRedirects: 0 })
+  expect(res.status()).toBe(302)
+  expect(res.headers().location).toMatch(new RegExp(`/b/${SLUG}$`))
 })

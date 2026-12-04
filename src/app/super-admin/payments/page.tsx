@@ -7,6 +7,7 @@ import { cn } from "cn"
 import { EmptyState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { AdminSectionTabs } from "@/features/super-admin/components/section-tabs"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { ADMIN_PAGE_SIZE } from "@/features/super-admin/queries"
 import { listPaymentsForAdmin, PAYMENT_STATUSES } from "@/features/subscriptions/admin-queries"
@@ -28,7 +29,13 @@ const LABEL: Record<string, string> = {
   rejected: "Rejected",
   cancelled: "Cancelled",
 }
-const BADGE = { pending: "default", under_review: "outline", approved: "secondary", rejected: "destructive", cancelled: "outline" } as const
+const BADGE = {
+  pending: "default",
+  under_review: "outline",
+  approved: "secondary",
+  rejected: "destructive",
+  cancelled: "outline",
+} as const
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" })
 
 export default function PaymentsPage({ searchParams }: PageProps<"/super-admin/payments">) {
@@ -55,10 +62,8 @@ async function Payments({ searchParams }: Pick<PageProps<"/super-admin/payments"
 
   return (
     <>
-      <PageHeader
-        title="Payment verifications"
-        description="Review manual payment submissions and activate subscriptions."
-      />
+      <PageHeader title="Payments" description="Verify owners' manual payments, and manage the accounts they pay into." />
+      <AdminSectionTabs section="payments" />
 
       <nav aria-label="Filter by status" className="no-scrollbar -mx-1 mb-6 flex gap-2 overflow-x-auto px-1">
         {(["current", "all", ...PAYMENT_STATUSES] as const).map((s) => (
@@ -67,8 +72,10 @@ async function Payments({ searchParams }: Pick<PageProps<"/super-admin/payments"
             href={href({ status: s })}
             aria-current={filter.status === s ? "true" : undefined}
             className={cn(
-              "pressable inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold",
-              filter.status === s ? "bg-brand-black text-white" : "bg-white text-muted-foreground ring-1 ring-black/[0.06] hover:text-foreground",
+              "pressable inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold",
+              filter.status === s
+                ? "bg-brand-black text-white"
+                : "bg-white text-muted-foreground ring-1 ring-black/[0.06] hover:text-foreground",
             )}
           >
             {LABEL[s]}
@@ -88,14 +95,30 @@ async function Payments({ searchParams }: Pick<PageProps<"/super-admin/payments"
             <caption className="sr-only">Payment verification requests</caption>
             <thead className="border-b text-left text-xs tracking-wide text-muted-foreground uppercase">
               <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">Restaurant</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Owner</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Plan</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Amount</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Method</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Reference</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Submitted</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Status</th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Restaurant
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Owner
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Plan
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Amount
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Method
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Reference
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Submitted
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Status
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y">

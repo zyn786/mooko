@@ -1,5 +1,6 @@
 import "server-only"
 import { appUrl } from "@/config/env"
+import { resolveRange } from "@/features/analytics/range"
 import { qrSvgDataUrl } from "@/lib/qr"
 import { createClient } from "@/lib/supabase/server"
 
@@ -16,6 +17,22 @@ export type AccessPoint = {
   scanCount: number
   lastScannedAt: string | null
   qrDataUrl: string
+}
+
+/**
+ * Scans per code over the last 7 days (restaurant's local calendar), from engagement_events
+ * via the same RPC analytics uses. Map of access point id → scans; codes with none are absent.
+ */
+export async function getWeeklyScans(restaurantId: string, timeZone: string): Promise<Map<string, number>> {
+  const supabase = await createClient()
+  const range = resolveRange({ range: "7" }, timeZone)
+  const { data, error } = await supabase.rpc("restaurant_scans_by_access_point", {
+    p_restaurant: restaurantId,
+    p_from: range.from,
+    p_to: range.to,
+  })
+  if (error) throw new Error(`Failed to load scans: ${error.message}`)
+  return new Map((data ?? []).map((r) => [r.access_point_id, Number(r.scans)]))
 }
 
 export async function getAccessPoints(restaurantId: string): Promise<AccessPoint[]> {

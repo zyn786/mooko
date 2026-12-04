@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
@@ -76,7 +77,7 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
                   scroll={false}
                   aria-current={tab === key ? "page" : undefined}
                   className={cn(
-                    "pressable inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold",
+                    "pressable inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold",
                     tab === key
                       ? "bg-brand-black text-white shadow-sm"
                       : "bg-white text-muted-foreground ring-1 ring-black/[0.06] hover:text-foreground",
@@ -134,7 +135,15 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
         )}
       </div>
 
-      <LivePreview slug={restaurant.slug} live={live} />
+      <LivePreview
+        slug={restaurant.slug}
+        live={live}
+        // Changes whenever any tab saves (Wi-Fi and socials live in other tables), so the preview reloads.
+        version={createHash("sha1")
+          .update(JSON.stringify([restaurant.updated_at, extras]))
+          .digest("hex")
+          .slice(0, 12)}
+      />
     </div>
   )
 }

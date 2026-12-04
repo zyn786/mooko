@@ -15,7 +15,7 @@ test("QR code lifecycle: create, download, scan, retarget, deactivate", async ({
   await fillStable(dialog.getByLabel("Name"), label)
   await dialog.getByRole("button", { name: "Create" }).click()
 
-  const card = o.getByRole("listitem").filter({ hasText: label })
+  const card = o.getByRole("list", { name: "Your codes" }).getByRole("listitem").filter({ hasText: label })
   await expect(card).toBeVisible({ timeout: 15_000 })
   await expect(card).toContainText("0 scans")
   const url = (await card.locator("code").textContent())!.trim()
@@ -42,7 +42,7 @@ test("QR code lifecycle: create, download, scan, retarget, deactivate", async ({
   await g.goto(`/t/${code}`)
   await expect(g).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}$`))
   await o.reload()
-  await expect(o.getByRole("listitem").filter({ hasText: label })).toContainText("1 scan")
+  await expect(o.getByRole("list", { name: "Your codes" }).getByRole("listitem").filter({ hasText: label })).toContainText("1 scan")
 
   // Retarget to the menu
   await o.getByRole("combobox", { name: `${label} opens` }).click()
@@ -54,6 +54,15 @@ test("QR code lifecycle: create, download, scan, retarget, deactivate", async ({
   // Deactivate → "code not active"
   await o.getByRole("switch", { name: `${label} active` }).click()
   await expect(o.getByText(/Deactivated/)).toBeVisible({ timeout: 15_000 })
+  await g.goto(`/t/${code}`)
+  await expect(g.getByRole("heading", { name: /isn.t active/ })).toBeVisible()
+
+  // Remove for good (confirmed): the card disappears and the link stays dead.
+  const codes = o.getByRole("list", { name: "Your codes" })
+  await codes.getByRole("button", { name: `Remove ${label}` }).click()
+  await o.getByRole("alertdialog").getByRole("button", { name: /Remove (code|tag)/ }).click()
+  await expect(o.getByText("Code removed.").first()).toBeVisible({ timeout: 15_000 })
+  await expect(codes.getByRole("heading", { name: label })).toHaveCount(0)
   await g.goto(`/t/${code}`)
   await expect(g.getByRole("heading", { name: /isn.t active/ })).toBeVisible()
 

@@ -1,15 +1,20 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, InboxIcon, SearchIcon, XIcon } from "lucide-react"
-import { cn } from "cn"
 import {
-  EmptyState,
-  ForbiddenState,
-  NoRestaurantState,
-  PageHeader,
-  PageSkeleton,
-} from "@/components/dashboard/page-states"
+  CheckCheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ExternalLinkIcon,
+  InboxIcon,
+  MailIcon,
+  MessageSquareTextIcon,
+  SearchIcon,
+  StarIcon,
+  XIcon,
+} from "lucide-react"
+import { cn } from "cn"
+import { EmptyState, ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -40,13 +45,31 @@ function hrefFor(filter: FeedbackFilter, patch: Partial<FeedbackFilter>) {
   return qs ? `/dashboard/feedback?${qs}` : "/dashboard/feedback"
 }
 
+/** Five stars with the average filled proportionally (decorative; the number is the label). */
+function Stars({ value }: { value: number }) {
+  return (
+    <span aria-hidden className="relative mt-1.5 inline-flex">
+      <span className="flex gap-0.5">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <StarIcon key={i} className="size-4 fill-muted stroke-black/15" />
+        ))}
+      </span>
+      <span className="absolute inset-y-0 left-0 flex gap-0.5 overflow-hidden" style={{ width: `${(value / 5) * 100}%` }}>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <StarIcon key={i} className="size-4 shrink-0 fill-amber-400 stroke-amber-500" />
+        ))}
+      </span>
+    </span>
+  )
+}
+
 function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
     <Link
       href={href}
       aria-current={active ? "true" : undefined}
       className={cn(
-        "inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap",
+        "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap",
         active ? "border-brand-black bg-brand-black text-white" : "bg-white hover:bg-muted",
       )}
     >
@@ -91,33 +114,84 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
         }
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Card>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">New</p>
-            <p className="font-heading text-2xl font-bold">{summary.unread}</p>
+      <section aria-label="Summary" className="rise mb-6 grid gap-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] [--i:1]">
+        <Card className="gap-0">
+          <CardContent className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+            <div>
+              <p className="text-sm text-muted-foreground">Average rating · 30 days</p>
+              <p className="mt-1 flex items-baseline gap-1.5">
+                <span className="font-heading text-4xl font-extrabold tabular-nums">
+                  {summary.last30Average === null ? "—" : summary.last30Average.toFixed(1)}
+                </span>
+                <span className="text-sm text-muted-foreground">/ 5</span>
+              </p>
+              <Stars value={summary.last30Average ?? 0} />
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                From {summary.last30Count} {summary.last30Count === 1 ? "guest" : "guests"}
+              </p>
+            </div>
+            <ul className="space-y-1.5" aria-label="Ratings breakdown, last 30 days">
+              {[5, 4, 3, 2, 1].map((star) => {
+                const count = summary.distribution[star - 1] ?? 0
+                const pct = summary.last30Count ? Math.round((count / summary.last30Count) * 100) : 0
+                return (
+                  <li key={star}>
+                    <Link
+                      href={hrefFor(filter, { status: "all", rating: star >= 4 ? "high" : star === 3 ? "mid" : "low" })}
+                      className="group grid min-h-11 grid-cols-[2.25rem_minmax(0,1fr)_2rem] items-center gap-2 rounded-md text-xs"
+                      aria-label={`${star} stars: ${count} ${count === 1 ? "guest" : "guests"}`}
+                    >
+                      <span className="inline-flex items-center gap-0.5 font-medium tabular-nums">
+                        {star} <StarIcon className="size-3 fill-amber-400 stroke-amber-500" aria-hidden />
+                      </span>
+                      <span className="h-2 overflow-hidden rounded-full bg-muted">
+                        <span
+                          className={cn(
+                            "block h-full rounded-full group-hover:opacity-80",
+                            star >= 4 ? "bg-brand-lime-strong" : star === 3 ? "bg-amber-400" : "bg-red-400",
+                          )}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </span>
+                      <span className="text-right text-muted-foreground tabular-nums">{count}</span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">Last 30 days</p>
-            <p className="font-heading text-2xl font-bold">{summary.last30Count}</p>
-          </CardContent>
-        </Card>
-        <Card className="col-span-2 sm:col-span-1">
-          <CardContent>
-            <p className="text-sm text-muted-foreground">Average rating (30 days)</p>
-            <p className="font-heading text-2xl font-bold">
-              {summary.last30Average === null ? "—" : `${summary.last30Average.toFixed(1)} / 5`}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Link
+            href={hrefFor(filter, { status: "new", rating: "all" })}
+            className={cn(
+              "pressable flex flex-col justify-between rounded-2xl p-5 ring-1",
+              summary.unread ? "bg-brand-lime ring-brand-lime-strong/40" : "bg-white ring-black/[0.05] hover:bg-muted/40",
+            )}
+          >
+            <MailIcon className="size-5" aria-hidden />
+            <span className="mt-6">
+              <span className="block font-heading text-3xl font-extrabold tabular-nums">{summary.unread}</span>
+              <span className={cn("text-sm", summary.unread ? "text-brand-black/70" : "text-muted-foreground")}>New to read</span>
+            </span>
+          </Link>
+          <div className="flex flex-col justify-between rounded-2xl bg-white p-5 ring-1 ring-black/[0.05]">
+            <MessageSquareTextIcon className="size-5" aria-hidden />
+            <span className="mt-6">
+              <span className="block font-heading text-3xl font-extrabold tabular-nums">{summary.last30Count}</span>
+              <span className="text-sm text-muted-foreground">Last 30 days</span>
+            </span>
+          </div>
+        </div>
+      </section>
 
-      <div className="mb-6 space-y-3">
+      <div className="rise mb-6 space-y-3 [--i:2]">
         {/* Plain GET form: works without JS; keeps the other filters. */}
         <form role="search" action="/dashboard/feedback" className="relative max-w-md">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <SearchIcon
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
           <Input
             type="search"
             name="q"
@@ -140,27 +214,65 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
             </Link>
           ) : null}
         </form>
-        <nav aria-label="Filter by status" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          <Chip href={hrefFor(filter, { status: "new" })} active={filter.status === "new"}>New</Chip>
-          <Chip href={hrefFor(filter, { status: "reviewed" })} active={filter.status === "reviewed"}>Reviewed</Chip>
-          <Chip href={hrefFor(filter, { status: "archived" })} active={filter.status === "archived"}>Archived</Chip>
-          <Chip href={hrefFor(filter, { status: "all" })} active={filter.status === "all"}>All</Chip>
+        <nav aria-label="Filter by status" className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          <Chip href={hrefFor(filter, { status: "new" })} active={filter.status === "new"}>
+            New
+            {summary.unread ? (
+              <span
+                className={cn(
+                  "ml-1.5 rounded-full px-1.5 text-xs font-bold tabular-nums",
+                  filter.status === "new" ? "bg-brand-lime text-brand-black" : "bg-brand-black text-white",
+                )}
+              >
+                {summary.unread}
+              </span>
+            ) : null}
+          </Chip>
+          <Chip href={hrefFor(filter, { status: "reviewed" })} active={filter.status === "reviewed"}>
+            Reviewed
+          </Chip>
+          <Chip href={hrefFor(filter, { status: "archived" })} active={filter.status === "archived"}>
+            Archived
+          </Chip>
+          <Chip href={hrefFor(filter, { status: "all" })} active={filter.status === "all"}>
+            All
+          </Chip>
         </nav>
-        <nav aria-label="Filter by rating and sort" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          <Chip href={hrefFor(filter, { rating: "all" })} active={filter.rating === "all"}>Any rating</Chip>
-          <Chip href={hrefFor(filter, { rating: "low" })} active={filter.rating === "low"}>1–2 ★</Chip>
-          <Chip href={hrefFor(filter, { rating: "mid" })} active={filter.rating === "mid"}>3 ★</Chip>
-          <Chip href={hrefFor(filter, { rating: "high" })} active={filter.rating === "high"}>4–5 ★</Chip>
+        <nav aria-label="Filter by rating and sort" className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          <Chip href={hrefFor(filter, { rating: "all" })} active={filter.rating === "all"}>
+            Any rating
+          </Chip>
+          <Chip href={hrefFor(filter, { rating: "low" })} active={filter.rating === "low"}>
+            1–2 ★
+          </Chip>
+          <Chip href={hrefFor(filter, { rating: "mid" })} active={filter.rating === "mid"}>
+            3 ★
+          </Chip>
+          <Chip href={hrefFor(filter, { rating: "high" })} active={filter.rating === "high"}>
+            4–5 ★
+          </Chip>
           <span className="mx-1 w-px shrink-0 bg-border" aria-hidden />
-          <Chip href={hrefFor(filter, { sort: "newest" })} active={filter.sort === "newest"}>Newest</Chip>
-          <Chip href={hrefFor(filter, { sort: "oldest" })} active={filter.sort === "oldest"}>Oldest</Chip>
-          <Chip href={hrefFor(filter, { sort: "lowest" })} active={filter.sort === "lowest"}>Lowest first</Chip>
+          <Chip href={hrefFor(filter, { sort: "newest" })} active={filter.sort === "newest"}>
+            Newest
+          </Chip>
+          <Chip href={hrefFor(filter, { sort: "oldest" })} active={filter.sort === "oldest"}>
+            Oldest
+          </Chip>
+          <Chip href={hrefFor(filter, { sort: "lowest" })} active={filter.sort === "lowest"}>
+            Lowest first
+          </Chip>
         </nav>
       </div>
 
       {entries.length === 0 ? (
         <EmptyState
-          icon={<InboxIcon className="size-5" aria-hidden />}
+          icon={
+            filter.status === "new" && filter.rating === "all" && !filter.q ? (
+              <CheckCheckIcon className="size-5" aria-hidden />
+            ) : (
+              <InboxIcon className="size-5" aria-hidden />
+            )
+          }
           title={
             filter.q
               ? `No comments match "${filter.q}"`
@@ -170,8 +282,21 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
           }
           body={
             summary.last30Count === 0 && filter.status === "new"
-              ? "When guests send feedback from your page, it will appear here."
-              : "Try another filter."
+              ? "When guests send feedback from your page, it appears here. Only you and your team can see it."
+              : filter.status === "new" && filter.rating === "all" && !filter.q
+                ? "No new feedback to read. Earlier messages are under Reviewed and All."
+                : "Try another filter or clear your search."
+          }
+          action={
+            filter.status === "new" && filter.rating === "all" && !filter.q ? (
+              <Button asChild variant="outline" className="h-11 bg-white">
+                <Link href={hrefFor(filter, { status: "all" })}>See all feedback</Link>
+              </Button>
+            ) : (
+              <Button asChild variant="outline" className="h-11 bg-white">
+                <Link href="/dashboard/feedback">Clear filters</Link>
+              </Button>
+            )
           }
         />
       ) : (

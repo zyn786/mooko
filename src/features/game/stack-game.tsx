@@ -1,15 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
-import {
-  ArrowDownIcon,
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  ChevronsDownIcon,
-  PauseIcon,
-  PlayIcon,
-  RotateCwIcon,
-} from "lucide-react"
+import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ChevronsDownIcon, PauseIcon, PlayIcon, RotateCwIcon } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import {
@@ -88,7 +80,8 @@ export function StackGame() {
     ctx.fillRect(0, 0, w, h)
     // subtle grid
     ctx.fillStyle = "#E8EAE5"
-    for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) ctx.fillRect(x * cell + cell / 2 - 1, y * cell + cell / 2 - 1, 2, 2)
+    for (let x = 0; x < COLS; x++)
+      for (let y = 0; y < ROWS; y++) ctx.fillRect(x * cell + cell / 2 - 1, y * cell + cell / 2 - 1, 2, 2)
 
     const g = game.current
     const block = (x: number, y: number, color: string, alpha = 1) => {

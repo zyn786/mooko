@@ -2,12 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
 import { ExternalLinkIcon, PlusIcon } from "lucide-react"
-import {
-  ForbiddenState,
-  NoRestaurantState,
-  PageHeader,
-  PageSkeleton,
-} from "@/components/dashboard/page-states"
+import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { AvailabilityBoard } from "@/features/menu/components/availability-board"
 import { CategoryDialog } from "@/features/menu/components/category-dialog"
@@ -15,6 +10,8 @@ import { MenuEditor } from "@/features/menu/components/menu-editor"
 import { getMenuForDashboard } from "@/features/menu/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getRestaurant } from "@/features/restaurants/queries"
+import { PlanLimitNotice } from "@/features/subscriptions/components/plan-limit-notice"
+import { getPlanUsage } from "@/features/subscriptions/queries"
 
 export const metadata: Metadata = { title: "Digital menu" }
 
@@ -36,12 +33,19 @@ async function MenuContent() {
     const menu = await getMenuForDashboard(restaurantId)
     return (
       <>
-        <PageHeader title="Menu availability" description="Mark items sold out when they run out, and back on when they return." />
+        <PageHeader
+          title="Menu availability"
+          description="Mark items sold out when they run out, and back on when they return."
+        />
         <AvailabilityBoard restaurantId={restaurantId} categories={menu.categories} />
       </>
     )
   }
-  const [menu, restaurant] = await Promise.all([getMenuForDashboard(restaurantId), getRestaurant(restaurantId)])
+  const [menu, restaurant, usage] = await Promise.all([
+    getMenuForDashboard(restaurantId),
+    getRestaurant(restaurantId),
+    getPlanUsage(restaurantId),
+  ])
   if (!restaurant) return <ForbiddenState />
   const live = restaurant.status === "active" && restaurant.is_published
 
@@ -72,6 +76,7 @@ async function MenuContent() {
           </>
         }
       />
+      <PlanLimitNotice kind="menu_items" usage={usage?.menu_items} canUpgrade={access.active.role === "owner"} className="mb-6" />
       <MenuEditor restaurantId={restaurantId} menu={menu} currency={restaurant.currency} />
     </>
   )

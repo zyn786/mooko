@@ -25,9 +25,7 @@ export async function getPageExtras(restaurantId: string) {
   if (wifi.error) throw new Error(`Failed to load Wi-Fi: ${wifi.error.message}`)
 
   return {
-    socials: Object.fromEntries((socials.data ?? []).map((s) => [s.platform, s.url])) as Partial<
-      Record<SocialPlatform, string>
-    >,
+    socials: Object.fromEntries((socials.data ?? []).map((s) => [s.platform, s.url])) as Partial<Record<SocialPlatform, string>>,
     wifi: wifi.data
       ? {
           ssid: wifi.data.ssid,

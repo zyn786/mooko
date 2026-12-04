@@ -81,8 +81,8 @@ export function InviteDialog({ restaurantId }: { restaurantId: string }) {
         {shareLink ? (
           <div className="space-y-4">
             <p className="text-sm">
-              Email delivery isn&apos;t set up yet, so no email was sent. Share this link — they must sign in
-              with the invited email address:
+              Email delivery isn&apos;t set up yet, so no email was sent. Share this link — they must sign in with the invited
+              email address:
             </p>
             <div className="flex gap-2">
               <Input readOnly value={shareLink} className="h-11" aria-label="Sign-in link" />
@@ -123,11 +123,7 @@ export function InviteDialog({ restaurantId }: { restaurantId: string }) {
             <FormField id="invite-name" label="Name (optional)" error={errors.fullName}>
               <Input id="invite-name" name="fullName" autoComplete="off" className="h-11" />
             </FormField>
-            <FormField
-              id="invite-role"
-              label="Role"
-              hint={ROLE_HINT[role]}
-            >
+            <FormField id="invite-role" label="Role" hint={ROLE_HINT[role]}>
               <Select value={role} onValueChange={(v) => setRole(v as TeamRole)}>
                 <SelectTrigger id="invite-role" className="h-11 w-full">
                   <SelectValue />

@@ -37,7 +37,11 @@ export async function notifyNewFeedback(restaurantId: string, rating: number, me
         sendEmail({
           to,
           subject: `New ${rating}-star feedback for ${name}`,
-          text: [`${stars} (${rating}/5) — new private feedback for ${name}.`, excerpt ? `\n“${excerpt}”` : "", `\nRead and reply: ${link}`].join("\n"),
+          text: [
+            `${stars} (${rating}/5) — new private feedback for ${name}.`,
+            excerpt ? `\n“${excerpt}”` : "",
+            `\nRead and reply: ${link}`,
+          ].join("\n"),
           html: `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#111111">
   <p style="font-size:20px;font-weight:800;margin:0 0 20px">mooko</p>
   <p style="font-size:22px;margin:0">${stars}</p>

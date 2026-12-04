@@ -92,10 +92,7 @@ export async function getMenuForDashboard(restaurantId: string): Promise<Menu> {
   if (error) throw new Error(`Failed to load menu: ${error.message}`)
   if (!menu) return { id: null, categories: [] }
 
-  const { data, error: catError } = await supabase
-    .from("menu_categories")
-    .select(SELECT)
-    .eq("menu_id", menu.id)
+  const { data, error: catError } = await supabase.from("menu_categories").select(SELECT).eq("menu_id", menu.id)
   if (catError) throw new Error(`Failed to load menu: ${catError.message}`)
   return shape(menu.id, (data ?? []) as CategoryRow[])
 }

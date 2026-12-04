@@ -7,6 +7,7 @@ import { Logo } from "@/components/brand/logo"
 import { Button } from "@/components/ui/button"
 import { SignOutButton } from "@/components/pwa/sign-out-button"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { ZodJitless } from "@/components/zod-jitless"
 import { AdminNav } from "@/features/super-admin/components/admin-nav"
 import { MfaGate } from "@/features/super-admin/components/mfa-gate"
 import { getAdminGate } from "@/features/super-admin/guard"
@@ -18,9 +19,18 @@ export const metadata: Metadata = {
 
 export default function SuperAdminLayout({ children }: LayoutProps<"/super-admin">) {
   return (
-    <Suspense fallback={<Shell><PageSkeleton /></Shell>}>
-      <Gate>{children}</Gate>
-    </Suspense>
+    <>
+      <ZodJitless />
+      <Suspense
+        fallback={
+          <Shell>
+            <PageSkeleton />
+          </Shell>
+        }
+      >
+        <Gate>{children}</Gate>
+      </Suspense>
+    </>
   )
 }
 
@@ -40,7 +50,7 @@ function SearchBox({ dark = false }: { dark?: boolean }) {
         aria-label="Quick search: restaurants"
         className={
           dark
-            ? "h-10 w-full rounded-xl bg-white/10 pr-3 pl-9 text-sm text-white placeholder:text-white/50 focus-visible:ring-2 focus-visible:ring-brand-lime focus-visible:outline-none"
+            ? "h-11 w-full rounded-xl bg-white/10 pr-3 pl-9 text-sm text-white placeholder:text-white/50 focus-visible:ring-2 focus-visible:ring-brand-lime focus-visible:outline-none"
             : "h-11 w-full rounded-xl bg-white pr-3 pl-9 text-sm ring-1 ring-black/[0.06] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         }
       />
@@ -54,7 +64,7 @@ function Shell({ children, nav = false }: { children: React.ReactNode; nav?: boo
       {nav ? (
         <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-brand-black text-white lg:flex">
           <div className="space-y-4 p-4">
-            <Link href="/super-admin" className="flex items-center gap-2 px-1">
+            <Link href="/super-admin" className="relative hit-target flex items-center gap-2 px-1">
               <Logo inverted />
               <span className="rounded-md bg-brand-lime px-2 py-0.5 text-[0.6875rem] font-bold text-brand-black">ADMIN</span>
             </Link>
@@ -64,7 +74,11 @@ function Shell({ children, nav = false }: { children: React.ReactNode; nav?: boo
             <AdminNav variant="sidebar" />
           </div>
           <div className="space-y-1 border-t border-white/10 p-3">
-            <Button asChild variant="ghost" className="h-11 w-full justify-start text-white/80 hover:bg-white/10 hover:text-white">
+            <Button
+              asChild
+              variant="ghost"
+              className="h-11 w-full justify-start text-white/80 hover:bg-white/10 hover:text-white"
+            >
               <Link href="/dashboard">
                 <LayoutGridIcon aria-hidden /> Restaurant dashboard
               </Link>
@@ -79,7 +93,7 @@ function Shell({ children, nav = false }: { children: React.ReactNode; nav?: boo
       <div className="min-w-0 flex-1">
         <header className={`safe-pt border-b bg-brand-black text-white ${nav ? "lg:hidden" : ""}`}>
           <div className="safe-px mx-auto flex h-14 max-w-6xl items-center justify-between gap-3">
-            <Link href="/super-admin" className="flex items-center gap-3">
+            <Link href="/super-admin" className="relative hit-target flex items-center gap-3">
               <Logo inverted />
               <span className="rounded-md bg-brand-lime px-2 py-0.5 text-xs font-bold text-brand-black">ADMIN</span>
             </Link>

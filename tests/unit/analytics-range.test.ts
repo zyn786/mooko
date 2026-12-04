@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { addDays, eachDay, resolveRange, todayIn } from "@/features/analytics/range"
+import { addDays, eachDay, percentChange, previousRange, resolveRange, todayIn } from "@/features/analytics/range"
 
 const TZ = "Asia/Karachi"
 // 2026-12-01T20:00Z is already 2 Dec in Karachi (UTC+5).
@@ -54,5 +54,26 @@ describe("date helpers", () => {
   })
   it("lists each day inclusively", () => {
     expect(eachDay("2026-12-30", "2027-01-02")).toEqual(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"])
+  })
+})
+
+describe("previousRange", () => {
+  it("is the same length, ending the day before", () => {
+    const r = resolveRange({ range: "7" }, TZ, NOW)
+    const prev = previousRange(r)
+    expect(prev).toMatchObject({ from: "2026-11-19", to: "2026-11-25", days: 7, preset: null })
+  })
+  it("works across a month boundary for custom ranges", () => {
+    const prev = previousRange(resolveRange({ from: "2026-11-01", to: "2026-11-15" }, TZ, NOW))
+    expect(prev).toMatchObject({ from: "2026-10-17", to: "2026-10-31", days: 15 })
+  })
+})
+
+describe("percentChange", () => {
+  it("rounds the change and hides it without a baseline", () => {
+    expect(percentChange(15, 10)).toBe(50)
+    expect(percentChange(5, 10)).toBe(-50)
+    expect(percentChange(10, 10)).toBe(0)
+    expect(percentChange(3, 0)).toBeNull()
   })
 })

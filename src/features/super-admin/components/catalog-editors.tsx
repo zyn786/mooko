@@ -1,8 +1,9 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { Loader2Icon, PlusIcon } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, Loader2Icon, PencilIcon, PlusIcon } from "lucide-react"
 import { toast } from "sonner"
+import { cn } from "cn"
 import { FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -16,25 +17,174 @@ import { PLAN_LIMIT_KEYS } from "../schemas"
 
 type Category = { id?: string; slug: string; name: string; sortOrder: number; isActive: boolean; restaurants?: number }
 
-export function CategoryRow({ category }: { category: Category }) {
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40)
+
+/**
+ * All categories, in the order owners see them in the category picker. Position is shown as
+ * #1, #2… and changed with up/down buttons (sort_order is stored as 10, 20, 30… internally).
+ */
+export function CategoryList({ categories }: { categories: (Category & { id: string })[] }) {
+  const [pending, startTransition] = useTransition()
+
+  function move(index: number, dir: -1 | 1) {
+    const target = index + dir
+    if (target < 0 || target >= categories.length) return
+    const next = [...categories]
+    ;[next[index], next[target]] = [next[target]!, next[index]!]
+    startTransition(async () => {
+      // Renumber 10, 20, 30… and save only rows whose position changed.
+      const changed = next.map((c, i) => ({ c, order: (i + 1) * 10 })).filter(({ c, order }) => c.sortOrder !== order)
+      for (const { c, order } of changed) {
+        const result = await saveCategory({
+          id: c.id,
+          name: c.name,
+          slug: c.slug,
+          sortOrder: String(order),
+          isActive: c.isActive,
+        })
+        if (!result.ok) {
+          toast.error(result.error)
+          return
+        }
+      }
+      toast.success(`${categories[index]!.name} moved ${dir < 0 ? "up" : "down"}.`)
+    })
+  }
+
+  return (
+    <ol aria-label="All categories" className="divide-y overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.06]">
+      {categories.map((c, i) => (
+        <li key={c.id}>
+          <CategoryListItem
+            category={c}
+            position={i + 1}
+            canUp={i > 0}
+            canDown={i < categories.length - 1}
+            busy={pending}
+            onMove={(dir) => move(i, dir)}
+          />
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** Compact read-only row; "Edit" swaps in the form for just this category. */
+export function CategoryListItem({
+  category,
+  position,
+  canUp,
+  canDown,
+  busy,
+  onMove,
+}: {
+  category: Category & { id: string }
+  position: number
+  canUp: boolean
+  canDown: boolean
+  busy: boolean
+  onMove: (dir: -1 | 1) => void
+}) {
+  const [editing, setEditing] = useState(false)
+  if (editing) {
+    return (
+      <div className="space-y-2 bg-muted/40 p-3">
+        <CategoryRow category={category} onSaved={() => setEditing(false)} />
+        <Button type="button" variant="ghost" className="h-10" onClick={() => setEditing(false)}>
+          Cancel
+        </Button>
+      </div>
+    )
+  }
+  const count = category.restaurants ?? 0
+  return (
+    <div className="flex items-center gap-3 px-3 py-3 sm:px-5">
+      <span
+        className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-sm font-semibold tabular-nums"
+        title="Position in the category picker"
+      >
+        <span className="sr-only">Position </span>
+        {position}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className={cn("truncate font-medium", !category.isActive && "text-muted-foreground")}>{category.name}</p>
+        <p className="truncate text-xs text-muted-foreground">
+          <span className="font-mono">{category.slug}</span> ·{" "}
+          {count === 0 ? "No restaurants yet" : `Used by ${count} ${count === 1 ? "restaurant" : "restaurants"}`}
+        </p>
+      </div>
+      <span
+        className={cn(
+          "hidden shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold sm:inline",
+          category.isActive ? "bg-brand-lime text-brand-black" : "bg-muted text-muted-foreground",
+        )}
+      >
+        {category.isActive ? "Active" : "Hidden"}
+      </span>
+      <div className="flex shrink-0 items-center">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-lg"
+          disabled={!canUp || busy}
+          onClick={() => onMove(-1)}
+          aria-label={`Move ${category.name} up`}
+        >
+          <ArrowUpIcon aria-hidden />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-lg"
+          disabled={!canDown || busy}
+          onClick={() => onMove(1)}
+          aria-label={`Move ${category.name} down`}
+        >
+          <ArrowDownIcon aria-hidden />
+        </Button>
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11 bg-white"
+        onClick={() => setEditing(true)}
+        aria-label={`Edit ${category.name}`}
+      >
+        <PencilIcon aria-hidden /> <span className="hidden sm:inline">Edit</span>
+      </Button>
+    </div>
+  )
+}
+
+export function CategoryRow({ category, onSaved }: { category: Category; onSaved?: () => void }) {
   const isNew = !category.id
   const [name, setName] = useState(category.name)
   const [slug, setSlug] = useState(category.slug)
-  const [sortOrder, setSortOrder] = useState(String(category.sortOrder))
+  const [slugTouched, setSlugTouched] = useState(!isNew)
   const [isActive, setIsActive] = useState(category.isActive)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [pending, startTransition] = useTransition()
 
   function save() {
     startTransition(async () => {
-      const result = await saveCategory({ id: category.id, name, slug, sortOrder, isActive })
+      // Position is managed with the up/down buttons; new categories go to the end.
+      const result = await saveCategory({ id: category.id, name, slug, sortOrder: String(category.sortOrder), isActive })
       setErrors(result.ok ? {} : (result.fieldErrors ?? {}))
       if (result.ok) {
         toast.success(result.message ?? "Saved.")
         if (isNew) {
           setName("")
           setSlug("")
+          setSlugTouched(false)
         }
+        onSaved?.()
       } else toast.error(result.error)
     })
   }
@@ -42,32 +192,48 @@ export function CategoryRow({ category }: { category: Category }) {
   const prefix = category.id ?? "new"
   return (
     <Card>
-      <CardContent className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_6rem_auto_auto]">
+      <CardContent className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
         <FormField id={`${prefix}-name`} label="Name" error={errors.name}>
-          <Input id={`${prefix}-name`} value={name} onChange={(e) => setName(e.target.value)} className="h-11" />
+          <Input
+            id={`${prefix}-name`}
+            value={name}
+            placeholder={isNew ? "e.g. Bakery" : undefined}
+            onChange={(e) => {
+              setName(e.target.value)
+              if (!slugTouched) setSlug(slugify(e.target.value))
+            }}
+            className="h-11"
+          />
         </FormField>
-        <FormField id={`${prefix}-slug`} label="Slug" error={errors.slug} hint={isNew ? undefined : "Fixed after creation"}>
-          <Input id={`${prefix}-slug`} value={slug} disabled={!isNew} onChange={(e) => setSlug(e.target.value)} className="h-11" />
-        </FormField>
-        <FormField id={`${prefix}-order`} label="Order" error={errors.sortOrder}>
-          <Input id={`${prefix}-order`} inputMode="numeric" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className="h-11" />
+        <FormField
+          id={`${prefix}-slug`}
+          label="Short code"
+          error={errors.slug}
+          hint={isNew ? "Filled in from the name. Can't be changed later." : "Can't be changed after creation."}
+        >
+          <Input
+            id={`${prefix}-slug`}
+            value={slug}
+            disabled={!isNew}
+            onChange={(e) => {
+              setSlugTouched(true)
+              setSlug(e.target.value)
+            }}
+            className="h-11 font-mono"
+          />
         </FormField>
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <Switch checked={isActive} onCheckedChange={setIsActive} aria-label={`${name || "New category"} active`} />
-          Active
+          {isActive ? "Shown" : "Hidden"}
         </label>
         <Button type="button" className="h-11" onClick={save} disabled={pending}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : isNew ? <PlusIcon aria-hidden /> : null}
-          {isNew ? "Add" : "Save"}
+          {isNew ? "Add category" : "Save"}
         </Button>
-        {!isNew && typeof category.restaurants === "number" ? (
-          <p className="text-xs text-muted-foreground sm:col-span-5">{category.restaurants} restaurants</p>
-        ) : null}
       </CardContent>
     </Card>
   )
 }
-
 type Plan = {
   id?: string
   slug: string
@@ -131,7 +297,13 @@ export function PlanCard({ plan }: { plan: Plan }) {
               <Input id={`${prefix}-slug`} name="slug" defaultValue={plan.slug} disabled={!isNew} className="h-11" />
             </FormField>
             <FormField id={`${prefix}-price`} label="Price / month (PKR)" error={errors.price}>
-              <Input id={`${prefix}-price`} name="price" inputMode="decimal" defaultValue={minorToMajorInput(plan.price_minor)} className="h-11" />
+              <Input
+                id={`${prefix}-price`}
+                name="price"
+                inputMode="decimal"
+                defaultValue={minorToMajorInput(plan.price_minor)}
+                className="h-11"
+              />
             </FormField>
             <FormField id={`${prefix}-price-yearly`} label="Price / year (PKR)" error={errors.priceYearly}>
               <Input
@@ -173,7 +345,9 @@ export function PlanCard({ plan }: { plan: Plan }) {
           <div className="flex flex-wrap items-end gap-3">
             <FormField id={`${prefix}-period`} label="Billing">
               <Select value={billingPeriod} onValueChange={setBillingPeriod}>
-                <SelectTrigger id={`${prefix}-period`} className="h-11 w-36"><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${prefix}-period`} className="h-11 w-36">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="monthly">Monthly</SelectItem>
                   <SelectItem value="yearly">Yearly</SelectItem>
@@ -182,7 +356,13 @@ export function PlanCard({ plan }: { plan: Plan }) {
               </Select>
             </FormField>
             <FormField id={`${prefix}-order`} label="Order">
-              <Input id={`${prefix}-order`} name="sortOrder" inputMode="numeric" defaultValue={String(plan.sort_order)} className="h-11 w-24" />
+              <Input
+                id={`${prefix}-order`}
+                name="sortOrder"
+                inputMode="numeric"
+                defaultValue={String(plan.sort_order)}
+                className="h-11 w-24"
+              />
             </FormField>
             <label className="flex min-h-11 items-center gap-2 text-sm">
               <Switch checked={isActive} onCheckedChange={setIsActive} aria-label={`${plan.name || "New plan"} active`} />

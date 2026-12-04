@@ -1,21 +1,64 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, SearchIcon, StoreIcon } from "lucide-react"
+import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, PlusIcon, SearchIcon, StoreIcon, UserIcon } from "lucide-react"
 import { cn } from "cn"
 import { EmptyState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { StatusActions } from "@/features/super-admin/components/status-actions"
 import { getAdminGate } from "@/features/super-admin/guard"
-import { ADMIN_PAGE_SIZE, listRestaurantsForAdmin } from "@/features/super-admin/queries"
+import {
+  ADMIN_PAGE_SIZE,
+  countRestaurantsByStatus,
+  listRestaurantsForAdmin,
+  type AdminRestaurantRow,
+} from "@/features/super-admin/queries"
 import { adminListFilterSchema } from "@/features/super-admin/schemas"
 
 export const metadata: Metadata = { title: "Restaurants" }
 
-const STATUS_BADGE = { pending: "outline", active: "default", suspended: "destructive", archived: "secondary" } as const
+const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" })
+const joinedFmt = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "Asia/Karachi" })
+const DAY_MS = 86_400_000
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return (parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] ?? "?").slice(0, 2)).toUpperCase()
+}
+
+/** Can a guest actually open this restaurant's page right now? */
+function liveState(r: AdminRestaurantRow): { label: string; tone: "live" | "warn" | "off" } {
+  if (r.status === "archived") return { label: "Archived", tone: "off" }
+  if (r.status === "suspended") return { label: "Suspended", tone: "warn" }
+  if (r.status === "pending") return { label: "Awaiting approval", tone: "warn" }
+  if (!r.isPublished) return { label: "Unpublished", tone: "off" }
+  if (!r.entitled) return { label: "Offline · no plan", tone: "warn" }
+  return { label: "Live", tone: "live" }
+}
+
+function subscriptionLine(r: AdminRestaurantRow): { title: string; detail?: string } {
+  const s = r.subscription
+  if (!s) return { title: "No plan", detail: "Trial or subscription ended" }
+  const end = s.endsAt ? new Date(s.endsAt) : null
+  if (s.status === "trialing") {
+    if (!end) return { title: "Free trial" }
+    const days = Math.ceil((end.getTime() - Date.now()) / DAY_MS)
+    return {
+      title: "Free trial",
+      detail:
+        days > 0 ? `${days} ${days === 1 ? "day" : "days"} left · ends ${dayFmt.format(end)}` : `Ended ${dayFmt.format(end)}`,
+    }
+  }
+  const plan = s.plan ?? "Subscription"
+  const until = !end
+    ? "No end date"
+    : end.getTime() - Date.now() > 50 * 365 * DAY_MS
+      ? "No expiry"
+      : `Paid until ${dayFmt.format(end)}`
+  return s.status === "past_due" ? { title: `${plan} · past due`, detail: until } : { title: plan, detail: until }
+}
 
 export default function RestaurantsAdminPage({ searchParams }: PageProps<"/super-admin/restaurants">) {
   return (
@@ -29,7 +72,11 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
   const gate = await getAdminGate()
   if (gate.kind !== "ok") return null
   const filter = adminListFilterSchema.parse(await searchParams)
-  const { rows, total } = await listRestaurantsForAdmin(filter)
+  const [{ rows, total }, counts] = await Promise.all([listRestaurantsForAdmin(filter), countRestaurantsByStatus()])
+  // "Pending" only exists for restaurants created before auto-publish (D26); hide the tab when empty.
+  const tabs = (["all", "active", "pending", "suspended", "archived"] as const).filter(
+    (s) => s !== "pending" || counts.pending > 0 || filter.status === "pending",
+  )
   const pages = Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE))
   const href = (patch: Partial<typeof filter>) => {
     const next = { ...filter, page: 1, ...patch }
@@ -69,57 +116,150 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
             <SearchIcon aria-hidden />
           </Button>
         </form>
-        <nav aria-label="Filter by status" className="-mx-1 flex gap-2 overflow-x-auto px-1">
-          {(["all", "pending", "active", "suspended", "archived"] as const).map((s) => (
-            <Link
-              key={s}
-              href={href({ status: s })}
-              aria-current={filter.status === s ? "true" : undefined}
-              className={cn(
-                "inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium capitalize whitespace-nowrap",
-                filter.status === s ? "border-brand-black bg-brand-black text-white" : "bg-white hover:bg-muted",
-              )}
-            >
-              {s}
-            </Link>
-          ))}
+        <nav aria-label="Filter by status" className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
+          {tabs.map((s) => {
+            const active = filter.status === s
+            return (
+              <Link
+                key={s}
+                href={href({ status: s })}
+                aria-current={active ? "true" : undefined}
+                className={cn(
+                  "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border pr-2 pl-4 text-sm font-medium capitalize whitespace-nowrap",
+                  active ? "border-brand-black bg-brand-black text-white" : "bg-white hover:bg-muted",
+                )}
+              >
+                {s}
+                <span
+                  className={cn(
+                    "min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs tabular-nums",
+                    active ? "bg-white/15" : "bg-muted",
+                  )}
+                >
+                  {counts[s].toLocaleString("en-PK")}
+                </span>
+              </Link>
+            )
+          })}
         </nav>
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState icon={<StoreIcon className="size-5" aria-hidden />} title="No restaurants found" body="Try another search or filter." />
+        <EmptyState
+          icon={<StoreIcon className="size-5" aria-hidden />}
+          title="No restaurants found"
+          body="Try another search or filter."
+        />
       ) : (
         <ul className="space-y-3">
-          {rows.map((r) => (
-            <li key={r.id}>
-              <Card>
-                <CardContent className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link href={`/super-admin/restaurants/${r.id}`} className="truncate font-heading font-semibold underline-offset-4 hover:underline">
-                        {r.name}
-                      </Link>
-                      <Badge variant={STATUS_BADGE[r.status]} className="capitalize">{r.status}</Badge>
-                      {r.isPublished ? <Badge variant="secondary">Published</Badge> : null}
-                      {r.plan ? <Badge variant="outline">{r.plan}</Badge> : null}
+          {rows.map((r) => {
+            const live = liveState(r)
+            const sub = subscriptionLine(r)
+            return (
+              <li key={r.id}>
+                <Card className="py-0">
+                  <CardContent className="grid gap-4 p-5 md:grid-cols-[minmax(0,1fr)_14rem_auto] md:items-center">
+                    {/* Identity */}
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "grid size-11 shrink-0 place-items-center rounded-xl font-heading text-sm font-bold",
+                          live.tone === "live" ? "bg-brand-black text-brand-lime" : "bg-muted text-muted-foreground",
+                        )}
+                      >
+                        {initials(r.name)}
+                      </span>
+                      <div className="min-w-0">
+                        <Link
+                          href={`/super-admin/restaurants/${r.id}`}
+                          className="flex min-h-11 items-center truncate font-heading font-semibold underline-offset-4 hover:underline"
+                        >
+                          {r.name}
+                        </Link>
+                        <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                          {live.tone === "live" ? (
+                            <a
+                              href={`/b/${r.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
+                            >
+                              /b/{r.slug}
+                              <ExternalLinkIcon className="size-3" aria-hidden />
+                              <span className="sr-only">(opens public page)</span>
+                            </a>
+                          ) : (
+                            <span>/b/{r.slug}</span>
+                          )}
+                          {[r.category, r.city].filter(Boolean).map((x) => (
+                            <span key={x}>· {x}</span>
+                          ))}
+                          <span>· joined {joinedFmt.format(new Date(r.createdAt))}</span>
+                        </p>
+                        <p className="flex min-w-0 items-center gap-1.5 text-sm">
+                          <UserIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                          {r.owners.length ? (
+                            <span className="truncate">
+                              {r.owners
+                                .map((o) => `${o.email ?? "unknown"}${o.status === "invited" ? " (invited)" : ""}`)
+                                .join(", ")}
+                            </span>
+                          ) : (
+                            <Link
+                              href={`/super-admin/restaurants/${r.id}`}
+                              className="inline-flex min-h-11 items-center font-medium text-amber-700 underline-offset-4 hover:underline"
+                            >
+                              No owner yet — add one
+                            </Link>
+                          )}
+                        </p>
+                      </div>
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                      /b/{r.slug}
-                      {r.category ? ` · ${r.category}` : ""}
-                      {r.city ? ` · ${r.city}` : ""}
-                    </p>
-                    <p className="text-sm break-all text-muted-foreground">
-                      Owner:{" "}
-                      {r.owners.length
-                        ? r.owners.map((o) => `${o.email ?? "unknown"}${o.status === "invited" ? " (invited)" : ""}`).join(", ")
-                        : "none"}
-                    </p>
-                  </div>
-                  <StatusActions restaurantId={r.id} name={r.name} status={r.status} />
-                </CardContent>
-              </Card>
-            </li>
-          ))}
+
+                    {/* Guest page + plan */}
+                    <div className="space-y-1.5 md:border-l md:pl-4">
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                          live.tone === "live" && "bg-brand-lime text-brand-black",
+                          live.tone === "warn" && "bg-amber-100 text-amber-900",
+                          live.tone === "off" && "bg-muted text-muted-foreground",
+                        )}
+                      >
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "size-1.5 rounded-full",
+                            live.tone === "live"
+                              ? "bg-brand-black"
+                              : live.tone === "warn"
+                                ? "bg-amber-600"
+                                : "bg-muted-foreground",
+                          )}
+                        />
+                        {live.label}
+                      </span>
+                      <p className="text-sm">
+                        <span className="font-medium">{sub.title}</span>
+                        {sub.detail ? <span className="block text-xs text-muted-foreground">{sub.detail}</span> : null}
+                      </p>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex items-center gap-2 md:justify-end">
+                      <Button asChild variant="outline" className="h-11 bg-white">
+                        <Link href={`/super-admin/restaurants/${r.id}`} aria-label={`Open ${r.name}`}>
+                          Open
+                        </Link>
+                      </Button>
+                      <StatusActions restaurantId={r.id} name={r.name} status={r.status} />
+                    </div>
+                  </CardContent>
+                </Card>
+              </li>
+            )
+          })}
         </ul>
       )}
 
@@ -127,15 +267,25 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
         <nav aria-label="Pagination" className="mt-6 flex items-center justify-between gap-2">
           {filter.page > 1 ? (
             <Button asChild variant="outline" className="h-11 bg-white">
-              <Link href={href({ page: filter.page - 1 })}><ChevronLeftIcon aria-hidden /> Previous</Link>
+              <Link href={href({ page: filter.page - 1 })}>
+                <ChevronLeftIcon aria-hidden /> Previous
+              </Link>
             </Button>
-          ) : <span />}
-          <span className="text-sm text-muted-foreground">Page {filter.page} of {pages}</span>
+          ) : (
+            <span />
+          )}
+          <span className="text-sm text-muted-foreground">
+            Page {filter.page} of {pages}
+          </span>
           {filter.page < pages ? (
             <Button asChild variant="outline" className="h-11 bg-white">
-              <Link href={href({ page: filter.page + 1 })}>Next <ChevronRightIcon aria-hidden /></Link>
+              <Link href={href({ page: filter.page + 1 })}>
+                Next <ChevronRightIcon aria-hidden />
+              </Link>
             </Button>
-          ) : <span />}
+          ) : (
+            <span />
+          )}
         </nav>
       ) : null}
     </>

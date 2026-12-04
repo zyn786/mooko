@@ -1,30 +1,153 @@
-# Deployment
+# Deployment (V1)
 
 ## Environments
 
-| Env | App | Database | URL |
-|---|---|---|---|
-| Local | `pnpm dev` | Supabase local (Docker) or staging branch | http://localhost:3000 |
-| Staging | Vercel Preview | Supabase project `mooko-staging` | Vercel preview URL / staging.mooko.app |
-| Production | Vercel Production | Supabase project `mooko-prod` (separate) | https://mooko.app |
+| Env        | App               | Database                                       | URL                   |
+| ---------- | ----------------- | ---------------------------------------------- | --------------------- |
+| Local      | `pnpm dev`        | Staging project `kriyplhzbsveafxbutew` (Tokyo) | http://localhost:3000 |
+| Staging    | Vercel Preview    | Same staging project                           | Vercel preview URL    |
+| Production | Vercel Production | New project in Mumbai (`ap-south-1`)           | https://mooko.app     |
 
-Migrations: `supabase/migrations/*.sql`, applied with `pnpm supabase db push` to
-staging on merge to `main`, to production on release tag after staging smoke test.
-Never edit an applied migration — add a new one.
+Production uses its own Supabase project. Never point production at the staging database
+(`pnpm check:env --production` refuses it).
+
+## 1. Email: Resend + DNS (SPF, DKIM, DMARC)
+
+Two things send mail from `mooko.app`, and both go through Resend:
+
+- **Supabase Auth** (sign-in codes, invites) via SMTP.
+- **The app** (trial reminders, payment receipts, contact form) via Resend's API (`RESEND_API_KEY`).
+
+### DNS records
+
+In Resend → Domains → Add `mooko.app`, pick the region closest to users, then copy the
+**exact** values Resend shows into your DNS provider. They have this shape:
+
+| Type | Name                 | Value (example shape; copy the real one)                    | Purpose                    |
+| ---- | -------------------- | ----------------------------------------------------------- | -------------------------- |
+| TXT  | `resend._domainkey`  | `p=MIGfMA0GCSqGSIb3DQEB…` (long public key)                 | **DKIM** signs every email |
+| MX   | `send`               | `feedback-smtp.<region>.amazonses.com` (priority 10)        | Bounce handling            |
+| TXT  | `send`               | `v=spf1 include:amazonses.com ~all`                         | **SPF** for the sender     |
+| TXT  | `_dmarc`             | `v=DMARC1; p=none; rua=mailto:dmarc@mooko.app; fo=1`        | **DMARC** policy + reports |
+
+Notes:
+
+- SPF sits on the `send` subdomain (Resend's return-path), so it does not clash with an existing
+  SPF record on the root domain (e.g. Google Workspace for `support@mooko.app`). A name may have
+  only **one** SPF record. If you do add one at the root, merge the `include:` entries into it.
+- **DMARC rollout:** start with `p=none` and read the reports for 1–2 weeks. Once every legitimate
+  sender passes, move to `p=quarantine`, then `p=reject`. Create the `dmarc@` mailbox (or use a
+  DMARC report service) before adding `rua`.
+- Click **Verify** in Resend. All records must show "Verified" before going live.
+- Check: send a test sign-in code to a Gmail address. Open "Show original" and confirm
+  `SPF: PASS`, `DKIM: PASS`, `DMARC: PASS`.
+
+### Supabase Auth SMTP (production project)
+
+Authentication → Emails → SMTP settings:
+
+| Field         | Value                                  |
+| ------------- | -------------------------------------- |
+| Host          | `smtp.resend.com`                      |
+| Port          | `465`                                  |
+| Username      | `resend`                               |
+| Password      | a Resend API key (sending access only) |
+| Sender email  | `hello@mooko.app`                      |
+| Sender name   | `Mooko`                                |
+
+Without custom SMTP, Supabase's built-in mailer only delivers to project team members and is
+heavily rate limited, so sign-up codes will not reach real owners.
+
+## 2. Environment variables
+
+Set these in Vercel (Production). Values marked secret must **never** start with `NEXT_PUBLIC_`.
+
+| Variable                               | Secret | Where it comes from                                                   |
+| -------------------------------------- | :----: | --------------------------------------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`                  |        | `https://mooko.app`                                                   |
+| `NEXT_PUBLIC_SUPABASE_URL`             |        | Production project → Settings → API                                   |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |        | Production project → API keys (`sb_publishable_…`)                    |
+| `SUPABASE_SERVICE_ROLE_KEY`            |  yes   | Production project → API keys (secret key)                            |
+| `APP_ENCRYPTION_KEY`                   |  yes   | `openssl rand -hex 32`. Encrypts Wi-Fi passwords; changing it later makes saved ones unreadable |
+| `CRON_SECRET`                          |  yes   | `openssl rand -hex 32`. Same value goes into Supabase Vault (step 3)  |
+| `RESEND_API_KEY`                       |  yes   | Resend → API keys (sending access, domain `mooko.app`)                |
+| `RESEND_FROM_EMAIL`                    |        | `Mooko <hello@mooko.app>`                                             |
+| `CLOUDINARY_CLOUD_NAME`                |        | Cloudinary dashboard                                                  |
+| `CLOUDINARY_API_KEY`                   |  yes   | Cloudinary dashboard                                                  |
+| `CLOUDINARY_API_SECRET`                |  yes   | Cloudinary dashboard                                                  |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`       |        | Cloudflare Turnstile widget for `mooko.app`                           |
+| `TURNSTILE_SECRET_KEY`                 |  yes   | Same Turnstile widget                                                 |
+
+Check them before deploying (prints names only, never values):
+
+```bash
+node --env-file=.env.production.local scripts/check-env.mjs --production
+```
+
+## 3. First production deploy (in order)
+
+1. **Create the Supabase project** in Mumbai (`ap-south-1`). Enable Point-in-Time Recovery or
+   confirm daily backups on the plan.
+2. **Apply migrations:**
+   `pnpm supabase link --project-ref <prod-ref>` then `pnpm supabase db push`.
+   This creates the schema, RLS, RPCs, plans, categories, buckets and the cron jobs.
+3. **Cron secret in Vault.** In the SQL editor:
+   `select vault.update_secret((select id from vault.secrets where name = 'app-cron-secret'), '<CRON_SECRET>');`
+4. **Auth settings:**
+   - Site URL `https://mooko.app`; redirect URL `https://mooko.app/auth/callback`.
+   - Email OTP templates use `{{ .Token }}`.
+   - Custom SMTP as in section 1.
+   - Turn on leaked-password protection (Authentication → Password security).
+5. **Vercel:** set the env vars (section 2), add domains `mooko.app` and `www.mooko.app`
+   (www → apex redirect), deploy.
+6. **First Super Admin:**
+   `node --env-file=.env.production.local scripts/grant-super-admin.mjs you@example.com`,
+   then sign in at `/login` and enrol an authenticator app (MFA).
+7. **Plans:** review prices and limits in Super Admin → Subscriptions → Plans, and add a payment
+   method (Super Admin → Payments → Payment methods) so owners can pay.
+8. **Smoke test** (section 4). Then register a real test restaurant end to end: sign-up code email
+   arrives, page goes live, QR code scans, feedback arrives.
+9. **Advisors:** run Supabase security and performance advisors on the production project.
+
+## 4. Smoke test
+
+Read-only; safe against production. Exit code 0 = all passed.
+
+```bash
+pnpm smoke https://mooko.app
+pnpm smoke https://mooko.app --restaurant <a-live-slug>
+```
+
+It checks:
+- public pages return 200 with the right content;
+- unknown URLs return 404;
+- security headers are present (plus HSTS on https);
+- `/dashboard` and `/super-admin` redirect signed-out visitors to login;
+- the cron endpoint refuses calls without the secret (it fails if `CRON_SECRET` is unset);
+- an invalid QR code goes to `/t-not-found` with `no-store`;
+- the service worker is never cached and lists the private paths it skips;
+- the manifest is valid;
+- optionally, a given restaurant is live rather than showing the unavailable page.
+
+## 5. Every later release
+
+1. CI green: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`, E2E on staging.
+2. New migrations: apply to staging first, then `pnpm supabase db push` against production.
+   Never edit an applied migration; add a new one.
+3. Deploy, then `pnpm smoke https://mooko.app`.
 
 ## Production checklist
 
-- [ ] Domain mooko.app on Vercel, HTTPS, `www` → apex redirect
-- [ ] Supabase Auth: Site URL + redirect URLs (`https://mooko.app/auth/callback`)
-- [ ] Custom SMTP via Resend, sender domain verified (SPF, DKIM, DMARC)
-- [ ] Email templates use OTP `{{ .Token }}`
-- [ ] Migrations applied; `get_advisors` security + performance clean
-- [ ] RLS test suite run against production schema (no data)
-- [ ] All env vars set (server-only secrets not `NEXT_PUBLIC_`)
-- [ ] Error monitoring with PII scrubbing
-- [ ] Backups / PITR confirmed on Supabase plan
-- [ ] Manifest + SW validated (Lighthouse installable)
-- [ ] Printed QR + NFC tag tested against production URL
-- [ ] Manual device checklist (`TESTING_PLAN.md`)
-- [ ] Critical E2E journey green on staging
-- [ ] Production smoke test: profile, OTP login, wallet, terminal award on test restaurant
+- [ ] Resend domain verified: DKIM, SPF (`send`), DMARC `p=none` (→ quarantine after 2 weeks)
+- [ ] Supabase Auth custom SMTP via Resend; test code delivered to Gmail with SPF/DKIM/DMARC PASS
+- [ ] Auth Site URL + redirect URL; OTP templates use `{{ .Token }}`
+- [ ] Leaked-password protection on
+- [ ] Migrations applied; `app-cron-secret` set in Vault = `CRON_SECRET`
+- [ ] `check-env.mjs --production` passes
+- [ ] Domain + HTTPS; `www` → apex
+- [ ] Super Admin created and MFA enrolled
+- [ ] Plans reviewed; at least one payment method active
+- [ ] Backups / PITR confirmed
+- [ ] `pnpm smoke https://mooko.app` passes
+- [ ] Printed QR code and NFC tag tested against the production URL
+- [ ] Security + performance advisors clean

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useRef, useState, useTransition } from "react"
 import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { FormField } from "@/components/form-field"
@@ -17,7 +17,8 @@ export function PaymentMethodCard({ method }: { method: AdminPaymentMethod }) {
   const [isActive, setIsActive] = useState(method.isActive)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [pending, startTransition] = useTransition()
-  const prefix = method.id ?? "new-method"
+  const prefix = method.id || "new-method"
+  const formRef = useRef<HTMLFormElement>(null)
 
   function onSubmit(formData: FormData) {
     startTransition(async () => {
@@ -36,8 +37,10 @@ export function PaymentMethodCard({ method }: { method: AdminPaymentMethod }) {
         sortOrder: String(formData.get("sortOrder") ?? "0"),
       })
       setErrors(result.ok ? {} : (result.fieldErrors ?? {}))
-      if (result.ok) toast.success(result.message ?? "Saved.")
-      else toast.error(result.error)
+      if (result.ok) {
+        toast.success(result.message ?? "Saved.")
+        if (isNew) formRef.current?.reset()
+      } else toast.error(result.error)
     })
   }
 
@@ -53,13 +56,19 @@ export function PaymentMethodCard({ method }: { method: AdminPaymentMethod }) {
   return (
     <Card>
       <CardContent className="pt-6">
-        <form action={onSubmit} className="space-y-4" noValidate>
+        <form ref={formRef} action={onSubmit} className="space-y-4" noValidate>
           <div className="grid gap-3 sm:grid-cols-3">
             <FormField id={`${prefix}-name`} label="Name" error={errors.name}>
               <Input id={`${prefix}-name`} name="name" defaultValue={method.name} placeholder="Bank transfer" className="h-11" />
             </FormField>
             <FormField id={`${prefix}-provider`} label="Provider" error={errors.provider}>
-              <Input id={`${prefix}-provider`} name="provider" defaultValue={method.provider ?? ""} placeholder="Meezan Bank" className="h-11" />
+              <Input
+                id={`${prefix}-provider`}
+                name="provider"
+                defaultValue={method.provider ?? ""}
+                placeholder="Meezan Bank"
+                className="h-11"
+              />
             </FormField>
             <FormField id={`${prefix}-holder`} label="Account holder" error={errors.accountHolder}>
               <Input id={`${prefix}-holder`} name="accountHolder" defaultValue={method.accountHolder ?? ""} className="h-11" />
@@ -77,14 +86,32 @@ export function PaymentMethodCard({ method }: { method: AdminPaymentMethod }) {
               <Input id={`${prefix}-wallet`} name="walletNumber" defaultValue={method.walletNumber ?? ""} className="h-11" />
             </FormField>
             <FormField id={`${prefix}-currency`} label="Currency" error={errors.currency}>
-              <Input id={`${prefix}-currency`} name="currency" defaultValue={method.currency} maxLength={3} className="h-11 uppercase" />
+              <Input
+                id={`${prefix}-currency`}
+                name="currency"
+                defaultValue={method.currency}
+                maxLength={3}
+                className="h-11 uppercase"
+              />
             </FormField>
             <FormField id={`${prefix}-order`} label="Display order" error={errors.sortOrder}>
-              <Input id={`${prefix}-order`} name="sortOrder" inputMode="numeric" defaultValue={String(method.sortOrder)} className="h-11" />
+              <Input
+                id={`${prefix}-order`}
+                name="sortOrder"
+                inputMode="numeric"
+                defaultValue={String(method.sortOrder)}
+                className="h-11"
+              />
             </FormField>
           </div>
           <FormField id={`${prefix}-instructions`} label="Payment instructions" error={errors.instructions}>
-            <Textarea id={`${prefix}-instructions`} name="instructions" rows={2} defaultValue={method.instructions ?? ""} className="bg-white" />
+            <Textarea
+              id={`${prefix}-instructions`}
+              name="instructions"
+              rows={2}
+              defaultValue={method.instructions ?? ""}
+              className="bg-white"
+            />
           </FormField>
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex min-h-11 items-center gap-2 text-sm">

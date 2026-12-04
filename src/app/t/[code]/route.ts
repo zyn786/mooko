@@ -12,14 +12,14 @@ const noStore = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }
  * Universal QR / NFC entry point: https://mooko.app/t/<code>
  * Counts the scan, then redirects to the restaurant's live page. Printed codes keep
  * working when the restaurant changes its web address; lost tags can be deactivated.
- * Expired subscriptions redirect to the Mooko homepage — codes are never regenerated,
- * so links recover the moment a payment is approved (spec §2/§9).
+ * Lapsed (past the 7-day grace) or suspended subscriptions land on /unavailable — codes are
+ * never regenerated, so links recover the moment the admin reactivates or a payment is approved.
  */
 export async function GET(request: NextRequest, { params }: RouteContext<"/t/[code]">) {
   const { code: raw } = await params
   const code = raw.toLowerCase()
   const notFound = NextResponse.redirect(new URL("/t-not-found", request.url), { status: 302, headers: noStore })
-  const home = NextResponse.redirect(new URL("/", request.url), { status: 302, headers: noStore })
+  const unavailable = NextResponse.redirect(new URL("/unavailable", request.url), { status: 302, headers: noStore })
 
   if (!isValidCode(code)) return notFound
   if (!(await rateLimit(`scan:${hashIdentifier(await getClientIp())}`, 120, 60))) {
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/t/[co
     return notFound
   }
 
-  if ((await getEntitlement(ap.restaurant.id)) !== "active") return home
+  if ((await getEntitlement(ap.restaurant.id)) !== "active") return unavailable
 
   const { error } = await admin.rpc("record_scan", {
     p_access_point: ap.id,

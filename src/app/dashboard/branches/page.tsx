@@ -1,17 +1,14 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { PlusIcon } from "lucide-react"
-import {
-  ForbiddenState,
-  NoRestaurantState,
-  PageHeader,
-  PageSkeleton,
-} from "@/components/dashboard/page-states"
+import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { BranchDialog } from "@/features/branches/components/branch-dialog"
 import { BranchList } from "@/features/branches/components/branch-list"
 import { getBranches } from "@/features/branches/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
+import { PlanLimitNotice } from "@/features/subscriptions/components/plan-limit-notice"
+import { getPlanUsage } from "@/features/subscriptions/queries"
 
 export const metadata: Metadata = { title: "Branches" }
 
@@ -29,7 +26,7 @@ async function Branches() {
   if (access.kind === "forbidden") return <ForbiddenState />
 
   const restaurantId = access.active.restaurant.id
-  const branches = await getBranches(restaurantId)
+  const [branches, usage] = await Promise.all([getBranches(restaurantId), getPlanUsage(restaurantId)])
 
   return (
     <>
@@ -48,6 +45,7 @@ async function Branches() {
           />
         }
       />
+      <PlanLimitNotice kind="branches" usage={usage?.branches} canUpgrade={access.active.role === "owner"} className="mb-6" />
       <BranchList restaurantId={restaurantId} branches={branches} />
     </>
   )

@@ -9,7 +9,10 @@ export const METRICS = {
   profile_view: { label: "Page views", definition: "Times your restaurant page was opened." },
   menu_view: { label: "Menu views", definition: "Times your digital menu was opened." },
   wifi_reveal: { label: "Wi-Fi shown", definition: "Times a guest tapped Wi-Fi and saw the password." },
-  review_click: { label: "Google review taps", definition: "Taps on your Google review button (we can't see whether a review was posted)." },
+  review_click: {
+    label: "Google review taps",
+    definition: "Taps on your Google review button (we can't see whether a review was posted).",
+  },
   directions_click: { label: "Directions taps", definition: "Taps on Directions or your address." },
   contact_click: { label: "Contact taps", definition: "Taps on Call, WhatsApp, Website or email." },
   social_click: { label: "Social taps", definition: "Taps on your social media links." },
@@ -18,13 +21,7 @@ export const METRICS = {
 } as const
 
 export type EventMetric =
-  | "profile_view"
-  | "menu_view"
-  | "wifi_reveal"
-  | "review_click"
-  | "directions_click"
-  | "contact_click"
-  | "social_click"
+  "profile_view" | "menu_view" | "wifi_reveal" | "review_click" | "directions_click" | "contact_click" | "social_click"
 
 export const EVENT_METRICS: EventMetric[] = [
   "profile_view",

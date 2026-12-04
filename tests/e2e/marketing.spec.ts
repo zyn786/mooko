@@ -23,7 +23,8 @@ test("one-page site: all sections on the home page, one h1, no horizontal overfl
 })
 
 test("old page URLs redirect to their section", async ({ page }) => {
-  for (const id of ["features", "how-it-works", "pricing", "about", "contact"]) {
+  // /pricing is a real page since step 3; the rest are sections of the home page.
+  for (const id of ["features", "how-it-works", "about", "contact"]) {
     await page.goto(`/${id}`)
     await expect(page).toHaveURL(new RegExp(`/#${id}$`))
   }
@@ -37,8 +38,9 @@ test("navigation reaches every page (menu sheet on phones)", async ({ page }) =>
   if (isPhone) await open.click()
   const nav = page.getByRole("navigation", { name: isPhone ? "Mobile" : "Main" })
   await nav.getByRole("link", { name: "Pricing" }).click()
-  await expect(page).toHaveURL(/\/#pricing$/)
-  await expect(page.getByRole("heading", { level: 2, name: "Simple plans. No surprises." })).toBeInViewport()
+  await expect(page).toHaveURL(/\/pricing$/)
+  await expect(page.getByRole("heading", { level: 1, name: "Simple plans. No surprises." })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 2, name: "How billing works" })).toBeVisible()
 })
 
 test("pricing shows the active plans from the database", async ({ page }) => {
@@ -52,9 +54,9 @@ test("pricing shows the active plans from the database", async ({ page }) => {
   await expect(pricing.getByText(/PKR\s?[\d,]+/).first()).toBeVisible()
 })
 
-test("contact: WhatsApp support link and form validation", async ({ page }) => {
+test("contact: WhatsApp link and form validation", async ({ page }) => {
   await page.goto("/#contact")
-  await expect(page.getByRole("link", { name: /WhatsApp support/ }).first()).toHaveAttribute("href", /^https:\/\/wa\.me\/923249294234/)
+  await expect(page.getByRole("link", { name: /Chat on WhatsApp/ }).first()).toHaveAttribute("href", /^https:\/\/wa\.me\/923249294234/)
   await page.getByRole("button", { name: "Send message" }).click()
   await expect(page.getByText("Enter your name.")).toBeVisible()
   await fillStable(page.getByLabel("Your name"), "Bilal")

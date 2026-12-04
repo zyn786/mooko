@@ -7,18 +7,11 @@ import { createAdminClient } from "@/lib/supabase/admin"
  * The account grants nothing by itself: access comes from membership rows, which are
  * activated only after the person signs in with an emailed code.
  */
-export async function ensureAccountForEmail(
-  email: string,
-  fullName?: string,
-): Promise<{ userId: string } | { error: string }> {
+export async function ensureAccountForEmail(email: string, fullName?: string): Promise<{ userId: string } | { error: string }> {
   const admin = createAdminClient()
   if (!admin) return { error: "Invitations are not configured (missing service key)." }
 
-  const { data: existing, error: lookupError } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("email", email)
-    .maybeSingle()
+  const { data: existing, error: lookupError } = await admin.from("profiles").select("id").eq("email", email).maybeSingle()
   if (lookupError) {
     console.error("[team] profile lookup failed", lookupError.message)
     return { error: "Could not look up that email. Try again." }

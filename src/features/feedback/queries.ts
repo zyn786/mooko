@@ -20,9 +20,9 @@ export type FeedbackEntry = {
   reviewedAt: string | null
 }
 
-const BASE_COLUMNS = "id, overall_rating, food_rating, service_rating, atmosphere_rating, message, status, created_at, reviewed_at"
+const BASE_COLUMNS =
+  "id, overall_rating, food_rating, service_rating, atmosphere_rating, message, status, created_at, reviewed_at"
 const CONTACT_COLUMNS = "contact_name, contact_email, contact_phone"
-
 
 export async function getFeedbackPage(
   restaurantId: string,
@@ -86,19 +86,19 @@ export async function getFeedbackSummary(restaurantId: string) {
   const supabase = await createClient()
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
   const [unread, recent] = await Promise.all([
-    supabase
-      .from("feedback")
-      .select("id", { count: "exact", head: true })
-      .eq("restaurant_id", restaurantId)
-      .eq("status", "new"),
+    supabase.from("feedback").select("id", { count: "exact", head: true }).eq("restaurant_id", restaurantId).eq("status", "new"),
     supabase.from("feedback").select("overall_rating").eq("restaurant_id", restaurantId).gte("created_at", since).limit(5000),
   ])
   if (unread.error) throw new Error(`Failed to load feedback summary: ${unread.error.message}`)
   if (recent.error) throw new Error(`Failed to load feedback summary: ${recent.error.message}`)
   const ratings = (recent.data ?? []).map((r) => r.overall_rating)
+  /** Index 0 = one star … index 4 = five stars, last 30 days. */
+  const distribution = [0, 0, 0, 0, 0]
+  for (const r of ratings) if (r >= 1 && r <= 5) distribution[r - 1]!++
   return {
     unread: unread.count ?? 0,
     last30Count: ratings.length,
     last30Average: ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null,
+    distribution,
   }
 }

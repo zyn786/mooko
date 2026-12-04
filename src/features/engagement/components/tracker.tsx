@@ -2,13 +2,7 @@
 
 import { useEffect } from "react"
 
-type TrackType =
-  | "profile_view"
-  | "menu_view"
-  | "review_click"
-  | "social_click"
-  | "contact_click"
-  | "directions_click"
+type TrackType = "profile_view" | "menu_view" | "review_click" | "social_click" | "contact_click" | "directions_click"
 
 function send(restaurantId: string, type: TrackType) {
   try {

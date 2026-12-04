@@ -9,9 +9,10 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { FormError } from "@/components/ui/form-error"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { Honeypot, HONEYPOT_FIELD } from "@/components/honeypot"
 import { Turnstile } from "@/components/turnstile"
 import { submitFeedback } from "../public-actions"
-import { CONTACT_REQUIRED_MESSAGE } from "../schemas"
+import { CONTACT_REQUIRED_MESSAGE } from "../constants"
 import { StarRating } from "./star-rating"
 
 const MESSAGE_MAX = 2000
@@ -43,7 +44,7 @@ function SuccessTick() {
   )
 }
 
-const CARD ="rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]"
+const CARD = "rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]"
 
 export function FeedbackForm({
   restaurantId,
@@ -91,7 +92,7 @@ export function FeedbackForm({
         contactName: showContact ? String(formData.get("contactName") ?? "") : "",
         contactEmail: showContact ? String(formData.get("contactEmail") ?? "") : "",
         contactPhone: showContact ? String(formData.get("contactPhone") ?? "") : "",
-        website: String(formData.get("website") ?? ""),
+        website: String(formData.get(HONEYPOT_FIELD) ?? ""),
         contactConsent: showContact,
         turnstileToken: String(formData.get("cf-turnstile-response") ?? ""),
       })
@@ -209,12 +210,7 @@ export function FeedbackForm({
       </div>
 
       {/* Honeypot — hidden from people and assistive tech. */}
-      <div aria-hidden className="absolute -left-[9999px] h-0 overflow-hidden">
-        <label>
-          Website
-          <input name="website" tabIndex={-1} autoComplete="off" />
-        </label>
-      </div>
+      <Honeypot />
 
       <div className={`${CARD} rise space-y-3 p-4 [--i:3]`}>
         {/* Label linked by htmlFor (not wrapping): a wrapping label can toggle the button twice. */}
@@ -271,8 +267,8 @@ export function FeedbackForm({
 
       <p className="flex items-start gap-2.5 px-2 text-xs leading-snug text-muted-foreground">
         <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Your comments go only to the restaurant and are never published. Your star rating counts toward the
-        average shown on its Mooko page.
+        Your comments go only to the restaurant and are never published. Your star rating counts toward the average shown on its
+        Mooko page.
       </p>
 
       <Turnstile className="flex justify-center" />

@@ -57,7 +57,7 @@ async function Content({ params }: Pick<PageProps<"/feedback/[restaurantSlug]">,
         />
       </div>
       <footer className="safe-pb pb-6 text-center text-xs text-muted-foreground">
-        <Link href="/" className="inline-flex items-center gap-2 hover:text-foreground">
+        <Link href="/" className="inline-flex min-h-11 items-center gap-2 hover:text-foreground">
           Powered by <Logo className="text-sm" />
         </Link>
       </footer>

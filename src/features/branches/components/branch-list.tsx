@@ -1,13 +1,24 @@
 "use client"
 
 import { useTransition } from "react"
-import { MapPinIcon, PencilIcon, PhoneIcon } from "lucide-react"
+import { MapPinIcon, PencilIcon, PhoneIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
-import { setBranchActive } from "@/features/restaurants/actions"
+import { deleteBranch, setBranchActive } from "@/features/restaurants/actions"
 import { formatPhoneForDisplay } from "@/lib/phone"
 import type { Branch } from "../queries"
 import { BranchDialog } from "./branch-dialog"
@@ -23,8 +34,17 @@ export function BranchList({ restaurantId, branches }: { restaurantId: string; b
     })
   }
 
+  function remove(branch: Branch) {
+    startTransition(async () => {
+      const result = await deleteBranch({ restaurantId, branchId: branch.id })
+      if (result.ok) toast.success(result.message ?? "Branch removed.")
+      else toast.error(result.error)
+    })
+  }
+
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
+    // min-w-0: grid items default to min-width:auto, so a long (truncated) name would widen the page.
+    <ul className="grid gap-3 md:grid-cols-2 [&>li]:min-w-0">
       {branches.map((branch) => (
         <li key={branch.id}>
           <Card className={branch.isActive ? "" : "opacity-70"}>
@@ -64,16 +84,53 @@ export function BranchList({ restaurantId, branches }: { restaurantId: string; b
                 ) : null}
               </div>
               {!branch.isDefault ? (
-                <label className="flex min-h-11 items-center justify-between gap-3 border-t pt-3 text-sm">
-                  <span>Active</span>
-                  <Switch
-                    checked={branch.isActive}
-                    disabled={pending}
-                    onCheckedChange={(v) => toggle(branch, v)}
-                    aria-label={`${branch.name} active`}
-                  />
-                </label>
-              ) : null}
+                <div className="flex min-h-11 items-center justify-between gap-3 border-t pt-3 text-sm">
+                  <label className="flex items-center gap-3">
+                    <Switch
+                      checked={branch.isActive}
+                      disabled={pending}
+                      onCheckedChange={(v) => toggle(branch, v)}
+                      aria-label={`${branch.name} active`}
+                    />
+                    <span>{branch.isActive ? "Active" : "Inactive"}</span>
+                  </label>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        className="h-10 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        disabled={pending}
+                      >
+                        <Trash2Icon aria-hidden />
+                        Remove
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Remove {branch.name}?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This can&apos;t be undone. QR and NFC codes linked to this branch keep working and still open your
+                          restaurant page. Its Wi-Fi details and staff branch assignments are removed. To hide it for now, turn it
+                          off instead.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-destructive text-white hover:bg-destructive/90"
+                          onClick={() => remove(branch)}
+                        >
+                          Remove branch
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              ) : (
+                <p className="border-t pt-3 text-xs text-muted-foreground">
+                  Your main branch is always on and can&apos;t be removed.
+                </p>
+              )}
             </CardContent>
           </Card>
         </li>

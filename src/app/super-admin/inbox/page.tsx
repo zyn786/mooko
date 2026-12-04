@@ -1,14 +1,23 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { ChevronLeftIcon, ChevronRightIcon, InboxIcon, MailIcon, PhoneIcon } from "lucide-react"
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  InboxIcon,
+  MailIcon,
+  MapPinIcon,
+  MessageCircleIcon,
+  PhoneIcon,
+  StoreIcon,
+} from "lucide-react"
 import { z } from "zod"
 import { cn } from "cn"
 import { EmptyState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { ContactStatusButton } from "@/features/super-admin/components/contact-actions"
 import { getAdminGate } from "@/features/super-admin/guard"
-import { ADMIN_PAGE_SIZE, listContactRequests } from "@/features/super-admin/queries"
+import { ADMIN_PAGE_SIZE, countContactRequests, listContactRequests } from "@/features/super-admin/queries"
 import { formatPhoneForDisplay } from "@/lib/phone"
 
 export const metadata: Metadata = { title: "Inbox" }
@@ -25,6 +34,12 @@ const dateFmt = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Karachi",
 })
 
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] ?? "?").slice(0, 2)
+  return letters.toUpperCase()
+}
+
 export default function InboxPage({ searchParams }: PageProps<"/super-admin/inbox">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
@@ -37,7 +52,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/super-admin/inbox">, "se
   const gate = await getAdminGate()
   if (gate.kind !== "ok") return null
   const filter = filterSchema.parse(await searchParams)
-  const { rows, total } = await listContactRequests(filter)
+  const [{ rows, total }, counts] = await Promise.all([listContactRequests(filter), countContactRequests()])
   const pages = Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE))
   const href = (patch: Partial<typeof filter>) => {
     const next = { ...filter, page: 1, ...patch }
@@ -49,21 +64,43 @@ async function Inbox({ searchParams }: Pick<PageProps<"/super-admin/inbox">, "se
 
   return (
     <>
-      <PageHeader title="Inbox" description="Messages from the website contact form." />
+      <PageHeader
+        title="Inbox"
+        description={
+          counts.new > 0
+            ? `${counts.new} new ${counts.new === 1 ? "message" : "messages"} from the website contact form.`
+            : "Messages from the website contact form. You're all caught up."
+        }
+      />
       <nav aria-label="Filter by status" className="no-scrollbar -mx-1 mb-6 flex gap-2 overflow-x-auto px-1">
-        {(["new", "handled", "all"] as const).map((s) => (
-          <Link
-            key={s}
-            href={href({ status: s })}
-            aria-current={filter.status === s ? "true" : undefined}
-            className={cn(
-              "pressable inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold capitalize",
-              filter.status === s ? "bg-brand-black text-white" : "bg-white text-muted-foreground ring-1 ring-black/[0.06]",
-            )}
-          >
-            {s}
-          </Link>
-        ))}
+        {(["new", "handled", "all"] as const).map((s) => {
+          const active = filter.status === s
+          return (
+            <Link
+              key={s}
+              href={href({ status: s })}
+              aria-current={active ? "true" : undefined}
+              className={cn(
+                "pressable inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full pr-2 pl-4 text-sm font-semibold capitalize",
+                active ? "bg-brand-black text-white" : "bg-white text-muted-foreground ring-1 ring-black/[0.06]",
+              )}
+            >
+              {s}
+              <span
+                className={cn(
+                  "min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs tabular-nums",
+                  active
+                    ? "bg-white/15 text-white"
+                    : s === "new" && counts.new > 0
+                      ? "bg-brand-lime text-brand-black"
+                      : "bg-muted",
+                )}
+              >
+                {counts[s].toLocaleString("en-PK")}
+              </span>
+            </Link>
+          )
+        })}
       </nav>
 
       {rows.length === 0 ? (
@@ -74,34 +111,91 @@ async function Inbox({ searchParams }: Pick<PageProps<"/super-admin/inbox">, "se
         />
       ) : (
         <ul className="space-y-3">
-          {rows.map((c) => (
-            <li key={c.id} className="rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-semibold">
-                    {c.name}
-                    {c.restaurantName ? <span className="text-muted-foreground"> · {c.restaurantName}</span> : null}
-                    {c.city ? <span className="text-muted-foreground"> · {c.city}</span> : null}
-                  </p>
-                  <time className="text-xs text-muted-foreground" dateTime={c.createdAt}>
-                    {dateFmt.format(new Date(c.createdAt))}
-                  </time>
+          {rows.map((c) => {
+            const isNew = c.status === "new"
+            const waDigits = c.phone?.replace(/\D/g, "")
+            const replySubject = encodeURIComponent(
+              c.restaurantName ? `Re: Mooko for ${c.restaurantName}` : "Re: your message to Mooko",
+            )
+            return (
+              <li
+                key={c.id}
+                className={cn(
+                  "relative overflow-hidden rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 sm:p-6",
+                  isNew ? "ring-black/[0.1]" : "ring-black/[0.05]",
+                )}
+              >
+                {isNew ? <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-brand-lime" /> : null}
+                <div className="flex items-start gap-3">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "grid size-11 shrink-0 place-items-center rounded-full font-heading text-sm font-bold",
+                      isNew ? "bg-brand-black text-brand-lime" : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    {initials(c.name)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                      <p className="truncate font-semibold">
+                        {c.name}
+                        {isNew ? <span className="sr-only"> (new)</span> : null}
+                      </p>
+                      <time className="shrink-0 text-xs text-muted-foreground" dateTime={c.createdAt}>
+                        {dateFmt.format(new Date(c.createdAt))}
+                      </time>
+                    </div>
+                    <p className="truncate text-sm text-muted-foreground">{c.email}</p>
+                    {c.restaurantName || c.city ? (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {c.restaurantName ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
+                            <StoreIcon className="size-3" aria-hidden /> {c.restaurantName}
+                          </span>
+                        ) : null}
+                        {c.city ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
+                            <MapPinIcon className="size-3" aria-hidden /> {c.city}
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
-                <ContactStatusButton id={c.id} status={c.status} />
-              </div>
-              <p className="mt-3 rounded-xl bg-muted/60 p-3 text-sm whitespace-pre-line break-words">{c.message}</p>
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-                <a href={`mailto:${c.email}`} className="inline-flex min-h-9 items-center gap-1.5 break-all underline-offset-4 hover:underline">
-                  <MailIcon className="size-4 text-muted-foreground" aria-hidden /> {c.email}
-                </a>
-                {c.phone ? (
-                  <a href={`tel:${c.phone}`} className="inline-flex min-h-9 items-center gap-1.5 underline-offset-4 hover:underline">
-                    <PhoneIcon className="size-4 text-muted-foreground" aria-hidden /> {formatPhoneForDisplay(c.phone)}
-                  </a>
-                ) : null}
-              </div>
-            </li>
-          ))}
+
+                <blockquote className="mt-4 border-l-2 border-black/10 pl-4 text-[0.9375rem] leading-relaxed whitespace-pre-line break-words">
+                  {c.message}
+                </blockquote>
+
+                <div className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4">
+                  <Button asChild variant="outline" className="h-11 bg-white">
+                    <a href={`mailto:${c.email}?subject=${replySubject}`}>
+                      <MailIcon aria-hidden /> Reply by email
+                    </a>
+                  </Button>
+                  {c.phone && waDigits ? (
+                    <>
+                      <Button asChild variant="outline" className="h-11 bg-white">
+                        <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noopener noreferrer">
+                          <MessageCircleIcon aria-hidden /> WhatsApp
+                          <span className="sr-only"> (opens WhatsApp)</span>
+                        </a>
+                      </Button>
+                      <Button asChild variant="ghost" className="h-11">
+                        <a href={`tel:${c.phone}`}>
+                          <PhoneIcon aria-hidden /> {formatPhoneForDisplay(c.phone)}
+                        </a>
+                      </Button>
+                    </>
+                  ) : null}
+                  <span className="ml-auto">
+                    <ContactStatusButton id={c.id} status={c.status} />
+                  </span>
+                </div>
+              </li>
+            )
+          })}
         </ul>
       )}
 

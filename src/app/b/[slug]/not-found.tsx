@@ -11,8 +11,7 @@ export default function RestaurantNotFound() {
       </span>
       <h1 className="text-2xl font-bold">This page isn&apos;t available</h1>
       <p className="max-w-sm text-muted-foreground">
-        The restaurant may have moved to a new address or isn&apos;t published yet. Try scanning the QR code
-        again.
+        The restaurant may have moved to a new address or isn&apos;t published yet. Try scanning the QR code again.
       </p>
       <Button asChild variant="outline">
         <Link href="/">

@@ -14,7 +14,8 @@ const VIEWS = [
  * The guest page inside a phone frame (320px wide — our smallest supported screen).
  * Framing is same-origin only (see next.config.ts); framed views aren't counted as visits.
  */
-export function PreviewFrame({ slug }: { slug: string }) {
+/** `version` (the restaurant's updated_at) reloads the frame after each save, so edits show at once. */
+export function PreviewFrame({ slug, version }: { slug: string; version?: string }) {
   const [view, setView] = useState<(typeof VIEWS)[number]["key"]>("home")
   const [nonce, setNonce] = useState(0)
   const path = `/b/${slug}${VIEWS.find((v) => v.key === view)!.suffix}`
@@ -31,7 +32,7 @@ export function PreviewFrame({ slug }: { slug: string }) {
               aria-selected={view === v.key}
               onClick={() => setView(v.key)}
               className={cn(
-                "pressable min-h-9 rounded-full px-4 text-sm font-semibold",
+                "pressable min-h-11 rounded-full px-4 text-sm font-semibold",
                 view === v.key ? "bg-white text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -60,13 +61,23 @@ export function PreviewFrame({ slug }: { slug: string }) {
 
       <div className="relative rounded-[46px] bg-brand-black p-2.5 shadow-[0_24px_60px_rgb(17_17_17/0.22)]">
         <span aria-hidden className="absolute top-4 left-1/2 z-10 h-5 w-24 -translate-x-1/2 rounded-full bg-brand-black" />
-        <div className="h-[640px] w-[320px] overflow-hidden rounded-[36px] bg-background">
+        <div className="h-[clamp(420px,calc(100dvh-18rem),640px)] w-[320px] overflow-hidden rounded-[36px] bg-background">
           <iframe
-            key={`${path}-${nonce}`}
+            key={`${path}-${nonce}-${version ?? ""}`}
             src={path}
             title={`Live preview: ${view === "home" ? "restaurant page" : "menu"}`}
             className="size-full border-0"
             loading="lazy"
+            onLoad={(e) => {
+              // Phone look: hide the scrollbar but keep wheel/touch scrolling. Same-origin
+              // frame, set via CSSOM (no injected <style>, so the CSP is untouched).
+              try {
+                const root = e.currentTarget.contentDocument?.documentElement
+                if (root) root.style.scrollbarWidth = "none"
+              } catch {
+                // Not same-origin (shouldn't happen): leave the default scrollbar.
+              }
+            }}
           />
         </div>
       </div>
@@ -80,7 +91,7 @@ export function CopyLinkButton({ url }: { url: string }) {
     <Button
       type="button"
       variant="outline"
-      className="h-10 w-full bg-white"
+      className="h-11 w-full bg-white"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(url)

@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react"
 import { cn } from "cn"
-import { DAYS, DAY_LABELS, formatDay, localClock, openState, type DayKey, type OpeningHours } from "../hours"
+import { DAYS, DAY_LABELS, formatDay, localClock, openState, type DayKey, type OpeningHours } from "../hours-core"
 
 const subscribe = (onChange: () => void) => {
   const id = setInterval(onChange, 30_000)
@@ -33,7 +33,9 @@ export function OpenBadge({ hours, timeZone }: { hours: OpeningHours; timeZone: 
         state.open ? "bg-brand-lime text-brand-black" : "bg-muted text-muted-foreground",
       )}
     >
-      <span className={cn("size-1.5 rounded-full", state.open ? "bg-brand-black motion-safe:animate-pulse" : "bg-muted-foreground")} />
+      <span
+        className={cn("size-1.5 rounded-full", state.open ? "bg-brand-black motion-safe:animate-pulse" : "bg-muted-foreground")}
+      />
       {state.open ? "Open now" : "Closed now"}
     </span>
   )
@@ -53,10 +55,7 @@ export function HoursList({ hours, timeZone }: { hours: OpeningHours; timeZone: 
   return (
     <dl className="divide-y">
       {DAYS.map((day) => (
-        <div
-          key={day}
-          className={cn("flex justify-between gap-4 py-2.5 text-sm", day === today && "font-semibold")}
-        >
+        <div key={day} className={cn("flex justify-between gap-4 py-2.5 text-sm", day === today && "font-semibold")}>
           <dt>
             {DAY_LABELS[day]}
             {day === today ? <span className="sr-only"> (today)</span> : null}

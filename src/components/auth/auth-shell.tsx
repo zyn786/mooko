@@ -17,7 +17,7 @@ export function AuthShell({
   return (
     <main className="safe-px safe-pt safe-pb flex min-h-dvh flex-col items-center justify-center py-10">
       <div className="w-full max-w-sm">
-        <Link href="/" className="mb-10 inline-flex" aria-label="Mooko home">
+        <Link href="/" className="relative hit-target mb-10 inline-flex" aria-label="Mooko home">
           <Logo />
         </Link>
         <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>

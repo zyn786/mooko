@@ -28,7 +28,10 @@ function Stars({ value, label }: { value: number; label: string }) {
         <StarIcon
           key={n}
           aria-hidden
-          className={cn("size-4", n <= value ? "fill-brand-lime stroke-brand-black" : "fill-transparent stroke-muted-foreground/50")}
+          className={cn(
+            "size-4",
+            n <= value ? "fill-brand-lime stroke-brand-black" : "fill-transparent stroke-muted-foreground/50",
+          )}
         />
       ))}
     </span>
@@ -106,7 +109,10 @@ export function FeedbackCard({
             {entry.contactEmail ? (
               <li className="flex min-w-0 items-center gap-1.5">
                 <MailIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <a href={`mailto:${entry.contactEmail}`} className="break-all underline-offset-4 hover:underline">
+                <a
+                  href={`mailto:${entry.contactEmail}`}
+                  className="relative hit-target break-all underline-offset-4 hover:underline"
+                >
                   {entry.contactEmail}
                 </a>
               </li>
@@ -123,23 +129,23 @@ export function FeedbackCard({
         ) : null}
 
         {readOnly ? null : (
-        <div className="flex flex-wrap gap-2 border-t pt-3">
-          {entry.status === "new" ? (
-            <Button className="h-11" disabled={pending} onClick={() => setStatus("reviewed")}>
-              <CheckIcon aria-hidden /> Mark reviewed
-            </Button>
-          ) : null}
-          {entry.status !== "archived" ? (
-            <Button variant="outline" className="h-11 bg-white" disabled={pending} onClick={() => setStatus("archived")}>
-              <ArchiveIcon aria-hidden /> Archive
-            </Button>
-          ) : null}
-          {entry.status !== "new" ? (
-            <Button variant="ghost" className="h-11" disabled={pending} onClick={() => setStatus("new")}>
-              <RotateCcwIcon aria-hidden /> Mark as new
-            </Button>
-          ) : null}
-        </div>
+          <div className="flex flex-wrap gap-2 border-t pt-3">
+            {entry.status === "new" ? (
+              <Button className="h-11" disabled={pending} onClick={() => setStatus("reviewed")}>
+                <CheckIcon aria-hidden /> Mark reviewed
+              </Button>
+            ) : null}
+            {entry.status !== "archived" ? (
+              <Button variant="outline" className="h-11 bg-white" disabled={pending} onClick={() => setStatus("archived")}>
+                <ArchiveIcon aria-hidden /> Archive
+              </Button>
+            ) : null}
+            {entry.status !== "new" ? (
+              <Button variant="ghost" className="h-11" disabled={pending} onClick={() => setStatus("new")}>
+                <RotateCcwIcon aria-hidden /> Mark as new
+              </Button>
+            ) : null}
+          </div>
         )}
       </CardContent>
     </Card>

@@ -44,11 +44,28 @@ function isRealDate(value: unknown): value is string {
 const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
 export const formatDay = (date: string) => shortDate.format(new Date(`${date}T00:00:00Z`))
 
+/** The same-length period right before `range` (for "vs previous period" comparisons). */
+export function previousRange(range: DateRange): DateRange {
+  const to = addDays(range.from, -1)
+  const from = addDays(range.from, -range.days)
+  return { from, to, days: range.days, preset: null, label: `${formatDay(from)} – ${formatDay(to)}` }
+}
+
+/** Percent change from `before` to `now`, rounded; null when there's no baseline. */
+export function percentChange(now: number, before: number): number | null {
+  if (before <= 0) return null
+  return Math.round(((now - before) / before) * 100)
+}
+
 /**
  * Resolves the analytics range from URL params. Presets end today (restaurant time);
  * custom ranges are clamped to today and to MAX_SPAN_DAYS. Invalid input → 30 days.
  */
-export function resolveRange(params: Record<string, string | string[] | undefined>, timeZone: string, now = new Date()): DateRange {
+export function resolveRange(
+  params: Record<string, string | string[] | undefined>,
+  timeZone: string,
+  now = new Date(),
+): DateRange {
   const today = todayIn(timeZone, now)
   const from = params.from
   const to = params.to
@@ -56,7 +73,13 @@ export function resolveRange(params: Record<string, string | string[] | undefine
     const end = to > today ? today : to
     const start = daysBetween(from, end) + 1 > MAX_SPAN_DAYS ? addDays(end, -(MAX_SPAN_DAYS - 1)) : from
     if (start <= end) {
-      return { from: start, to: end, days: daysBetween(start, end) + 1, preset: null, label: `${formatDay(start)} – ${formatDay(end)}` }
+      return {
+        from: start,
+        to: end,
+        days: daysBetween(start, end) + 1,
+        preset: null,
+        label: `${formatDay(start)} – ${formatDay(end)}`,
+      }
     }
   }
   const raw = Number(typeof params.range === "string" ? params.range : 30)

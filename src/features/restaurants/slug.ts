@@ -1,8 +1,25 @@
 /** Must match the CHECK constraint on public.restaurants.slug. */
 export const RESERVED_SLUGS = new Set([
-  "admin", "api", "app", "auth", "b", "dashboard", "login", "logout", "register",
-  "super-admin", "terminal", "wallet", "www", "mooko", "support", "help", "static",
-  "assets", "new", "edit",
+  "admin",
+  "api",
+  "app",
+  "auth",
+  "b",
+  "dashboard",
+  "login",
+  "logout",
+  "register",
+  "super-admin",
+  "terminal",
+  "wallet",
+  "www",
+  "mooko",
+  "support",
+  "help",
+  "static",
+  "assets",
+  "new",
+  "edit",
 ])
 
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/

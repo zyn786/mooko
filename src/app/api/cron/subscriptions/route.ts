@@ -38,7 +38,13 @@ export async function POST(request: NextRequest) {
     if (t.status === "trialing") {
       const d = daysLeft(end)
       if ([10, 5, 2].includes(d)) {
-        if (await notifyRestaurantOwner(t.restaurant_id, { kind: "trial_reminder", days: d, endsAt: new Date(end), name }, `${end.slice(0, 10)}:${d}`)) {
+        if (
+          await notifyRestaurantOwner(
+            t.restaurant_id,
+            { kind: "trial_reminder", days: d, endsAt: new Date(end), name },
+            `${end.slice(0, 10)}:${d}`,
+          )
+        ) {
           sent.trial_reminder++
         }
       }
@@ -64,7 +70,13 @@ export async function POST(request: NextRequest) {
     if (s.status === "active") {
       const d = daysLeft(end)
       if ([7, 3].includes(d)) {
-        if (await notifyRestaurantOwner(s.restaurant_id, { kind: "paid_reminder", days: d, endsAt: new Date(end), name }, `${end.slice(0, 10)}:${d}`)) {
+        if (
+          await notifyRestaurantOwner(
+            s.restaurant_id,
+            { kind: "paid_reminder", days: d, endsAt: new Date(end), name },
+            `${end.slice(0, 10)}:${d}`,
+          )
+        ) {
           sent.paid_reminder++
         }
       }

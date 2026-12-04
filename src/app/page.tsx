@@ -2,13 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRightIcon, NfcIcon } from "lucide-react"
 import { CtaBand, MarketingShell, PhoneIllustration } from "@/components/marketing/blocks"
-import {
-  AboutSection,
-  ContactSection,
-  FeaturesSection,
-  HowItWorksSection,
-  PricingSection,
-} from "@/components/marketing/sections"
+import { AboutSection, ContactSection, FeaturesSection, HowItWorksSection, PricingSection } from "@/components/marketing/sections"
 import { Button } from "@/components/ui/button"
 
 export const metadata: Metadata = {
@@ -31,8 +25,8 @@ export default function HomePage() {
               One tap. Everything connected.
             </h1>
             <p className="rise mt-6 max-w-xl text-lg text-pretty text-muted-foreground [--i:2]">
-              Mooko gives your restaurant one beautiful page with your menu, Wi-Fi, location, Google reviews and private
-              feedback, behind a single QR code or NFC tap. No app download.
+              Mooko gives your restaurant one beautiful page with your menu, Wi-Fi, location, Google reviews and private feedback,
+              behind a single QR code or NFC tap. No app download.
             </p>
             <div className="rise mt-8 flex flex-col gap-3 sm:flex-row [--i:3]">
               <Button asChild size="lg" className="group h-12 rounded-full px-7 text-base">

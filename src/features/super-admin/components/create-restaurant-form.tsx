@@ -51,8 +51,8 @@ export function CreateRestaurantForm({ categories }: { categories: { id: string;
           ) : (
             <>
               <p className="text-muted-foreground">
-                Email delivery isn&apos;t configured, so no email was sent. Share this sign-in link with the
-                owner — they must use the invited email address:
+                Email delivery isn&apos;t configured, so no email was sent. Share this sign-in link with the owner — they must use
+                the invited email address:
               </p>
               <div className="flex gap-2">
                 <Input readOnly value={done.loginUrl} className="h-11" aria-label="Sign-in link" />

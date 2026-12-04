@@ -46,11 +46,7 @@ export async function reviewPaymentAction(input: unknown): Promise<ActionResult>
     .eq("id", paymentId)
     .maybeSingle()
   if (pay?.restaurant_id) {
-    const { data: restaurant } = await supabase
-      .from("restaurants")
-      .select("slug")
-      .eq("id", pay.restaurant_id)
-      .maybeSingle()
+    const { data: restaurant } = await supabase.from("restaurants").select("slug").eq("id", pay.restaurant_id).maybeSingle()
     await invalidatePublicRestaurant(pay.restaurant_id, [restaurant?.slug])
 
     // Owner emails (spec §10), deduped by payment id + event kind.
@@ -124,19 +120,35 @@ export async function notePaymentAction(input: unknown): Promise<ActionResult> {
   return { ok: true, message: "Note saved." }
 }
 
+const optionalText = (max: number, label: string) =>
+  z.string().trim().max(max, `${label} can be at most ${max} characters.`).optional().or(z.literal(""))
+
 const methodSchema = z.object({
-  id: z.uuid().optional(),
-  name: z.string().trim().min(2).max(80),
-  provider: z.string().trim().max(60).optional().or(z.literal("")),
-  accountHolder: z.string().trim().max(120).optional().or(z.literal("")),
-  bankName: z.string().trim().max(120).optional().or(z.literal("")),
-  accountNumber: z.string().trim().max(80).optional().or(z.literal("")),
-  iban: z.string().trim().max(80).optional().or(z.literal("")),
-  walletNumber: z.string().trim().max(80).optional().or(z.literal("")),
-  instructions: z.string().trim().max(1000).optional().or(z.literal("")),
-  currency: z.string().regex(/^[A-Z]{3}$/),
+  // New methods are submitted with an empty id; treat that as "create".
+  id: z
+    .union([z.uuid(), z.literal("")])
+    .optional()
+    .transform((v) => v || undefined),
+  name: z.string().trim().min(2, "Give the method a name, e.g. Bank transfer.").max(80, "Keep the name under 80 characters."),
+  provider: optionalText(60, "Provider"),
+  accountHolder: optionalText(120, "Account holder"),
+  bankName: optionalText(120, "Bank name"),
+  accountNumber: optionalText(80, "Account number"),
+  iban: optionalText(80, "IBAN"),
+  walletNumber: optionalText(80, "Wallet number"),
+  instructions: optionalText(1000, "Instructions"),
+  // The input shows uppercase via CSS only; normalise what was actually typed.
+  currency: z
+    .string()
+    .trim()
+    .transform((s) => s.toUpperCase())
+    .pipe(z.string().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code, e.g. PKR.")),
   isActive: z.boolean(),
-  sortOrder: z.coerce.number().int().min(0).max(10000),
+  sortOrder: z.coerce
+    .number({ error: "Display order must be a whole number." })
+    .int("Display order must be a whole number.")
+    .min(0, "Display order can't be negative.")
+    .max(10000, "Display order can be at most 10,000."),
 })
 
 /** SUPER_ADMIN configures a manual payment method (spec §4). */
@@ -149,7 +161,8 @@ export async function savePaymentMethodAction(input: unknown): Promise<ActionRes
   }
   const d = parsed.data
   if (!d.accountNumber && !d.iban && !d.walletNumber) {
-    return { ok: false, error: "Add an account number, IBAN or wallet number." }
+    const msg = "Add an account number, IBAN or wallet number."
+    return { ok: false, error: msg, fieldErrors: { accountNumber: msg, iban: msg, walletNumber: msg } }
   }
   const supabase = await createClient()
   const { error } = await supabase.rpc("admin_save_payment_method", {

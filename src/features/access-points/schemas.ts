@@ -17,3 +17,8 @@ export const updateAccessPointSchema = z.object({
   destination: z.enum(DESTINATIONS),
   isActive: z.boolean(),
 })
+
+export const deleteAccessPointSchema = z.object({
+  restaurantId: z.uuid(),
+  id: z.uuid(),
+})
