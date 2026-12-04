@@ -31,7 +31,7 @@ async function Content({ params }: Pick<PageProps<"/feedback/[restaurantSlug]">,
   if (!r.sections.feedback) notFound()
 
   return (
-    <article className="mx-auto min-h-dvh max-w-xl bg-background sm:min-h-0 sm:rounded-3xl sm:border">
+    <article className="mx-auto min-h-dvh max-w-[35rem] bg-background sm:min-h-0 sm:rounded-3xl sm:border">
       <Tracker restaurantId={r.id} />
       <header className="safe-px safe-pt flex items-center justify-between gap-3 border-b border-black/5 py-3 sm:px-6">
         <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full border bg-white px-3 py-1 text-xs font-semibold">
@@ -67,7 +67,11 @@ async function Content({ params }: Pick<PageProps<"/feedback/[restaurantSlug]">,
 
 function FormSkeleton() {
   return (
-    <div className="mx-auto max-w-xl space-y-6 bg-white px-5 py-6 sm:rounded-3xl sm:border" aria-busy="true" aria-label="Loading">
+    <div
+      className="mx-auto max-w-[35rem] space-y-6 bg-white px-5 py-6 sm:rounded-3xl sm:border"
+      aria-busy="true"
+      aria-label="Loading"
+    >
       <Skeleton className="h-8 w-48" />
       <Skeleton className="h-12 w-64" />
       <Skeleton className="h-28 w-full" />

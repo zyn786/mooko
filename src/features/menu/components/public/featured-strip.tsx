@@ -29,10 +29,13 @@ export function FeaturedStrip({ items }: { items: MenuItem[] }) {
                   width={56}
                   height={56}
                   loading="lazy"
-                  className={cn("size-14 shrink-0 rounded-xl bg-muted object-cover", !item.isAvailable && "grayscale")}
+                  className={cn(
+                    "size-[min(3.5rem,14vw)] shrink-0 rounded-xl bg-muted object-cover",
+                    !item.isAvailable && "grayscale",
+                  )}
                 />
               ) : (
-                <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-muted">
+                <span className="grid size-[min(3.5rem,14vw)] shrink-0 place-items-center rounded-xl bg-muted">
                   <UtensilsIcon className="size-5 text-muted-foreground" aria-hidden />
                 </span>
               )}
@@ -46,7 +49,7 @@ export function FeaturedStrip({ items }: { items: MenuItem[] }) {
                   <span className="mt-0.5 block text-sm text-muted-foreground">Sold out</span>
                 ) : null}
               </span>
-              <span className="shrink-0 text-sm font-bold tabular-nums">{formatMoney(item.priceMinor, item.currency)}</span>
+              <span className="shrink-0 text-base font-bold tabular-nums">{formatMoney(item.priceMinor, item.currency)}</span>
               <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground/60" aria-hidden />
             </button>
           </li>

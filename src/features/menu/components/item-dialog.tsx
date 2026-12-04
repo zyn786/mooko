@@ -3,6 +3,7 @@
 import { useState, useTransition, type ReactNode } from "react"
 import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
+import { notifyPreviewSaved } from "@/components/dashboard/preview-events"
 import { describedBy, FormField } from "@/components/form-field"
 import { ImageUpload } from "@/components/image-upload"
 import { useRequestId } from "@/lib/use-request-id"
@@ -67,6 +68,7 @@ export function ItemDialog({
       if (result.ok) {
         request.next()
         toast.success(result.message ?? "Saved.")
+        notifyPreviewSaved()
         setErrors({})
         setOpen(false)
         if (!item) {
@@ -154,7 +156,7 @@ export function ItemDialog({
             <Switch checked={isFeatured} onCheckedChange={setIsFeatured} aria-label="Featured" />
           </label>
           <DialogFooter>
-            <Button type="submit" className="h-11 w-full sm:w-auto" disabled={pending}>
+            <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={pending}>
               {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
               {item ? "Save item" : "Add item"}
             </Button>

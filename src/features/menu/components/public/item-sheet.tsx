@@ -44,7 +44,7 @@ export function ItemSheet({ item, onOpenChange }: { item: MenuItem | null; onOpe
             </div>
             <SheetFooter className="px-5 pb-6">
               <SheetClose asChild>
-                <Button variant="outline" size="lg" className="h-12 w-full">
+                <Button variant="outline" size="lg" className="min-h-12 w-full">
                   Done
                 </Button>
               </SheetClose>

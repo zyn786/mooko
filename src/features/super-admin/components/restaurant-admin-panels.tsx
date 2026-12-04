@@ -160,7 +160,7 @@ export function SubscriptionControl({
       </fieldset>
 
       <div className="sm:col-span-2">
-        <Button type="submit" className="h-11" disabled={pending}>
+        <Button type="submit" className="min-h-11" disabled={pending}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
           Save subscription
         </Button>
@@ -173,7 +173,7 @@ export function EndSubscriptionButton({ restaurantId, subscriptionId }: { restau
   return (
     <Button
       variant="ghost"
-      className="h-11 text-destructive"
+      className="min-h-11 text-destructive"
       disabled={pending}
       onClick={() => {
         if (!window.confirm("Cancel this subscription?")) return
@@ -226,7 +226,7 @@ export function ExtendTrialForm({ restaurantId }: { restaurantId: string }) {
           aria-describedby={describedBy("extend-reason", error)}
         />
       </FormField>
-      <Button type="submit" variant="outline" className="h-11 bg-white" disabled={pending}>
+      <Button type="submit" variant="outline" className="min-h-11 bg-white" disabled={pending}>
         {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
         Extend trial
       </Button>
@@ -270,7 +270,7 @@ export function AddOwnerForm({ restaurantId }: { restaurantId: string }) {
             />
           </FormField>
         </div>
-        <Button type="submit" variant="outline" className="h-11 bg-white" disabled={pending}>
+        <Button type="submit" variant="outline" className="min-h-11 bg-white" disabled={pending}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
           Add owner
         </Button>

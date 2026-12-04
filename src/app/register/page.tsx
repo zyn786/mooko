@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 /** Bold lime background with a centered white card; registration flow unchanged. */
 export default function RegisterPage() {
   return (
-    <main className="safe-px relative flex min-h-dvh flex-col items-center justify-center bg-brand-lime py-10">
+    <main className="safe-px relative flex min-h-dvh flex-col items-center justify-center bg-brand-lime py-12">
       <span
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_45%_at_50%_0%,rgb(255_255_255/0.4),transparent_60%)]"
@@ -20,7 +20,7 @@ export default function RegisterPage() {
         <Link href="/" aria-label="Mooko home" className="pressable relative hit-target inline-flex">
           <Logo />
         </Link>
-        <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">Register your restaurant</h1>
+        <h1 className="text-h1 mt-6 font-extrabold text-balance">Register your restaurant</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           Step 1 of 2 · Tell us who you are. Your page goes live instantly with a 30-day free trial.
         </p>

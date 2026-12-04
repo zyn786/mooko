@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { CheckIcon, CopyIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { SwapLabel } from "@/components/ui/swap-label"
 
 export function CopyButton({
   value,
@@ -32,7 +33,7 @@ export function CopyButton({
       }}
     >
       {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-      {iconOnly ? null : copied ? "Copied" : label}
+      {iconOnly ? null : <SwapLabel swapped={copied} base={label} alt="Copied" />}
     </Button>
   )
 }

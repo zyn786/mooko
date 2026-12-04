@@ -80,7 +80,7 @@ export function PaymentReviewPanel({ payment }: { payment: AdminPaymentRow }) {
       </dl>
 
       {payment.proofStoragePath ? (
-        <Button asChild variant="outline" className="h-11 bg-white">
+        <Button asChild variant="outline" className="min-h-11 bg-white">
           <a href={`/api/admin/payments/${payment.id}/proof`} target="_blank" rel="noopener noreferrer">
             View payment proof ↗
           </a>
@@ -95,7 +95,7 @@ export function PaymentReviewPanel({ payment }: { payment: AdminPaymentRow }) {
         <div className="space-y-4 rounded-2xl border bg-white p-4 ring-1 ring-black/[0.05]">
           <h2 className="font-heading font-bold">Decision</h2>
           {payment.status === "pending" ? (
-            <Button variant="outline" className="h-11 bg-white" onClick={startReview} disabled={pending}>
+            <Button variant="outline" className="min-h-11 bg-white" onClick={startReview} disabled={pending}>
               {pending && <Loader2Icon className="animate-spin" aria-hidden />} Start review
             </Button>
           ) : null}
@@ -104,10 +104,10 @@ export function PaymentReviewPanel({ payment }: { payment: AdminPaymentRow }) {
             <Textarea id="reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="bg-white" />
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Button className="h-11 flex-1" onClick={() => review(true)} disabled={pending}>
+            <Button className="min-h-11 flex-1" onClick={() => review(true)} disabled={pending}>
               {pending && <Loader2Icon className="animate-spin" aria-hidden />} Approve &amp; activate
             </Button>
-            <Button variant="destructive" className="h-11 flex-1" onClick={() => review(false)} disabled={pending}>
+            <Button variant="destructive" className="min-h-11 flex-1" onClick={() => review(false)} disabled={pending}>
               {pending && <Loader2Icon className="animate-spin" aria-hidden />} Reject
             </Button>
           </div>
@@ -129,7 +129,7 @@ export function PaymentReviewPanel({ payment }: { payment: AdminPaymentRow }) {
           className="bg-white"
           placeholder="Not visible to the owner"
         />
-        <Button variant="outline" className="h-11 bg-white" onClick={saveNote} disabled={pending}>
+        <Button variant="outline" className="min-h-11 bg-white" onClick={saveNote} disabled={pending}>
           {pending && <Loader2Icon className="animate-spin" aria-hidden />} Save note
         </Button>
       </div>

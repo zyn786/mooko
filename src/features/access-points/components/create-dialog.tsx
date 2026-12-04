@@ -63,7 +63,7 @@ export function CreateAccessPointDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {trigger ?? (
-          <Button className="h-11">
+          <Button className="min-h-11">
             <PlusIcon aria-hidden /> {triggerLabel}
           </Button>
         )}
@@ -108,7 +108,7 @@ export function CreateAccessPointDialog({
             </Select>
           </FormField>
           <DialogFooter>
-            <Button type="submit" className="h-11 w-full sm:w-auto" disabled={pending}>
+            <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={pending}>
               {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
               Create
             </Button>

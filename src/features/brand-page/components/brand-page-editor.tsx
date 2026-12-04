@@ -247,7 +247,7 @@ export function BrandPageEditor({ initial }: { initial: BrandPage }) {
           <Button
             type="button"
             variant="outline"
-            className="h-11"
+            className="min-h-11"
             disabled={page.links.length >= MAX_LINKS}
             onClick={() => set("links", [...page.links, { label: "", hint: "", href: "/", icon: "info" }])}
           >
@@ -323,7 +323,7 @@ export function BrandPageEditor({ initial }: { initial: BrandPage }) {
           <Button
             type="button"
             variant="outline"
-            className="h-11"
+            className="min-h-11"
             disabled={page.features.length >= MAX_FEATURES}
             onClick={() => set("features", [...page.features, { title: "", body: "", icon: "sparkles" }])}
           >
@@ -333,14 +333,14 @@ export function BrandPageEditor({ initial }: { initial: BrandPage }) {
       </Card>
 
       <div className="sticky bottom-0 z-10 -mx-1 flex items-center gap-3 border-t bg-background/95 px-1 py-3 backdrop-blur">
-        <Button type="submit" className="h-11" disabled={pending}>
+        <Button type="submit" className="min-h-11" disabled={pending}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
           Save page
         </Button>
         <Button
           type="button"
           variant="ghost"
-          className="h-11"
+          className="min-h-11"
           disabled={pending}
           onClick={() => (setPage(initial), setErrors({}))}
         >

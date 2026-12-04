@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { EyeIcon, EyeOffIcon, Loader2Icon, LockIcon } from "lucide-react"
 import { toast } from "sonner"
+import { notifyPreviewSaved, usePreviewDirty } from "@/components/dashboard/preview-events"
 import { describedBy, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -19,6 +20,13 @@ export function WifiForm({ restaurantId, initial }: { restaurantId: string; init
   const [security, setSecurity] = useState<"WPA" | "WEP" | "nopass">(initial?.security ?? "WPA")
   const [isVisible, setIsVisible] = useState(initial?.isVisible ?? true)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  usePreviewDirty(
+    "wifi",
+    ssid !== (initial?.ssid ?? "") ||
+      password !== "" ||
+      security !== (initial?.security ?? "WPA") ||
+      isVisible !== (initial?.isVisible ?? true),
+  )
   const [pending, startTransition] = useTransition()
 
   function save() {
@@ -28,6 +36,7 @@ export function WifiForm({ restaurantId, initial }: { restaurantId: string; init
       if (result.ok) {
         toast.success(result.message ?? "Saved.")
         setPassword("")
+        notifyPreviewSaved()
       } else toast.error(result.error)
     })
   }
@@ -38,6 +47,7 @@ export function WifiForm({ restaurantId, initial }: { restaurantId: string; init
       const result = await removeWifi({ restaurantId })
       if (result.ok) {
         toast.success(result.message ?? "Removed.")
+        notifyPreviewSaved()
         setSsid("")
         setPassword("")
       } else toast.error(result.error)
@@ -102,7 +112,7 @@ export function WifiForm({ restaurantId, initial }: { restaurantId: string; init
                     type="button"
                     variant="outline"
                     size="icon-lg"
-                    className="h-11 w-11 bg-white"
+                    className="min-h-11 w-11 bg-white"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
@@ -118,12 +128,12 @@ export function WifiForm({ restaurantId, initial }: { restaurantId: string; init
           <Switch checked={isVisible} onCheckedChange={setIsVisible} aria-label="Show Wi-Fi on my page" />
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button type="button" className="h-11" onClick={save} disabled={pending}>
+          <Button type="button" className="min-h-11" onClick={save} disabled={pending}>
             {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
             Save Wi-Fi
           </Button>
           {initial ? (
-            <Button type="button" variant="ghost" className="h-11 text-destructive" onClick={remove} disabled={pending}>
+            <Button type="button" variant="ghost" className="min-h-11 text-destructive" onClick={remove} disabled={pending}>
               Remove Wi-Fi
             </Button>
           ) : null}

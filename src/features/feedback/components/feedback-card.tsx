@@ -68,7 +68,7 @@ export function FeedbackCard({
     <Card className={cn(entry.status === "new" && "border-brand-black", entry.status === "archived" && "opacity-75")}>
       <CardContent className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Stars value={entry.overall} label="Overall" />
             <span className="font-semibold">{entry.overall}/5</span>
             {entry.status === "new" ? <Badge>New</Badge> : null}
@@ -131,17 +131,17 @@ export function FeedbackCard({
         {readOnly ? null : (
           <div className="flex flex-wrap gap-2 border-t pt-3">
             {entry.status === "new" ? (
-              <Button className="h-11" disabled={pending} onClick={() => setStatus("reviewed")}>
+              <Button className="min-h-11" disabled={pending} onClick={() => setStatus("reviewed")}>
                 <CheckIcon aria-hidden /> Mark reviewed
               </Button>
             ) : null}
             {entry.status !== "archived" ? (
-              <Button variant="outline" className="h-11 bg-white" disabled={pending} onClick={() => setStatus("archived")}>
+              <Button variant="outline" className="min-h-11 bg-white" disabled={pending} onClick={() => setStatus("archived")}>
                 <ArchiveIcon aria-hidden /> Archive
               </Button>
             ) : null}
             {entry.status !== "new" ? (
-              <Button variant="ghost" className="h-11" disabled={pending} onClick={() => setStatus("new")}>
+              <Button variant="ghost" className="min-h-11" disabled={pending} onClick={() => setStatus("new")}>
                 <RotateCcwIcon aria-hidden /> Mark as new
               </Button>
             ) : null}

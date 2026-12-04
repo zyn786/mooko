@@ -23,13 +23,14 @@ function useNow(): Date | null {
 
 export function OpenBadge({ hours, timeZone }: { hours: OpeningHours; timeZone: string }) {
   const now = useNow()
-  if (!now) return <span className="inline-block h-6 w-16" aria-hidden />
+  // Same box as the badge, so nothing next to it moves when the real status appears.
+  if (!now) return <span className="inline-block h-6 w-[6.5rem]" aria-hidden />
   const state = openState(hours, timeZone, now)
   if (!state.known) return null
   return (
     <span
       className={cn(
-        "pop inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
+        "pop inline-flex h-6 min-w-[6.5rem] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold",
         state.open ? "bg-brand-lime text-brand-black" : "bg-muted text-muted-foreground",
       )}
     >
@@ -55,7 +56,7 @@ export function HoursList({ hours, timeZone }: { hours: OpeningHours; timeZone: 
   return (
     <dl className="divide-y">
       {DAYS.map((day) => (
-        <div key={day} className={cn("flex justify-between gap-4 py-2.5 text-sm", day === today && "font-semibold")}>
+        <div key={day} className={cn("flex justify-between gap-4 py-3 text-sm", day === today && "font-semibold")}>
           <dt>
             {DAY_LABELS[day]}
             {day === today ? <span className="sr-only"> (today)</span> : null}

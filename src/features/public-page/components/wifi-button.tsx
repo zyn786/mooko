@@ -4,6 +4,7 @@ import { useState } from "react"
 import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon, Loader2Icon, LockIcon, WifiIcon } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
+import { SwapLabel } from "@/components/ui/swap-label"
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { ActionTile } from "./action-tile"
 
@@ -131,13 +132,13 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
                   type="button"
                   size="lg"
                   className={cn(
-                    "h-13 w-full rounded-2xl text-base",
+                    "min-h-13 w-full rounded-2xl text-base",
                     copied && "bg-brand-lime text-brand-black hover:bg-brand-lime-strong",
                   )}
                   onClick={() => void copyPassword()}
                 >
                   {copied ? <CheckIcon key="ok" className="pop" aria-hidden /> : <CopyIcon key="copy" aria-hidden />}
-                  {copied ? "Password copied" : "Copy Password"}
+                  <SwapLabel swapped={copied} base="Copy Password" alt="Password copied" />
                 </Button>
               ) : null}
               <p className="sr-only" aria-live="polite">
@@ -150,7 +151,7 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
             </>
           ) : null}
           <SheetClose asChild>
-            <Button type="button" variant="ghost" className="h-11 w-full text-muted-foreground">
+            <Button type="button" variant="ghost" className="min-h-11 w-full text-muted-foreground">
               Done
             </Button>
           </SheetClose>

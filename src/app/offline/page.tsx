@@ -14,7 +14,7 @@ export default function OfflinePage() {
     <main
       className="safe-px flex min-h-dvh flex-col items-center justify-center gap-4 text-center"
       style={{
-        minHeight: "100vh",
+        minHeight: "100dvh",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -28,7 +28,7 @@ export default function OfflinePage() {
       <span className="grid size-14 place-items-center rounded-full bg-muted" style={{ marginTop: 16 }}>
         <WifiOffIcon className="size-6" aria-hidden width={24} height={24} />
       </span>
-      <h1 className="text-2xl font-bold" style={{ fontSize: 24, margin: "8px 0" }}>
+      <h1 className="text-h1 font-bold" style={{ fontSize: 24, margin: "8px 0" }}>
         You&apos;re offline
       </h1>
       <p className="max-w-sm text-muted-foreground" style={{ maxWidth: 360, color: "#777C73" }}>

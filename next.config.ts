@@ -54,6 +54,8 @@ const guestPageHeaders = [
 ]
 
 const nextConfig: NextConfig = {
+  // The dev-only "N" badge sat on top of the dashboard live preview.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

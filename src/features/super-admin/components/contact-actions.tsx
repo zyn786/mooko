@@ -13,7 +13,7 @@ export function ContactStatusButton({ id, status }: { id: string; status: "new" 
     <Button
       type="button"
       variant={status === "new" ? "default" : "ghost"}
-      className="h-11"
+      className="min-h-11"
       disabled={pending}
       onClick={() =>
         startTransition(async () => {

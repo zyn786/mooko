@@ -11,7 +11,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           role="alert"
           className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-4 text-center"
         >
-          <h1 className="text-2xl font-bold">Something went wrong</h1>
+          <h1 className="text-h1 font-bold">Something went wrong</h1>
           <p className="text-muted-foreground">Mooko couldn&apos;t load. Check your connection and try again.</p>
           <div className="flex gap-2">
             <button

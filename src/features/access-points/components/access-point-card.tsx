@@ -79,7 +79,7 @@ export function AccessPointCard({
         <div className="flex items-center justify-between gap-2">
           <span
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
+              "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold",
               nfc ? "bg-brand-black text-brand-lime" : "bg-white text-brand-black ring-1 ring-black/10",
             )}
           >
@@ -108,7 +108,7 @@ export function AccessPointCard({
             <span className="mt-3 text-xs font-medium text-muted-foreground">Write this link to an NFC sticker</span>
           </div>
         ) : (
-          <div className="mx-auto mt-1 w-fit rounded-2xl bg-white p-2.5 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.25)] ring-1 ring-black/[0.06]">
+          <div className="mx-auto mt-1 w-fit rounded-2xl bg-white p-3 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.25)] ring-1 ring-black/[0.06]">
             {/* eslint-disable-next-line @next/next/no-img-element -- server-generated SVG data URL */}
             <img src={ap.qrDataUrl} alt={`QR code for ${ap.label}`} width={136} height={136} className="size-34" />
           </div>
@@ -117,7 +117,7 @@ export function AccessPointCard({
 
       <div className="flex flex-1 flex-col gap-4 border-t border-black/[0.05] p-4">
         <div>
-          <h3 className="truncate font-heading text-lg font-bold">{ap.label}</h3>
+          <h3 className="text-h3 truncate font-heading font-bold">{ap.label}</h3>
           <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
             <div className="rounded-xl bg-muted/60 px-3 py-2">
               <dt className="text-xs text-muted-foreground">This week</dt>
@@ -157,7 +157,7 @@ export function AccessPointCard({
 
         {nfc ? (
           <div className="mt-auto space-y-2">
-            <Button asChild variant="outline" className="h-11 w-full bg-white">
+            <Button asChild variant="outline" className="min-h-11 w-full bg-white">
               <a href="#nfc-heading">
                 <BookOpenIcon aria-hidden /> How to write a tag
               </a>
@@ -183,18 +183,18 @@ export function AccessPointCard({
           </div>
         ) : (
           <div className={cn("mt-auto grid gap-2", ap.isActive ? "grid-cols-3" : "grid-cols-2")}>
-            <Button asChild variant="outline" className="h-11 bg-white px-2">
+            <Button asChild variant="outline" className="min-h-11 bg-white px-2">
               <a href={`/api/qr/${ap.id}?format=png`} download>
                 <DownloadIcon aria-hidden /> PNG
               </a>
             </Button>
-            <Button asChild variant="outline" className="h-11 bg-white px-2">
+            <Button asChild variant="outline" className="min-h-11 bg-white px-2">
               <a href={`/api/qr/${ap.id}?format=svg`} download>
                 <DownloadIcon aria-hidden /> SVG
               </a>
             </Button>
             {ap.isActive ? (
-              <Button asChild className="h-11 px-2">
+              <Button asChild className="min-h-11 px-2">
                 <Link href={`/dashboard/qr/print?id=${ap.id}`} aria-label={`Print card for ${ap.label}`}>
                   <PrinterIcon aria-hidden /> Print
                 </Link>
@@ -211,7 +211,7 @@ export function AccessPointCard({
             <AlertDialogTrigger asChild>
               <Button
                 variant="ghost"
-                className="h-10 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className="min-h-10 text-destructive hover:bg-destructive/10 hover:text-destructive"
                 disabled={pending}
                 aria-label={`Remove ${ap.label}`}
               >

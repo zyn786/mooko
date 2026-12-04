@@ -12,7 +12,7 @@ export default function CodeNotFoundPage() {
       <span className="grid size-14 place-items-center rounded-full bg-muted">
         <QrCodeIcon className="size-6" aria-hidden />
       </span>
-      <h1 className="text-2xl font-bold">This code isn&apos;t active</h1>
+      <h1 className="text-h1 font-bold">This code isn&apos;t active</h1>
       <p className="max-w-sm text-muted-foreground">
         The QR code or NFC tag you scanned isn&apos;t linked to a live restaurant page. Please ask the staff for help.
       </p>

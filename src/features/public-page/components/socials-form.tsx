@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
+import { notifyPreviewSaved, usePreviewDirty } from "@/components/dashboard/preview-events"
 import { describedBy, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -29,14 +30,20 @@ export function SocialsForm({
     () => Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p, initial[p] ?? ""])) as Record<SocialPlatform, string>,
   )
   const [errors, setErrors] = useState<Record<string, string>>({})
+  usePreviewDirty(
+    "socials",
+    SOCIAL_PLATFORMS.some((p) => (values[p] ?? "") !== (initial[p] ?? "")),
+  )
   const [pending, startTransition] = useTransition()
 
   function save() {
     startTransition(async () => {
       const result = await saveSocialLinks({ restaurantId, links: values })
       setErrors(result.ok ? {} : (result.fieldErrors ?? {}))
-      if (result.ok) toast.success(result.message ?? "Saved.")
-      else toast.error(result.error)
+      if (result.ok) {
+        toast.success(result.message ?? "Saved.")
+        notifyPreviewSaved()
+      } else toast.error(result.error)
     })
   }
 
@@ -68,7 +75,7 @@ export function SocialsForm({
             )
           })}
         </div>
-        <Button type="button" className="h-11" onClick={save} disabled={pending}>
+        <Button type="button" className="min-h-11" onClick={save} disabled={pending}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
           Save links
         </Button>

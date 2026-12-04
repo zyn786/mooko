@@ -80,7 +80,7 @@ export function BranchDialog({ restaurantId, branch, trigger }: { restaurantId: 
             placeholder: "0300 1234567",
           })}
           <DialogFooter>
-            <Button type="submit" className="h-11 w-full sm:w-auto" disabled={pending}>
+            <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={pending}>
               {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
               {branch ? "Save branch" : "Add branch"}
             </Button>

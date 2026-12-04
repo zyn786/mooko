@@ -121,7 +121,7 @@ export function ImageUploadButtons({
       <Button
         type="button"
         variant="outline"
-        className="h-10 bg-white"
+        className="min-h-10 bg-white"
         disabled={disabled || upload.busy}
         onClick={upload.pick}
         aria-label={`${value ? "Replace" : "Upload"} ${label.toLowerCase()}`}
@@ -133,7 +133,7 @@ export function ImageUploadButtons({
         <Button
           type="button"
           variant="ghost"
-          className="h-10"
+          className="min-h-10"
           disabled={disabled || upload.busy}
           onClick={onRemove}
           aria-label={`Remove ${label.toLowerCase()}`}

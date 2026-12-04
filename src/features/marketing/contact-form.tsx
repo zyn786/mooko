@@ -109,7 +109,7 @@ export function ContactForm() {
     return (
       <div
         role="status"
-        className="pop flex flex-col items-center rounded-3xl bg-background bg-dots px-6 py-10 text-center ring-1 ring-black/[0.05] sm:py-12"
+        className="pop flex flex-col items-center rounded-3xl bg-background bg-dots px-6 py-12 text-center ring-1 ring-black/[0.05] sm:py-12"
       >
         <SentIllustration />
         <p className="mt-6 font-heading text-2xl font-extrabold text-balance">Thanks, we got your message.</p>
@@ -142,7 +142,7 @@ export function ContactForm() {
       className="space-y-5 rounded-3xl bg-white p-6 shadow-[0_8px_30px_rgb(17_17_17/0.06)] ring-1 ring-black/[0.05] sm:p-8"
     >
       <div>
-        <h3 className="font-heading text-xl font-extrabold">Send us a message</h3>
+        <h3 className="text-h3 font-heading font-extrabold">Send us a message</h3>
         <p className="mt-1 text-sm text-muted-foreground">We&apos;ll reply by email.</p>
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
@@ -170,7 +170,7 @@ export function ContactForm() {
 
       <Turnstile />
       <FormError message={state.status === "error" && !Object.keys(e).length ? (state.error ?? null) : null} />
-      <Button type="submit" size="lg" className="h-12 w-full rounded-full text-base sm:w-auto sm:px-8" disabled={pending}>
+      <Button type="submit" size="lg" className="min-h-12 w-full rounded-full text-base sm:w-auto sm:px-8" disabled={pending}>
         {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
         Send message
       </Button>

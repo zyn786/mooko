@@ -56,7 +56,7 @@ function Step({ n, id, title, hint }: { n: number; id: string; title: string; hi
         {n}
       </span>
       <div>
-        <h2 id={id} className="font-heading text-lg leading-7 font-bold">
+        <h2 id={id} className="text-h2 font-heading font-bold">
           {title}
         </h2>
         {hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
@@ -402,7 +402,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
               <Textarea id="note" name="note" rows={2} placeholder="Anything the reviewer should know" className="bg-white" />
             </FormField>
             <FormError message={formError} />
-            <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={pending || uploading}>
+            <Button type="submit" size="lg" className="min-h-12 w-full text-base" disabled={pending || uploading}>
               {(pending || uploading) && <Loader2Icon className="animate-spin" aria-hidden />}
               {uploading ? "Uploading proof…" : pending ? "Submitting…" : "Submit for verification"}
             </Button>
@@ -412,7 +412,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
 
       {/* History */}
       <section aria-labelledby="history-title">
-        <h2 id="history-title" className="flex items-center gap-2 font-heading text-lg font-bold">
+        <h2 id="history-title" className="text-h2 flex items-center gap-2 font-heading font-bold">
           <ReceiptTextIcon className="size-5" aria-hidden /> Payment history
         </h2>
         {data.payments.length === 0 ? (
@@ -437,7 +437,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
                 </span>
                 <span
                   className={cn(
-                    "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold",
+                    "shrink-0 rounded-full px-3 py-1 text-xs font-semibold",
                     STATUS_TONE[p.status] ?? "bg-muted text-muted-foreground",
                   )}
                 >
@@ -531,7 +531,7 @@ export function TrialCard({ data, now }: { data: BillingData; now: number }) {
           <styles.Icon className="size-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-heading text-lg font-bold text-balance sm:text-xl">{title}</h2>
+          <h2 className="text-h2 font-heading font-bold text-balance">{title}</h2>
           <p className={cn("mt-1 text-sm", tone === "active" && !hasPending ? "text-white/70" : "opacity-80")}>{body}</p>
           {trialPct !== null && !hasPending ? (
             <div className="mt-4 max-w-sm">
@@ -573,7 +573,7 @@ function StatusPills({ data, inverted }: { data: BillingData; inverted: boolean 
   const sub = data.subscription
   if (!sub) return null
   const pill = cn(
-    "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold",
+    "inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold",
     inverted ? "bg-white/10 text-white ring-1 ring-white/15" : "bg-white/70 ring-1 ring-black/10",
   )
   return (

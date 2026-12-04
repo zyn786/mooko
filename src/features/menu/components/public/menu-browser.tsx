@@ -43,7 +43,8 @@ export function MenuBrowser({
 
   function openSearch() {
     setSearching(true)
-    requestAnimationFrame(() => inputRef.current?.focus())
+    // preventScroll: the header is sticky, so focusing must never scroll the page.
+    requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }))
   }
   function closeSearch() {
     setSearching(false)
@@ -71,10 +72,13 @@ export function MenuBrowser({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") closeSearch()
+              }}
               placeholder="Search the menu"
               aria-label="Search the menu"
               enterKeyHint="search"
-              className="h-11 rounded-full bg-white pl-9"
+              className="h-11 rounded-full bg-white pl-8"
             />
           </div>
         ) : (
@@ -106,9 +110,9 @@ export function MenuBrowser({
       {!hasItems && categories.length === 0 ? (
         <EmptyMenu />
       ) : results !== null ? (
-        <section aria-label="Search results" className="safe-px pt-2 pb-10 sm:px-6" aria-live="polite">
+        <section aria-label="Search results" className="safe-px pt-2 pb-12 sm:px-6" aria-live="polite">
           {results.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-14 text-center">
+            <div className="flex flex-col items-center gap-3 py-12 text-center">
               <SearchXIcon className="size-8 text-muted-foreground" aria-hidden />
               <p className="font-heading font-semibold">No matches for &ldquo;{deferred.trim()}&rdquo;</p>
               <p className="text-sm text-muted-foreground">Try another word, or browse the categories.</p>
@@ -118,7 +122,7 @@ export function MenuBrowser({
               <p className="py-2 text-sm text-muted-foreground">
                 {results.length} {results.length === 1 ? "result" : "results"}
               </p>
-              <ul className="space-y-2.5">
+              <ul className="divide-y divide-black/[0.06]">
                 {results.map(({ item, category }) => (
                   <MenuRow key={item.id} item={item} label={category} onSelect={setSelected} />
                 ))}
@@ -127,10 +131,10 @@ export function MenuBrowser({
           )}
         </section>
       ) : (
-        <div className="safe-px pb-10 sm:px-6">
+        <div className="safe-px pb-12 sm:px-6">
           {featured.length ? (
             <section aria-label="Featured" className="pt-2 pb-4">
-              <h2 className="mb-3 text-lg font-bold">Featured</h2>
+              <h2 className="text-h2 mb-3 font-bold">Featured</h2>
               <ul className="-mx-4 flex snap-x gap-3 no-scrollbar overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6">
                 {featured.map((item) => (
                   <li key={item.id} className="w-40 shrink-0 snap-start">
@@ -146,10 +150,10 @@ export function MenuBrowser({
           />
           {categories.map((category, ci) => (
             <section key={category.id} id={`cat-${category.id}`} className="scroll-mt-36 pt-6" aria-label={category.name}>
-              <h2 className="text-lg font-bold">{category.name}</h2>
+              <h2 className="text-h2 font-bold">{category.name}</h2>
               {category.description ? <p className="mt-0.5 text-sm text-muted-foreground">{category.description}</p> : null}
               {category.items.length ? (
-                <ul className="mt-3 space-y-2.5">
+                <ul className="mt-2 divide-y divide-black/[0.06]">
                   {category.items.map((item, ii) => (
                     <MenuRow key={item.id} item={item} eager={ci === 0 && ii < 4} onSelect={setSelected} />
                   ))}
@@ -205,8 +209,8 @@ export function FeaturedCard({ item, onSelect }: { item: MenuItem; onSelect: (it
         </span>
       )}
       <span className="block p-3">
-        <span className="line-clamp-2 block text-sm font-semibold">{item.name}</span>
-        <span className="mt-1 block text-sm text-muted-foreground">{formatMoney(item.priceMinor, item.currency)}</span>
+        <span className="line-clamp-2 block text-base font-semibold">{item.name}</span>
+        <span className="mt-1 block text-base font-bold tabular-nums">{formatMoney(item.priceMinor, item.currency)}</span>
       </span>
     </button>
   )
@@ -229,14 +233,13 @@ function MenuRow({
         type="button"
         onClick={() => onSelect(item)}
         className={cn(
-          "pressable flex w-full items-center gap-3 rounded-2xl p-3.5 text-left ring-1 ring-black/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-          item.isAvailable ? "bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)]" : "bg-muted/60",
+          "pressable flex w-full items-center gap-3 rounded-lg py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         )}
       >
         <span className="min-w-0 flex-1">
           {label ? <span className="block text-xs text-muted-foreground">{label}</span> : null}
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={cn("font-heading font-bold", !item.isAvailable && "text-muted-foreground line-through")}>
+            <span className={cn("text-base font-semibold", !item.isAvailable && "text-muted-foreground line-through")}>
               {item.name}
             </span>
             {item.isAvailable && item.isFeatured ? (
@@ -247,11 +250,11 @@ function MenuRow({
             ) : null}
           </span>
           {item.description ? (
-            <span className="mt-1 line-clamp-2 block text-sm leading-relaxed text-muted-foreground">{item.description}</span>
+            <span className="mt-1 line-clamp-2 block text-sm text-muted-foreground">{item.description}</span>
           ) : null}
           <span
             className={cn(
-              "mt-1.5 block text-sm font-bold",
+              "mt-2 block text-base font-bold tabular-nums",
               !item.isAvailable && "font-semibold text-muted-foreground line-through",
             )}
           >

@@ -121,14 +121,14 @@ async function Detail({ params, searchParams }: Pick<PageProps<"/super-admin/res
               </span>
             )}
             <div className="min-w-0">
-              <h1 className="font-heading text-2xl font-extrabold tracking-tight break-words sm:text-3xl">{r.name}</h1>
+              <h1 className="text-h1 font-heading font-extrabold break-words">{r.name}</h1>
               <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-                <span className={cn("rounded-full px-2.5 py-1 font-semibold capitalize", statusTone[r.status] ?? "bg-white/10")}>
+                <span className={cn("rounded-full px-3 py-1 font-semibold capitalize", statusTone[r.status] ?? "bg-white/10")}>
                   {r.status}
                 </span>
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold",
+                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold",
                     r.is_published ? "bg-white/10 text-brand-lime" : "bg-white/10 text-white/60",
                   )}
                 >
@@ -136,13 +136,13 @@ async function Detail({ params, searchParams }: Pick<PageProps<"/super-admin/res
                   {r.is_published ? "Published" : "Not published"}
                 </span>
                 {current ? (
-                  <span className="rounded-full bg-white/10 px-2.5 py-1 font-semibold">
+                  <span className="rounded-full bg-white/10 px-3 py-1 font-semibold">
                     {current.plan?.name ?? "Plan"} · {current.status.replace("_", " ")}
                   </span>
                 ) : (
-                  <span className="rounded-full bg-red-500/20 px-2.5 py-1 font-semibold text-red-200">No plan</span>
+                  <span className="rounded-full bg-red-500/20 px-3 py-1 font-semibold text-red-200">No plan</span>
                 )}
-                {r.category?.name ? <span className="rounded-full bg-white/10 px-2.5 py-1">{r.category.name}</span> : null}
+                {r.category?.name ? <span className="rounded-full bg-white/10 px-3 py-1">{r.category.name}</span> : null}
               </div>
               <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/60">
                 <span className="font-mono text-white/80">/b/{r.slug}</span>
@@ -153,7 +153,7 @@ async function Detail({ params, searchParams }: Pick<PageProps<"/super-admin/res
           </div>
           <div className="flex flex-wrap items-center gap-2 [&_button]:h-11">
             {live ? (
-              <Button asChild variant="ghost" className="h-11 bg-white/10 text-white hover:bg-white/20 hover:text-white">
+              <Button asChild variant="ghost" className="min-h-11 bg-white/10 text-white hover:bg-white/20 hover:text-white">
                 <Link href={`/b/${r.slug}`} target="_blank" rel="noopener">
                   Public page <ExternalLinkIcon aria-hidden />
                 </Link>
@@ -237,7 +237,7 @@ async function Detail({ params, searchParams }: Pick<PageProps<"/super-admin/res
                 </span>
                 <ul className="space-y-2 text-sm">
                   {checklist.map((c) => (
-                    <li key={c.label} className="flex items-center gap-2.5">
+                    <li key={c.label} className="flex items-center gap-3">
                       {c.done ? (
                         <span className="grid size-5 place-items-center rounded-full bg-brand-lime">
                           <CheckIcon className="size-3" aria-hidden />
@@ -306,7 +306,7 @@ async function Detail({ params, searchParams }: Pick<PageProps<"/super-admin/res
               <CardContent>
                 <ul className="space-y-2 text-sm">
                   {d.branches.map((b) => (
-                    <li key={b.id} className="flex items-center gap-3 rounded-xl bg-muted/50 px-3 py-2.5">
+                    <li key={b.id} className="flex items-center gap-3 rounded-xl bg-muted/50 px-3 py-3">
                       <StoreIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{b.name}</span>
@@ -431,7 +431,7 @@ async function Detail({ params, searchParams }: Pick<PageProps<"/super-admin/res
 
       {tab === "activity" ? (
         <section aria-labelledby="activity-heading">
-          <h2 id="activity-heading" className="mb-3 text-lg font-semibold">
+          <h2 id="activity-heading" className="text-h2 mb-3 font-semibold">
             Recent activity
           </h2>
           <AuditTable rows={d.audit} showRestaurant={false} />

@@ -6,6 +6,7 @@ import { CheckIcon, CopyIcon, Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { describedBy, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
+import { SwapLabel } from "@/components/ui/swap-label"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -59,19 +60,19 @@ export function CreateRestaurantForm({ categories }: { categories: { id: string;
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-11"
+                  className="min-h-11"
                   onClick={async () => {
                     await navigator.clipboard.writeText(done.loginUrl)
                     setCopied(true)
                   }}
                 >
                   {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-                  {copied ? "Copied" : "Copy"}
+                  <SwapLabel swapped={copied} base="Copy" alt="Copied" />
                 </Button>
               </div>
             </>
           )}
-          <Button asChild className="h-11">
+          <Button asChild className="min-h-11">
             <Link href="/super-admin/restaurants">Back to restaurants</Link>
           </Button>
         </CardContent>
@@ -142,7 +143,7 @@ export function CreateRestaurantForm({ categories }: { categories: { id: string;
               <Input id="ownerName" name="ownerName" autoComplete="off" className="h-11" />
             </FormField>
           </div>
-          <Button type="submit" size="lg" className="h-12 w-full sm:w-auto" disabled={pending}>
+          <Button type="submit" size="lg" className="min-h-12 w-full sm:w-auto" disabled={pending}>
             {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
             Create restaurant & invite owner
           </Button>

@@ -5,6 +5,7 @@ import { CheckIcon, CopyIcon, Loader2Icon, UserPlusIcon } from "lucide-react"
 import { toast } from "sonner"
 import { describedBy, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
+import { SwapLabel } from "@/components/ui/swap-label"
 import {
   Dialog,
   DialogContent,
@@ -65,7 +66,7 @@ export function InviteDialog({ restaurantId }: { restaurantId: string }) {
   return (
     <Dialog open={open} onOpenChange={reset}>
       <DialogTrigger asChild>
-        <Button className="h-11">
+        <Button className="min-h-11">
           <UserPlusIcon aria-hidden />
           Invite
         </Button>
@@ -89,18 +90,18 @@ export function InviteDialog({ restaurantId }: { restaurantId: string }) {
               <Button
                 type="button"
                 variant="outline"
-                className="h-11"
+                className="min-h-11"
                 onClick={async () => {
                   await navigator.clipboard.writeText(shareLink)
                   setCopied(true)
                 }}
               >
                 {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-                {copied ? "Copied" : "Copy"}
+                <SwapLabel swapped={copied} base="Copy" alt="Copied" />
               </Button>
             </div>
             <DialogFooter>
-              <Button type="button" className="h-11" onClick={() => reset(false)}>
+              <Button type="button" className="min-h-11" onClick={() => reset(false)}>
                 Done
               </Button>
             </DialogFooter>
@@ -136,7 +137,7 @@ export function InviteDialog({ restaurantId }: { restaurantId: string }) {
               </Select>
             </FormField>
             <DialogFooter>
-              <Button type="submit" className="h-11 w-full sm:w-auto" disabled={pending}>
+              <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={pending}>
                 {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
                 Send invitation
               </Button>

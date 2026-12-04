@@ -114,14 +114,14 @@ export function FeedbackForm({
     return (
       <div className={`${CARD} rise flex flex-col items-center gap-3 p-6 text-center`} role="status">
         <SuccessTick />
-        <h2 className="rise mt-1 text-xl font-bold [--i:6]">Thank you!</h2>
+        <h2 className="text-h2 rise mt-1 font-bold [--i:6]">Thank you!</h2>
         <p className="rise max-w-xs text-sm leading-relaxed text-muted-foreground [--i:7]">
           Your feedback was sent privately to {restaurantName}. Your comments are never posted publicly.
         </p>
         {googleReviewUrl ? (
           <div className="rise mt-2 w-full rounded-2xl bg-muted/60 p-4 text-left [--i:9]">
             <p className="text-sm">Would you also like to leave a public review on Google? It&apos;s completely optional.</p>
-            <Button asChild variant="outline" className="mt-3 h-11 w-full bg-white">
+            <Button asChild variant="outline" className="mt-3 min-h-11 w-full bg-white">
               <a href={googleReviewUrl} target="_blank" rel="noopener noreferrer" data-track="review_click">
                 <StarIcon className="fill-amber-400 stroke-amber-500" aria-hidden /> Review on Google
               </a>
@@ -129,11 +129,11 @@ export function FeedbackForm({
           </div>
         ) : null}
         {onDone ? (
-          <Button type="button" className="rise mt-2 h-11 w-full [--i:10]" onClick={onDone}>
+          <Button type="button" className="rise mt-2 min-h-11 w-full [--i:10]" onClick={onDone}>
             Done
           </Button>
         ) : (
-          <Button asChild className="rise mt-2 h-11 w-full [--i:10]">
+          <Button asChild className="rise mt-2 min-h-11 w-full [--i:10]">
             <Link href={`/b/${restaurantSlug}`}>Done</Link>
           </Button>
         )}
@@ -175,7 +175,7 @@ export function FeedbackForm({
 
       <details className={`${CARD} rise group overflow-hidden [--i:1]`}>
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-          <span className="flex items-center gap-2.5">
+          <span className="flex items-center gap-3">
             <span className="font-heading font-semibold">Rate more details</span>
             <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">Optional</span>
           </span>
@@ -269,7 +269,7 @@ export function FeedbackForm({
         ) : null}
       </div>
 
-      <p className="flex items-start gap-2.5 px-2 text-xs leading-snug text-muted-foreground">
+      <p className="flex items-start gap-3 px-2 text-xs leading-snug text-muted-foreground">
         <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
         Your comments go only to the restaurant and are never published. Your star rating counts toward the average shown on its
         Mooko page.

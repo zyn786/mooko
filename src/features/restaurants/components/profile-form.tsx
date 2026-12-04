@@ -5,10 +5,12 @@ import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { EyeOffIcon, GlobeIcon, Loader2Icon, StarIcon } from "lucide-react"
 import { toast } from "sonner"
+import { notifyPreviewSaved, usePreviewDirty } from "@/components/dashboard/preview-events"
 import { cn } from "cn"
 import { describedBy, FormField } from "@/components/form-field"
 import { BrandImages } from "./brand-images"
 import { Button } from "@/components/ui/button"
+import { SwapLabel } from "@/components/ui/swap-label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -38,6 +40,7 @@ export function ProfileForm({
   })
   const { register, control, formState, setError, handleSubmit } = form
   const err = (name: keyof RestaurantProfileInput) => formState.errors[name]?.message
+  usePreviewDirty("profile", formState.isDirty)
 
   const onSubmit = handleSubmit(() => {
     startTransition(async () => {
@@ -45,6 +48,7 @@ export function ProfileForm({
       if (result.ok) {
         toast.success(result.message ?? "Saved.")
         form.reset(form.getValues())
+        notifyPreviewSaved()
       } else {
         for (const [field, message] of Object.entries(result.fieldErrors ?? {})) {
           setError(field as keyof RestaurantProfileInput, { message })
@@ -144,13 +148,13 @@ export function ProfileForm({
                 err("slug") && "border-destructive",
               )}
             >
-              <span className="shrink-0 border-r bg-muted px-3 py-2.5 text-sm text-muted-foreground">mooko.app/b/</span>
+              <span className="shrink-0 border-r bg-muted px-3 py-3 text-sm text-muted-foreground">mooko.app/b/</span>
               <input
                 id="slug"
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck={false}
-                className="h-full min-w-0 flex-1 bg-transparent px-3 text-base outline-none md:text-sm"
+                className="h-full min-w-0 flex-1 bg-transparent px-3 text-base outline-none"
                 aria-invalid={err("slug") ? true : undefined}
                 aria-describedby={describedBy("slug", err("slug"), slugHint)}
                 {...register("slug")}
@@ -275,9 +279,9 @@ export function ProfileForm({
 
       <div
         className={cn(
-          // Below lg, sit just above the fixed tab bar (3.5rem + its safe-area padding + border).
+          // Below md, sit just above the fixed tab bar (3.5rem + its safe-area padding + border).
           "sticky bottom-[calc(3.5rem+max(0.25rem,env(safe-area-inset-bottom))+1px)] z-10 -mx-4 flex items-center gap-3 border-t border-brand-lime-strong/40 bg-brand-lime px-4 py-3 text-brand-black",
-          "lg:bottom-4 lg:mx-0 lg:rounded-2xl lg:border-0 lg:px-6 lg:shadow-[0_8px_30px_rgb(0_0_0/0.12)] lg:ring-1 lg:ring-brand-lime-strong/40",
+          "md:bottom-4 md:mx-0 md:rounded-2xl md:border-0 md:px-6 md:shadow-[0_8px_30px_rgb(0_0_0/0.12)] md:ring-1 md:ring-brand-lime-strong/40",
         )}
       >
         <p className="hidden min-w-0 flex-1 text-sm sm:block" aria-live="polite">
@@ -291,13 +295,21 @@ export function ProfileForm({
           )}
         </p>
         {formState.isDirty ? (
-          <Button type="button" variant="ghost" className="h-12" disabled={pending} onClick={() => form.reset()}>
+          <Button type="button" variant="ghost" className="min-h-12" disabled={pending} onClick={() => form.reset()}>
             Discard
           </Button>
         ) : null}
-        <Button type="submit" size="lg" className="h-12 flex-1 sm:flex-none" disabled={pending || !formState.isDirty}>
-          {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
-          {pending ? "Saving…" : "Save changes"}
+        <Button type="submit" size="lg" className="min-h-12 flex-1 sm:flex-none" disabled={pending || !formState.isDirty}>
+          <SwapLabel
+            swapped={pending}
+            base="Save changes"
+            alt={
+              <>
+                <Loader2Icon className="animate-spin" aria-hidden />
+                Saving…
+              </>
+            }
+          />
         </Button>
       </div>
     </form>

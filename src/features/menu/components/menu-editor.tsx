@@ -15,6 +15,7 @@ import {
   UtensilsIcon,
 } from "lucide-react"
 import { toast } from "sonner"
+import { notifyPreviewSaved } from "@/components/dashboard/preview-events"
 import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -55,7 +56,10 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
     startTransition(async () => {
       const result = await action()
       if (!result.ok) toast.error(result.error ?? "Something went wrong.")
-      else if (!quiet && result.message) toast.success(result.message)
+      else {
+        if (!quiet && result.message) toast.success(result.message)
+        notifyPreviewSaved()
+      }
     })
   }
 
@@ -72,7 +76,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
         <CategoryDialog
           restaurantId={restaurantId}
           trigger={
-            <Button className="h-11">
+            <Button className="min-h-11">
               <PlusIcon aria-hidden /> Add category
             </Button>
           }
@@ -99,7 +103,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
           <li
             key={s.label}
             className={cn(
-              "inline-flex items-baseline gap-1.5 rounded-full px-3.5 py-1.5 text-sm ring-1",
+              "inline-flex items-baseline gap-1.5 rounded-full px-4 py-1.5 text-sm ring-1",
               s.tone === "warn" ? "bg-amber-50 text-amber-950 ring-amber-200" : "bg-white ring-black/[0.06]",
             )}
           >
@@ -120,7 +124,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Search ${itemCount} items`}
             aria-label="Search menu items"
-            className="h-11 rounded-xl bg-white pl-9"
+            className="h-11 rounded-xl bg-white pl-8"
           />
         </div>
       ) : null}
@@ -133,7 +137,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
         <Card key={category.id}>
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold break-words">
+              <h2 className="text-h2 flex flex-wrap items-center gap-2 font-bold break-words">
                 {category.name}
                 {!category.isVisible ? (
                   <Badge variant="outline">
@@ -325,7 +329,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
               trigger={
                 <Button
                   variant={category.items.length ? "outline" : "default"}
-                  className={cn("h-11", category.items.length ? "bg-white" : "w-full sm:w-auto")}
+                  className={cn("min-h-11", category.items.length ? "bg-white" : "w-full sm:w-auto")}
                   aria-label={`Add item to ${category.name}`}
                 >
                   <PlusIcon aria-hidden /> {category.items.length ? "Add item" : "Add first item"}

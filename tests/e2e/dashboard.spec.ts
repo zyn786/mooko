@@ -44,16 +44,30 @@ test.describe("owner", () => {
     if (info.project.name === "desktop") {
       await expect(tabs).toBeHidden()
       // e2e-cafe is approved and published, so the phone-frame preview and QR show.
-      const frame = preview.frameLocator("iframe")
-      await expect(frame.getByRole("heading", { level: 1, name: "E2E Café" })).toBeVisible({ timeout: 20_000 })
+      const home = preview.frameLocator("iframe")
+      await expect(home.getByRole("heading", { level: 1, name: "E2E Café" })).toBeVisible({ timeout: 20_000 })
       await expect(preview.getByRole("img", { name: /QR code for .*\/b\/e2e-cafe/ })).toBeVisible()
-      await preview.getByRole("tab", { name: "Menu" }).click()
-      await expect(frame.getByRole("heading", { level: 1, name: "Menu" })).toBeVisible({ timeout: 20_000 })
+      // View-only: links inside the preview don't navigate it away.
+      await home.getByRole("link").first().click({ force: true })
+      await page.waitForTimeout(1_000)
+      await expect(home.getByRole("heading", { level: 1, name: "E2E Café" })).toBeVisible()
     } else {
       await expect(preview).toBeHidden()
-      await tabs.getByRole("link", { name: "QR" }).click()
+      // Smaller screens: the same preview opens in a bottom sheet from the page header.
+      await page.getByRole("button", { name: "Preview" }).click()
+      const sheet = page.getByRole("dialog", { name: "Live preview" })
+      await expect(sheet.frameLocator("iframe").first().getByRole("heading", { level: 1, name: "E2E Café" })).toBeVisible({
+        timeout: 20_000,
+      })
+      await page.keyboard.press("Escape")
+      await expect(sheet).toBeHidden()
+      // Phones: bottom tab bar. Tablets (768px+): icon sidebar, no tab bar.
+      const phone = (page.viewportSize()?.width ?? 0) < 768
+      const nav = phone ? tabs : page.getByRole("navigation", { name: "Dashboard" })
+      if (!phone) await expect(tabs).toBeHidden()
+      await nav.getByRole("link", { name: "QR" }).click()
       await expect(page).toHaveURL(/\/dashboard\/qr$/)
-      await expect(tabs.getByRole("link", { name: "QR" })).toHaveAttribute("aria-current", "page")
+      await expect(nav.getByRole("link", { name: "QR" })).toHaveAttribute("aria-current", "page")
     }
     await noHorizontalOverflow(page)
   })

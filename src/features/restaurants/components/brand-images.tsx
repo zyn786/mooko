@@ -34,7 +34,7 @@ export function BrandImages({
 
   return (
     <div className="space-y-4">
-      <div className="relative pb-9">
+      <div className="relative pb-8">
         <div className="relative grid aspect-[3/1] w-full place-items-center overflow-hidden rounded-xl border bg-muted sm:aspect-[4/1]">
           {cover ? (
             // eslint-disable-next-line @next/next/no-img-element -- preview of an uploaded remote image

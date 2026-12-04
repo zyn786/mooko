@@ -23,8 +23,8 @@ const pkr = (rupees: number) => `PKR ${rupees.toLocaleString("en-PK")}`
 
 function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mt-10 mb-3 flex items-baseline justify-between gap-3">
-      <h2 className="text-lg font-semibold">{children}</h2>
+    <div className="mt-12 mb-3 flex items-baseline justify-between gap-3">
+      <h2 className="text-h2 font-semibold">{children}</h2>
       {action}
     </div>
   )
@@ -105,10 +105,7 @@ function RevenueTrend({ points }: { points: { label: string; rupees: number }[] 
         {points.map((p, i) => (
           <span
             key={p.label + i}
-            className={cn(
-              "flex-1 text-center text-[0.6875rem]",
-              i === points.length - 1 ? "font-semibold text-white" : "text-white/50",
-            )}
+            className={cn("min-w-0 flex-1 truncate text-center text-xs", i === points.length - 1 ? "font-semibold text-white" : "text-white/50")}
           >
             {p.label}
           </span>
@@ -144,7 +141,7 @@ function SubscriptionMix({ segments, footer }: { segments: MixSegment[]; footer:
                 ))
             : null}
         </div>
-        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+        <dl className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-x-6 gap-y-4 md:grid-cols-4">
           {segments.map((s) => (
             <div key={s.key}>
               <dt className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -177,7 +174,7 @@ async function Overview() {
       <PageHeader
         title="Platform overview"
         actions={
-          <Button asChild className="h-11">
+          <Button asChild className="min-h-11">
             <Link href="/super-admin/restaurants/create">
               <PlusIcon aria-hidden /> New restaurant
             </Link>
@@ -227,7 +224,7 @@ async function Overview() {
             <RevenueTrend points={o.revenueTrend} />
           </CardContent>
         </Card>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3 lg:grid-cols-1">
           <StatTile
             label="Trial conversion"
             value={o.trialConversion}
@@ -291,7 +288,10 @@ async function Overview() {
       />
 
       <SectionTitle>Last 30 days</SectionTitle>
-      <section aria-label="Platform activity" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <section
+        aria-label="Platform activity"
+        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3 md:grid-cols-4"
+      >
         <StatTile
           label="Page views"
           value={o.views30}
@@ -320,7 +320,7 @@ async function Overview() {
         />
       </section>
 
-      <Card className="mt-10">
+      <Card className="mt-12">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Recent activity</CardTitle>
           <Link

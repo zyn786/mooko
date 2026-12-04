@@ -99,16 +99,14 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
   const showConnect = otherSocials.length > 0 || website
 
   return (
-    <article className="mx-auto min-h-dvh max-w-xl bg-background pb-8 sm:min-h-0 sm:overflow-hidden sm:rounded-3xl sm:border">
+    <article className="mx-auto min-h-dvh max-w-[35rem] bg-background pb-8 sm:min-h-0 sm:overflow-hidden sm:rounded-3xl sm:border">
       <Tracker restaurantId={r.id} view="profile_view" />
       <Hero r={r} />
 
       <CompactTitleBar name={r.name} menuHref={hasMenu ? `/b/${r.slug}/menu` : null} />
-      <header id="profile-header" className="safe-px relative z-10 -mt-10 flex flex-col items-center text-center sm:px-6">
+      <header id="profile-header" className="safe-px relative z-10 -mt-12 flex flex-col items-center text-center sm:px-6">
         <LogoBadge r={r} />
-        <h1 className="rise mt-3 text-[1.75rem] leading-[1.1] font-extrabold tracking-[-0.025em] text-balance sm:text-3xl [--i:1]">
-          {r.name}
-        </h1>
+        <h1 className="text-h1 rise mt-3 font-extrabold text-balance [--i:1]">{r.name}</h1>
         {r.category || r.city ? (
           <p className="rise mt-1 text-sm text-muted-foreground [--i:1]">{[r.category, r.city].filter(Boolean).join(" · ")}</p>
         ) : null}
@@ -116,7 +114,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
           <div className="rise mt-2 flex flex-wrap items-center justify-center gap-2 [--i:2]">
             {s.hours ? <OpenBadge hours={r.hours} timeZone={r.timezone} /> : null}
             {r.rating ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold shadow-[0_1px_2px_rgb(0_0_0/0.05)] ring-1 ring-black/[0.06]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold shadow-[0_1px_2px_rgb(0_0_0/0.05)] ring-1 ring-black/[0.06]">
                 <StarIcon className="size-3.5 fill-amber-400 stroke-amber-500" aria-hidden />
                 <span>
                   {r.rating.average.toFixed(1)}
@@ -130,7 +128,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
           </div>
         ) : null}
         {r.description ? (
-          <p className="rise mt-3 max-w-sm text-[0.9375rem] leading-relaxed text-pretty whitespace-pre-line text-foreground/75 [--i:3]">
+          <p className="rise mt-3 max-w-sm text-base leading-relaxed text-pretty whitespace-pre-line text-foreground/75 [--i:3]">
             {r.description}
           </p>
         ) : null}
@@ -159,7 +157,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
         {tiles.length ? (
           <nav
             aria-label="Quick actions"
-            className={`rise [--i:5] ${tiles.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2 gap-3"}`}
+            className={`rise [--i:5] ${tiles.length === 1 ? "grid grid-cols-1" : "grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3"}`}
           >
             {tiles}
           </nav>
@@ -180,12 +178,12 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
 
       {featured.length ? (
         <section aria-label="Featured" className="reveal safe-px mt-6 sm:px-6">
-          <h2 className="mb-3 text-lg font-bold">Featured</h2>
+          <h2 className="text-h2 mb-3 font-bold">Featured</h2>
           <FeaturedStrip items={featured} />
         </section>
       ) : null}
 
-      <div className="safe-px mt-6 space-y-2.5 sm:px-6">
+      <div className="safe-px mt-6 space-y-3 sm:px-6">
         {showHours ? (
           <InfoAccordion
             icon={<ClockIcon />}
@@ -356,7 +354,7 @@ function SocialLink({
       >
         {children}
       </span>
-      <span className="w-full truncate text-[0.6875rem] font-semibold text-foreground/75">{label}</span>
+      <span className="w-full truncate text-xs font-semibold text-foreground/75">{label}</span>
     </a>
   )
 }
@@ -423,10 +421,10 @@ function initials(name: string) {
 
 function ProfileSkeleton() {
   return (
-    <div className="mx-auto max-w-xl sm:overflow-hidden sm:rounded-3xl sm:border" aria-busy="true" aria-label="Loading">
+    <div className="mx-auto max-w-[35rem] sm:overflow-hidden sm:rounded-3xl sm:border" aria-busy="true" aria-label="Loading">
       <Skeleton className="h-56 w-full rounded-none rounded-b-[28px] sm:h-64" />
-      <div className="flex flex-col items-center gap-3 px-5 pb-10">
-        <Skeleton className="-mt-10 size-20 rounded-2xl" />
+      <div className="flex flex-col items-center gap-3 px-5 pb-12">
+        <Skeleton className="-mt-12 size-20 rounded-2xl" />
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="h-4 w-1/3" />
         <Skeleton className="h-13 w-full rounded-2xl" />

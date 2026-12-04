@@ -84,7 +84,7 @@ async function Content() {
           <Button
             type="submit"
             variant="outline"
-            className="h-11 w-full border-red-200 bg-white text-red-700 hover:bg-red-50 hover:text-red-800 sm:w-auto"
+            className="min-h-11 w-full border-red-200 bg-white text-red-700 hover:bg-red-50 hover:text-red-800 sm:w-auto"
           >
             Sign out of all devices
           </Button>

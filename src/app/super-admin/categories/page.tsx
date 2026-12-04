@@ -27,11 +27,11 @@ async function Content() {
         description="Restaurants pick one when they sign up. Hidden categories stay on existing restaurants but can't be chosen by new ones."
       />
 
-      <h2 className="mb-3 text-lg font-semibold">Add a category</h2>
+      <h2 className="text-h2 mb-3 font-semibold">Add a category</h2>
       <CategoryRow category={{ slug: "", name: "", sortOrder: (categories.at(-1)?.sortOrder ?? 0) + 10, isActive: true }} />
 
       <div className="mt-8 mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="text-lg font-semibold">All categories</h2>
+        <h2 className="text-h2 font-semibold">All categories</h2>
         <p className="text-sm text-muted-foreground">
           {active} shown · {categories.length - active} hidden
         </p>

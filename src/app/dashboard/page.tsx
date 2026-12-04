@@ -14,7 +14,7 @@ import {
 } from "lucide-react"
 import { cn } from "cn"
 import { AutoRefresh } from "@/components/dashboard/auto-refresh"
-import { LivePreview } from "@/components/dashboard/live-preview"
+import { LivePreview, LivePreviewButton } from "@/components/dashboard/live-preview"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { ViewPublicPage } from "@/components/dashboard/view-public-page"
 import { InstallCard } from "@/components/pwa/install-card"
@@ -131,7 +131,14 @@ async function Overview() {
         <PageHeader
           title={restaurant.name}
           description={description}
-          actions={live ? <ViewPublicPage slug={restaurant.slug} /> : null}
+          actions={
+            live ? (
+              <>
+                <LivePreviewButton slug={restaurant.slug} live={live} version={restaurant.updated_at} />
+                <ViewPublicPage slug={restaurant.slug} />
+              </>
+            ) : null
+          }
         />
 
         {billing ? <PlanBanner data={billing} entitled={entitled} /> : null}
@@ -161,7 +168,7 @@ async function Overview() {
 
         <section aria-labelledby="week-heading" className="rise [--i:2]">
           <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h2 id="week-heading" className="text-lg font-semibold">
+            <h2 id="week-heading" className="text-h2 font-semibold">
               Last 7 days
             </h2>
             <Link

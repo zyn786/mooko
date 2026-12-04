@@ -13,17 +13,17 @@ export default function NotFound() {
         <CompassIcon className="size-7" aria-hidden />
       </span>
       <p className="text-sm font-semibold text-muted-foreground">Error 404</p>
-      <h1 className="-mt-2 text-2xl font-bold text-balance">Page not found</h1>
+      <h1 className="text-h1 -mt-2 font-bold text-balance">Page not found</h1>
       <p className="max-w-sm text-pretty text-muted-foreground">
         This link doesn&apos;t go anywhere. It may have been mistyped, or the page has moved.
       </p>
       <div className="flex flex-wrap justify-center gap-2">
-        <Button asChild className="h-11">
+        <Button asChild className="min-h-11">
           <Link href="/">
             Go to <Logo inverted className="text-base" />
           </Link>
         </Button>
-        <Button asChild variant="outline" className="h-11">
+        <Button asChild variant="outline" className="min-h-11">
           <Link href="/dashboard">Owner dashboard</Link>
         </Button>
       </div>

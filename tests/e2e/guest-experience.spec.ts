@@ -34,6 +34,27 @@ test.describe("restaurant page", () => {
     await expect(sheet).toBeHidden()
   })
 
+  test("bottom sheet has no X and closes by dragging the handle down", async ({ page }) => {
+    await page.goto(`/b/${E2E.restaurantSlug}`)
+    await page.getByRole("button", { name: /Fixture Espresso/ }).click()
+    const sheet = page.getByRole("dialog")
+    await expect(sheet.getByRole("heading", { name: "Fixture Espresso" })).toBeVisible()
+    // The only Close control is the visually hidden one for keyboard and screen-reader users.
+    await expect(sheet.getByRole("button", { name: "Close" })).toHaveClass(/sr-only/)
+    // Measure once the slide-in animation has finished.
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+    const box = await sheet.locator(":scope > div[aria-hidden]").first().boundingBox()
+    if (!box) throw new Error("grab handle not laid out")
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y + 80, { steps: 4 })
+    await page.mouse.move(x, y + 220, { steps: 4 })
+    await page.mouse.up()
+    await expect(sheet).toBeHidden()
+  })
+
   test("location & contact accordion shows address, phone and directions", async ({ page }) => {
     await page.goto(`/b/${E2E.restaurantSlug}`)
     const directions = page.getByRole("link", { name: "Get directions" })

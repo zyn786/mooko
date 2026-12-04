@@ -67,6 +67,8 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
   return (
     <Link
       href={href}
+      // Filters keep the reader's scroll position.
+      scroll={false}
       aria-current={active ? "true" : undefined}
       className={cn(
         "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap",
@@ -105,7 +107,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
         }
         actions={
           live ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
+            <Button asChild variant="outline" className="min-h-11 bg-white">
               <Link href={`/feedback/${restaurant.slug}`} target="_blank" rel="noopener">
                 Feedback form <ExternalLinkIcon aria-hidden />
               </Link>
@@ -138,6 +140,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
                   <li key={star}>
                     <Link
                       href={hrefFor(filter, { status: "all", rating: star >= 4 ? "high" : star === 3 ? "mid" : "low" })}
+                      scroll={false}
                       className="group grid min-h-11 grid-cols-[2.25rem_minmax(0,1fr)_2rem] items-center gap-2 rounded-md text-xs"
                       aria-label={`${star} stars: ${count} ${count === 1 ? "guest" : "guests"}`}
                     >
@@ -164,6 +167,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
         <div className="grid grid-cols-2 gap-3">
           <Link
             href={hrefFor(filter, { status: "new", rating: "all" })}
+            scroll={false}
             className={cn(
               "pressable flex flex-col justify-between rounded-2xl p-5 ring-1",
               summary.unread ? "bg-brand-lime ring-brand-lime-strong/40" : "bg-white ring-black/[0.05] hover:bg-muted/40",
@@ -199,7 +203,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
             placeholder="Search comments"
             aria-label="Search comments"
             maxLength={80}
-            className="h-11 rounded-xl bg-white pr-11 pl-9"
+            className="h-11 rounded-xl bg-white pr-12 pl-8"
           />
           {filter.status !== "new" ? <input type="hidden" name="status" value={filter.status} /> : null}
           {filter.rating !== "all" ? <input type="hidden" name="rating" value={filter.rating} /> : null}
@@ -207,6 +211,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
           {filter.q ? (
             <Link
               href={hrefFor(filter, { q: "" })}
+              scroll={false}
               aria-label="Clear search"
               className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted"
             >
@@ -289,11 +294,11 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
           }
           action={
             filter.status === "new" && filter.rating === "all" && !filter.q ? (
-              <Button asChild variant="outline" className="h-11 bg-white">
-                <Link href={hrefFor(filter, { status: "all" })}>See all feedback</Link>
+              <Button asChild variant="outline" className="min-h-11 bg-white">
+                <Link href={hrefFor(filter, { status: "all" })} scroll={false}>See all feedback</Link>
               </Button>
             ) : (
-              <Button asChild variant="outline" className="h-11 bg-white">
+              <Button asChild variant="outline" className="min-h-11 bg-white">
                 <Link href="/dashboard/feedback">Clear filters</Link>
               </Button>
             )
@@ -312,7 +317,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
       {pages > 1 ? (
         <nav aria-label="Pagination" className="mt-6 flex items-center justify-between gap-2">
           {filter.page > 1 ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
+            <Button asChild variant="outline" className="min-h-11 bg-white">
               <Link href={hrefFor(filter, { page: filter.page - 1 })}>
                 <ChevronLeftIcon aria-hidden /> Previous
               </Link>
@@ -324,7 +329,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
             Page {filter.page} of {pages}
           </span>
           {filter.page < pages ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
+            <Button asChild variant="outline" className="min-h-11 bg-white">
               <Link href={hrefFor(filter, { page: filter.page + 1 })}>
                 Next <ChevronRightIcon aria-hidden />
               </Link>

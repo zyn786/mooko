@@ -69,7 +69,7 @@ export function AvailabilityBoard({ restaurantId, categories }: { restaurantId: 
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Find an item"
             aria-label="Find an item"
-            className="h-11 rounded-xl bg-white pl-9"
+            className="h-11 rounded-xl bg-white pl-8"
           />
         </div>
         <p className="text-sm text-muted-foreground" aria-live="polite">
@@ -78,7 +78,7 @@ export function AvailabilityBoard({ restaurantId, categories }: { restaurantId: 
       </div>
 
       {visible.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">No items match &ldquo;{deferred.trim()}&rdquo;.</p>
+        <p className="py-12 text-center text-sm text-muted-foreground">No items match &ldquo;{deferred.trim()}&rdquo;.</p>
       ) : (
         visible.map((category) => (
           <section key={category.id} aria-label={category.name} className="space-y-2">

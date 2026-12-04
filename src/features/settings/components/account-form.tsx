@@ -87,7 +87,7 @@ export function AccountForm({ email, fullName, phone }: { email: string; fullNam
               <LockIcon className="size-4 shrink-0 text-muted-foreground" aria-label="Locked" />
             </p>
           </FormField>
-          <Button type="submit" className="h-11 w-full sm:w-auto" disabled={pending}>
+          <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={pending}>
             {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
             Save account
           </Button>

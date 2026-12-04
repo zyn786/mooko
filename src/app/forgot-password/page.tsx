@@ -21,7 +21,7 @@ export default function ForgotPasswordPage() {
         </>
       }
     >
-      <Button asChild size="lg" className="h-12 w-full text-base">
+      <Button asChild size="lg" className="min-h-12 w-full text-base">
         <Link href="/login">Email me a sign-in code</Link>
       </Button>
     </AuthShell>

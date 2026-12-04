@@ -58,7 +58,7 @@ export function BranchesDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" className="h-11 bg-white" aria-label={`Branches for ${memberName}`}>
+        <Button variant="outline" className="min-h-11 bg-white" aria-label={`Branches for ${memberName}`}>
           <MapPinIcon aria-hidden /> {branchSummary(selected, branches.length)}
         </Button>
       </DialogTrigger>
@@ -87,7 +87,7 @@ export function BranchesDialog({
           })}
         </ul>
         <DialogFooter>
-          <Button type="button" className="h-11" onClick={save} disabled={pending}>
+          <Button type="button" className="min-h-11" onClick={save} disabled={pending}>
             {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
             Save branches
           </Button>

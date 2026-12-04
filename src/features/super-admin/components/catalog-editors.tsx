@@ -97,7 +97,7 @@ export function CategoryListItem({
     return (
       <div className="space-y-2 bg-muted/40 p-3">
         <CategoryRow category={category} onSaved={() => setEditing(false)} />
-        <Button type="button" variant="ghost" className="h-10" onClick={() => setEditing(false)}>
+        <Button type="button" variant="ghost" className="min-h-10" onClick={() => setEditing(false)}>
           Cancel
         </Button>
       </div>
@@ -153,7 +153,7 @@ export function CategoryListItem({
       <Button
         type="button"
         variant="outline"
-        className="h-11 bg-white"
+        className="min-h-11 bg-white"
         onClick={() => setEditing(true)}
         aria-label={`Edit ${category.name}`}
       >
@@ -226,7 +226,7 @@ export function CategoryRow({ category, onSaved }: { category: Category; onSaved
           <Switch checked={isActive} onCheckedChange={setIsActive} aria-label={`${name || "New category"} active`} />
           {isActive ? "Shown" : "Hidden"}
         </label>
-        <Button type="button" className="h-11" onClick={save} disabled={pending}>
+        <Button type="button" className="min-h-11" onClick={save} disabled={pending}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : isNew ? <PlusIcon aria-hidden /> : null}
           {isNew ? "Add category" : "Save"}
         </Button>
@@ -368,7 +368,7 @@ export function PlanCard({ plan }: { plan: Plan }) {
               <Switch checked={isActive} onCheckedChange={setIsActive} aria-label={`${plan.name || "New plan"} active`} />
               Active
             </label>
-            <Button type="submit" className="ml-auto h-11" disabled={pending}>
+            <Button type="submit" className="ml-auto min-h-11" disabled={pending}>
               {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
               {isNew ? "Add plan" : "Save plan"}
             </Button>

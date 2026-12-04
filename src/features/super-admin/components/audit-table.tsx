@@ -67,7 +67,7 @@ function Entry({ r, showRestaurant, showDate }: { r: AuditRow; showRestaurant: b
   const Icon = AREA_ICON[auditArea(r.action)] ?? ScrollTextIcon
   const details = describeMeta(r.metadata)
   return (
-    <li className="flex gap-3 px-4 py-3.5">
+    <li className="flex gap-3 px-4 py-4">
       <span aria-hidden className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-foreground/70">
         <Icon className="size-4" />
       </span>
@@ -99,10 +99,10 @@ function Entry({ r, showRestaurant, showDate }: { r: AuditRow; showRestaurant: b
             {r.actorEmail ?? <span title="Recorded by the system (database trigger or scheduled job)">Automatic</span>}
           </span>
           {r.actorRole === "super_admin" ? (
-            <span className="rounded-full bg-brand-black px-1.5 py-px text-[0.625rem] font-semibold text-brand-lime">Admin</span>
+            <span className="rounded-full bg-brand-black px-1.5 py-px text-xs font-semibold text-brand-lime">Admin</span>
           ) : null}
           <span aria-hidden>·</span>
-          <code className="font-mono">{r.action}</code>
+          <code className="font-mono break-all">{r.action}</code>
         </p>
       </div>
     </li>

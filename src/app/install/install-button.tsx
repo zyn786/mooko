@@ -20,7 +20,7 @@ export function InstallButton() {
   }
   if (!state.canPrompt) return null
   return (
-    <Button size="lg" className="h-12" onClick={() => void installStore.prompt()}>
+    <Button size="lg" className="min-h-12" onClick={() => void installStore.prompt()}>
       <DownloadIcon aria-hidden /> Install Mooko on this device
     </Button>
   )

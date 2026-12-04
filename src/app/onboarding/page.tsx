@@ -42,7 +42,7 @@ async function Onboarding() {
         <p className="text-sm text-muted-foreground">
           You can already set up your menu and profile in the dashboard. Your page goes live once Mooko approves it.
         </p>
-        <Button asChild className="h-12 w-full">
+        <Button asChild className="min-h-12 w-full">
           <Link href="/dashboard">Go to your dashboard</Link>
         </Button>
       </div>

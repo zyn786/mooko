@@ -93,7 +93,7 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
         title="Restaurants"
         description={`${total} ${total === 1 ? "restaurant" : "restaurants"}`}
         actions={
-          <Button asChild className="h-11">
+          <Button asChild className="min-h-11">
             <Link href="/super-admin/restaurants/create">
               <PlusIcon aria-hidden /> New restaurant
             </Link>
@@ -112,7 +112,7 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
             aria-label="Search restaurants"
             className="h-11 w-full bg-white sm:w-72"
           />
-          <Button type="submit" variant="outline" className="h-11 bg-white" aria-label="Search">
+          <Button type="submit" variant="outline" className="min-h-11 bg-white" aria-label="Search">
             <SearchIcon aria-hidden />
           </Button>
         </form>
@@ -123,6 +123,7 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
               <Link
                 key={s}
                 href={href({ status: s })}
+                scroll={false}
                 aria-current={active ? "true" : undefined}
                 className={cn(
                   "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border pr-2 pl-4 text-sm font-medium capitalize whitespace-nowrap",
@@ -221,7 +222,7 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
                     <div className="space-y-1.5 md:border-l md:pl-4">
                       <span
                         className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                          "inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-xs font-semibold",
                           live.tone === "live" && "bg-brand-lime text-brand-black",
                           live.tone === "warn" && "bg-amber-100 text-amber-900",
                           live.tone === "off" && "bg-muted text-muted-foreground",
@@ -248,7 +249,7 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
 
                     {/* Actions */}
                     <div className="flex items-center gap-2 md:justify-end">
-                      <Button asChild variant="outline" className="h-11 bg-white">
+                      <Button asChild variant="outline" className="min-h-11 bg-white">
                         <Link href={`/super-admin/restaurants/${r.id}`} aria-label={`Open ${r.name}`}>
                           Open
                         </Link>
@@ -266,7 +267,7 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
       {pages > 1 ? (
         <nav aria-label="Pagination" className="mt-6 flex items-center justify-between gap-2">
           {filter.page > 1 ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
+            <Button asChild variant="outline" className="min-h-11 bg-white">
               <Link href={href({ page: filter.page - 1 })}>
                 <ChevronLeftIcon aria-hidden /> Previous
               </Link>
@@ -278,7 +279,7 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
             Page {filter.page} of {pages}
           </span>
           {filter.page < pages ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
+            <Button asChild variant="outline" className="min-h-11 bg-white">
               <Link href={href({ page: filter.page + 1 })}>
                 Next <ChevronRightIcon aria-hidden />
               </Link>

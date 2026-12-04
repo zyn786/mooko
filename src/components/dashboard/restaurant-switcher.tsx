@@ -9,12 +9,32 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { switchRestaurant } from "@/features/restaurants/actions"
+import { cldUrl } from "@/lib/cloudinary-url"
 
-type Option = { id: string; name: string; role: string }
+type Option = { id: string; name: string; role: string; logoUrl: string | null }
 
-function Initial({ name }: { name: string }) {
+/** Restaurant logo; the lime initial tile when none is uploaded. Fixed size, so no shift when it loads. */
+function RestaurantMark({ name, logoUrl, className }: { name: string; logoUrl: string | null; className?: string }) {
+  if (logoUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized logo
+      <img
+        src={cldUrl(logoUrl, { width: 72, height: 72 })}
+        alt=""
+        width={36}
+        height={36}
+        className={className ?? "size-9 shrink-0 rounded-lg bg-muted object-cover ring-1 ring-black/5"}
+      />
+    )
+  }
   return (
-    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-lime font-heading text-sm font-bold text-brand-black">
+    <span
+      aria-hidden
+      className={
+        className ??
+        "grid size-9 shrink-0 place-items-center rounded-lg bg-brand-lime font-heading text-sm font-bold text-brand-black"
+      }
+    >
       {name.trim().charAt(0).toUpperCase()}
     </span>
   )
@@ -26,7 +46,7 @@ export function RestaurantSwitcher({ options, activeId }: { options: Option[]; a
 
   const label = (
     <span className="flex min-w-0 items-center gap-3">
-      <Initial name={active.name} />
+      <RestaurantMark name={active.name} logoUrl={active.logoUrl} />
       <span className="min-w-0 text-left">
         <span className="block truncate text-sm font-semibold">{active.name}</span>
         <span className="block text-xs text-muted-foreground capitalize">{active.role}</span>
@@ -51,6 +71,20 @@ export function RestaurantSwitcher({ options, activeId }: { options: Option[]; a
             <input type="hidden" name="restaurantId" value={o.id} />
             <DropdownMenuItem asChild>
               <button type="submit" className="flex w-full items-center gap-2">
+                {o.logoUrl ? (
+                  <RestaurantMark
+                    name={o.name}
+                    logoUrl={o.logoUrl}
+                    className="size-6 shrink-0 rounded-md bg-muted object-cover ring-1 ring-black/5"
+                  />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="grid size-6 shrink-0 place-items-center rounded-md bg-brand-lime font-heading text-xs font-bold text-brand-black"
+                  >
+                    {o.name.trim().charAt(0).toUpperCase()}
+                  </span>
+                )}
                 <span className="min-w-0 flex-1 truncate">{o.name}</span>
                 {o.id === active.id ? <CheckIcon className="size-4" aria-hidden /> : null}
               </button>

@@ -5,7 +5,7 @@ import { Suspense } from "react"
 import { ClockIcon, LayoutListIcon, Share2Icon, StoreIcon, WifiIcon, type LucideIcon } from "lucide-react"
 import { z } from "zod"
 import { cn } from "cn"
-import { LivePreview } from "@/components/dashboard/live-preview"
+import { LivePreview, LivePreviewButton } from "@/components/dashboard/live-preview"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { SettingsBack } from "@/components/dashboard/settings-back"
 import { ViewPublicPage } from "@/components/dashboard/view-public-page"
@@ -55,6 +55,11 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
   const editable = restaurant.status === "pending" || restaurant.status === "active"
   const live = restaurant.status === "active" && restaurant.is_published
   const current = TABS.find((t) => t.key === tab)!
+  // Changes whenever any tab saves (Wi-Fi and socials live in other tables), so the preview reloads.
+  const previewVersion = createHash("sha1")
+    .update(JSON.stringify([restaurant.updated_at, extras]))
+    .digest("hex")
+    .slice(0, 12)
 
   return (
     <div className="flex gap-8">
@@ -63,14 +68,21 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
         <PageHeader
           title="Restaurant profile"
           description="What guests see when they scan your QR code."
-          actions={live ? <ViewPublicPage slug={restaurant.slug} /> : null}
+          actions={
+            live ? (
+              <>
+                <LivePreviewButton slug={restaurant.slug} live={live} version={previewVersion} />
+                <ViewPublicPage slug={restaurant.slug} />
+              </>
+            ) : null
+          }
         />
 
         {editable ? (
           <>
             <nav
               aria-label="Profile sections"
-              className="rise no-scrollbar sticky top-14 z-20 -mx-4 mb-6 flex gap-1.5 overflow-x-auto bg-background/85 px-4 py-2 backdrop-blur-xl lg:static lg:top-0 lg:mx-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none [--i:1]"
+              className="rise no-scrollbar sticky top-14 z-20 -mx-4 mb-6 flex gap-1.5 overflow-x-auto bg-background/85 px-4 py-2 backdrop-blur-xl md:top-16 lg:static lg:top-0 lg:mx-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none [--i:1]"
             >
               {TABS.map(({ key, label, icon: Icon }) => (
                 <Link
@@ -137,15 +149,7 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
         )}
       </div>
 
-      <LivePreview
-        slug={restaurant.slug}
-        live={live}
-        // Changes whenever any tab saves (Wi-Fi and socials live in other tables), so the preview reloads.
-        version={createHash("sha1")
-          .update(JSON.stringify([restaurant.updated_at, extras]))
-          .digest("hex")
-          .slice(0, 12)}
-      />
+      <LivePreview slug={restaurant.slug} live={live} version={previewVersion} />
     </div>
   )
 }

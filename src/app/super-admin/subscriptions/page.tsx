@@ -76,6 +76,7 @@ async function Subscriptions({ searchParams }: Pick<PageProps<"/super-admin/subs
           <Link
             key={s}
             href={href({ status: s })}
+            scroll={false}
             aria-current={filter.status === s ? "true" : undefined}
             className={cn(
               "pressable inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold",
@@ -188,7 +189,7 @@ async function Subscriptions({ searchParams }: Pick<PageProps<"/super-admin/subs
       {pages > 1 ? (
         <nav aria-label="Pagination" className="mt-6 flex items-center justify-between gap-2">
           {filter.page > 1 ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
+            <Button asChild variant="outline" className="min-h-11 bg-white">
               <Link href={href({ page: filter.page - 1 })}>
                 <ChevronLeftIcon aria-hidden /> Previous
               </Link>
@@ -200,7 +201,7 @@ async function Subscriptions({ searchParams }: Pick<PageProps<"/super-admin/subs
             Page {filter.page} of {pages}
           </span>
           {filter.page < pages ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
+            <Button asChild variant="outline" className="min-h-11 bg-white">
               <Link href={href({ page: filter.page + 1 })}>
                 Next <ChevronRightIcon aria-hidden />
               </Link>

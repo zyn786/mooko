@@ -39,7 +39,7 @@ async function Branches() {
           <BranchDialog
             restaurantId={restaurantId}
             trigger={
-              <Button className="h-11">
+              <Button className="min-h-11">
                 <PlusIcon aria-hidden />
                 Add branch
               </Button>

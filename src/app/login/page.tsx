@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Sign in", robots: { index: false } }
 /** Bold lime background with a centered white card; OTP flow unchanged. */
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <main className="safe-px relative flex min-h-dvh flex-col items-center justify-center bg-brand-lime py-10">
+    <main className="safe-px relative flex min-h-dvh flex-col items-center justify-center bg-brand-lime py-12">
       {/* Soft tonal shape, barely there */}
       <span
         aria-hidden
@@ -20,7 +20,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         <Link href="/" aria-label="Mooko home" className="pressable relative hit-target inline-flex">
           <Logo />
         </Link>
-        <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">Sign in to Mooko</h1>
+        <h1 className="text-h1 mt-6 font-extrabold text-balance">Sign in to Mooko</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           We&apos;ll email you a one-time code. No password needed.
         </p>

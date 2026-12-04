@@ -28,7 +28,7 @@ async function Content() {
         title="Mooko page"
         description="Mooko's own link page at mooko.app/b/mooko, for your bio, cards and table tents. Changes go live when you save."
         actions={
-          <Button asChild variant="outline" className="h-11">
+          <Button asChild variant="outline" className="min-h-11">
             <Link href="/b/mooko" target="_blank" rel="noopener">
               <ExternalLinkIcon aria-hidden /> View page
             </Link>

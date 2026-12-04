@@ -7,8 +7,9 @@ const OPTIONS = {
   color: { dark: "#111111", light: "#ffffff" },
 }
 
-export function qrSvg(text: string): Promise<string> {
-  return QRCode.toString(text, { ...OPTIONS, type: "svg" })
+/** `margin` is the quiet zone in modules (the spec's recommended minimum is 4). */
+export function qrSvg(text: string, { margin = OPTIONS.margin }: { margin?: number } = {}): Promise<string> {
+  return QRCode.toString(text, { ...OPTIONS, margin, type: "svg" })
 }
 
 /** Print-quality PNG (1024 px). */
@@ -16,6 +17,6 @@ export function qrPng(text: string, width = 1024): Promise<Buffer> {
   return QRCode.toBuffer(text, { ...OPTIONS, type: "png", width })
 }
 
-export async function qrSvgDataUrl(text: string): Promise<string> {
-  return `data:image/svg+xml;base64,${Buffer.from(await qrSvg(text)).toString("base64")}`
+export async function qrSvgDataUrl(text: string, options: { margin?: number } = {}): Promise<string> {
+  return `data:image/svg+xml;base64,${Buffer.from(await qrSvg(text, options)).toString("base64")}`
 }

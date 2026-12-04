@@ -79,6 +79,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/super-admin/inbox">, "se
             <Link
               key={s}
               href={href({ status: s })}
+              scroll={false}
               aria-current={active ? "true" : undefined}
               className={cn(
                 "pressable inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full pr-2 pl-4 text-sm font-semibold capitalize",
@@ -150,12 +151,12 @@ async function Inbox({ searchParams }: Pick<PageProps<"/super-admin/inbox">, "se
                     {c.restaurantName || c.city ? (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {c.restaurantName ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-0.5 text-xs font-medium">
                             <StoreIcon className="size-3" aria-hidden /> {c.restaurantName}
                           </span>
                         ) : null}
                         {c.city ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-0.5 text-xs font-medium">
                             <MapPinIcon className="size-3" aria-hidden /> {c.city}
                           </span>
                         ) : null}
@@ -164,25 +165,25 @@ async function Inbox({ searchParams }: Pick<PageProps<"/super-admin/inbox">, "se
                   </div>
                 </div>
 
-                <blockquote className="mt-4 border-l-2 border-black/10 pl-4 text-[0.9375rem] leading-relaxed whitespace-pre-line break-words">
+                <blockquote className="mt-4 border-l-2 border-black/10 pl-4 text-base leading-relaxed whitespace-pre-line break-words">
                   {c.message}
                 </blockquote>
 
                 <div className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4">
-                  <Button asChild variant="outline" className="h-11 bg-white">
+                  <Button asChild variant="outline" className="min-h-11 bg-white">
                     <a href={`mailto:${c.email}?subject=${replySubject}`}>
                       <MailIcon aria-hidden /> Reply by email
                     </a>
                   </Button>
                   {c.phone && waDigits ? (
                     <>
-                      <Button asChild variant="outline" className="h-11 bg-white">
+                      <Button asChild variant="outline" className="min-h-11 bg-white">
                         <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noopener noreferrer">
                           <MessageCircleIcon aria-hidden /> WhatsApp
                           <span className="sr-only"> (opens WhatsApp)</span>
                         </a>
                       </Button>
-                      <Button asChild variant="ghost" className="h-11">
+                      <Button asChild variant="ghost" className="min-h-11">
                         <a href={`tel:${c.phone}`}>
                           <PhoneIcon aria-hidden /> {formatPhoneForDisplay(c.phone)}
                         </a>
@@ -202,7 +203,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/super-admin/inbox">, "se
       {pages > 1 ? (
         <nav aria-label="Pagination" className="mt-6 flex items-center justify-between gap-2">
           {filter.page > 1 ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
+            <Button asChild variant="outline" className="min-h-11 bg-white">
               <Link href={href({ page: filter.page - 1 })}>
                 <ChevronLeftIcon aria-hidden /> Previous
               </Link>
@@ -214,7 +215,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/super-admin/inbox">, "se
             Page {filter.page} of {pages}
           </span>
           {filter.page < pages ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
+            <Button asChild variant="outline" className="min-h-11 bg-white">
               <Link href={href({ page: filter.page + 1 })}>
                 Next <ChevronRightIcon aria-hidden />
               </Link>

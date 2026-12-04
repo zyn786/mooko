@@ -222,11 +222,11 @@ export function RestaurantSettingsForm({
           )}
         </p>
         {dirty ? (
-          <Button type="button" variant="ghost" className="h-12" disabled={pending} onClick={discard}>
+          <Button type="button" variant="ghost" className="min-h-12" disabled={pending} onClick={discard}>
             Discard
           </Button>
         ) : null}
-        <Button type="button" size="lg" className="h-12 flex-1 sm:flex-none" onClick={save} disabled={pending || !dirty}>
+        <Button type="button" size="lg" className="min-h-12 flex-1 sm:flex-none" onClick={save} disabled={pending || !dirty}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
           Save settings
         </Button>

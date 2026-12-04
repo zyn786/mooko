@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 function Steps({ title, steps }: { title: string; steps: string[] }) {
   return (
     <section aria-label={title} className="rounded-2xl border bg-white p-6">
-      <h2 className="text-lg font-bold">{title}</h2>
+      <h2 className="text-h2 font-bold">{title}</h2>
       <ol className="mt-3 list-decimal space-y-2 pl-5 text-muted-foreground">
         {steps.map((s) => (
           <li key={s}>{s}</li>
@@ -27,7 +27,7 @@ export default function InstallPage() {
       <main className="safe-px">
         <div className="mx-auto max-w-2xl space-y-6 py-12">
           <div>
-            <h1 className="text-3xl font-extrabold sm:text-4xl">Install Mooko</h1>
+            <h1 className="text-h1 font-extrabold">Install Mooko</h1>
             <p className="mt-3 text-lg text-muted-foreground">
               Mooko works in any browser. Installing it is optional — it adds an icon to your home screen and opens full-screen
               like an app. Guests never need to install anything to see a restaurant&apos;s page.

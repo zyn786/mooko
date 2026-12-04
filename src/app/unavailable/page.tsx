@@ -17,12 +17,12 @@ export default function UnavailablePage() {
       <span className="grid size-16 place-items-center rounded-full bg-brand-lime text-brand-black">
         <CoffeeIcon className="size-7" aria-hidden />
       </span>
-      <h1 className="text-2xl font-bold text-balance">This page is taking a short break</h1>
+      <h1 className="text-h1 font-bold text-balance">This page is taking a short break</h1>
       <p className="max-w-sm text-pretty text-muted-foreground">
         The restaurant&apos;s page is temporarily unavailable. Please ask the staff for the menu or the Wi-Fi, or try again a
         little later.
       </p>
-      <Button asChild variant="outline" className="h-11">
+      <Button asChild variant="outline" className="min-h-11">
         <Link href="/">
           Go to <Logo className="text-base" />
         </Link>

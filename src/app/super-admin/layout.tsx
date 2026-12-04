@@ -50,8 +50,8 @@ function SearchBox({ dark = false }: { dark?: boolean }) {
         aria-label="Quick search: restaurants"
         className={
           dark
-            ? "h-11 w-full rounded-xl bg-white/10 pr-3 pl-9 text-sm text-white placeholder:text-white/50 focus-visible:ring-2 focus-visible:ring-brand-lime focus-visible:outline-none"
-            : "h-11 w-full rounded-xl bg-white pr-3 pl-9 text-sm ring-1 ring-black/[0.06] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            ? "h-11 w-full rounded-xl bg-white/10 pr-3 pl-8 text-base text-white placeholder:text-white/50 focus-visible:ring-2 focus-visible:ring-brand-lime focus-visible:outline-none"
+            : "h-11 w-full rounded-xl bg-white pr-3 pl-8 text-base ring-1 ring-black/[0.06] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         }
       />
     </form>
@@ -66,7 +66,7 @@ function Shell({ children, nav = false }: { children: React.ReactNode; nav?: boo
           <div className="space-y-4 p-4">
             <Link href="/super-admin" className="relative hit-target flex items-center gap-2 px-1">
               <Logo inverted />
-              <span className="rounded-md bg-brand-lime px-2 py-0.5 text-[0.6875rem] font-bold text-brand-black">ADMIN</span>
+              <span className="rounded-md bg-brand-lime px-2 py-0.5 text-xs font-bold text-brand-black">ADMIN</span>
             </Link>
             <SearchBox dark />
           </div>
@@ -77,13 +77,13 @@ function Shell({ children, nav = false }: { children: React.ReactNode; nav?: boo
             <Button
               asChild
               variant="ghost"
-              className="h-11 w-full justify-start text-white/80 hover:bg-white/10 hover:text-white"
+              className="min-h-11 w-full justify-start text-white/80 hover:bg-white/10 hover:text-white"
             >
               <Link href="/dashboard">
                 <LayoutGridIcon aria-hidden /> Restaurant dashboard
               </Link>
             </Button>
-            <SignOutButton className="h-11 w-full justify-start text-white/80 hover:bg-white/10 hover:text-white">
+            <SignOutButton className="min-h-11 w-full justify-start text-white/80 hover:bg-white/10 hover:text-white">
               <LogOutIcon aria-hidden /> Sign out
             </SignOutButton>
           </div>
@@ -92,7 +92,7 @@ function Shell({ children, nav = false }: { children: React.ReactNode; nav?: boo
 
       <div className="min-w-0 flex-1">
         <header className={`safe-pt border-b bg-brand-black text-white ${nav ? "lg:hidden" : ""}`}>
-          <div className="safe-px mx-auto flex h-14 max-w-6xl items-center justify-between gap-3">
+          <div className="safe-px mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1">
             <Link href="/super-admin" className="relative hit-target flex items-center gap-3">
               <Logo inverted />
               <span className="rounded-md bg-brand-lime px-2 py-0.5 text-xs font-bold text-brand-black">ADMIN</span>
@@ -108,7 +108,7 @@ function Shell({ children, nav = false }: { children: React.ReactNode; nav?: boo
             </div>
           </div>
         </header>
-        <main className="safe-px safe-pb mx-auto max-w-6xl py-6 lg:px-8 lg:py-10">
+        <main className="safe-px safe-pb mx-auto max-w-7xl py-6 md:py-8 lg:py-12">
           {nav ? (
             <div className="lg:hidden">
               <AdminNav />

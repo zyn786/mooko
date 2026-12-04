@@ -25,7 +25,7 @@ export function ViewPublicPage({ slug }: { slug: string }) {
         />
         <span className="sr-only"> (opens in a new tab)</span>
       </Link>
-      <span aria-hidden className="my-2.5 w-px bg-border" />
+      <span aria-hidden className="my-3 w-px bg-border" />
       <CopyIconButton value={url} label="Copy page link" />
     </div>
   )

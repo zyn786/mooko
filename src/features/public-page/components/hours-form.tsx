@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
+import { notifyPreviewSaved, usePreviewDirty } from "@/components/dashboard/preview-events"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -24,6 +25,7 @@ function toRows(hours: OpeningHours): Record<DayKey, Row> {
 /** One opening interval per day in the V1 UI (the data model allows up to three). */
 export function HoursForm({ restaurantId, initial }: { restaurantId: string; initial: OpeningHours }) {
   const [rows, setRows] = useState(() => toRows(initial))
+  usePreviewDirty("hours", JSON.stringify(rows) !== JSON.stringify(toRows(initial)))
   const [pending, startTransition] = useTransition()
 
   const update = (day: DayKey, patch: Partial<Row>) => setRows((r) => ({ ...r, [day]: { ...r[day], ...patch } }))
@@ -32,8 +34,10 @@ export function HoursForm({ restaurantId, initial }: { restaurantId: string; ini
     const hours = Object.fromEntries(DAYS.map((d) => [d, rows[d].open ? [[rows[d].from, rows[d].to]] : []])) as OpeningHours
     startTransition(async () => {
       const result = await saveOpeningHours({ restaurantId, hours })
-      if (result.ok) toast.success(result.message ?? "Saved.")
-      else toast.error(result.error)
+      if (result.ok) {
+        toast.success(result.message ?? "Saved.")
+        notifyPreviewSaved()
+      } else toast.error(result.error)
     })
   }
 
@@ -89,11 +93,11 @@ export function HoursForm({ restaurantId, initial }: { restaurantId: string; ini
           )
         })}
         <div className="flex flex-col gap-2 pt-4 sm:flex-row">
-          <Button type="button" className="h-11" onClick={save} disabled={pending}>
+          <Button type="button" className="min-h-11" onClick={save} disabled={pending}>
             {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
             Save hours
           </Button>
-          <Button type="button" variant="outline" className="h-11 bg-white" onClick={copyMondayToAll}>
+          <Button type="button" variant="outline" className="min-h-11 bg-white" onClick={copyMondayToAll}>
             Copy Monday to all days
           </Button>
         </div>

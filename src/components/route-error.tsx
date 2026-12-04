@@ -37,7 +37,7 @@ export function RouteError({
         <TriangleAlertIcon className="size-6" />
       </span>
       <div className="space-y-1.5">
-        <h1 className="text-2xl font-bold">Something went wrong</h1>
+        <h1 className="text-h1 font-bold">Something went wrong</h1>
         <p className="text-pretty text-muted-foreground">
           This page didn&apos;t load. It&apos;s usually a brief connection problem. Your data is safe.
         </p>
@@ -45,7 +45,7 @@ export function RouteError({
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button
           type="button"
-          className="h-11"
+          className="min-h-11"
           onClick={() =>
             startTransition(() => {
               router.refresh()
@@ -55,7 +55,7 @@ export function RouteError({
         >
           <RotateCwIcon aria-hidden /> Try again
         </Button>
-        <Button asChild variant="outline" className="h-11 bg-white">
+        <Button asChild variant="outline" className="min-h-11 bg-white">
           <Link href={homeHref}>{homeLabel}</Link>
         </Button>
       </div>

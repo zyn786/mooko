@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react"
 import { Loader2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { SwapLabel } from "@/components/ui/swap-label"
 import { FormError } from "@/components/ui/form-error"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -48,11 +49,19 @@ export function LoginForm() {
       <Button
         type="submit"
         size="lg"
-        className="h-12 w-full text-base transition-transform duration-300 hover:-translate-y-0.5"
+        className="min-h-12 w-full text-base transition-transform duration-300 hover:-translate-y-0.5"
         disabled={pending}
       >
-        {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
-        {pending ? "Sending code…" : "Continue with email"}
+        <SwapLabel
+          swapped={pending}
+          base="Continue with email"
+          alt={
+            <>
+              <Loader2Icon className="animate-spin" aria-hidden />
+              Sending code…
+            </>
+          }
+        />
       </Button>
     </form>
   )

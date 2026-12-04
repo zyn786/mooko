@@ -39,7 +39,7 @@ export function GrantAdminForm() {
           />
         </FormField>
       </div>
-      <Button type="submit" className="h-11" disabled={pending}>
+      <Button type="submit" className="min-h-11" disabled={pending}>
         {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
         Make platform admin
       </Button>
@@ -52,7 +52,7 @@ export function RevokeAdminButton({ userId, email }: { userId: string; email: st
   return (
     <Button
       variant="ghost"
-      className="h-11 text-destructive"
+      className="min-h-11 text-destructive"
       disabled={pending}
       onClick={() => {
         if (!window.confirm(`Remove platform admin access for ${email}?`)) return

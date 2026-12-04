@@ -110,14 +110,15 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
 
       {/* Filters: segmented presets + custom dates, one bar. */}
       <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-2 ring-1 ring-black/[0.05] lg:flex-row lg:items-center lg:justify-between">
-        <nav aria-label="Date range" className="flex gap-1 rounded-xl bg-muted p-1">
+        <nav aria-label="Date range" className="flex flex-wrap gap-1 rounded-xl bg-muted p-1">
           {PRESETS.map((preset) => (
             <Link
               key={preset}
               href={`/dashboard/analytics?range=${preset}`}
+              scroll={false}
               aria-current={range.preset === preset ? "true" : undefined}
               className={cn(
-                "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-4 text-sm font-semibold whitespace-nowrap transition-colors lg:flex-none",
+                "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition-colors lg:flex-none",
                 range.preset === preset
                   ? "bg-brand-black text-white shadow-sm"
                   : "text-muted-foreground hover:bg-white hover:text-foreground",
@@ -143,7 +144,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
             <span className="mb-1 block text-xs text-muted-foreground">To</span>
             <Input type="date" name="to" defaultValue={range.to} max={today} required className="h-11 w-full bg-white sm:w-40" />
           </label>
-          <Button type="submit" className="h-10 w-full sm:w-auto">
+          <Button type="submit" className="min-h-10 w-full sm:w-auto">
             Apply
           </Button>
         </form>
@@ -316,7 +317,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
                 <span className="block font-heading text-xl leading-none font-extrabold tabular-nums">
                   {t.ratingAverage.toFixed(1)}
                 </span>
-                <span className="text-[0.625rem] font-semibold text-brand-black/70">average</span>
+                <span className="text-xs font-semibold text-brand-black/70">average</span>
               </span>
             ) : null}
           </CardHeader>

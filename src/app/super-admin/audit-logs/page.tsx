@@ -76,6 +76,7 @@ async function Content({ searchParams }: Pick<PageProps<"/super-admin/audit-logs
           <Link
             key={f.label}
             href={href(f.key)}
+            scroll={false}
             aria-current={filter.action === f.key ? "true" : undefined}
             className={cn(
               "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap",
@@ -93,7 +94,7 @@ async function Content({ searchParams }: Pick<PageProps<"/super-admin/audit-logs
       {pages > 1 ? (
         <nav aria-label="Pagination" className="mt-6 flex items-center justify-between gap-2">
           {filter.page > 1 ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
+            <Button asChild variant="outline" className="min-h-11 bg-white">
               <Link href={href(filter.action, filter.page - 1)}>
                 <ChevronLeftIcon aria-hidden /> Newer
               </Link>
@@ -105,7 +106,7 @@ async function Content({ searchParams }: Pick<PageProps<"/super-admin/audit-logs
             Page {filter.page} of {pages}
           </span>
           {filter.page < pages ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
+            <Button asChild variant="outline" className="min-h-11 bg-white">
               <Link href={href(filter.action, filter.page + 1)}>
                 Older <ChevronRightIcon aria-hidden />
               </Link>

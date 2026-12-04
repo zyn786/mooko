@@ -121,12 +121,12 @@ export function PaymentMethodCard({ method }: { method: AdminPaymentMethod }) {
             {!isNew && method.payments > 0 ? (
               <span className="text-xs text-muted-foreground">{method.payments} payment(s) use this method</span>
             ) : null}
-            <Button type="submit" className="ml-auto h-11" disabled={pending}>
+            <Button type="submit" className="ml-auto min-h-11" disabled={pending}>
               {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : isNew ? <PlusIcon aria-hidden /> : null}
               {isNew ? "Add method" : "Save"}
             </Button>
             {!isNew ? (
-              <Button type="button" variant="outline" className="h-11 text-destructive" onClick={remove} disabled={pending}>
+              <Button type="button" variant="outline" className="min-h-11 text-destructive" onClick={remove} disabled={pending}>
                 <Trash2Icon aria-hidden />
                 <span className="sr-only">Remove {method.name}</span>
               </Button>

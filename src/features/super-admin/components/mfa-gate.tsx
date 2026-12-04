@@ -73,7 +73,7 @@ export function MfaGate() {
       <span className="grid size-12 place-items-center rounded-full bg-brand-black text-brand-lime">
         <ShieldCheckIcon className="size-6" aria-hidden />
       </span>
-      <h1 className="mt-4 text-2xl font-bold">Two-factor verification</h1>
+      <h1 className="text-h1 mt-4 font-bold">Two-factor verification</h1>
 
       {state.step === "loading" ? (
         <div className="mt-6 flex items-center gap-2 text-muted-foreground">
@@ -127,7 +127,7 @@ export function MfaGate() {
             />
           </div>
           <FormError message={error} />
-          <Button type="submit" size="lg" className="h-12 w-full" disabled={pending}>
+          <Button type="submit" size="lg" className="min-h-12 w-full" disabled={pending}>
             {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
             Verify
           </Button>

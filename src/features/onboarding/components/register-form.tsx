@@ -5,6 +5,7 @@ import { useActionState } from "react"
 import { Loader2Icon } from "lucide-react"
 import { describedBy, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
+import { SwapLabel } from "@/components/ui/swap-label"
 import { FormError } from "@/components/ui/form-error"
 import { Input } from "@/components/ui/input"
 import { Honeypot } from "@/components/honeypot"
@@ -88,11 +89,19 @@ export function RegisterForm() {
       <Button
         type="submit"
         size="lg"
-        className="h-12 w-full text-base transition-transform duration-300 hover:-translate-y-0.5"
+        className="min-h-12 w-full text-base transition-transform duration-300 hover:-translate-y-0.5"
         disabled={pending}
       >
-        {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
-        {pending ? "Sending code…" : "Continue"}
+        <SwapLabel
+          swapped={pending}
+          base="Continue"
+          alt={
+            <>
+              <Loader2Icon className="animate-spin" aria-hidden />
+              Sending code…
+            </>
+          }
+        />
       </Button>
     </form>
   )

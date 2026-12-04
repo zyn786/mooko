@@ -3,6 +3,7 @@
 import { useState, useTransition, type ReactNode } from "react"
 import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
+import { notifyPreviewSaved } from "@/components/dashboard/preview-events"
 import { describedBy, FormField } from "@/components/form-field"
 import { useRequestId } from "@/lib/use-request-id"
 import { Button } from "@/components/ui/button"
@@ -49,6 +50,7 @@ export function CategoryDialog({
       if (result.ok) {
         request.next()
         toast.success(result.message ?? "Saved.")
+        notifyPreviewSaved()
         setErrors({})
         setOpen(false)
       } else {
@@ -86,7 +88,7 @@ export function CategoryDialog({
             <Switch checked={visible} onCheckedChange={setVisible} aria-label="Show on public menu" />
           </label>
           <DialogFooter>
-            <Button type="submit" className="h-11 w-full sm:w-auto" disabled={pending}>
+            <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={pending}>
               {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
               {category ? "Save category" : "Add category"}
             </Button>

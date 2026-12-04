@@ -32,7 +32,7 @@ export function StarRating({
   const id = useId()
   const hero = variant === "hero"
   const stars = (
-    <div className={cn("flex items-center", hero ? "justify-center gap-1.5" : "gap-0.5")}>
+    <div className={cn("flex items-center", hero ? "justify-center gap-[min(0.375rem,1vw)]" : "gap-0.5")}>
       {[1, 2, 3, 4, 5].map((n) => (
         <label key={n} className="cursor-pointer">
           <input
@@ -49,14 +49,15 @@ export function StarRating({
             className={cn(
               "grid place-items-center rounded-full transition-transform duration-300 ease-(--ease-ios) peer-focus-visible:ring-2 peer-focus-visible:ring-ring active:scale-90 motion-reduce:transition-none",
               n === value && "scale-115",
-              hero ? "size-12" : "size-9",
+              // Capped by viewport width so five stars fit even at 200% text size.
+              hero ? "size-[min(3rem,14vw)]" : "size-9",
             )}
           >
             <StarIcon
               aria-hidden
               className={cn(
                 "transition-[fill,stroke] duration-200",
-                hero ? "size-9" : "size-6",
+                hero ? "size-[min(2.25rem,10.5vw)]" : "size-6",
                 n <= value ? "fill-amber-400 stroke-amber-500" : "fill-transparent stroke-muted-foreground/60",
               )}
             />

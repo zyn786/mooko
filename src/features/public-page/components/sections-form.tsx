@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
+import { notifyPreviewSaved, usePreviewDirty } from "@/components/dashboard/preview-events"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
@@ -11,13 +12,16 @@ import { SECTION_KEYS, SECTION_LABELS, type SectionVisibility } from "../schemas
 
 export function SectionsForm({ restaurantId, initial }: { restaurantId: string; initial: SectionVisibility }) {
   const [sections, setSections] = useState(initial)
+  usePreviewDirty("sections", JSON.stringify(sections) !== JSON.stringify(initial))
   const [pending, startTransition] = useTransition()
 
   function save() {
     startTransition(async () => {
       const result = await saveSections({ restaurantId, sections })
-      if (result.ok) toast.success(result.message ?? "Saved.")
-      else toast.error(result.error)
+      if (result.ok) {
+        toast.success(result.message ?? "Saved.")
+        notifyPreviewSaved()
+      } else toast.error(result.error)
     })
   }
 
@@ -42,7 +46,7 @@ export function SectionsForm({ restaurantId, initial }: { restaurantId: string; 
           </label>
         ))}
         <div className="pt-4">
-          <Button type="button" className="h-11" onClick={save} disabled={pending}>
+          <Button type="button" className="min-h-11" onClick={save} disabled={pending}>
             {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
             Save sections
           </Button>

@@ -1,7 +1,8 @@
+import { createHash } from "node:crypto"
 import type { Metadata } from "next"
-import Link from "next/link"
 import { Suspense } from "react"
-import { ExternalLinkIcon, PlusIcon } from "lucide-react"
+import { PlusIcon } from "lucide-react"
+import { LivePreview, LivePreviewButton } from "@/components/dashboard/live-preview"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { AvailabilityBoard } from "@/features/menu/components/availability-board"
@@ -48,36 +49,40 @@ async function MenuContent() {
   ])
   if (!restaurant) return <ForbiddenState />
   const live = restaurant.status === "active" && restaurant.is_published
+  // Changes after every menu save, so the side preview reloads itself.
+  const previewVersion = createHash("sha1").update(JSON.stringify(menu)).digest("hex").slice(0, 12)
 
   return (
-    <>
-      <PageHeader
-        title="Digital menu"
-        description="Categories and items guests see when they open your menu."
-        actions={
-          <>
-            {live && menu.categories.length ? (
-              <Button asChild variant="outline" className="h-11 bg-white">
-                <Link href={`/b/${restaurant.slug}/menu`} target="_blank" rel="noopener">
-                  Preview <ExternalLinkIcon aria-hidden />
-                </Link>
-              </Button>
-            ) : null}
-            {menu.categories.length ? (
-              <CategoryDialog
-                restaurantId={restaurantId}
-                trigger={
-                  <Button className="h-11">
-                    <PlusIcon aria-hidden /> Add category
-                  </Button>
-                }
-              />
-            ) : null}
-          </>
-        }
-      />
-      <PlanLimitNotice kind="menu_items" usage={usage?.menu_items} canUpgrade={access.active.role === "owner"} className="mb-6" />
-      <MenuEditor restaurantId={restaurantId} menu={menu} currency={restaurant.currency} />
-    </>
+    <div className="flex gap-8">
+      <div className="min-w-0 flex-1">
+        <PageHeader
+          title="Digital menu"
+          description="Categories and items guests see when they open your menu."
+          actions={
+            <>
+              <LivePreviewButton slug={restaurant.slug} live={live} version={previewVersion} page="menu" />
+              {menu.categories.length ? (
+                <CategoryDialog
+                  restaurantId={restaurantId}
+                  trigger={
+                    <Button className="min-h-11">
+                      <PlusIcon aria-hidden /> Add category
+                    </Button>
+                  }
+                />
+              ) : null}
+            </>
+          }
+        />
+        <PlanLimitNotice
+          kind="menu_items"
+          usage={usage?.menu_items}
+          canUpgrade={access.active.role === "owner"}
+          className="mb-6"
+        />
+        <MenuEditor restaurantId={restaurantId} menu={menu} currency={restaurant.currency} />
+      </div>
+      <LivePreview slug={restaurant.slug} live={live} version={previewVersion} page="menu" />
+    </div>
   )
 }

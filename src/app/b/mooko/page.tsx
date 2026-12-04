@@ -52,7 +52,7 @@ async function LinkPage() {
   const tiles = (p.showWhatsapp ? 1 : 0) + (p.showEmail ? 1 : 0)
   return (
     <main className="min-h-dvh bg-background sm:py-6">
-      <article className="mx-auto min-h-dvh max-w-xl overflow-hidden bg-background pb-10 sm:min-h-0 sm:rounded-3xl sm:border">
+      <article className="mx-auto min-h-dvh max-w-xl overflow-hidden bg-background pb-12 sm:min-h-0 sm:rounded-3xl sm:border">
         {/* Hero */}
         <div className="relative h-44 overflow-hidden bg-brand-black sm:h-52">
           <span
@@ -74,7 +74,7 @@ async function LinkPage() {
           </h1>
           {p.subtitle ? <p className="rise mt-1 text-sm text-muted-foreground [--i:1]">{p.subtitle}</p> : null}
           {p.intro ? (
-            <p className="rise mt-3 max-w-sm text-[0.9375rem] leading-relaxed text-pretty whitespace-pre-line text-foreground/75 [--i:2]">
+            <p className="rise mt-3 max-w-sm text-base leading-relaxed text-pretty whitespace-pre-line text-foreground/75 [--i:2]">
               {p.intro}
             </p>
           ) : null}
@@ -172,7 +172,7 @@ async function LinkPage() {
             className="safe-px mt-8 sm:px-6"
           >
             {p.featuresTitle ? (
-              <h2 id="features-title" className="text-lg font-bold">
+              <h2 id="features-title" className="text-h2 font-bold">
                 {p.featuresTitle}
               </h2>
             ) : null}
@@ -195,7 +195,7 @@ async function LinkPage() {
           </section>
         ) : null}
         {p.founder.name ? <FounderCard founder={p.founder} /> : null}
-        <footer className="safe-px mt-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground sm:px-6">
+        <footer className="safe-px mt-12 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground sm:px-6">
           <Link href="/" className="inline-flex min-h-11 items-center hover:text-foreground">
             mooko.app
           </Link>
@@ -240,7 +240,7 @@ function FounderCard({ founder }: { founder: BrandPage["founder"] }) {
     .join("")
   return (
     <section aria-labelledby="founder-title" className="safe-px mt-8 sm:px-6">
-      <h2 id="founder-title" className="text-lg font-bold">
+      <h2 id="founder-title" className="text-h2 font-bold">
         Made by
       </h2>
       <div className="mt-3 overflow-hidden rounded-3xl bg-brand-black p-5 text-white">
@@ -269,7 +269,7 @@ function FounderCard({ founder }: { founder: BrandPage["founder"] }) {
           </div>
         </div>
         {founder.bio ? (
-          <p className="mt-4 text-[0.9375rem] leading-relaxed whitespace-pre-line text-pretty break-words text-white/85">
+          <p className="mt-4 text-base leading-relaxed whitespace-pre-line text-pretty break-words text-white/85">
             {founder.bio}
           </p>
         ) : null}

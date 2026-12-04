@@ -9,7 +9,7 @@ export default function RestaurantNotFound() {
       <span className="grid size-14 place-items-center rounded-full bg-muted">
         <SearchXIcon className="size-6" aria-hidden />
       </span>
-      <h1 className="text-2xl font-bold">This page isn&apos;t available</h1>
+      <h1 className="text-h1 font-bold">This page isn&apos;t available</h1>
       <p className="max-w-sm text-muted-foreground">
         The restaurant may have moved to a new address or isn&apos;t published yet. Try scanning the QR code again.
       </p>

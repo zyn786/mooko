@@ -143,15 +143,15 @@ function MenuItemRow({
   soldOut?: boolean
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-xl bg-white p-1.5 pr-2.5 ring-1 ring-black/5">
+    <div className="flex items-center gap-2 rounded-xl bg-white p-1.5 pr-3 ring-1 ring-black/5">
       <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#F3F8E4] text-sm">{emoji}</span>
-      <span className={cn("min-w-0 flex-1 truncate text-[0.6875rem] font-semibold text-foreground", soldOut && "line-through")}>
+      <span className={cn("min-w-0 flex-1 truncate text-xs font-semibold text-foreground", soldOut && "line-through")}>
         {name}
       </span>
       {soldOut ? (
-        <span className="rounded-full bg-brand-lime px-1.5 py-0.5 text-[0.5625rem] font-bold">Sold out</span>
+        <span className="rounded-full bg-brand-lime px-1.5 py-0.5 text-xs font-bold">Sold out</span>
       ) : (
-        <span className="text-[0.6875rem] font-bold tabular-nums">PKR {price}</span>
+        <span className="text-xs font-bold tabular-nums">PKR {price}</span>
       )}
     </div>
   )
@@ -163,7 +163,7 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
       return (
         <VisualFrame className="relative w-full p-4">
           {/* One moment in time: the guest just tapped copy. */}
-          <span className="absolute -top-3 right-4 inline-flex items-center gap-1 rounded-full bg-brand-black px-2.5 py-1 text-[0.6875rem] font-semibold text-white shadow-lg shadow-black/10">
+          <span className="absolute -top-3 right-4 inline-flex items-center gap-1 rounded-full bg-brand-black px-3 py-1 text-xs font-semibold text-white shadow-lg shadow-black/10">
             <CheckIcon className="size-3 text-brand-lime" /> Password copied
           </span>
           <div className="flex items-center gap-3">
@@ -171,19 +171,17 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
               <WifiIcon className="size-5" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[0.625rem] font-semibold tracking-wide text-muted-foreground uppercase">
-                Guest Wi-Fi
-              </span>
+              <span className="block text-xs font-semibold tracking-wide text-muted-foreground uppercase">Guest Wi-Fi</span>
               <span className="block truncate text-sm font-bold">ChaiCourtyard-Guest</span>
             </span>
-            <span className="rounded-full bg-white px-2 py-0.5 text-[0.625rem] font-semibold text-muted-foreground ring-1 ring-black/5">
+            <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-muted-foreground ring-1 ring-black/5">
               WPA2
             </span>
           </div>
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 ring-1 ring-black/5">
+          <div className="mt-3 flex items-center gap-2 rounded-xl bg-white px-3 py-3 ring-1 ring-black/5">
             <LockIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <span className="flex-1 font-mono text-xs tracking-[0.2em] text-foreground/80">••••••••••</span>
-            <span className="text-[0.6875rem] font-semibold text-muted-foreground">Show</span>
+            <span className="text-xs font-semibold text-muted-foreground">Show</span>
           </div>
           <span className="mt-2 flex h-10 items-center justify-center gap-1.5 rounded-full bg-brand-black text-xs font-semibold text-white">
             <CopyIcon className="size-3.5" /> Copy password
@@ -218,8 +216,8 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
           </div>
           <div className="p-3">
             <p className="text-xs font-bold">Chai Courtyard</p>
-            <p className="text-[0.6875rem] text-muted-foreground">MM Alam Road, Gulberg · 1.2 km</p>
-            <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+            <p className="text-xs text-muted-foreground">MM Alam Road, Gulberg · 1.2 km</p>
+            <div className="mt-3 grid grid-cols-3 gap-1.5">
               {[
                 [NavigationIcon, "Directions"],
                 [PhoneIcon, "Call"],
@@ -230,7 +228,7 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
                   <span
                     key={label as string}
                     className={cn(
-                      "flex h-9 items-center justify-center gap-1 rounded-full text-[0.6875rem] font-semibold",
+                      "flex h-9 items-center justify-center gap-1 rounded-full text-xs font-semibold",
                       i === 0 ? "bg-brand-black text-white" : "bg-background ring-1 ring-black/5",
                     )}
                   >
@@ -246,10 +244,10 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
       return (
         <VisualFrame className="w-full p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-lime px-2.5 py-1 text-[0.6875rem] font-bold">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-lime px-3 py-1 text-xs font-bold">
               <span className="size-1.5 rounded-full bg-brand-black" /> Open now
             </span>
-            <span className="text-[0.6875rem] font-medium text-muted-foreground">Closes 11 PM</span>
+            <span className="text-xs font-medium text-muted-foreground">Closes 11 PM</span>
           </div>
           <dl className="mt-3 space-y-1">
             {[
@@ -264,11 +262,11 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
                   today ? "bg-white font-bold ring-1 ring-black/10" : "text-muted-foreground",
                 )}
               >
-                <dt className="text-[0.6875rem] font-semibold">
+                <dt className="text-xs font-semibold">
                   {d as string}
                   {today ? <span className="ml-1.5 font-medium text-muted-foreground">· today</span> : null}
                 </dt>
-                <dd className="text-[0.6875rem] tabular-nums">{h as string}</dd>
+                <dd className="text-xs tabular-nums">{h as string}</dd>
               </div>
             ))}
           </dl>
@@ -284,7 +282,7 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
               ["Atmosphere", 5],
             ].map(([label, n]) => (
               <div key={label as string} className="flex items-center justify-between">
-                <dt className="text-[0.6875rem] font-semibold">{label as string}</dt>
+                <dt className="text-xs font-semibold">{label as string}</dt>
                 <dd className="flex gap-0.5">
                   {[0, 1, 2, 3, 4].map((i) => (
                     <StarIcon
@@ -299,10 +297,10 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
               </div>
             ))}
           </dl>
-          <p className="mt-3 rounded-xl bg-background p-2.5 text-[0.6875rem] leading-snug text-foreground ring-1 ring-black/5">
+          <p className="mt-3 rounded-xl bg-background p-3 text-xs leading-snug text-foreground ring-1 ring-black/5">
             “Loved the karak. Service was a bit slow tonight.”
           </p>
-          <p className="mt-2.5 flex items-center gap-1.5 text-[0.6875rem] font-medium text-muted-foreground">
+          <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
             <LockIcon className="size-3" /> Private · only your team sees this
           </p>
         </div>
@@ -311,8 +309,8 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
       return (
         <div aria-hidden className="w-full rounded-2xl bg-white p-3 ring-1 ring-black/5">
           <div className="flex items-center justify-between px-1 pb-2">
-            <span className="text-[0.625rem] font-semibold tracking-wide text-muted-foreground uppercase">Code</span>
-            <span className="text-[0.625rem] font-semibold tracking-wide text-muted-foreground uppercase">Scans this week</span>
+            <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Code</span>
+            <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Scans this week</span>
           </div>
           <div className="space-y-1.5">
             {[
@@ -320,14 +318,14 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
               ["Entrance", "Door sticker", 64, 74],
               ["Counter", "Takeaway", 31, 36],
             ].map(([label, place, scans, pct], i) => (
-              <div key={label as string} className="flex items-center gap-2.5 rounded-xl bg-background p-2">
+              <div key={label as string} className="flex items-center gap-3 rounded-xl bg-background p-2">
                 <QrSvgMini className="size-8 shrink-0 text-brand-black" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-[0.6875rem] font-bold">{label as string}</span>
-                    <span className="text-[0.6875rem] font-bold tabular-nums">{scans as number}</span>
+                    <span className="truncate text-xs font-bold">{label as string}</span>
+                    <span className="text-xs font-bold tabular-nums">{scans as number}</span>
                   </span>
-                  <span className="block text-[0.625rem] text-muted-foreground">{place as string}</span>
+                  <span className="block text-xs text-muted-foreground">{place as string}</span>
                   <span className="mt-1 block h-1 rounded-full bg-black/5">
                     <span
                       style={{ width: `${pct}%` }}
@@ -351,7 +349,7 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
                 <span className="ripple absolute inset-0 rounded-full bg-brand-lime [--i:2]" />
                 <NfcIcon className="relative size-7 text-brand-black" />
               </span>
-              <span className="rounded-full bg-brand-black px-2 py-0.5 text-[0.5625rem] font-bold text-white">Table 4</span>
+              <span className="rounded-full bg-brand-black px-2 py-0.5 text-xs font-bold text-white">Table 4</span>
             </div>
             {/* Dotted path from sticker to phone (wider cards only) */}
             <svg
@@ -372,7 +370,7 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
             </svg>
             {/* Phone lock screen with the NFC banner */}
             <div className="absolute top-4 right-4 bottom-[-2rem] w-[11.5rem] rounded-[1.75rem] bg-brand-black p-1.5 shadow-[0_24px_40px_-20px_rgb(0_0_0/0.6)] sm:right-8">
-              <div className="flex h-full flex-col rounded-[1.4rem] bg-[linear-gradient(160deg,#2b3324,#111111_70%)] px-2.5 pt-2 text-white">
+              <div className="flex h-full flex-col rounded-[1.4rem] bg-[linear-gradient(160deg,#2b3324,#111111_70%)] px-3 pt-2 text-white">
                 <span className="mx-auto h-4 w-14 rounded-full bg-black" />
                 <span className="mt-2 text-center font-heading text-2xl font-extrabold tracking-tight tabular-nums">9:41</span>
                 <span className="pop mt-3 flex items-start gap-2 rounded-2xl bg-white/95 p-2 text-brand-black shadow-lg [--i:3]">
@@ -380,11 +378,11 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
                     <NfcIcon className="size-4" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between text-[0.5rem] font-semibold text-black/50 uppercase">
+                    <span className="flex items-center justify-between text-xs font-semibold text-black/50 uppercase">
                       NFC tag <span className="normal-case">now</span>
                     </span>
-                    <span className="block text-[0.6875rem] leading-tight font-bold">Open Chai Courtyard</span>
-                    <span className="block truncate text-[0.5625rem] text-black/55">mooko.app</span>
+                    <span className="block text-xs leading-tight font-bold">Open Chai Courtyard</span>
+                    <span className="block truncate text-xs text-black/55">mooko.app</span>
                   </span>
                 </span>
               </div>
@@ -401,12 +399,12 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
             ).map(([Icon, label]) => (
               <li
                 key={label}
-                className="flex flex-col items-center gap-1 px-1.5 py-2.5 [&:not(:first-child)]:border-l [&:not(:first-child)]:border-black/5"
+                className="flex flex-col items-center gap-1 px-1.5 py-3 [&:not(:first-child)]:border-l [&:not(:first-child)]:border-black/5"
               >
                 <span className="grid size-6 place-items-center rounded-full bg-brand-black text-brand-lime">
                   <Icon className="size-3.5" />
                 </span>
-                <span className="text-[0.6875rem] leading-tight font-semibold">{label}</span>
+                <span className="text-xs leading-tight font-semibold">{label}</span>
               </li>
             ))}
           </ol>
@@ -417,12 +415,10 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
         <div aria-hidden className="w-full rounded-2xl bg-white p-3 ring-1 ring-black/5">
           <div className="flex items-start justify-between gap-2 px-1">
             <span>
-              <span className="block text-[0.625rem] font-semibold tracking-wide text-muted-foreground uppercase">
-                Visits · 7 days
-              </span>
+              <span className="block text-xs font-semibold tracking-wide text-muted-foreground uppercase">Visits · 7 days</span>
               <span className="block font-heading text-xl font-extrabold tabular-nums">1,284</span>
             </span>
-            <span className="rounded-full bg-brand-lime px-2 py-0.5 text-[0.6875rem] font-bold">+18%</span>
+            <span className="rounded-full bg-brand-lime px-2 py-0.5 text-xs font-bold">+18%</span>
           </div>
           <div className="mt-2 flex h-16 items-end gap-1.5 px-1">
             {[35, 55, 40, 70, 52, 85, 62].map((h, i) => (
@@ -435,7 +431,7 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
           </div>
           <div className="mt-1 flex gap-1.5 px-1">
             {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-              <span key={i} className={cn("flex-1 text-center text-[0.625rem]", i === 5 ? "font-bold" : "text-muted-foreground")}>
+              <span key={i} className={cn("flex-1 text-center text-xs", i === 5 ? "font-bold" : "text-muted-foreground")}>
                 {d}
               </span>
             ))}
@@ -447,7 +443,7 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
               ["Rating", "4.6"],
             ].map(([label, value]) => (
               <div key={label} className="rounded-xl bg-background px-2 py-1.5">
-                <p className="truncate text-[0.625rem] text-muted-foreground">{label}</p>
+                <p className="truncate text-xs text-muted-foreground">{label}</p>
                 <p className="font-heading text-sm font-extrabold tabular-nums">{value}</p>
               </div>
             ))}
@@ -462,7 +458,7 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
               <span
                 key={b}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold",
+                  "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold",
                   i === 0 ? "bg-brand-black text-white" : "bg-background text-muted-foreground ring-1 ring-black/5",
                 )}
               >
@@ -471,21 +467,21 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
               </span>
             ))}
           </div>
-          <div className="mt-2.5 space-y-1.5">
+          <div className="mt-3 space-y-1.5">
             {[
               ["AK", "Ayesha", "Owner", "Everything"],
               ["BR", "Bilal", "Manager", "Menu, QR, feedback"],
               ["SN", "Sana", "Staff", "Sold out, feedback"],
             ].map(([initials, name, role, access]) => (
-              <div key={name} className="flex items-center gap-2.5 rounded-xl bg-background p-2">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-black text-[0.625rem] font-bold text-brand-lime">
+              <div key={name} className="flex items-center gap-3 rounded-xl bg-background p-2">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-black text-xs font-bold text-brand-lime">
                   {initials}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[0.6875rem] font-bold">{name}</span>
-                  <span className="block truncate text-[0.625rem] text-muted-foreground">{access}</span>
+                  <span className="block truncate text-xs font-bold">{name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{access}</span>
                 </span>
-                <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[0.625rem] font-semibold ring-1 ring-black/5">
+                <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-xs font-semibold ring-1 ring-black/5">
                   {role}
                 </span>
               </div>
@@ -500,7 +496,7 @@ function GroupHeader({ label, title, body, className }: { label: string; title: 
   return (
     <div className={cn("reveal max-w-2xl", className)}>
       <p className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">{label}</p>
-      <h3 className="mt-2 text-2xl font-extrabold text-balance sm:text-3xl">{title}</h3>
+      <h3 className="text-h3 mt-2 font-extrabold text-balance">{title}</h3>
       <p className="mt-2 text-base text-pretty text-muted-foreground sm:text-lg">{body}</p>
     </div>
   )
@@ -511,7 +507,7 @@ function ShowcaseCard({ feature, surface, index }: { feature: ShowcaseFeature; s
   return (
     <li
       className={cn(
-        "reveal relative flex flex-col overflow-hidden rounded-3xl p-6 ring-1 ring-black/[0.05] transition-[box-shadow,transform] duration-300 hover:-translate-y-1 hover:ring-black/[0.12] lg:p-7",
+        "reveal relative flex flex-col overflow-hidden rounded-3xl p-6 ring-1 ring-black/[0.05] transition-[box-shadow,transform] duration-300 hover:-translate-y-1 hover:ring-black/[0.12] lg:p-8",
         surface,
         feature.span,
       )}
@@ -524,7 +520,7 @@ function ShowcaseCard({ feature, surface, index }: { feature: ShowcaseFeature; s
           {String(index).padStart(2, "0")}
         </span>
       ) : null}
-      <div className={cn("flex flex-1 flex-col", feature.wide && "lg:grid lg:grid-cols-[1fr_19rem] lg:items-center lg:gap-10")}>
+      <div className={cn("flex flex-1 flex-col", feature.wide && "lg:grid lg:grid-cols-[1fr_19rem] lg:items-center lg:gap-12")}>
         <div className="min-w-0">
           <div className="flex items-center gap-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-black text-brand-lime">
@@ -554,7 +550,7 @@ function MenuShowcase({ className }: { className?: string }) {
         aria-hidden
         className="pointer-events-none absolute -inset-10 hidden bg-[radial-gradient(55%_65%_at_55%_45%,rgb(199_243_107/0.25),transparent_70%)] lg:block"
       />
-      <div className="reveal relative overflow-hidden rounded-[2rem] bg-brand-black p-6 text-white sm:p-10 lg:p-12">
+      <div className="reveal relative overflow-hidden rounded-[2rem] bg-brand-black p-6 text-white sm:p-12 lg:p-12">
         <span aria-hidden className="bg-dots-white absolute inset-0 hidden lg:block" />
         <span
           aria-hidden
@@ -566,12 +562,12 @@ function MenuShowcase({ className }: { className?: string }) {
         >
           01
         </span>
-        <div className="relative grid items-center gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-12">
+        <div className="relative grid items-center gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-12">
           <div>
             <span className="grid size-11 place-items-center rounded-2xl bg-brand-lime text-brand-black">
               <UtensilsIcon className="size-5" aria-hidden />
             </span>
-            <h3 className="mt-5 text-2xl font-extrabold text-balance sm:text-3xl">Digital menu</h3>
+            <h3 className="text-h3 mt-5 font-extrabold text-balance">Digital menu</h3>
             <p className="mt-2 max-w-sm text-pretty text-white/70">
               Search, categories, photos, featured items and clear sold-out labels.
             </p>
@@ -599,15 +595,15 @@ function MenuMock() {
       <div className="relative overflow-hidden rounded-[2rem] bg-background text-foreground ring-1 ring-white/10 transition-transform duration-700 ease-(--ease-ios) lg:[transform:rotateY(-7deg)_rotateX(2deg)] lg:hover:[transform:none] motion-reduce:transform-none">
         <div className="flex items-center justify-between bg-brand-black px-4 py-3 text-white">
           <span className="min-w-0">
-            <span className="block truncate text-[0.6875rem] font-bold">Chai Courtyard</span>
-            <span className="block text-[0.5625rem] font-semibold text-white/75">Digital menu</span>
+            <span className="block truncate text-xs font-bold">Chai Courtyard</span>
+            <span className="block text-xs font-semibold text-white/75">Digital menu</span>
           </span>
-          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-brand-lime text-[0.5625rem] font-extrabold text-brand-black">
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-brand-lime text-xs font-extrabold text-brand-black">
             CC
           </span>
         </div>
         <div className="p-3">
-          <div className="flex items-center gap-1.5 rounded-xl bg-white px-2.5 py-2 text-[0.625rem] font-semibold text-foreground/70 ring-1 ring-black/5">
+          <div className="flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-foreground/70 ring-1 ring-black/5">
             <SearchIcon className="size-3.5" /> Search the menu
           </div>
           <div className="mt-2 flex gap-1.5">
@@ -615,7 +611,7 @@ function MenuMock() {
               <span
                 key={c}
                 className={cn(
-                  "rounded-full px-2.5 py-1 text-[0.625rem] font-semibold",
+                  "rounded-full px-3 py-1 text-xs font-semibold",
                   i === 0 ? "bg-brand-black text-white" : "bg-white text-foreground/70 ring-1 ring-black/5",
                 )}
               >
@@ -623,7 +619,7 @@ function MenuMock() {
               </span>
             ))}
           </div>
-          <div className="mt-2.5 space-y-2">
+          <div className="mt-3 space-y-2">
             <MenuItemRow emoji="🫖" name="Doodh Patti Karak" price="280" />
             <MenuItemRow emoji="🥞" name="Nutella Paratha" price="540" soldOut />
             <MenuItemRow emoji="🥐" name="Kashmiri Chai" price="240" />
@@ -631,7 +627,7 @@ function MenuMock() {
         </div>
       </div>
       {/* Floating sold-out moment (desktop) */}
-      <span className="absolute -right-4 -bottom-4 z-10 hidden rounded-full bg-brand-lime px-3 py-1.5 text-[0.625rem] font-bold text-brand-black shadow-[0_12px_30px_rgb(199_243_107/0.35)] sm:block">
+      <span className="absolute -right-4 -bottom-4 z-10 hidden rounded-full bg-brand-lime px-3 py-1.5 text-xs font-bold text-brand-black shadow-[0_12px_30px_rgb(199_243_107/0.35)] sm:block">
         Nutella Paratha — sold out
       </span>
     </div>
@@ -644,7 +640,7 @@ function LivePreviewShowcase({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "reveal relative grid items-center gap-10 overflow-hidden rounded-[2rem] bg-white p-6 shadow-[0_20px_50px_rgb(17_17_17/0.06)] ring-1 ring-black/[0.06] sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:p-12",
+        "reveal relative grid items-center gap-12 overflow-hidden rounded-[2rem] bg-white p-6 shadow-[0_20px_50px_rgb(17_17_17/0.06)] ring-1 ring-black/[0.06] sm:p-12 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:p-12",
         className,
       )}
     >
@@ -663,17 +659,17 @@ function LivePreviewShowcase({ className }: { className?: string }) {
         <span className="grid size-11 place-items-center rounded-2xl bg-brand-black text-brand-lime">
           <SmartphoneIcon className="size-5" aria-hidden />
         </span>
-        <h3 className="mt-5 text-2xl font-extrabold text-balance sm:text-3xl">Live page preview</h3>
+        <h3 className="text-h3 mt-5 font-extrabold text-balance">Live page preview</h3>
         <p className="mt-2 max-w-sm text-pretty text-muted-foreground">
           See exactly how your restaurant page looks on a smartphone while making changes. Preview instantly and test it with your
           QR code.
         </p>
         <ul className="mt-6 space-y-2 text-sm">
-          <li className="flex items-center gap-2.5 rounded-full bg-background px-4 py-2.5 ring-1 ring-black/5">
+          <li className="flex items-center gap-3 rounded-full bg-background px-4 py-3 ring-1 ring-black/5">
             <CheckIcon className="size-4 shrink-0 text-success" aria-hidden />
             Changes appear instantly, in a phone frame
           </li>
-          <li className="flex items-center gap-2.5 rounded-full bg-background px-4 py-2.5 ring-1 ring-black/5">
+          <li className="flex items-center gap-3 rounded-full bg-background px-4 py-3 ring-1 ring-black/5">
             <CheckIcon className="size-4 shrink-0 text-success" aria-hidden />
             Test the live page with your own QR code
           </li>
@@ -688,7 +684,7 @@ function LivePreviewVisual() {
     <div aria-hidden className="relative mx-auto w-full max-w-md pb-6">
       {/* Editing panel */}
       <div className="absolute -top-4 right-2 z-10 hidden w-44 rounded-2xl bg-white p-3 shadow-[0_16px_40px_rgb(17_17_17/0.14)] ring-1 ring-black/5 sm:block">
-        <p className="text-[0.5625rem] font-semibold tracking-wide text-muted-foreground uppercase">Editing</p>
+        <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Editing</p>
         <div className="mt-2 space-y-1.5">
           {(
             [
@@ -699,35 +695,35 @@ function LivePreviewVisual() {
             ] as [string, boolean][]
           ).map(([label, on]) => (
             <div key={label} className="flex items-center justify-between gap-2">
-              <span className="truncate text-[0.625rem] font-semibold">{label}</span>
+              <span className="truncate text-xs font-semibold">{label}</span>
               <span className={cn("h-4 w-7 shrink-0 rounded-full p-0.5", on ? "bg-brand-lime" : "bg-black/10")}>
                 <span className={cn("block size-3 rounded-full bg-white transition-transform", on && "translate-x-3")} />
               </span>
             </div>
           ))}
         </div>
-        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-black/5 pt-2">
-          <span className="text-[0.5625rem] font-medium text-muted-foreground">Saves instantly</span>
-          <span className="rounded-full bg-brand-black px-2.5 py-1 text-[0.5625rem] font-bold text-brand-lime">Save</span>
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/5 pt-2">
+          <span className="text-xs font-medium text-muted-foreground">Saves instantly</span>
+          <span className="rounded-full bg-brand-black px-3 py-1 text-xs font-bold text-brand-lime">Save</span>
         </div>
       </div>
       {/* Phone */}
       <div className="mx-auto w-56 rounded-[2.4rem] bg-brand-black p-2 shadow-[0_30px_70px_rgb(17_17_17/0.22)] transition-transform duration-700 ease-(--ease-ios) [perspective:1400px] lg:[transform:rotateY(6deg)] lg:hover:[transform:none] motion-reduce:transform-none">
         <div className="overflow-hidden rounded-[2rem] bg-background">
           <div className="relative z-10 h-20 bg-[radial-gradient(circle_at_20%_80%,#c7f36b_0,transparent_45%),linear-gradient(140deg,#3a3d36,#111)]">
-            <span className="absolute top-2 left-3 inline-flex items-center gap-1 rounded-full bg-brand-lime px-1.5 py-0.5 text-[0.5rem] font-bold">
+            <span className="absolute top-2 left-3 inline-flex items-center gap-1 rounded-full bg-brand-lime px-1.5 py-0.5 text-xs font-bold">
               <span className="size-1 rounded-full bg-brand-black" /> Live
             </span>
           </div>
           <div className="relative z-10 -mt-5 flex flex-col items-center px-3 pb-3">
-            <span className="grid size-9 place-items-center rounded-xl border-2 border-white bg-brand-lime text-[0.5625rem] font-extrabold">
+            <span className="grid size-9 place-items-center rounded-xl border-2 border-white bg-brand-lime text-xs font-extrabold">
               CC
             </span>
             <span className="mt-1.5 h-1.5 w-20 rounded-full bg-black/20" />
-            <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-brand-lime px-2 py-0.5 text-[0.5rem] font-bold">
+            <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-brand-lime px-2 py-0.5 text-xs font-bold">
               <span className="size-1 rounded-full bg-brand-black" /> Open · till 11 PM
             </span>
-            <span className="mt-2 flex h-7 w-full items-center justify-between rounded-xl bg-brand-black px-2.5 text-[0.5625rem] font-semibold text-white">
+            <span className="mt-2 flex h-7 w-full items-center justify-between rounded-xl bg-brand-black px-3 text-xs font-semibold text-white">
               View menu
               <span className="grid size-4 place-items-center rounded-full bg-white/20">
                 <ArrowRightIcon className="size-2.5" />
@@ -736,11 +732,11 @@ function LivePreviewVisual() {
             <span className="mt-1.5 grid w-full grid-cols-2 gap-1.5">
               <span className="flex items-center gap-1.5 rounded-xl bg-white p-2 ring-1 ring-black/5">
                 <WifiIcon className="size-3" />
-                <span className="text-[0.5625rem] font-bold">Wi-Fi</span>
+                <span className="text-xs font-bold">Wi-Fi</span>
               </span>
               <span className="flex items-center gap-1.5 rounded-xl bg-white p-2 ring-1 ring-black/5">
                 <MessageSquareHeartIcon className="size-3" />
-                <span className="text-[0.5625rem] font-bold">Feedback</span>
+                <span className="text-xs font-bold">Feedback</span>
               </span>
             </span>
           </div>
@@ -750,11 +746,11 @@ function LivePreviewVisual() {
       <div className="absolute bottom-1 -left-2 flex items-center gap-2 rounded-xl bg-white p-2 pr-3 shadow-[0_12px_30px_rgb(17_17_17/0.15)] ring-1 ring-black/5 sm:-left-6">
         <span className="absolute -top-1 -left-1 size-2 rounded-full bg-brand-lime ring-2 ring-white" />
         <QrSvgMini className="size-10 text-brand-black" />
-        <span className="text-[0.5625rem] leading-tight font-semibold">
+        <span className="text-xs leading-tight font-semibold">
           Test on
           <br />
           your phone
-          <span className="mt-0.5 block text-[0.5rem] font-medium text-muted-foreground">mooko.app</span>
+          <span className="mt-0.5 block text-xs font-medium text-muted-foreground">mooko.app</span>
         </span>
       </div>
     </div>
@@ -781,7 +777,7 @@ export function FeaturesSection() {
         title="A better visit starts here."
         body="Give every guest a smoother, more convenient way to experience your restaurant."
       />
-      <MenuShowcase className="mt-10" />
+      <MenuShowcase className="mt-12" />
       <ul className="mt-4 grid gap-4 lg:grid-cols-12">
         {GUEST_FEATURES.map((f, i) => (
           <ShowcaseCard key={f.title} feature={f} surface="bg-background" index={i + 2} />
@@ -789,7 +785,7 @@ export function FeaturesSection() {
       </ul>
 
       {/* Owner experience: lime-tinted panel with a subtle dashboard grid */}
-      <div className="relative mt-16 overflow-hidden rounded-[2.5rem] bg-[#F3F8E4] p-4 ring-1 ring-brand-lime/30 sm:p-8 lg:p-14">
+      <div className="relative mt-16 overflow-hidden rounded-[2.5rem] bg-[#F3F8E4] p-4 ring-1 ring-brand-lime/30 sm:p-8 lg:p-12">
         <span
           aria-hidden
           className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent_0_31px,rgb(17_17_17/0.035)_31px_32px),repeating-linear-gradient(90deg,transparent_0_31px,rgb(17_17_17/0.035)_31px_32px)]"
@@ -800,7 +796,7 @@ export function FeaturesSection() {
             title="Your restaurant. Your control."
             body="Simple tools to manage your digital guest experience, understand customer interactions and keep everything organized."
           />
-          <LivePreviewShowcase className="mt-10" />
+          <LivePreviewShowcase className="mt-12" />
           <ul className="mt-4 grid gap-4 lg:grid-cols-2">
             {OWNER_FEATURES.map((f, i) => (
               <ShowcaseCard key={f.title} feature={f} surface="bg-white" index={i + 8} />
@@ -853,7 +849,7 @@ export function HowItWorksSection() {
       className="scroll-mt-16 bg-brand-lime"
       onLime
     >
-      <div className="grid gap-10 lg:grid-cols-2">
+      <div className="grid gap-12 lg:grid-cols-2">
         <div className="relative">
           {/* Subtle lime glow behind the process; inset matches safe-px so it never overflows the viewport */}
           <span
@@ -878,7 +874,7 @@ export function HowItWorksSection() {
         </div>
         <div>
           <h3 className="mb-3 text-sm font-semibold tracking-wide text-brand-black/75 uppercase">Questions owners ask</h3>
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {FAQ.map((f) => (
               <details key={f.q} className="group reveal relative overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.05]">
                 <span
@@ -1025,9 +1021,9 @@ function PlanCard({ plan, featured, className }: { plan: PublicPlan; featured: b
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(65%_50%_at_50%_0%,rgb(199_243_107/0.16),transparent_70%)]"
         />
       ) : null}
-      <div className="relative flex flex-1 flex-col p-7">
+      <div className="relative flex flex-1 flex-col p-8">
         <div className="flex items-center justify-between gap-3">
-          <h3 id={headingId} className="text-xl font-bold">
+          <h3 id={headingId} className="text-h3 font-bold">
             {plan.name}
           </h3>
           {featured ? (
@@ -1066,7 +1062,7 @@ function PlanCard({ plan, featured, className }: { plan: PublicPlan; featured: b
           asChild
           size="lg"
           className={cn(
-            "mt-8 h-12 rounded-full text-base",
+            "mt-8 min-h-12 rounded-full text-base",
             featured
               ? "bg-brand-lime text-brand-black hover:bg-brand-lime-strong"
               : "bg-brand-black text-white hover:bg-brand-black/90",
@@ -1108,9 +1104,9 @@ const BILLING_STEPS = [
 /** /pricing: how billing works, in three steps. */
 export function BillingExplainer() {
   return (
-    <section aria-labelledby="billing-title" className="safe-px py-16 sm:py-20">
-      <div className="mx-auto max-w-6xl">
-        <h2 id="billing-title" className="reveal text-3xl font-extrabold text-balance sm:text-4xl">
+    <section aria-labelledby="billing-title" className="safe-px py-16 sm:py-16">
+      <div className="mx-auto max-w-[70rem]">
+        <h2 id="billing-title" className="text-h2 reveal font-extrabold text-balance">
           How billing works
         </h2>
         <ol className="mt-8 grid gap-4 md:grid-cols-3 [&>li]:min-w-0">
@@ -1122,7 +1118,7 @@ export function BillingExplainer() {
                 </span>
                 <span className="text-sm font-semibold text-foreground/70">Step {i + 1}</span>
               </div>
-              <h3 className="mt-4 text-lg font-bold">{s.title}</h3>
+              <h3 className="text-h3 mt-4 font-bold">{s.title}</h3>
               <p className="mt-1 text-sm leading-relaxed text-foreground/75">{s.body}</p>
             </li>
           ))}
@@ -1156,9 +1152,9 @@ const PRICING_FAQ = [
 
 export function PricingFaq() {
   return (
-    <section aria-labelledby="pricing-faq-title" className="safe-px pb-16 sm:pb-20">
+    <section aria-labelledby="pricing-faq-title" className="safe-px pb-16 sm:pb-16">
       <div className="mx-auto max-w-3xl">
-        <h2 id="pricing-faq-title" className="reveal text-3xl font-extrabold text-balance sm:text-4xl">
+        <h2 id="pricing-faq-title" className="text-h2 reveal font-extrabold text-balance">
           Questions
         </h2>
         <div className="mt-6 divide-y divide-black/10 overflow-hidden rounded-3xl bg-white ring-1 ring-black/10">
@@ -1203,12 +1199,12 @@ const PRINCIPLES = [
 
 export function AboutSection() {
   return (
-    <section id="about" aria-labelledby="about-title" className="safe-px cv-auto scroll-mt-16 overflow-hidden py-16 sm:py-24">
-      <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-2 lg:gap-16">
+    <section id="about" aria-labelledby="about-title" className="safe-px cv-auto scroll-mt-16 overflow-hidden py-16 sm:py-16">
+      <div className="mx-auto grid max-w-[70rem] gap-12 lg:grid-cols-2 lg:gap-16">
         {/* Left: white editorial column */}
         <div className="reveal flex max-w-md flex-col justify-center">
           <p className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Why Mooko</p>
-          <h2 id="about-title" className="mt-3 text-3xl font-extrabold text-balance sm:text-4xl">
+          <h2 id="about-title" className="text-h2 mt-3 font-extrabold text-balance">
             Hospitality, one tap away.
           </h2>
           <p className="mt-3 text-lg text-pretty text-muted-foreground">
@@ -1217,7 +1213,7 @@ export function AboutSection() {
           </p>
         </div>
         {/* Right: lime-tinted panel with slow abstract shapes */}
-        <div className="relative overflow-hidden rounded-[2.5rem] bg-[#F3F8E4] p-8 ring-1 ring-brand-lime/30 sm:p-10 lg:p-12">
+        <div className="relative overflow-hidden rounded-[2.5rem] bg-[#F3F8E4] p-8 ring-1 ring-brand-lime/30 sm:p-12 lg:p-12">
           <span
             aria-hidden
             className="absolute inset-0 bg-[repeating-linear-gradient(115deg,transparent_0_23px,rgb(17_17_17/0.03)_23px_24px)]"
@@ -1305,7 +1301,7 @@ export function ContactSection() {
             <Button
               asChild
               size="lg"
-              className="group relative h-12 w-full rounded-full bg-brand-black text-base text-white hover:bg-brand-black/85 sm:w-fit sm:px-7"
+              className="group relative min-h-12 w-full rounded-full bg-brand-black text-base text-white hover:bg-brand-black/85 sm:w-fit sm:px-8"
             >
               <Link href="/register">
                 Register your restaurant

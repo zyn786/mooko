@@ -17,16 +17,16 @@ export const SITE_LINKS = [
 export function SiteHeader() {
   return (
     <header className="safe-px safe-pt sticky top-0 z-40 border-b border-black/5 bg-background/80 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:backdrop-blur-xl before:backdrop-saturate-150 before:content-['']">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4">
+      <div className="mx-auto flex min-h-16 max-w-[70rem] flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
         <Link href="/" aria-label="Mooko home" className="pressable relative hit-target">
           <Logo />
         </Link>
         <SectionNav links={SITE_LINKS.map((l) => ({ ...l }))} />
-        <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="sm" className="hidden h-10 sm:inline-flex">
+        <div className="flex min-w-0 items-center gap-2">
+          <Button asChild variant="ghost" size="sm" className="hidden min-h-10 sm:inline-flex">
             <Link href="/login">Sign in</Link>
           </Button>
-          <Button asChild size="sm" className="h-10 rounded-full px-4">
+          <Button asChild size="sm" className="min-h-10 shrink rounded-full px-4">
             <Link href="/register">Get started</Link>
           </Button>
           <MobileSiteMenu links={SITE_LINKS.map((l) => ({ ...l }))} />
@@ -39,7 +39,7 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="safe-px safe-pb mt-auto border-t border-black/5 bg-white">
-      <div className="mx-auto grid max-w-6xl gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mx-auto grid max-w-[70rem] gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-3">
           <Logo />
           <p className="max-w-xs text-sm text-muted-foreground">
@@ -80,7 +80,7 @@ export function SiteFooter() {
           ]}
         />
       </div>
-      <div className="mx-auto max-w-6xl border-t border-black/5 py-6 text-xs text-muted-foreground">
+      <div className="mx-auto max-w-[70rem] border-t border-black/5 py-6 text-xs text-muted-foreground">
         © Mooko · Made for cafés and restaurants in Pakistan.
       </div>
     </footer>

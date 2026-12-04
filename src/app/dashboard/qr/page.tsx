@@ -79,7 +79,7 @@ async function QrContent() {
           points.length ? (
             <>
               {points.some((p) => p.kind === "qr" && p.isActive) ? (
-                <Button asChild variant="outline" className="h-11 bg-white">
+                <Button asChild variant="outline" className="min-h-11 bg-white">
                   <Link href="/dashboard/qr/print">
                     <PrinterIcon aria-hidden /> Print cards
                   </Link>
@@ -93,7 +93,7 @@ async function QrContent() {
 
       <div className="space-y-6">
         {!printable ? (
-          <p className="flex items-start gap-2.5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-950 ring-1 ring-amber-200">
+          <p className="flex items-start gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-950 ring-1 ring-amber-200">
             <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
             <span>
               Codes currently point to <strong className="break-all">{appUrl}</strong> (development). Don&apos;t print them until
@@ -102,7 +102,7 @@ async function QrContent() {
           </p>
         ) : null}
         {!live ? (
-          <p className="flex items-start gap-2.5 rounded-2xl bg-white p-4 text-sm text-muted-foreground ring-1 ring-black/[0.05]">
+          <p className="flex items-start gap-3 rounded-2xl bg-white p-4 text-sm text-muted-foreground ring-1 ring-black/[0.05]">
             <EyeOffIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
               Your page isn&apos;t live yet, so scans will show &ldquo;code not active&rdquo; until Mooko approves your restaurant
@@ -128,7 +128,7 @@ async function QrContent() {
               className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(rgb(199_243_107/0.06)_1px,transparent_1px),linear-gradient(90deg,rgb(199_243_107/0.06)_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:linear-gradient(to_left,black,transparent_70%)]"
             />
             <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-lime px-2.5 py-1 text-xs font-bold text-brand-black">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-lime px-3 py-1 text-xs font-bold text-brand-black">
                 <LinkIcon className="size-3.5" aria-hidden /> Your restaurant link
               </span>
               {live ? (
@@ -140,7 +140,7 @@ async function QrContent() {
                 <span className="text-xs font-semibold text-white/50">Not live yet</span>
               )}
             </div>
-            <h2 className="mt-4 font-heading text-2xl font-extrabold tracking-tight text-balance">
+            <h2 className="text-h2 mt-4 font-heading font-extrabold text-balance">
               One link for <span className="text-brand-lime">everywhere</span> you post.
             </h2>
             <ul className="mt-3 flex flex-wrap gap-1.5 text-xs" aria-label="Good places to share it">
@@ -153,14 +153,14 @@ async function QrContent() {
               ).map(([Icon, s]) => (
                 <li
                   key={s}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-lime/10 px-2.5 py-1 text-brand-lime/90 ring-1 ring-brand-lime/20"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-lime/10 px-3 py-1 text-brand-lime/90 ring-1 ring-brand-lime/20"
                 >
                   <Icon className="size-3.5" aria-hidden /> {s}
                 </li>
               ))}
             </ul>
             <div className="mt-5 flex min-w-0 flex-wrap gap-2 rounded-2xl bg-white/[0.06] p-1.5 ring-1 ring-brand-lime/15">
-              <code className="flex min-h-11 min-w-0 flex-1 basis-48 items-center truncate px-2.5 font-mono text-sm text-white">
+              <code className="flex min-h-11 min-w-0 flex-1 basis-48 items-center truncate px-3 font-mono text-sm text-white">
                 {profileUrl}
               </code>
               <div className="flex gap-2">
@@ -198,7 +198,7 @@ async function QrContent() {
               </p>
             </div>
             {ranked.length ? (
-              <ol className="mt-4 space-y-2.5">
+              <ol className="mt-4 space-y-3">
                 {ranked.map((ap, i) => (
                   <li key={ap.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3">
                     <span
@@ -250,7 +250,7 @@ async function QrContent() {
         ) : (
           <section className="rise [--i:2]" aria-labelledby="codes-heading">
             <div className="mb-3 flex items-baseline justify-between gap-2">
-              <h2 id="codes-heading" className="font-heading text-lg font-bold">
+              <h2 id="codes-heading" className="text-h2 font-heading font-bold">
                 Your codes <span className="text-sm font-medium text-muted-foreground">· {points.length}</span>
               </h2>
               <p className="text-xs text-muted-foreground">One per table, counter or door</p>
@@ -301,8 +301,8 @@ async function QrContent() {
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-black text-brand-lime">
               <NfcIcon className="size-5" aria-hidden />
             </span>
-            <div>
-              <h2 id="nfc-heading" className="font-heading text-lg font-bold">
+            <div className="min-w-0">
+              <h2 id="nfc-heading" className="text-h2 font-heading font-bold">
                 Writing an NFC tag
               </h2>
               <p className="text-sm text-muted-foreground">

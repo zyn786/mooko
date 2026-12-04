@@ -102,7 +102,7 @@ export function TeamList({
                     member.status === "deactivated" ? (
                       <Button
                         variant="outline"
-                        className="h-11 bg-white"
+                        className="min-h-11 bg-white"
                         disabled={pending}
                         onClick={() => run(() => setMemberActive({ memberId: member.id, active: true }))}
                       >
@@ -111,7 +111,7 @@ export function TeamList({
                     ) : (
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button variant="ghost" className="h-11 text-destructive" disabled={pending}>
+                          <Button variant="ghost" className="min-h-11 text-destructive" disabled={pending}>
                             Remove access
                           </Button>
                         </AlertDialogTrigger>

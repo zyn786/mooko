@@ -34,7 +34,7 @@ async function Content() {
           </li>
         ))}
       </ul>
-      <h2 className="mt-8 mb-3 text-lg font-semibold">Add a plan</h2>
+      <h2 className="text-h2 mt-8 mb-3 font-semibold">Add a plan</h2>
       <PlanCard
         plan={{
           slug: "",

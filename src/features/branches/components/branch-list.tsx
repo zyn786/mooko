@@ -98,7 +98,7 @@ export function BranchList({ restaurantId, branches }: { restaurantId: string; b
                     <AlertDialogTrigger asChild>
                       <Button
                         variant="ghost"
-                        className="h-10 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        className="min-h-10 text-destructive hover:bg-destructive/10 hover:text-destructive"
                         disabled={pending}
                       >
                         <Trash2Icon aria-hidden />

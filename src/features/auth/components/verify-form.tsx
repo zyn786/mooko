@@ -34,7 +34,7 @@ export function VerifyForm() {
         />
       </div>
       <FormError id="verify-error" message={state.error} />
-      <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={pending}>
+      <Button type="submit" size="lg" className="min-h-12 w-full text-base" disabled={pending}>
         {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
         {pending ? "Checking…" : "Sign in"}
       </Button>

@@ -74,7 +74,7 @@ export function RestaurantSignupForm({ categories }: { categories: { id: string;
       </FormField>
 
       <FormError message={state.error && !Object.keys(e).length ? state.error : null} />
-      <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={pending}>
+      <Button type="submit" size="lg" className="min-h-12 w-full text-base" disabled={pending}>
         {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
         {pending ? "Creating…" : "Create my restaurant"}
       </Button>

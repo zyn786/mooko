@@ -15,7 +15,7 @@ export default function PricingPage() {
         Every plan includes the full guest page. Plans differ by branches, menu items, team members and QR/NFC codes.
       </PageIntro>
       <section aria-labelledby="plans-title" className="safe-px">
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-[70rem]">
           {/* Keeps heading order h1 → h2 → h3 (plan names). */}
           <h2 id="plans-title" className="sr-only">
             Plans
