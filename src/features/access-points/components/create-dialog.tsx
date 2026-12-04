@@ -4,6 +4,7 @@ import { useState, useTransition } from "react"
 import { Loader2Icon, PlusIcon } from "lucide-react"
 import { toast } from "sonner"
 import { describedBy, FormField } from "@/components/form-field"
+import { useRequestId } from "@/lib/use-request-id"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -35,16 +36,19 @@ export function CreateAccessPointDialog({
   const [destination, setDestination] = useState<"profile" | "menu">("profile")
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [pending, startTransition] = useTransition()
+  const request = useRequestId()
 
   function onSubmit(formData: FormData) {
     startTransition(async () => {
       const result = await createAccessPoint({
         restaurantId,
+        requestId: request.current(),
         label: String(formData.get("label") ?? ""),
         kind,
         destination,
       })
       if (result.ok) {
+        request.next()
         toast.success(result.message ?? "Created.")
         setErrors({})
         setOpen(false)

@@ -16,9 +16,7 @@ export async function getClientIp(): Promise<string> {
  * Falls back to a fixed dev key only outside production.
  */
 export function hashIdentifier(value: string): string {
-  const key =
-    optionalServerEnv("APP_ENCRYPTION_KEY") ??
-    (process.env.NODE_ENV === "production" ? null : "mooko-dev-only-key")
+  const key = optionalServerEnv("APP_ENCRYPTION_KEY") ?? (process.env.NODE_ENV === "production" ? null : "mooko-dev-only-key")
   if (!key) throw new Error("APP_ENCRYPTION_KEY is required in production")
   return createHmac("sha256", key).update(value.toLowerCase()).digest("base64url").slice(0, 32)
 }

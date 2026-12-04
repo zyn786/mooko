@@ -1523,6 +1523,10 @@ export type Database = {
           scans: number
         }[]
       }
+      save_social_links: {
+        Args: { p_links: Json; p_remove: string[]; p_restaurant: string }
+        Returns: number
+      }
       set_member_active: {
         Args: { p_active: boolean; p_member: string }
         Returns: undefined

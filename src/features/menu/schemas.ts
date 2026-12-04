@@ -1,10 +1,12 @@
 import { z } from "zod"
+import { requestIdSchema } from "@/lib/idempotency"
 import { parseMajorToMinor } from "@/lib/money"
 import { optionalHttpsUrl, optionalText } from "@/lib/validation"
 
 export const categorySchema = z.object({
   restaurantId: z.uuid(),
   categoryId: z.uuid().optional(),
+  requestId: requestIdSchema,
   name: z.string().trim().min(1, "Category name is required.").max(60),
   description: optionalText(300, "Description"),
   isVisible: z.boolean(),
@@ -13,6 +15,7 @@ export const categorySchema = z.object({
 export const itemSchema = z.object({
   restaurantId: z.uuid(),
   itemId: z.uuid().optional(),
+  requestId: requestIdSchema,
   categoryId: z.uuid("Choose a category."),
   name: z.string().trim().min(1, "Item name is required.").max(80),
   description: optionalText(500, "Description"),

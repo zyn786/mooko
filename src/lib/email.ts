@@ -20,7 +20,13 @@ export async function sendEmail(message: EmailMessage): Promise<{ sent: boolean 
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from, to: [message.to], subject: message.subject, html: message.html, text: message.text }),
+    // A slow mail provider must not hang the request that triggered the email.
+    signal: AbortSignal.timeout(10_000),
+  }).catch((error: unknown) => {
+    console.error("[email] Resend unreachable", error instanceof Error ? error.message : error)
+    return null
   })
+  if (!response) return { sent: false }
   if (!response.ok) {
     console.error("[email] Resend error", response.status, await response.text().catch(() => ""))
     return { sent: false }

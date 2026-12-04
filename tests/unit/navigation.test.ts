@@ -35,12 +35,10 @@ describe("safeNextPath", () => {
 })
 
 describe("isProtectedPath", () => {
-  it.each(["/dashboard", "/dashboard/menu", "/super-admin", "/super-admin/restaurants"])(
-    "protects %s",
-    (path) => expect(isProtectedPath(path)).toBe(true),
+  it.each(["/dashboard", "/dashboard/menu", "/super-admin", "/super-admin/restaurants"])("protects %s", (path) =>
+    expect(isProtectedPath(path)).toBe(true),
   )
-  it.each(["/", "/login", "/b/cafe", "/dashboards", "/super-administrator"])(
-    "does not protect %s",
-    (path) => expect(isProtectedPath(path)).toBe(false),
+  it.each(["/", "/login", "/b/cafe", "/dashboards", "/super-administrator"])("does not protect %s", (path) =>
+    expect(isProtectedPath(path)).toBe(false),
   )
 })

@@ -5,6 +5,7 @@ import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { describedBy, FormField } from "@/components/form-field"
 import { ImageUpload } from "@/components/image-upload"
+import { useRequestId } from "@/lib/use-request-id"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -46,11 +47,13 @@ export function ItemDialog({
   const [isFeatured, setIsFeatured] = useState(item?.isFeatured ?? false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [pending, startTransition] = useTransition()
+  const request = useRequestId()
 
   function onSubmit(formData: FormData) {
     startTransition(async () => {
       const result = await saveItem({
         restaurantId,
+        requestId: request.current(),
         itemId: item?.id,
         categoryId,
         name: String(formData.get("name") ?? ""),
@@ -62,6 +65,7 @@ export function ItemDialog({
         isFeatured,
       })
       if (result.ok) {
+        request.next()
         toast.success(result.message ?? "Saved.")
         setErrors({})
         setOpen(false)

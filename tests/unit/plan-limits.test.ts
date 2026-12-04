@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest"
-import {
-  formatLimit,
-  limitReachedMessage,
-  limitState,
-  parsePlanLimits,
-  parsePlanUsage,
-} from "@/features/subscriptions/limits"
+import { formatLimit, limitReachedMessage, limitState, parsePlanLimits, parsePlanUsage } from "@/features/subscriptions/limits"
 import { friendlyDbError } from "@/lib/errors"
 
 describe("limitState", () => {

@@ -5,7 +5,13 @@ const link = (href: string) => brandLinkSchema.safeParse({ label: "Pricing", hin
 
 describe("brand page links", () => {
   it("accepts same-site paths and safe external links", () => {
-    for (const href of ["/pricing", "/#how-it-works", "https://instagram.com/mooko", "mailto:hi@mooko.app", "tel:+923001234567"]) {
+    for (const href of [
+      "/pricing",
+      "/#how-it-works",
+      "https://instagram.com/mooko",
+      "mailto:hi@mooko.app",
+      "tel:+923001234567",
+    ]) {
       expect(link(href), href).toBe(true)
     }
   })

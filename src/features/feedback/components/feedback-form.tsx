@@ -4,6 +4,7 @@ import { useState, useTransition } from "react"
 import Link from "next/link"
 import { ArrowRightIcon, ChevronDownIcon, Loader2Icon, LockIcon, StarIcon } from "lucide-react"
 import { describedBy, FormField } from "@/components/form-field"
+import { useRequestId } from "@/lib/use-request-id"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { FormError } from "@/components/ui/form-error"
@@ -72,6 +73,7 @@ export function FeedbackForm({
   const [showContact, setShowContact] = useState(false)
   const [length, setLength] = useState(0)
   const [pending, startTransition] = useTransition()
+  const request = useRequestId()
 
   function onSubmit(formData: FormData) {
     setFormError(null)
@@ -87,6 +89,7 @@ export function FeedbackForm({
     startTransition(async () => {
       const result = await submitFeedback({
         restaurantId,
+        requestId: request.current(),
         ...ratings,
         message: String(formData.get("message") ?? ""),
         contactName: showContact ? String(formData.get("contactName") ?? "") : "",
@@ -97,6 +100,7 @@ export function FeedbackForm({
         turnstileToken: String(formData.get("cf-turnstile-response") ?? ""),
       })
       if (result.ok) {
+        request.next()
         setSent(true)
         if (!onDone) window.scrollTo({ top: 0, behavior: "smooth" })
       } else {

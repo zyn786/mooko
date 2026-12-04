@@ -4,6 +4,7 @@ import { useState, useTransition, type ReactNode } from "react"
 import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { describedBy, FormField } from "@/components/form-field"
+import { useRequestId } from "@/lib/use-request-id"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -21,12 +22,14 @@ import type { Branch } from "../queries"
 export function BranchDialog({ restaurantId, branch, trigger }: { restaurantId: string; branch?: Branch; trigger: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
+  const request = useRequestId()
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   function onSubmit(formData: FormData) {
     startTransition(async () => {
       const result = await saveBranch({
         restaurantId,
+        requestId: request.current(),
         branchId: branch?.id,
         name: String(formData.get("name") ?? ""),
         address: String(formData.get("address") ?? ""),
@@ -34,6 +37,7 @@ export function BranchDialog({ restaurantId, branch, trigger }: { restaurantId: 
         phone: String(formData.get("phone") ?? ""),
       })
       if (result.ok) {
+        request.next()
         toast.success(result.message ?? "Saved.")
         setErrors({})
         setOpen(false)

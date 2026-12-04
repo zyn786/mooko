@@ -11,6 +11,7 @@ import { getEntitlement } from "@/lib/subscriptions/entitlement"
 import { rateLimit } from "@/lib/security/rate-limit"
 import { CAPTCHA_FAILED, verifyTurnstile } from "@/lib/security/turnstile"
 import { getClientIp, hashIdentifier } from "@/lib/security/request"
+import { alreadyCreated, idFor, isRepeatInsert } from "@/lib/idempotency"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { submitFeedbackSchema } from "./schemas"
 
@@ -20,6 +21,8 @@ import { submitFeedbackSchema } from "./schemas"
  * check that the restaurant is live with feedback enabled. Inserted with the service
  * role because guests have no table privileges.
  */
+const SENT: ActionResult = { ok: true, message: "Thank you! Your feedback was sent privately to the restaurant." }
+
 export async function submitFeedback(input: unknown): Promise<ActionResult> {
   const parsed = submitFeedbackSchema.safeParse(input)
   if (!parsed.success) {
@@ -28,6 +31,12 @@ export async function submitFeedback(input: unknown): Promise<ActionResult> {
     return { ok: false, error: "Please check the form.", fieldErrors: zodFieldErrors(parsed.error.issues) }
   }
   const f = parsed.data
+
+  // A double tap or a retry after a slow network: the first submit already saved it.
+  // Checked before the rate limit and CAPTCHA (its token is single-use).
+  const admin = createAdminClient()
+  if (!admin) return { ok: false, error: "Feedback is unavailable right now." }
+  if (await alreadyCreated(admin, "feedback", f.requestId)) return SENT
 
   const session = await visitorSessionHash()
   const ip = hashIdentifier(await getClientIp())
@@ -39,9 +48,6 @@ export async function submitFeedback(input: unknown): Promise<ActionResult> {
   if ((await verifyTurnstile(typeof token === "string" ? token : null, await getClientIp())) === "failed") {
     return { ok: false, error: CAPTCHA_FAILED }
   }
-
-  const admin = createAdminClient()
-  if (!admin) return { ok: false, error: "Feedback is unavailable right now." }
 
   const { data: restaurant } = await admin
     .from("restaurants")
@@ -59,6 +65,7 @@ export async function submitFeedback(input: unknown): Promise<ActionResult> {
   }
 
   const { error } = await admin.from("feedback").insert({
+    ...idFor(f.requestId),
     restaurant_id: f.restaurantId,
     overall_rating: f.overall,
     food_rating: f.food,
@@ -70,6 +77,7 @@ export async function submitFeedback(input: unknown): Promise<ActionResult> {
     contact_phone: f.contactPhone,
     session_hash: session,
   })
+  if (error && isRepeatInsert(error, "feedback")) return SENT
   if (error) {
     console.error("[feedback] insert failed", error.code, error.message)
     return { ok: false, error: "We couldn't send your feedback. Please try again." }
@@ -77,5 +85,5 @@ export async function submitFeedback(input: unknown): Promise<ActionResult> {
   // The public page shows the aggregate rating: refresh it in the background.
   revalidateTag(restaurantTag(f.restaurantId), "max")
   after(() => notifyNewFeedback(f.restaurantId, f.overall, f.message))
-  return { ok: true, message: "Thank you! Your feedback was sent privately to the restaurant." }
+  return SENT
 }

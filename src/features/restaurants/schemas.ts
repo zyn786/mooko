@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { requestIdSchema } from "@/lib/idempotency"
 import { optionalEmail, optionalHttpsUrl, optionalPhone, optionalText } from "@/lib/validation"
 import { isValidSlug, SLUG_PATTERN, RESERVED_SLUGS } from "./slug"
 
@@ -39,6 +40,7 @@ export type RestaurantProfileInput = z.input<typeof restaurantProfileSchema>
 export const branchSchema = z.object({
   restaurantId: z.uuid(),
   branchId: z.uuid().optional(),
+  requestId: requestIdSchema,
   name: z.string().trim().min(1, "Branch name is required.").max(80),
   address: optionalText(300, "Address"),
   city: optionalText(80, "City"),

@@ -7,6 +7,7 @@ import { getMyRestaurants } from "@/features/restaurants/queries"
 import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { isRestaurantImageUrl } from "@/lib/cloudinary"
 import { friendlyDbError } from "@/lib/errors"
+import { alreadyCreated, idFor, isRepeatInsert } from "@/lib/idempotency"
 import { createClient } from "@/lib/supabase/server"
 import { availabilitySchema, categorySchema, deleteSchema, itemSchema, moveSchema } from "./schemas"
 
@@ -52,7 +53,7 @@ export async function saveCategory(input: unknown): Promise<ActionResult> {
   if (!parsed.success) {
     return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
   }
-  const { restaurantId, categoryId, name, description, isVisible } = parsed.data
+  const { restaurantId, categoryId, requestId, name, description, isVisible } = parsed.data
   const membership = await requireManagerOf(restaurantId)
   if (!membership) return DENIED
   const supabase = await createClient()
@@ -70,11 +71,15 @@ export async function saveCategory(input: unknown): Promise<ActionResult> {
     return done(restaurantId, membership.restaurant.slug, "Category saved.")
   }
 
+  if (!categoryId && (await alreadyCreated(supabase, "menu_categories", requestId))) {
+    return done(restaurantId, membership.restaurant.slug, "Category added.")
+  }
   try {
     const menuId = await ensureMenu(supabase, restaurantId)
     const { count } = await supabase.from("menu_categories").select("id", { count: "exact", head: true }).eq("menu_id", menuId)
     if ((count ?? 0) >= MAX_CATEGORIES) return { ok: false, error: `A menu can have up to ${MAX_CATEGORIES} categories.` }
     const { error } = await supabase.from("menu_categories").insert({
+      ...idFor(requestId),
       restaurant_id: restaurantId,
       menu_id: menuId,
       name,
@@ -82,7 +87,8 @@ export async function saveCategory(input: unknown): Promise<ActionResult> {
       is_visible: isVisible,
       sort_order: (count ?? 0) + 1,
     })
-    if (error) return { ok: false, error: friendlyDbError(error, "menu.category.insert") }
+    if (error && !isRepeatInsert(error, "menu_categories"))
+      return { ok: false, error: friendlyDbError(error, "menu.category.insert") }
   } catch (error) {
     return { ok: false, error: friendlyDbError(error as { code?: string; message?: string }, "menu.ensure") }
   }
@@ -112,7 +118,8 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
   if (!parsed.success) {
     return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
   }
-  const { restaurantId, itemId, categoryId, name, description, price, imageUrl, isAvailable, isVisible, isFeatured } = parsed.data
+  const { restaurantId, itemId, requestId, categoryId, name, description, price, imageUrl, isAvailable, isVisible, isFeatured } =
+    parsed.data
   const membership = await requireManagerOf(restaurantId)
   if (!membership) return DENIED
   if (imageUrl && !isRestaurantImageUrl(imageUrl, restaurantId)) {
@@ -146,6 +153,8 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
     return done(restaurantId, membership.restaurant.slug, "Item saved.")
   }
 
+  if (await alreadyCreated(supabase, "menu_items", requestId))
+    return done(restaurantId, membership.restaurant.slug, "Item added.")
   const { count } = await supabase
     .from("menu_items")
     .select("id", { count: "exact", head: true })
@@ -157,8 +166,8 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
     .eq("category_id", categoryId)
   const { error } = await supabase
     .from("menu_items")
-    .insert({ ...values, restaurant_id: restaurantId, sort_order: (inCategory ?? 0) + 1 })
-  if (error) {
+    .insert({ ...values, ...idFor(requestId), restaurant_id: restaurantId, sort_order: (inCategory ?? 0) + 1 })
+  if (error && !isRepeatInsert(error, "menu_items")) {
     // 23503 = category belongs to another restaurant / doesn't exist (composite FK).
     if (error.code === "23503")
       return { ok: false, error: "Choose a valid category.", fieldErrors: { categoryId: "Invalid category." } }

@@ -184,7 +184,14 @@ describe("billing emails", () => {
   })
 
   it("admin alert links to the payment review page", () => {
-    const html = billingEmailHtml({ kind: "admin_payment_submitted", paymentId: "abc-123", ref: "R1", amount: "PKR 1", plan: "Growth", name: "Cafe" })
+    const html = billingEmailHtml({
+      kind: "admin_payment_submitted",
+      paymentId: "abc-123",
+      ref: "R1",
+      amount: "PKR 1",
+      plan: "Growth",
+      name: "Cafe",
+    })
     expect(html).toContain("/super-admin/payments/abc-123")
   })
 })

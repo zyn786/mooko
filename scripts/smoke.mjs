@@ -47,6 +47,12 @@ for (const [path, text] of [
   })
 }
 
+await check("Health check: app and database up", async () => {
+  const r = await get("/api/health")
+  const body = await r.json().catch(() => ({}))
+  assert(r.status === 200 && body.database === "ok", `status ${r.status}, database ${body.database}`)
+})
+
 await check("Unknown URL → 404", async () => {
   const r = await get(`/smoke-${Date.now().toString(36)}`)
   assert(r.status === 404, `status ${r.status}`)

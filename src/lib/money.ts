@@ -11,7 +11,11 @@ export function currencyExponent(currency: string): number {
  * Returns null for anything that isn't a non-negative amount with ≤ exponent decimals.
  */
 export function parseMajorToMinor(input: string, exponent = 2): number | null {
-  const cleaned = input.trim().replace(/^(rs\.?|pkr)\s*/i, "").replace(/,/g, "").replace(/\s/g, "")
+  const cleaned = input
+    .trim()
+    .replace(/^(rs\.?|pkr)\s*/i, "")
+    .replace(/,/g, "")
+    .replace(/\s/g, "")
   if (!cleaned) return null
   const match = /^(\d{1,12})(?:\.(\d*))?$/.exec(cleaned)
   if (!match) return null

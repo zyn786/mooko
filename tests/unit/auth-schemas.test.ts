@@ -7,9 +7,8 @@ describe("requestCodeSchema", () => {
     expect(result.email).toBe("owner@cafe.pk")
   })
 
-  it.each(["", "not-an-email", "a@", "@b.com", `${"a".repeat(250)}@x.com`])(
-    "rejects %j",
-    (email) => expect(requestCodeSchema.safeParse({ email }).success).toBe(false),
+  it.each(["", "not-an-email", "a@", "@b.com", `${"a".repeat(250)}@x.com`])("rejects %j", (email) =>
+    expect(requestCodeSchema.safeParse({ email }).success).toBe(false),
   )
 })
 

@@ -50,17 +50,7 @@ export const socialLinksSchema = z.object({
   links: z.record(z.enum(SOCIAL_PLATFORMS), z.string().max(2048)),
 })
 
-export const SECTION_KEYS = [
-  "menu",
-  "hours",
-  "contact",
-  "wifi",
-  "rating",
-  "reviews",
-  "feedback",
-  "socials",
-  "branches",
-] as const
+export const SECTION_KEYS = ["menu", "hours", "contact", "wifi", "rating", "reviews", "feedback", "socials", "branches"] as const
 export type SectionKey = (typeof SECTION_KEYS)[number]
 
 export const SECTION_LABELS: Record<SectionKey, { label: string; hint: string }> = {

@@ -4,6 +4,7 @@ import { useState, useTransition, type ReactNode } from "react"
 import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { describedBy, FormField } from "@/components/form-field"
+import { useRequestId } from "@/lib/use-request-id"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -33,17 +34,20 @@ export function CategoryDialog({
   const [visible, setVisible] = useState(category?.isVisible ?? true)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [pending, startTransition] = useTransition()
+  const request = useRequestId()
 
   function onSubmit(formData: FormData) {
     startTransition(async () => {
       const result = await saveCategory({
         restaurantId,
+        requestId: request.current(),
         categoryId: category?.id,
         name: String(formData.get("name") ?? ""),
         description: String(formData.get("description") ?? ""),
         isVisible: visible,
       })
       if (result.ok) {
+        request.next()
         toast.success(result.message ?? "Saved.")
         setErrors({})
         setOpen(false)

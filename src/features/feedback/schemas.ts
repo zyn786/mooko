@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { requestIdSchema } from "@/lib/idempotency"
 import { optionalEmail, optionalPhone, optionalText } from "@/lib/validation"
 import { CONTACT_REQUIRED_MESSAGE } from "./constants"
 
@@ -16,6 +17,7 @@ const optionalRating = z.coerce
 export const submitFeedbackSchema = z
   .object({
     restaurantId: z.uuid(),
+    requestId: requestIdSchema,
     overall: rating,
     food: optionalRating,
     service: optionalRating,

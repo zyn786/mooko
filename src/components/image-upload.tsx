@@ -4,9 +4,7 @@ import { useId, useRef, useState } from "react"
 import { ImageIcon, Loader2Icon, Trash2Icon, UploadIcon } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
-
-const ACCEPTED = ["image/jpeg", "image/png", "image/webp"]
-const MAX_BYTES = 5 * 1024 * 1024
+import { ACCEPTED_TYPES, prepareImage } from "@/lib/image-prep"
 
 type SignResponse = {
   cloudName: string
@@ -41,13 +39,17 @@ export function useImageUpload({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function upload(file: File) {
+  async function upload(original: File) {
     setError(null)
-    if (!ACCEPTED.includes(file.type)) return setError("Use a JPG, PNG or WebP image.")
-    if (file.size > MAX_BYTES) return setError("Image must be 5 MB or smaller.")
-
     setBusy(true)
     try {
+      // Check type and dimensions, then shrink big phone photos before they go over the network.
+      const prepared = await prepareImage(original, kind ?? "brand")
+      if ("error" in prepared) {
+        setError(prepared.error)
+        return
+      }
+      const file = prepared.file
       const signRes = await fetch(signUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -87,7 +89,7 @@ export function useImageUpload({
       ref={inputRef}
       id={inputId}
       type="file"
-      accept={ACCEPTED.join(",")}
+      accept={ACCEPTED_TYPES.join(",")}
       className="sr-only"
       disabled={disabled || busy}
       onChange={(e) => {
@@ -191,7 +193,7 @@ export function ImageUpload({
         </div>
         <div className="space-y-1">
           <ImageUploadButtons upload={upload} value={value} onRemove={() => onChange(null)} label={label} disabled={disabled} />
-          <p className="text-xs text-muted-foreground">JPG, PNG or WebP, up to 5 MB.</p>
+          <p className="text-xs text-muted-foreground">JPG, PNG or WebP. Large phone photos are shrunk for you.</p>
         </div>
       </div>
       {upload.error ? (

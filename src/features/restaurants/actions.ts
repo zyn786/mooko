@@ -9,6 +9,7 @@ import { invalidatePublicRestaurant } from "@/features/public-page/invalidate"
 import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { isRestaurantImageUrl } from "@/lib/cloudinary"
 import { friendlyDbError } from "@/lib/errors"
+import { alreadyCreated, idFor, isRepeatInsert } from "@/lib/idempotency"
 import { createClient } from "@/lib/supabase/server"
 import { ACTIVE_RESTAURANT_COOKIE } from "./context"
 import { getMyRestaurants } from "./queries"
@@ -102,17 +103,20 @@ export async function saveBranch(input: unknown): Promise<ActionResult> {
   if (!parsed.success) {
     return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
   }
-  const { restaurantId, branchId, ...fields } = parsed.data
+  const { restaurantId, branchId, requestId, ...fields } = parsed.data
   const access = await requireManagerOf(restaurantId)
   if (!access) return { ok: false, error: "You don't have permission to manage branches." }
 
   const supabase = await createClient()
+  const repeat = !branchId && (await alreadyCreated(supabase, "restaurant_branches", requestId))
   const values = { name: fields.name, address: fields.address, city: fields.city, phone: fields.phone }
-  const { error } = branchId
-    ? await supabase.from("restaurant_branches").update(values).eq("id", branchId).eq("restaurant_id", restaurantId)
-    : await supabase.from("restaurant_branches").insert({ ...values, restaurant_id: restaurantId })
+  const { error } = repeat
+    ? { error: null }
+    : branchId
+      ? await supabase.from("restaurant_branches").update(values).eq("id", branchId).eq("restaurant_id", restaurantId)
+      : await supabase.from("restaurant_branches").insert({ ...values, ...idFor(requestId), restaurant_id: restaurantId })
 
-  if (error) return { ok: false, error: friendlyDbError(error, "branch.save") }
+  if (error && !isRepeatInsert(error, "restaurant_branches")) return { ok: false, error: friendlyDbError(error, "branch.save") }
   invalidatePublicRestaurant(restaurantId, [access.membership.restaurant.slug])
   refresh()
   return { ok: true, message: branchId ? "Branch updated." : "Branch added." }

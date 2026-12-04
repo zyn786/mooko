@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { feedbackFilterSchema, submitFeedbackSchema } from "@/features/feedback/schemas"
 
-const base = { restaurantId: "6f1c1a0e-1b2c-4d3e-8f90-123456789abc", message: "", contactName: "", contactEmail: "", contactPhone: "" }
+const base = {
+  restaurantId: "6f1c1a0e-1b2c-4d3e-8f90-123456789abc",
+  message: "",
+  contactName: "",
+  contactEmail: "",
+  contactPhone: "",
+}
 
 describe("submitFeedbackSchema", () => {
   it("requires an overall rating 1–5 and treats 0 sub-ratings as not rated", () => {

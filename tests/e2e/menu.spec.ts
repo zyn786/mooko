@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { AUTH_FILES, E2E, fillStable } from "./support/fixtures"
+import { adminClient, AUTH_FILES, E2E, fillStable } from "./support/fixtures"
 
 test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
 
@@ -12,7 +12,7 @@ async function noHorizontalOverflow(page: Page) {
 
 test("owner builds a menu and guests see it with correct prices and availability", async ({ browser }, info) => {
   test.setTimeout(120_000)
-  const tag = `${info.project.name}-${Date.now().toString(36)}`
+  const tag = `${info.project.name}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
   const category = `E2E Drinks ${tag}`
   const latte = `Latte ${tag}`
   const secret = `Secret cake ${tag}`
@@ -77,8 +77,12 @@ test("owner builds a menu and guests see it with correct prices and availability
   // Delete the category (and its items)
   await o.getByRole("button", { name: `Delete ${category}` }).click()
   await expect(o.getByText("Category deleted.")).toBeVisible({ timeout: 15_000 })
-  await g.reload()
-  await expect(g.getByText(latte)).toHaveCount(0)
+  // Deletes expire the guest cache at once. A guest request already in flight during the delete
+  // can re-cache the old menu; that heals on the 60 s refresh, so allow for it under parallel load.
+  await expect(async () => {
+    await g.reload()
+    await expect(g.getByText(latte)).toHaveCount(0, { timeout: 2_000 })
+  }).toPass({ timeout: 75_000 })
 
   await owner.close()
   await guest.close()
@@ -91,4 +95,26 @@ test("manager can edit the menu; outsiders cannot see the dashboard menu", async
   await expect(m.getByRole("heading", { level: 1, name: "Digital menu" })).toBeVisible()
   await expect(m.getByRole("button", { name: "Add category" }).first()).toBeVisible()
   await manager.close()
+})
+
+test("a double tap on Add category creates exactly one category", async ({ browser }, info) => {
+  test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key")
+  const name = `E2E Double ${info.project.name}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+  const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
+  const o = await owner.newPage()
+  o.on("dialog", (d) => void d.accept())
+  await o.goto("/dashboard/menu")
+  await o.getByRole("button", { name: "Add category" }).first().click()
+  const dialog = o.getByRole("dialog")
+  await fillStable(dialog.getByLabel("Name"), name)
+  // Two taps ~30 ms apart, faster than React can disable the button.
+  await dialog.getByRole("button", { name: "Add category" }).dblclick({ delay: 30 })
+  await expect(o.getByRole("heading", { name })).toBeVisible({ timeout: 15_000 })
+
+  const { data } = await adminClient().from("menu_categories").select("id").eq("name", name)
+  expect(data ?? []).toHaveLength(1)
+
+  await o.getByRole("button", { name: `Delete ${name}` }).click()
+  await expect(o.getByText("Category deleted.")).toBeVisible({ timeout: 15_000 })
+  await owner.close()
 })

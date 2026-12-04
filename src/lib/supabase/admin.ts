@@ -3,6 +3,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { publicEnv } from "@/config/env"
 import { optionalServerEnv } from "@/config/server-env"
 import type { Database } from "@/types/database"
+import { timedFetch } from "./options"
 
 /**
  * Service-role client. BYPASSES RLS. Use only in server code that has already
@@ -14,5 +15,6 @@ export function createAdminClient() {
   if (!key) return null
   return createSupabaseClient<Database>(publicEnv.NEXT_PUBLIC_SUPABASE_URL, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: timedFetch },
   })
 }

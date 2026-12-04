@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest"
-import {
-  formatDay,
-  formatTime,
-  localClock,
-  openState,
-  parseOpeningHours,
-  type OpeningHours,
-} from "@/features/public-page/hours"
+import { formatDay, formatTime, localClock, openState, parseOpeningHours, type OpeningHours } from "@/features/public-page/hours"
 
 const TZ = "Asia/Karachi" // UTC+5, no DST
 // 2026-12-07 is a Monday. Karachi local = UTC + 5h.
@@ -51,15 +44,12 @@ describe("parseOpeningHours", () => {
   it("accepts valid schedules", () => {
     expect(parseOpeningHours({ mon: [["08:00", "17:30"]], sun: [] })).toEqual({ mon: [["08:00", "17:30"]], sun: [] })
   })
-  it.each([
-    { mon: [["8:00", "17:00"]] },
-    { mon: [["24:00", "17:00"]] },
-    { mon: [["10:00", "10:00"]] },
-    { funday: [] },
-    "nope",
-  ])("falls back to empty for invalid %j", (value) => {
-    expect(parseOpeningHours(value)).toEqual({})
-  })
+  it.each([{ mon: [["8:00", "17:00"]] }, { mon: [["24:00", "17:00"]] }, { mon: [["10:00", "10:00"]] }, { funday: [] }, "nope"])(
+    "falls back to empty for invalid %j",
+    (value) => {
+      expect(parseOpeningHours(value)).toEqual({})
+    },
+  )
 })
 
 describe("formatting", () => {

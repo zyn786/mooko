@@ -94,40 +94,14 @@ export async function saveSocialLinks(input: unknown): Promise<ActionResult> {
   })
   if (Object.keys(fieldErrors).length) return { ok: false, error: "Check the highlighted links.", fieldErrors }
 
+  // One transaction: removals, updates and inserts all apply or none do.
   const supabase = await createClient()
-  if (removals.length) {
-    const { error } = await supabase
-      .from("restaurant_social_links")
-      .delete()
-      .eq("restaurant_id", restaurantId)
-      .in("platform", removals)
-    if (error) return { ok: false, error: friendlyDbError(error, "socials.delete") }
-  }
-  if (upserts.length) {
-    // Not an upsert: ON CONFLICT DO UPDATE needs UPDATE on restaurant_id/platform,
-    // which authenticated deliberately lacks (column grants: url, sort_order only).
-    const { data: existing, error: readError } = await supabase
-      .from("restaurant_social_links")
-      .select("platform")
-      .eq("restaurant_id", restaurantId)
-    if (readError) return { ok: false, error: friendlyDbError(readError, "socials.read") }
-    const present = new Set((existing ?? []).map((row) => row.platform))
-
-    for (const row of upserts.filter((r) => present.has(r.platform))) {
-      const { error } = await supabase
-        .from("restaurant_social_links")
-        .update({ url: row.url, sort_order: row.sort_order })
-        .eq("restaurant_id", restaurantId)
-        .eq("platform", row.platform)
-      if (error) return { ok: false, error: friendlyDbError(error, "socials.update") }
-    }
-    const inserts = upserts.filter((r) => !present.has(r.platform))
-    if (inserts.length) {
-      const { error } = await supabase.from("restaurant_social_links").insert(inserts)
-      if (error) return { ok: false, error: friendlyDbError(error, "socials.insert") }
-    }
-  }
-
+  const { error } = await supabase.rpc("save_social_links", {
+    p_restaurant: restaurantId,
+    p_links: upserts.map(({ platform, url, sort_order }) => ({ platform, url, sort_order })),
+    p_remove: removals,
+  })
+  if (error) return { ok: false, error: friendlyDbError(error, "socials.save") }
   invalidatePublicRestaurant(restaurantId, [membership.restaurant.slug])
   refresh()
   return { ok: true, message: "Social links saved." }
