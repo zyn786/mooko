@@ -59,7 +59,7 @@ async function Content() {
       <div
         role="status"
         className={cn(
-          "mb-6 flex items-start gap-3 rounded-2xl p-4 text-sm ring-1",
+          "mb-6 flex items-start gap-3 rounded-xl p-4 text-sm ring-1",
           missing.length ? "bg-amber-50 text-amber-950 ring-amber-200" : "bg-white ring-black/[0.06]",
         )}
       >
@@ -79,7 +79,7 @@ async function Content() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-        <ul className="divide-y overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.06]">
+        <ul className="divide-y overflow-hidden rounded-xl bg-white ring-1 ring-black/[0.06]">
           {admins.map((a) => {
             const you = a.userId === gate.user.id
             return (

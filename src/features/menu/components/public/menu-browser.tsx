@@ -193,7 +193,7 @@ export function FeaturedCard({ item, onSelect }: { item: MenuItem; onSelect: (it
     <button
       type="button"
       onClick={() => onSelect(item)}
-      className="pressable block w-full overflow-hidden rounded-2xl bg-white text-left shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_16px_rgb(0_0_0/0.05)] ring-1 ring-black/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="pressable block w-full overflow-hidden rounded-xl bg-white text-left shadow-xs ring-1 ring-black/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {item.imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- Cloudinary thumbnail
@@ -228,7 +228,7 @@ function MenuRow({
   onSelect: (item: MenuItem) => void
 }) {
   return (
-    <li className="reveal">
+    <li>
       <button
         type="button"
         onClick={() => onSelect(item)}

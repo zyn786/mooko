@@ -57,7 +57,7 @@ function Row({
 async function Content() {
   const { user, isAdmin } = await getDashboardContext()
   return (
-    <div className="rise space-y-4 [--i:1]">
+    <div className="space-y-4">
       <Row icon={KeyRoundIcon} title="How you sign in">
         Mooko has no passwords. Each sign-in uses a one-time code sent to{" "}
         <span className="font-medium break-all text-foreground">{user.email}</span>, so keep that inbox secure.

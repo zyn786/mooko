@@ -64,7 +64,7 @@ export function AdminNav({ variant = "tabs" }: { variant?: "sidebar" | "tabs" })
       <nav aria-label="Super Admin" className="space-y-6">
         {GROUPS.map((group) => (
           <div key={group.label}>
-            <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-white/50 uppercase">{group.label}</p>
+            <p className="px-3 pb-2 text-xs font-semibold text-white/50">{group.label}</p>
             <ul className="space-y-0.5">
               {group.links.map(({ href, label, icon: Icon, also }) => {
                 const active = isActive(pathname, href, also)

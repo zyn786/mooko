@@ -50,12 +50,12 @@ export function BrandImages({
             </span>
           ) : null}
         </div>
-        <div className="absolute bottom-0 left-4 grid size-20 place-items-center overflow-hidden rounded-2xl bg-brand-lime ring-4 ring-white">
+        <div className="absolute bottom-0 left-4 grid size-20 place-items-center overflow-hidden rounded-xl bg-brand-lime ring-4 ring-white">
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element -- preview of an uploaded remote image
             <img src={logo} alt="" className="size-full object-cover" />
           ) : (
-            <span aria-hidden className="font-heading text-2xl font-bold text-brand-black">
+            <span aria-hidden className="font-heading text-h2 font-bold text-brand-black">
               {initials}
             </span>
           )}

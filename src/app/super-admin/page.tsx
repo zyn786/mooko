@@ -51,7 +51,7 @@ function ActionCard({
     <Link
       href={href}
       className={cn(
-        "group flex flex-col justify-between gap-4 rounded-2xl p-5 ring-1 transition-shadow hover:ring-black/20",
+        "group flex flex-col justify-between gap-4 rounded-xl p-5 ring-1 transition-shadow hover:ring-black/20",
         urgent ? "bg-brand-lime ring-black/10" : "bg-card ring-black/[0.06]",
       )}
     >
@@ -64,7 +64,7 @@ function ActionCard({
         >
           <Icon className="size-5" aria-hidden />
         </span>
-        <span className="font-heading text-3xl font-bold tabular-nums">{count.toLocaleString("en-PK")}</span>
+        <span className="font-heading text-h1 font-bold tabular-nums">{count.toLocaleString("en-PK")}</span>
       </div>
       <div>
         <p className="font-semibold">{label}</p>
@@ -73,7 +73,7 @@ function ActionCard({
         </p>
         <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold">
           {cta}
-          <ArrowRightIcon className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden />
+          <ArrowRightIcon className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
         </span>
       </div>
     </Link>
@@ -95,7 +95,7 @@ function RevenueTrend({ points }: { points: { label: string; rupees: number }[] 
               <div
                 title={`${p.label}: ${pkr(p.rupees)}`}
                 style={{ height: `${Math.max(4, (p.rupees / max) * 100)}%` }}
-                className={cn("w-full rounded-t-md", current ? "bg-brand-lime" : p.rupees > 0 ? "bg-white/35" : "bg-white/10")}
+                className={cn("w-full rounded-t-lg", current ? "bg-brand-lime" : p.rupees > 0 ? "bg-white/35" : "bg-white/10")}
               />
             </div>
           )
@@ -105,7 +105,10 @@ function RevenueTrend({ points }: { points: { label: string; rupees: number }[] 
         {points.map((p, i) => (
           <span
             key={p.label + i}
-            className={cn("min-w-0 flex-1 truncate text-center text-xs", i === points.length - 1 ? "font-semibold text-white" : "text-white/50")}
+            className={cn(
+              "min-w-0 flex-1 truncate text-center text-xs",
+              i === points.length - 1 ? "font-semibold text-white" : "text-white/50",
+            )}
           >
             {p.label}
           </span>
@@ -149,7 +152,7 @@ function SubscriptionMix({ segments, footer }: { segments: MixSegment[]; footer:
                 {s.label}
               </dt>
               <dd className="mt-1">
-                <span className="font-heading text-2xl font-bold tabular-nums">{s.value.toLocaleString("en-PK")}</span>
+                <span className="font-heading text-h2 font-bold tabular-nums">{s.value.toLocaleString("en-PK")}</span>
                 <span className="ml-1.5 text-sm text-muted-foreground tabular-nums">{share(s.value)}%</span>
                 <span className="block text-xs text-muted-foreground">{s.hint}</span>
               </dd>
@@ -215,7 +218,7 @@ async function Overview() {
           <CardContent className="grid gap-6 px-6 sm:grid-cols-[1fr_auto] sm:items-end">
             <div>
               <p className="text-sm text-white/70">Revenue this month</p>
-              <p className="mt-1 font-heading text-4xl font-bold tabular-nums">{pkr(o.revenueMonth)}</p>
+              <p className="mt-1 font-heading text-h1 font-bold tabular-nums">{pkr(o.revenueMonth)}</p>
               <p className="mt-3 text-sm text-white/70">
                 This year <span className="font-semibold text-white tabular-nums">{pkr(o.revenueYear)}</span>
               </p>

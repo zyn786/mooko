@@ -65,7 +65,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
 
   if (menu.categories.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-white px-6 py-12 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-white px-6 py-12 text-center">
         <span className="grid size-12 place-items-center rounded-full bg-muted">
           <UtensilsIcon className="size-5" aria-hidden />
         </span>
@@ -98,7 +98,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
 
   return (
     <div className="space-y-6" aria-busy={pending}>
-      <ul aria-label="Menu at a glance" className="rise flex flex-wrap gap-2 [--i:1]">
+      <ul aria-label="Menu at a glance" className="flex flex-wrap gap-2">
         {stats.map((s) => (
           <li
             key={s.label}
@@ -129,7 +129,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
         </div>
       ) : null}
       {searching && categories.length === 0 ? (
-        <p className="rounded-2xl bg-white p-8 text-center text-sm text-muted-foreground ring-1 ring-black/[0.05]">
+        <p className="rounded-xl bg-white p-8 text-center text-sm text-muted-foreground ring-1 ring-black/[0.05]">
           No items match &ldquo;{deferred.trim()}&rdquo;.
         </p>
       ) : null}

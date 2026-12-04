@@ -61,7 +61,7 @@ export const SECTION_LABELS: Record<SectionKey, { label: string; hint: string }>
     hint: "Average stars from Mooko feedback (last 12 months), shown once you have 5 ratings. Comments stay private.",
   },
   contact: { label: "Contact & directions", hint: "Call, website, address and map buttons." },
-  wifi: { label: "Wi-Fi", hint: "Guests can reveal your Wi-Fi password." },
+  wifi: { label: "Wi-Fi", hint: "Guests can your Wi-Fi password." },
   reviews: { label: "Google review button", hint: "Sends guests to your Google review page." },
   feedback: { label: "Private feedback", hint: "Guests can send you private feedback and ratings." },
   socials: { label: "Social links", hint: "Instagram, Facebook, TikTok and more." },

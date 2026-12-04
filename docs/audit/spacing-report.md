@@ -15,9 +15,9 @@ Codemod: **130** off-scale paddings/margins/gaps moved onto the scale
 ### Type scale (`src/app/globals.css`, `@theme inline`)
 | Token | Size (clamp) | Line height | Tracking |
 |---|---|---|---|
-| `text-h1` | 28 → 44px `clamp(1.75rem, 1.2rem + 2vw, 2.75rem)` | 1.1 | −0.025em |
-| `text-h2` | 22 → 30px `clamp(1.375rem, 1.15rem + 1vw, 1.875rem)` | 1.2 | −0.02em |
-| `text-h3` | 18 → 22px `clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem)` | 1.3 | −0.01em |
+| `text-h1` | 28 → 32px `clamp(1.75rem, 1.6rem + 0.5vw, 2rem)` | 1.1 | −0.025em |
+| `text-h2` | 22 → 24px `clamp(1.375rem, 1.3rem + 0.25vw, 1.5rem)` | 1.2 | −0.02em |
+| `text-h3` | 18 → 20px `clamp(1.125rem, 1.08rem + 0.2vw, 1.25rem)` | 1.3 | −0.01em |
 | body | 16px | 1.5 | — |
 
 - All sized `h1`–`h3` moved onto these tokens (codemod over 33 files); label-style headings (12–14px) kept.

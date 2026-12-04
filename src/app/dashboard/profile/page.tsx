@@ -82,7 +82,7 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
           <>
             <nav
               aria-label="Profile sections"
-              className="rise no-scrollbar sticky top-14 z-20 -mx-4 mb-6 flex gap-1.5 overflow-x-auto bg-background/85 px-4 py-2 backdrop-blur-xl md:top-16 lg:static lg:top-0 lg:mx-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none [--i:1]"
+              className="no-scrollbar sticky top-14 z-20 -mx-4 mb-6 flex gap-1.5 overflow-x-auto bg-background/85 px-4 py-2 backdrop-blur-xl md:top-16 lg:static lg:top-0 lg:mx-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none"
             >
               {TABS.map(({ key, label, icon: Icon }) => (
                 <Link
@@ -108,7 +108,7 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
             </p>
 
             {/* key: replay the entrance when switching tabs */}
-            <div key={tab} className="rise max-w-3xl">
+            <div key={tab} className="max-w-3xl">
               {tab === "details" ? (
                 <ProfileForm
                   canPublishNow={restaurant.status === "active"}

@@ -30,13 +30,11 @@ export function OpenBadge({ hours, timeZone }: { hours: OpeningHours; timeZone: 
   return (
     <span
       className={cn(
-        "pop inline-flex h-6 min-w-[6.5rem] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold",
+        "inline-flex h-6 min-w-[6.5rem] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold",
         state.open ? "bg-brand-lime text-brand-black" : "bg-muted text-muted-foreground",
       )}
     >
-      <span
-        className={cn("size-1.5 rounded-full", state.open ? "bg-brand-black motion-safe:animate-pulse" : "bg-muted-foreground")}
-      />
+      <span className={cn("size-1.5 rounded-full", state.open ? "bg-brand-black" : "bg-muted-foreground")} />
       {state.open ? "Open now" : "Closed now"}
     </span>
   )

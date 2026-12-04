@@ -71,9 +71,9 @@ async function PrintSheet({ searchParams }: Pick<PageProps<"/dashboard/qr/print"
           {points.map((p) => (
             <li
               key={p.id}
-              className="flex break-inside-avoid flex-col items-center [print-color-adjust:exact] rounded-3xl bg-white p-8 text-center ring-1 ring-black/[0.06] print:rounded-none print:border print:border-dashed print:border-black/30 print:p-6 print:ring-0"
+              className="flex break-inside-avoid flex-col items-center [print-color-adjust:exact] rounded-xl bg-white p-8 text-center ring-1 ring-black/[0.06] print:rounded-none print:border print:border-dashed print:border-black/30 print:p-6 print:ring-0"
             >
-              <p className="font-heading text-xl font-extrabold">{restaurant.name}</p>
+              <p className="font-heading text-h3 font-bold">{restaurant.name}</p>
               <p className="mt-1 text-sm text-muted-foreground">Scan for menu, Wi-Fi &amp; feedback</p>
               {/* eslint-disable-next-line @next/next/no-img-element -- generated SVG data URL */}
               <img

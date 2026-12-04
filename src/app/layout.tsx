@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next"
 import { Inter, Noto_Sans_Arabic, Plus_Jakarta_Sans } from "next/font/google"
 import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker"
 import { LayoutShiftLogger } from "@/components/dev/layout-shift-logger"
-import { NavMarker } from "@/components/nav-marker"
 import { Toaster } from "@/components/ui/sonner"
 import { appUrl } from "@/config/env"
 import "./globals.css"
@@ -46,7 +45,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${jakarta.variable} ${arabic.variable} h-full`}>
       <body className="flex min-h-full flex-col">
-        <NavMarker />
         {children}
         <Toaster position="top-center" />
         <ServiceWorkerRegistrar />

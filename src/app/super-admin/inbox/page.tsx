@@ -122,7 +122,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/super-admin/inbox">, "se
               <li
                 key={c.id}
                 className={cn(
-                  "relative overflow-hidden rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 sm:p-6",
+                  "relative overflow-hidden rounded-xl bg-white p-5 shadow-xs ring-1 sm:p-6",
                   isNew ? "ring-black/[0.1]" : "ring-black/[0.05]",
                 )}
               >

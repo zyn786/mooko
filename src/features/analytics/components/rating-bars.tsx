@@ -1,4 +1,5 @@
-/** Horizontal bars for the 1–5 star distribution. Bars ≤ 24px, 4px rounded data-end, value at the tip. */
+import { StarIcon } from "lucide-react"
+/** Horizontal bars for the 1–5 star distribution. Bars ≤ 24px, rounded-lg data-end, value at the tip. */
 export function RatingBars({ distribution }: { distribution: Record<1 | 2 | 3 | 4 | 5, number> }) {
   const total = Object.values(distribution).reduce((a, b) => a + b, 0)
   const max = Math.max(1, ...Object.values(distribution))
@@ -9,7 +10,9 @@ export function RatingBars({ distribution }: { distribution: Record<1 | 2 | 3 | 
         const pct = total ? Math.round((n / total) * 100) : 0
         return (
           <li key={star} className="grid grid-cols-[3rem_1fr_4.5rem] items-center gap-3 text-sm">
-            <span className="text-muted-foreground">{star} ★</span>
+            <span className="inline-flex items-center gap-1 text-muted-foreground tabular-nums">
+              {star} <StarIcon className="size-3.5 fill-current" aria-label="stars" />
+            </span>
             <span className="relative h-4" aria-hidden>
               {n > 0 ? (
                 <span

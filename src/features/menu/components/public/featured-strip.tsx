@@ -13,7 +13,7 @@ export function FeaturedStrip({ items }: { items: MenuItem[] }) {
   const [selected, setSelected] = useState<MenuItem | null>(null)
   return (
     <>
-      <ul className="divide-y divide-black/5 overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]">
+      <ul className="divide-y divide-black/5 overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-black/[0.05]">
         {items.map((item) => (
           <li key={item.id}>
             <button

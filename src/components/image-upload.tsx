@@ -176,7 +176,7 @@ export function ImageUpload({
         <div
           className={cn(
             "relative grid shrink-0 place-items-center overflow-hidden border bg-muted",
-            aspect === "wide" ? "aspect-[4/1] w-full rounded-xl" : "size-20 rounded-2xl",
+            aspect === "wide" ? "aspect-[4/1] w-full rounded-xl" : "size-20 rounded-xl",
           )}
         >
           {value ? (

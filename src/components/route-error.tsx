@@ -33,7 +33,7 @@ export function RouteError({
       role="alert"
       className="mx-auto flex min-h-[50dvh] max-w-md flex-col items-center justify-center gap-4 px-4 py-12 text-center"
     >
-      <span aria-hidden className="grid size-14 place-items-center rounded-2xl bg-brand-lime text-brand-black">
+      <span aria-hidden className="grid size-14 place-items-center rounded-xl bg-brand-lime text-brand-black">
         <TriangleAlertIcon className="size-6" />
       </span>
       <div className="space-y-1.5">

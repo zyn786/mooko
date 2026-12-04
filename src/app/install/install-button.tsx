@@ -13,7 +13,7 @@ export function InstallButton() {
   const state = useSyncExternalStore(installStore.subscribe, installStore.getSnapshot, getNeutral)
   if (state.standalone) {
     return (
-      <p className="flex items-center gap-2 rounded-2xl bg-brand-lime p-4 font-medium">
+      <p className="flex items-center gap-2 rounded-xl bg-brand-lime p-4 font-medium">
         <CheckCircle2Icon className="size-5" aria-hidden /> Mooko is installed on this device.
       </p>
     )

@@ -31,7 +31,7 @@ export function PlanLimitNotice({
     <section
       aria-label="Plan limit"
       className={cn(
-        "flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:gap-4",
+        "flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center sm:gap-4",
         full ? "bg-brand-black text-white" : "bg-amber-50 text-amber-950 ring-1 ring-amber-200",
         className,
       )}

@@ -26,7 +26,7 @@ export function InstallCard() {
   return (
     <div
       className={cn(
-        "grid transition-[grid-template-rows,opacity] duration-300 ease-(--ease-ios)",
+        "grid transition-[grid-template-rows,opacity] duration-200 ease-(--ease-ios)",
         closing ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
       )}
       onTransitionEnd={(e) => {
@@ -34,7 +34,7 @@ export function InstallCard() {
       }}
     >
       <div className="min-h-0 overflow-hidden">
-        <div className="mb-6 flex items-start gap-3 rounded-2xl border bg-white p-4">
+        <div className="mb-6 flex items-start gap-3 rounded-xl border bg-white p-4">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-black text-brand-lime">
             <SmartphoneIcon className="size-5" aria-hidden />
           </span>

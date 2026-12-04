@@ -38,7 +38,7 @@ async function Onboarding() {
         <span className="mx-auto grid size-12 place-items-center rounded-full bg-brand-lime">
           <ClockIcon className="size-6 text-brand-black" aria-hidden />
         </span>
-        <p className="font-heading text-lg font-semibold">{pending.name} is waiting for approval</p>
+        <p className="font-heading text-h3 font-semibold">{pending.name} is waiting for approval</p>
         <p className="text-sm text-muted-foreground">
           You can already set up your menu and profile in the dashboard. Your page goes live once Mooko approves it.
         </p>

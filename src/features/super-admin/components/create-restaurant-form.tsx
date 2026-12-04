@@ -46,7 +46,7 @@ export function CreateRestaurantForm({ categories }: { categories: { id: string;
     return (
       <Card>
         <CardContent className="space-y-4">
-          <p className="font-heading text-lg font-semibold">{done.name} created</p>
+          <p className="font-heading text-h3 font-semibold">{done.name} created</p>
           {done.emailed ? (
             <p className="text-muted-foreground">The owner has been emailed an invitation.</p>
           ) : (

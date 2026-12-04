@@ -9,19 +9,15 @@ import { readPendingLogin } from "@/features/auth/pending"
 
 export const metadata: Metadata = { title: "Enter your code", robots: { index: false } }
 
-/** Bold lime background with a centered white card; OTP flow unchanged. */
+/** Neutral page with a centred white card; OTP flow unchanged. */
 export default function VerifyPage() {
   return (
-    <main className="safe-px relative flex min-h-dvh flex-col items-center justify-center bg-brand-lime py-12">
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_45%_at_50%_0%,rgb(255_255_255/0.4),transparent_60%)]"
-      />
-      <div className="relative w-full max-w-[26rem] rounded-[1.5rem] bg-white p-6 shadow-[0_24px_60px_rgb(17_17_17/0.12)] sm:p-8">
+    <main className="safe-px relative flex min-h-dvh flex-col items-center justify-center bg-background py-12">
+      <div className="relative w-full max-w-[26rem] rounded-xl border bg-white p-6 shadow-xs sm:p-8">
         <Link href="/" aria-label="Mooko home" className="pressable relative hit-target inline-flex">
           <Logo />
         </Link>
-        <h1 className="text-h1 mt-6 font-extrabold text-balance">Check your email</h1>
+        <h1 className="text-h1 mt-6 font-bold text-balance">Check your email</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           <Suspense fallback={<Skeleton className="h-5 w-56" />}>
             <SentTo />

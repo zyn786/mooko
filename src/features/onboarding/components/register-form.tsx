@@ -29,7 +29,7 @@ export function RegisterForm() {
           autoComplete="name"
           defaultValue={v.fullName}
           required
-          className="h-12 bg-white transition-shadow duration-200 focus-visible:shadow-[0_0_0_4px_rgb(199_243_107/0.4)]"
+          className="h-12 bg-white transition-shadow duration-200"
           aria-invalid={e.fullName ? true : undefined}
           aria-describedby={describedBy("fullName", e.fullName)}
         />
@@ -46,7 +46,7 @@ export function RegisterForm() {
           defaultValue={v.email}
           required
           placeholder="you@restaurant.com"
-          className="h-12 bg-white transition-shadow duration-200 focus-visible:shadow-[0_0_0_4px_rgb(199_243_107/0.4)]"
+          className="h-12 bg-white transition-shadow duration-200"
           aria-invalid={e.email ? true : undefined}
           aria-describedby={describedBy("email", e.email)}
         />
@@ -86,12 +86,7 @@ export function RegisterForm() {
 
       <Turnstile />
       <FormError message={state.error && !Object.keys(e).length ? state.error : null} />
-      <Button
-        type="submit"
-        size="lg"
-        className="min-h-12 w-full text-base transition-transform duration-300 hover:-translate-y-0.5"
-        disabled={pending}
-      >
+      <Button type="submit" size="lg" className="min-h-12 w-full text-base transition-transform duration-200" disabled={pending}>
         <SwapLabel
           swapped={pending}
           base="Continue"

@@ -74,7 +74,13 @@ test.describe("cache isolation", () => {
 
   test("private pages and API responses are never stored by the service worker", async ({ page, context }) => {
     await waitForServiceWorker(page)
-    for (const path of ["/dashboard", "/dashboard/menu", "/dashboard/feedback", "/dashboard/settings", `/b/${E2E.restaurantSlug}`]) {
+    for (const path of [
+      "/dashboard",
+      "/dashboard/menu",
+      "/dashboard/feedback",
+      "/dashboard/settings",
+      `/b/${E2E.restaurantSlug}`,
+    ]) {
       await page.goto(path)
       await page.waitForLoadState("networkidle")
     }

@@ -30,7 +30,10 @@ test("guest pages run without CSP violations", async ({ page }) => {
   await watchCsp(page)
   await page.goto("/")
   await page.goto(`/b/${E2E.restaurantSlug}`)
-  await page.getByRole("navigation", { name: "Quick actions" }).getByRole("button", { name: /^Feedback/ }).click()
+  await page
+    .getByRole("navigation", { name: "Quick actions" })
+    .getByRole("button", { name: /^Feedback/ })
+    .click()
   await expect(page.getByRole("dialog")).toBeVisible()
   expect(await violations(page)).toEqual([])
   await page.goto(`/b/${E2E.restaurantSlug}/menu`)

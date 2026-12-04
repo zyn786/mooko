@@ -21,7 +21,7 @@ import { submitFeedbackSchema } from "./schemas"
  * check that the restaurant is live with feedback enabled. Inserted with the service
  * role because guests have no table privileges.
  */
-const SENT: ActionResult = { ok: true, message: "Thank you! Your feedback was sent privately to the restaurant." }
+const SENT: ActionResult = { ok: true, message: "Thanks. Your feedback was sent privately to the restaurant." }
 
 export async function submitFeedback(input: unknown): Promise<ActionResult> {
   const parsed = submitFeedbackSchema.safeParse(input)

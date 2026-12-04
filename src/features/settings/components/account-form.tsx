@@ -35,17 +35,17 @@ export function AccountForm({ email, fullName, phone }: { email: string; fullNam
     (email[0]?.toUpperCase() ?? "?")
 
   return (
-    <Card className="rise [--i:1]">
+    <Card className="">
       <CardContent>
         <div className="flex items-center gap-4 border-b pb-5">
           <span
             aria-hidden
-            className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-black font-heading text-lg font-extrabold text-brand-lime"
+            className="grid size-14 shrink-0 place-items-center rounded-xl bg-brand-black font-heading text-h3 font-bold text-brand-lime"
           >
             {initials}
           </span>
           <div className="min-w-0">
-            <p className="truncate font-heading text-lg font-bold">{fullName || "Your account"}</p>
+            <p className="truncate font-heading text-h3 font-bold">{fullName || "Your account"}</p>
             <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
               <MailIcon className="size-3.5 shrink-0" aria-hidden />
               <span className="break-all">{email}</span>

@@ -86,7 +86,7 @@ async function Hub() {
           <h2 id={`settings-${group.label}`} className="mb-2 px-1 text-sm font-semibold text-muted-foreground">
             {group.label}
           </h2>
-          <ul className="divide-y overflow-hidden rounded-2xl border bg-white">
+          <ul className="divide-y overflow-hidden rounded-xl border bg-white">
             {group.entries
               .filter((e) => !e.roles || e.roles.includes(role))
               .map(({ href, label, hint, icon: Icon }) => (

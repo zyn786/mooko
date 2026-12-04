@@ -47,7 +47,7 @@ export function StarRating({
           />
           <span
             className={cn(
-              "grid place-items-center rounded-full transition-transform duration-300 ease-(--ease-ios) peer-focus-visible:ring-2 peer-focus-visible:ring-ring active:scale-90 motion-reduce:transition-none",
+              "grid place-items-center rounded-full transition-transform duration-200 ease-(--ease-ios) peer-focus-visible:ring-2 peer-focus-visible:ring-ring active:scale-90 motion-reduce:transition-none",
               n === value && "scale-115",
               // Capped by viewport width so five stars fit even at 200% text size.
               hero ? "size-[min(3rem,14vw)]" : "size-9",

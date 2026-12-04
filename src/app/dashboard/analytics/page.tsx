@@ -109,7 +109,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
       <PageHeader title="Analytics" description={`${range.label} · times in ${restaurant.timezone}`} />
 
       {/* Filters: segmented presets + custom dates, one bar. */}
-      <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-2 ring-1 ring-black/[0.05] lg:flex-row lg:items-center lg:justify-between">
+      <div className="mb-6 flex flex-col gap-3 rounded-xl bg-white p-2 ring-1 ring-black/[0.05] lg:flex-row lg:items-center lg:justify-between">
         <nav aria-label="Date range" className="flex flex-wrap gap-1 rounded-xl bg-muted p-1">
           {PRESETS.map((preset) => (
             <Link
@@ -150,7 +150,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
         </form>
       </div>
 
-      <section aria-label="Totals" className="rise grid grid-cols-2 gap-3 md:grid-cols-3 [--i:1]">
+      <section aria-label="Totals" className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <StatTile
           highlight
           icon={UsersIcon}
@@ -207,9 +207,9 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
       </section>
 
       {insights.length ? (
-        <ul aria-label="Highlights" className="rise mt-4 grid gap-3 sm:grid-cols-3 [--i:2]">
+        <ul aria-label="Highlights" className="mt-4 grid gap-3 sm:grid-cols-3">
           {insights.map((i) => (
-            <li key={i.title} className="flex min-w-0 items-center gap-3 rounded-2xl bg-brand-black p-4 text-white">
+            <li key={i.title} className="flex min-w-0 items-center gap-3 rounded-xl bg-brand-black p-4 text-white">
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-lime text-brand-black">
                 <i.icon className="size-4" aria-hidden />
               </span>
@@ -314,7 +314,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
             </div>
             {t.ratingAverage !== null ? (
               <span className="shrink-0 rounded-xl bg-brand-lime px-3 py-1.5 text-right">
-                <span className="block font-heading text-xl leading-none font-extrabold tabular-nums">
+                <span className="block font-heading text-h3 leading-none font-bold tabular-nums">
                   {t.ratingAverage.toFixed(1)}
                 </span>
                 <span className="text-xs font-semibold text-brand-black/70">average</span>
@@ -362,7 +362,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
                     </span>
                   </span>
                   <span className="text-right">
-                    <span className="block font-heading text-lg font-bold tabular-nums">{t[m].toLocaleString("en-PK")}</span>
+                    <span className="block font-heading text-h3 font-bold tabular-nums">{t[m].toLocaleString("en-PK")}</span>
                     {change !== null ? (
                       <span
                         className={cn(
@@ -381,7 +381,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
           </ul>
         </CardContent>
       </Card>
-      <details className="mt-4 rounded-2xl bg-white ring-1 ring-black/[0.05]">
+      <details className="mt-4 rounded-xl bg-white ring-1 ring-black/[0.05]">
         <summary className="flex min-h-12 cursor-pointer items-center px-4 font-medium">Daily table</summary>
         <div className="overflow-x-auto border-t">
           <table className="w-full min-w-[640px] text-sm">

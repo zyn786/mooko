@@ -65,7 +65,5 @@ export async function signIn(page: Page, email: string, next = "/dashboard") {
   const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email })
   if (error) throw error
   const tokenHash = data.properties.hashed_token
-  await page.goto(
-    `/auth/callback?token_hash=${encodeURIComponent(tokenHash)}&type=magiclink&next=${encodeURIComponent(next)}`,
-  )
+  await page.goto(`/auth/callback?token_hash=${encodeURIComponent(tokenHash)}&type=magiclink&next=${encodeURIComponent(next)}`)
 }

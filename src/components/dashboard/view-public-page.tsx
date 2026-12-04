@@ -7,7 +7,7 @@ import { CopyIconButton } from "./copy-icon-button"
 export function ViewPublicPage({ slug }: { slug: string }) {
   const url = `${appUrl}/b/${slug}`
   return (
-    <div className="inline-flex h-11 items-stretch overflow-hidden rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.08]">
+    <div className="inline-flex h-11 items-stretch overflow-hidden rounded-full bg-white shadow-xs ring-1 ring-black/[0.08]">
       <Link
         href={`/b/${slug}`}
         target="_blank"
@@ -20,7 +20,7 @@ export function ViewPublicPage({ slug }: { slug: string }) {
         </span>
         View public page
         <ArrowUpRightIcon
-          className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+          className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
           aria-hidden
         />
         <span className="sr-only"> (opens in a new tab)</span>

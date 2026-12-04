@@ -181,7 +181,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
       <section aria-labelledby="plans-title">
         <Step n={1} id="plans-title" title="Choose a plan" hint="Pick a plan to see the exact amount to pay." />
         {data.plans.length === 0 ? (
-          <p className="mt-3 rounded-2xl border border-dashed bg-white p-6 text-center text-sm text-muted-foreground">
+          <p className="mt-3 rounded-xl border border-dashed bg-white p-6 text-center text-sm text-muted-foreground">
             Plans are being set up. Check back shortly.
           </p>
         ) : (
@@ -195,12 +195,12 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
                   onClick={() => choosePlan(p)}
                   aria-pressed={planId === p.id}
                   className={cn(
-                    "pressable relative rounded-2xl border bg-white p-5 text-left ring-1 ring-black/[0.05] transition-colors",
+                    "pressable relative rounded-xl border bg-white p-5 text-left ring-1 ring-black/[0.05] transition-colors",
                     planId === p.id ? "border-brand-black bg-brand-lime/25 ring-2 ring-brand-black" : "hover:border-black/20",
                   )}
                 >
                   <span className="flex flex-wrap items-baseline justify-between gap-x-2">
-                    <span className="flex items-center gap-2 font-heading text-lg font-bold">
+                    <span className="flex items-center gap-2 font-heading text-h3 font-bold">
                       {p.name}
                       {planId === p.id ? (
                         <span className="grid size-5 place-items-center rounded-full bg-brand-black text-brand-lime">
@@ -234,7 +234,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
       </section>
 
       {hasOpenPayment ? (
-        <p className="flex items-start gap-3 rounded-2xl bg-white p-4 text-sm text-muted-foreground ring-1 ring-black/[0.05]">
+        <p className="flex items-start gap-3 rounded-xl bg-white p-4 text-sm text-muted-foreground ring-1 ring-black/[0.05]">
           <HourglassIcon className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
           Your payment is being reviewed. You can submit a new payment once the review is finished.
         </p>
@@ -248,7 +248,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
               hint="Send the amount by bank transfer or mobile wallet, then keep the transaction ID."
             />
             {data.methods.length === 0 ? (
-              <p className="flex items-center gap-3 rounded-2xl border border-dashed bg-white p-5 text-sm text-muted-foreground">
+              <p className="flex items-center gap-3 rounded-xl border border-dashed bg-white p-5 text-sm text-muted-foreground">
                 <CreditCardIcon className="size-5 shrink-0" aria-hidden />
                 Payment options are being set up. Check back shortly.
               </p>
@@ -266,7 +266,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
                   <div
                     key={m.id}
                     className={cn(
-                      "rounded-2xl border bg-white p-4 ring-1 ring-black/[0.05]",
+                      "rounded-xl border bg-white p-4 ring-1 ring-black/[0.05]",
                       active && "border-brand-black ring-2 ring-brand-black",
                     )}
                   >
@@ -305,7 +305,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
             )}
           </section>
 
-          <section aria-labelledby="submit-title" className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-black/[0.05] sm:p-6">
+          <section aria-labelledby="submit-title" className="space-y-4 rounded-xl bg-white p-5 ring-1 ring-black/[0.05] sm:p-6">
             <Step
               n={3}
               id="submit-title"
@@ -416,7 +416,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
           <ReceiptTextIcon className="size-5" aria-hidden /> Payment history
         </h2>
         {data.payments.length === 0 ? (
-          <p className="mt-3 rounded-2xl border border-dashed bg-white p-6 text-center text-sm text-muted-foreground">
+          <p className="mt-3 rounded-xl border border-dashed bg-white p-6 text-center text-sm text-muted-foreground">
             No payments submitted yet. Payments you submit appear here with their review status.
           </p>
         ) : (
@@ -519,13 +519,7 @@ export function TrialCard({ data, now }: { data: BillingData; now: number }) {
     sub?.status === "trialing" && daysLeft !== null ? Math.min(100, Math.round((daysLeft / TRIAL_DAYS) * 100)) : null
 
   return (
-    <section className={cn("rise relative overflow-hidden rounded-2xl p-5 ring-1 sm:p-6 [--i:1]", styles.wrap)}>
-      {tone === "active" && !hasPending ? (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -right-16 -bottom-24 size-64 rounded-full bg-brand-lime/25 blur-3xl"
-        />
-      ) : null}
+    <section className={cn("relative overflow-hidden rounded-xl p-5 ring-1 sm:p-6", styles.wrap)}>
       <div className="relative flex items-start gap-4">
         <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", styles.icon)}>
           <styles.Icon className="size-5" aria-hidden />

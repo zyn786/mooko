@@ -38,7 +38,7 @@ async function MenuContent({ params }: Pick<PageProps<"/b/[slug]/menu">, "params
   const menu = await getPublicMenu(r.id)
 
   return (
-    <article className="push-in mx-auto min-h-dvh max-w-[35rem] bg-background sm:min-h-0 sm:rounded-3xl sm:border">
+    <article className="mx-auto min-h-dvh max-w-[35rem] bg-background sm:min-h-0 sm:rounded-xl sm:border">
       <Tracker restaurantId={r.id} view="menu_view" />
       <MenuBrowser categories={menu.categories} restaurantName={r.name} restaurantSlug={r.slug} logoUrl={r.logoUrl} />
       <footer className="safe-pb border-t py-6 text-center text-xs text-muted-foreground">
@@ -53,7 +53,7 @@ async function MenuContent({ params }: Pick<PageProps<"/b/[slug]/menu">, "params
 function MenuSkeleton() {
   return (
     <div
-      className="mx-auto max-w-[35rem] space-y-4 bg-white px-5 py-6 sm:rounded-3xl sm:border"
+      className="mx-auto max-w-[35rem] space-y-4 bg-white px-5 py-6 sm:rounded-xl sm:border"
       aria-busy="true"
       aria-label="Loading menu"
     >

@@ -40,18 +40,13 @@ export function LoginForm() {
           spellCheck={false}
           required
           placeholder="you@restaurant.com"
-          className="h-12 bg-white transition-shadow duration-200 focus-visible:shadow-[0_0_0_4px_rgb(199_243_107/0.4)]"
+          className="h-12 bg-white transition-shadow duration-200"
           aria-invalid={state.error ? true : undefined}
           aria-describedby={state.error ? "login-error" : undefined}
         />
       </div>
       <FormError id="login-error" message={state.error} />
-      <Button
-        type="submit"
-        size="lg"
-        className="min-h-12 w-full text-base transition-transform duration-300 hover:-translate-y-0.5"
-        disabled={pending}
-      >
+      <Button type="submit" size="lg" className="min-h-12 w-full text-base transition-transform duration-200" disabled={pending}>
         <SwapLabel
           swapped={pending}
           base="Continue with email"

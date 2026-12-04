@@ -12,15 +12,15 @@
   --font-heading: var(--font-jakarta), var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
 
   /* Type scale (docs/audit/spacing-report.md). rem + clamp(): grows with the screen and with
-     the reader's own text size / zoom. Mobile → desktop: H1 28→44, H2 22→30, H3 18→22 px.
+     the reader's own text size / zoom. Mobile → desktop: H1 28→32, H2 22→24, H3 18→20 px.
      Body 16/1.5, secondary text-sm 14, captions text-xs 12; nothing smaller. */
-  --text-h1: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+  --text-h1: clamp(1.75rem, 1.6rem + 0.5vw, 2rem);
   --text-h1--line-height: 1.1;
   --text-h1--letter-spacing: -0.025em;
-  --text-h2: clamp(1.375rem, 1.15rem + 1vw, 1.875rem);
+  --text-h2: clamp(1.375rem, 1.3rem + 0.25vw, 1.5rem);
   --text-h2--line-height: 1.2;
   --text-h2--letter-spacing: -0.02em;
-  --text-h3: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
+  --text-h3: clamp(1.125rem, 1.08rem + 0.2vw, 1.25rem);
   --text-h3--line-height: 1.3;
   --text-h3--letter-spacing: -0.01em;
 
@@ -63,13 +63,27 @@
   /* iOS-style deceleration curve for sheets and pressed states. */
   --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* Two radii only (docs/audit/design-review.md): 8px for controls (rounded-lg), 12px for
+     cards, sheets and dialogs (rounded-xl). rounded-full is kept for circles (avatars, dots,
+     round icon buttons). The other steps alias these two so stray classes can't add a third. */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 0.75rem;
+  --radius-4xl: 0.75rem;
+
+  /* Elevation: hairline + very light lift. Overlays (dialogs, sheets, menus) use shadow-lg. */
+  --shadow-xs: 0 1px 2px rgb(17 17 17 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(17 17 17 / 0.05), 0 1px 3px rgb(17 17 17 / 0.04);
+  --shadow-md: 0 2px 6px rgb(17 17 17 / 0.06);
+  --shadow-lg: 0 8px 24px rgb(17 17 17 / 0.1);
+  --shadow-xl: 0 8px 24px rgb(17 17 17 / 0.1);
+  --shadow-2xl: 0 8px 24px rgb(17 17 17 / 0.1);
+
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
 }
 
 :root {
@@ -93,6 +107,9 @@
   --accent-foreground: #111111;
   --destructive: #d92d20;
   --success: #2f7d32;
+  /* Amber text/icons on white pass AA (5.0:1); the tint is for backgrounds only. */
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
   --border: #e7e9e2;
   --input: #e7e9e2;
   --ring: #111111;
@@ -256,7 +273,50 @@
 @utility safe-pb {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
-/* ---------- Motion (all disabled under prefers-reduced-motion) ---------- */
+/* ---------- Motion ----------
+   Only to explain a state change (docs/audit/design-review.md): 150-200ms ease-out for press,
+   open/close and success. No entrance, scroll or ambient animation. Off under reduced motion. */
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* A success mark or "copied" tick appearing. */
+@utility pop {
+  animation: pop 180ms ease-out both;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: var(--len, 30);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* SVG tick that draws itself after the disc appears; set --len to the path length. */
+@utility draw {
+  stroke-dasharray: var(--len, 30);
+  animation: draw 200ms ease-out 120ms both;
+}
+/* Long pages: skip rendering off-screen sections until they're near the viewport.
+   The intrinsic size placeholder keeps the scrollbar stable (no layout shift). */
+@utility cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .draw,
+  .pop {
+    animation: none !important;
+  }
+}
+/* ---------- Marketing site motion (owner decision 2026-12-05: home/pricing keep their original
+   design). Not used by the guest page, dashboard or admin. Off under reduced motion. ---------- */
 /* Starts partly visible, not at 0: content is on screen from the first frame (an opacity-0
    start delays first contentful/largest paint, worst on slow phones), the lift still reads. */
 @keyframes rise {
@@ -274,19 +334,6 @@
     transform: scale(1.08);
   }
   to {
-    transform: none;
-  }
-}
-@keyframes pop {
-  0% {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.04);
-  }
-  100% {
     transform: none;
   }
 }
@@ -315,11 +362,6 @@
 @utility settle {
   animation: settle 1400ms var(--ease-ios) both;
 }
-/* Springy pop for logos, success ticks, badges. */
-@utility pop {
-  animation: pop 480ms var(--ease-ios) backwards;
-  animation-delay: calc(var(--i, 0) * 70ms);
-}
 /* Rise as the element scrolls into view (progressive: modern browsers only).
    Movement only, no fade: off-screen text must keep full contrast (muted text sits at ~4.7:1,
    so any opacity drop fails WCAG AA for readers and audits). */
@@ -338,14 +380,6 @@
     animation-range: entry 0% entry 35%;
   }
 }
-@keyframes draw {
-  from {
-    stroke-dashoffset: var(--len, 30);
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
 @keyframes ripple {
   from {
     opacity: 0.55;
@@ -355,12 +389,6 @@
     opacity: 0;
     transform: scale(1.9);
   }
-}
-/* SVG stroke that draws itself; set --len to the path length. */
-@utility draw {
-  stroke-dasharray: var(--len, 30);
-  animation: draw 520ms var(--ease-ios) both;
-  animation-delay: calc(var(--i, 0) * 70ms);
 }
 /* Expanding ring behind a success icon. */
 @utility ripple {
@@ -425,12 +453,6 @@
     animation-range: entry 0% entry 55%;
   }
 }
-/* Long pages: skip rendering off-screen sections until they're near the viewport.
-   The intrinsic size placeholder keeps the scrollbar stable (no layout shift). */
-@utility cv-auto {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 900px;
-}
 /* Faint dot patterns for section backgrounds. */
 @utility bg-dots {
   background-image: radial-gradient(rgb(17 17 17 / 0.055) 1px, transparent 1px);
@@ -454,6 +476,23 @@
   .signal {
     animation: none !important;
   }
+}
+/* Marketing pages keep their original corner sizes and shadows (owner decision 2026-12-05).
+   Tailwind v4 utilities read these variables, so overriding them here changes nothing else. */
+.marketing-original {
+  --radius-sm: 0.45rem;
+  --radius-md: 0.6rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1.05rem;
+  --radius-2xl: 1.35rem;
+  --radius-3xl: 1.65rem;
+  --radius-4xl: 1.95rem;
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
 }
 /* Reduce transparency: frosted surfaces become solid (dimming scrims stay as they are). */
 @media (prefers-reduced-transparency: reduce) {

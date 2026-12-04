@@ -50,10 +50,7 @@ export function NavLinks({
         <div key={group.label || "main"}>
           {group.label ? (
             <p
-              className={cn(
-                "px-3 pb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase",
-                collapsible && "md:sr-only lg:not-sr-only",
-              )}
+              className={cn("px-3 pb-2 text-xs font-semibold text-muted-foreground", collapsible && "md:sr-only lg:not-sr-only")}
             >
               {group.label}
             </p>

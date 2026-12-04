@@ -99,22 +99,22 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
   const showConnect = otherSocials.length > 0 || website
 
   return (
-    <article className="mx-auto min-h-dvh max-w-[35rem] bg-background pb-8 sm:min-h-0 sm:overflow-hidden sm:rounded-3xl sm:border">
+    <article className="mx-auto min-h-dvh max-w-[35rem] bg-background pb-8 sm:min-h-0 sm:overflow-hidden sm:rounded-xl sm:border">
       <Tracker restaurantId={r.id} view="profile_view" />
       <Hero r={r} />
 
       <CompactTitleBar name={r.name} menuHref={hasMenu ? `/b/${r.slug}/menu` : null} />
       <header id="profile-header" className="safe-px relative z-10 -mt-12 flex flex-col items-center text-center sm:px-6">
         <LogoBadge r={r} />
-        <h1 className="text-h1 rise mt-3 font-extrabold text-balance [--i:1]">{r.name}</h1>
+        <h1 className="text-h1 mt-3 font-bold text-balance">{r.name}</h1>
         {r.category || r.city ? (
-          <p className="rise mt-1 text-sm text-muted-foreground [--i:1]">{[r.category, r.city].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{[r.category, r.city].filter(Boolean).join(" · ")}</p>
         ) : null}
         {s.hours || r.rating ? (
-          <div className="rise mt-2 flex flex-wrap items-center justify-center gap-2 [--i:2]">
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
             {s.hours ? <OpenBadge hours={r.hours} timeZone={r.timezone} /> : null}
             {r.rating ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold shadow-[0_1px_2px_rgb(0_0_0/0.05)] ring-1 ring-black/[0.06]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold shadow-xs ring-1 ring-black/[0.06]">
                 <StarIcon className="size-3.5 fill-amber-400 stroke-amber-500" aria-hidden />
                 <span>
                   {r.rating.average.toFixed(1)}
@@ -128,16 +128,16 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
           </div>
         ) : null}
         {r.description ? (
-          <p className="rise mt-3 max-w-sm text-base leading-relaxed text-pretty whitespace-pre-line text-foreground/75 [--i:3]">
+          <p className="mt-3 max-w-sm text-base leading-relaxed text-pretty whitespace-pre-line text-foreground/75">
             {r.description}
           </p>
         ) : null}
         {hasMenu ? (
           <Link
             href={`/b/${r.slug}/menu`}
-            className="rise mt-5 flex h-[3.25rem] w-full [--i:4] items-center justify-between rounded-2xl bg-brand-black px-5 text-white pressable shadow-[0_6px_20px_rgb(17_17_17/0.18)] hover:bg-brand-black/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="mt-5 flex h-[3.25rem] w-full items-center justify-between rounded-xl bg-brand-black px-5 text-white pressable shadow-sm hover:bg-brand-black/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <span className="font-heading text-lg font-semibold">View menu</span>
+            <span className="font-heading text-h3 font-semibold">View menu</span>
             <span aria-hidden className="grid size-8 place-items-center rounded-full bg-white/20">
               <ArrowRightIcon className="size-5" />
             </span>
@@ -146,7 +146,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
         {hasMenu ? (
           <>
             <SwipeNav left={`/b/${r.slug}/menu`} />
-            <p aria-hidden className="rise mt-2 hidden text-xs text-muted-foreground [--i:5] [@media(pointer:coarse)]:block">
+            <p aria-hidden className="mt-2 hidden text-xs text-muted-foreground [@media(pointer:coarse)]:block">
               Tip: swipe left for the menu
             </p>
           </>
@@ -157,7 +157,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
         {tiles.length ? (
           <nav
             aria-label="Quick actions"
-            className={`rise [--i:5] ${tiles.length === 1 ? "grid grid-cols-1" : "grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3"}`}
+            className={`${tiles.length === 1 ? "grid grid-cols-1" : "grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3"}`}
           >
             {tiles}
           </nav>
@@ -169,7 +169,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
             target="_blank"
             rel="noopener noreferrer"
             data-track="review_click"
-            className="rise flex h-12 [--i:6] w-full items-center justify-center gap-2 rounded-2xl bg-white text-sm font-semibold pressable shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.06] hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold pressable shadow-xs ring-1 ring-black/[0.06] hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <StarIcon className="size-5 fill-amber-400 stroke-amber-500" aria-hidden /> Review us on Google
           </a>
@@ -177,7 +177,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
       </div>
 
       {featured.length ? (
-        <section aria-label="Featured" className="reveal safe-px mt-6 sm:px-6">
+        <section aria-label="Featured" className="safe-px mt-6 sm:px-6">
           <h2 className="text-h2 mb-3 font-bold">Featured</h2>
           <FeaturedStrip items={featured} />
         </section>
@@ -259,10 +259,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
         ) : null}
 
         {showConnect ? (
-          <section
-            aria-label="Connect"
-            className="reveal rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.04]"
-          >
+          <section aria-label="Connect" className="rounded-xl bg-white p-4 shadow-xs ring-1 ring-black/[0.04]">
             <h2 className="text-sm font-semibold">Connect &amp; social</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">Follow {r.name} for news and offers.</p>
             <ul className="no-scrollbar -mx-1 mt-3 flex justify-between gap-1 overflow-x-auto px-1">
@@ -307,8 +304,8 @@ function InfoAccordion({
   children: React.ReactNode
 }) {
   return (
-    <details className="reveal group rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.04]">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+    <details className="group rounded-xl bg-white shadow-xs ring-1 ring-black/[0.04]">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="shrink-0 text-muted-foreground [&_svg]:size-5">
           {icon}
         </span>
@@ -345,11 +342,11 @@ function SocialLink({
       target="_blank"
       rel="noopener noreferrer"
       data-track={track}
-      className="group pressable flex w-14 shrink-0 flex-col items-center gap-1 rounded-2xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="group pressable flex w-14 shrink-0 flex-col items-center gap-1 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {/* Brand: lime circle, black glyph. */}
       <span
-        className="pop grid size-11 place-items-center rounded-full bg-brand-lime text-brand-black shadow-[0_3px_10px_rgb(199_243_107/0.5)] ring-1 ring-black/[0.04] transition-transform duration-300 ease-(--ease-ios) group-hover:-translate-y-0.5"
+        className="grid size-11 place-items-center rounded-full bg-brand-lime text-brand-black ring-1 ring-black/[0.04] transition-transform duration-200 ease-(--ease-ios)"
         style={{ "--i": index } as React.CSSProperties}
       >
         {children}
@@ -361,7 +358,7 @@ function SocialLink({
 
 function Hero({ r }: { r: PublicRestaurant }) {
   return (
-    <div className="relative h-56 overflow-hidden rounded-b-[28px] bg-brand-black sm:h-64">
+    <div className="relative h-56 overflow-hidden rounded-b-xl bg-brand-black sm:h-64">
       {r.coverUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- Cloudinary does resizing/format; responsive srcset below
         <img
@@ -370,11 +367,11 @@ function Hero({ r }: { r: PublicRestaurant }) {
           sizes="(min-width: 640px) 576px, 100vw"
           alt=""
           fetchPriority="high"
-          className="settle size-full object-cover"
+          className="size-full object-cover"
         />
       ) : (
-        // No cover photo yet: a branded backdrop instead of an empty block.
-        <div className="size-full bg-[radial-gradient(circle_at_15%_85%,#c7f36b_0,transparent_45%),radial-gradient(circle_at_88%_15%,#9fd13f_0,transparent_40%),linear-gradient(140deg,#3a3d36,#111)]" />
+        // No cover photo yet: a quiet neutral band instead of a large dark block.
+        <div className="size-full bg-border" />
       )}
       <div
         aria-hidden
@@ -386,7 +383,7 @@ function Hero({ r }: { r: PublicRestaurant }) {
 
 function LogoBadge({ r }: { r: PublicRestaurant }) {
   return (
-    <div className="pop size-20 overflow-hidden rounded-[1.4rem] border-[3px] border-white bg-brand-lime shadow-[0_8px_24px_rgb(17_17_17/0.18)]">
+    <div className="size-20 overflow-hidden rounded-xl border-[3px] border-white bg-brand-lime shadow-sm">
       {r.logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-optimised logo
         <img
@@ -397,7 +394,7 @@ function LogoBadge({ r }: { r: PublicRestaurant }) {
           className="size-full bg-white object-cover"
         />
       ) : (
-        <span className="grid size-full place-items-center font-heading text-2xl font-extrabold tracking-tight text-brand-black">
+        <span className="grid size-full place-items-center font-heading text-h2 font-bold tracking-tight text-brand-black">
           {initials(r.name)}
         </span>
       )}
@@ -421,16 +418,16 @@ function initials(name: string) {
 
 function ProfileSkeleton() {
   return (
-    <div className="mx-auto max-w-[35rem] sm:overflow-hidden sm:rounded-3xl sm:border" aria-busy="true" aria-label="Loading">
-      <Skeleton className="h-56 w-full rounded-none rounded-b-[28px] sm:h-64" />
+    <div className="mx-auto max-w-[35rem] sm:overflow-hidden sm:rounded-xl sm:border" aria-busy="true" aria-label="Loading">
+      <Skeleton className="h-56 w-full rounded-none rounded-b-xl sm:h-64" />
       <div className="flex flex-col items-center gap-3 px-5 pb-12">
-        <Skeleton className="-mt-12 size-20 rounded-2xl" />
+        <Skeleton className="-mt-12 size-20 rounded-xl" />
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="h-4 w-1/3" />
-        <Skeleton className="h-13 w-full rounded-2xl" />
+        <Skeleton className="h-13 w-full rounded-xl" />
         <div className="grid w-full grid-cols-2 gap-3">
-          <Skeleton className="h-28 rounded-2xl" />
-          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-28 rounded-xl" />
         </div>
       </div>
     </div>

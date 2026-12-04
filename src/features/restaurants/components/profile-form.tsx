@@ -98,7 +98,7 @@ export function ProfileForm({
         render={({ field }) => (
           <label
             className={cn(
-              "rise flex cursor-pointer items-center gap-4 rounded-2xl px-4 py-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 transition-colors sm:px-6 sm:py-5 [--i:1]",
+              "flex cursor-pointer items-center gap-4 rounded-xl px-4 py-4 shadow-xs ring-1 transition-colors sm:px-6 sm:py-5",
               field.value ? "bg-brand-lime/35 ring-brand-lime-strong/40" : "bg-white ring-black/[0.05]",
             )}
           >
@@ -126,7 +126,7 @@ export function ProfileForm({
         )}
       />
 
-      <Card className="rise [--i:2]">
+      <Card className="">
         <CardHeader>
           <CardTitle>Brand</CardTitle>
           <CardDescription>How guests recognise you. Your logo and cover sit at the top of your page.</CardDescription>
@@ -207,7 +207,7 @@ export function ProfileForm({
         </CardContent>
       </Card>
 
-      <Card className="rise [--i:3]">
+      <Card className="">
         <CardHeader>
           <CardTitle>Contact</CardTitle>
           <CardDescription>Shown as tap-to-call, email and website buttons.</CardDescription>
@@ -235,7 +235,7 @@ export function ProfileForm({
         </CardContent>
       </Card>
 
-      <Card className="rise [--i:4]">
+      <Card className="">
         <CardHeader>
           <CardTitle>Location</CardTitle>
           <CardDescription>Helps guests find you, with a Directions button.</CardDescription>
@@ -260,7 +260,7 @@ export function ProfileForm({
         </CardContent>
       </Card>
 
-      <Card className="rise [--i:5]">
+      <Card className="">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <StarIcon className="size-4 fill-amber-400 stroke-amber-500" aria-hidden /> Google reviews
@@ -281,7 +281,7 @@ export function ProfileForm({
         className={cn(
           // Below md, sit just above the fixed tab bar (3.5rem + its safe-area padding + border).
           "sticky bottom-[calc(3.5rem+max(0.25rem,env(safe-area-inset-bottom))+1px)] z-10 -mx-4 flex items-center gap-3 border-t border-brand-lime-strong/40 bg-brand-lime px-4 py-3 text-brand-black",
-          "md:bottom-4 md:mx-0 md:rounded-2xl md:border-0 md:px-6 md:shadow-[0_8px_30px_rgb(0_0_0/0.12)] md:ring-1 md:ring-brand-lime-strong/40",
+          "md:bottom-4 md:mx-0 md:rounded-xl md:border-0 md:px-6 md:shadow-sm md:ring-1 md:ring-brand-lime-strong/40",
         )}
       >
         <p className="hidden min-w-0 flex-1 text-sm sm:block" aria-live="polite">

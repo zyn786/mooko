@@ -116,13 +116,13 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
         }
       />
 
-      <section aria-label="Summary" className="rise mb-6 grid gap-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] [--i:1]">
+      <section aria-label="Summary" className="mb-6 grid gap-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card className="gap-0">
           <CardContent className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
             <div>
               <p className="text-sm text-muted-foreground">Average rating · 30 days</p>
               <p className="mt-1 flex items-baseline gap-1.5">
-                <span className="font-heading text-4xl font-extrabold tabular-nums">
+                <span className="font-heading text-h1 font-bold tabular-nums">
                   {summary.last30Average === null ? "—" : summary.last30Average.toFixed(1)}
                 </span>
                 <span className="text-sm text-muted-foreground">/ 5</span>
@@ -169,27 +169,27 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
             href={hrefFor(filter, { status: "new", rating: "all" })}
             scroll={false}
             className={cn(
-              "pressable flex flex-col justify-between rounded-2xl p-5 ring-1",
+              "pressable flex flex-col justify-between rounded-xl p-5 ring-1",
               summary.unread ? "bg-brand-lime ring-brand-lime-strong/40" : "bg-white ring-black/[0.05] hover:bg-muted/40",
             )}
           >
             <MailIcon className="size-5" aria-hidden />
             <span className="mt-6">
-              <span className="block font-heading text-3xl font-extrabold tabular-nums">{summary.unread}</span>
+              <span className="block font-heading text-h1 font-bold tabular-nums">{summary.unread}</span>
               <span className={cn("text-sm", summary.unread ? "text-brand-black/70" : "text-muted-foreground")}>New to read</span>
             </span>
           </Link>
-          <div className="flex flex-col justify-between rounded-2xl bg-white p-5 ring-1 ring-black/[0.05]">
+          <div className="flex flex-col justify-between rounded-xl bg-white p-5 ring-1 ring-black/[0.05]">
             <MessageSquareTextIcon className="size-5" aria-hidden />
             <span className="mt-6">
-              <span className="block font-heading text-3xl font-extrabold tabular-nums">{summary.last30Count}</span>
+              <span className="block font-heading text-h1 font-bold tabular-nums">{summary.last30Count}</span>
               <span className="text-sm text-muted-foreground">Last 30 days</span>
             </span>
           </div>
         </div>
       </section>
 
-      <div className="rise mb-6 space-y-3 [--i:2]">
+      <div className="mb-6 space-y-3">
         {/* Plain GET form: works without JS; keeps the other filters. */}
         <form role="search" action="/dashboard/feedback" className="relative max-w-md">
           <SearchIcon
@@ -248,13 +248,19 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
             Any rating
           </Chip>
           <Chip href={hrefFor(filter, { rating: "low" })} active={filter.rating === "low"}>
-            1–2 ★
+            <span className="inline-flex items-center gap-1">
+              1–2 <StarIcon className="size-3.5 fill-current" aria-label="stars" />
+            </span>
           </Chip>
           <Chip href={hrefFor(filter, { rating: "mid" })} active={filter.rating === "mid"}>
-            3 ★
+            <span className="inline-flex items-center gap-1">
+              3 <StarIcon className="size-3.5 fill-current" aria-label="stars" />
+            </span>
           </Chip>
           <Chip href={hrefFor(filter, { rating: "high" })} active={filter.rating === "high"}>
-            4–5 ★
+            <span className="inline-flex items-center gap-1">
+              4–5 <StarIcon className="size-3.5 fill-current" aria-label="stars" />
+            </span>
           </Chip>
           <span className="mx-1 w-px shrink-0 bg-border" aria-hidden />
           <Chip href={hrefFor(filter, { sort: "newest" })} active={filter.sort === "newest"}>
@@ -295,7 +301,9 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
           action={
             filter.status === "new" && filter.rating === "all" && !filter.q ? (
               <Button asChild variant="outline" className="min-h-11 bg-white">
-                <Link href={hrefFor(filter, { status: "all" })} scroll={false}>See all feedback</Link>
+                <Link href={hrefFor(filter, { status: "all" })} scroll={false}>
+                  See all feedback
+                </Link>
               </Button>
             ) : (
               <Button asChild variant="outline" className="min-h-11 bg-white">

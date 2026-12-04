@@ -66,10 +66,10 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
       <SheetTrigger asChild>
         <ActionTile icon={<WifiIcon aria-hidden />} label="Wi-Fi" hint="Tap for password" className={tileClassName} />
       </SheetTrigger>
-      <SheetContent side="bottom" className="safe-pb mx-auto max-w-lg gap-0 rounded-t-[28px] border-0">
+      <SheetContent side="bottom" className="safe-pb mx-auto max-w-lg gap-0 rounded-t-xl border-0">
         <div aria-hidden className="mx-auto mt-3 h-1 w-9 rounded-full bg-muted" />
         <SheetHeader className="px-6 pt-3 pb-2">
-          <SheetTitle className="flex items-center gap-2 text-xl font-bold">
+          <SheetTitle className="flex items-center gap-2 text-h3 font-bold">
             <span aria-hidden className="size-2 rounded-full bg-brand-lime-strong" /> Guest Wi-Fi
           </SheetTitle>
           <SheetDescription className="sr-only">Network name and password for the guest Wi-Fi.</SheetDescription>
@@ -87,20 +87,20 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
           ) : null}
           {info ? (
             <>
-              <div className="rise flex items-center gap-3 rounded-2xl bg-muted/70 p-4">
-                <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white shadow-sm">
+              <div className="flex items-center gap-3 rounded-xl bg-muted/70 p-4">
+                <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-white shadow-sm">
                   <WifiIcon className="size-6" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Network name</p>
-                  <p className="font-heading text-lg font-semibold break-all">{info.ssid}</p>
+                  <p className="text-xs font-semibold text-muted-foreground">Network name</p>
+                  <p className="font-heading text-h3 font-semibold break-all">{info.ssid}</p>
                 </div>
               </div>
 
               {info.password ? (
-                <div className="rise rounded-2xl bg-muted/70 p-4 [--i:1]">
+                <div className="rounded-xl bg-muted/70 p-4">
                   <div className="flex items-center justify-between gap-3">
-                    <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Password</p>
+                    <p className="text-xs font-semibold text-muted-foreground">Password</p>
                     <button
                       type="button"
                       onClick={() => setRevealed((v) => !v)}
@@ -113,7 +113,7 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
                     </button>
                   </div>
                   <div className="mt-1 flex items-center justify-between gap-3">
-                    <p className={cn("min-w-0 font-mono text-xl font-semibold break-all", revealed && "select-all")}>
+                    <p className={cn("min-w-0 font-mono text-h3 font-semibold break-all", revealed && "select-all")}>
                       {revealed ? info.password : <span aria-label="Hidden password">••••••••••</span>}
                     </p>
                     <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-muted-foreground">
@@ -122,7 +122,7 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
                   </div>
                 </div>
               ) : (
-                <p className="rounded-2xl bg-muted/70 p-4 text-sm">
+                <p className="rounded-xl bg-muted/70 p-4 text-sm">
                   {SECURITY_LABEL[info.security] ?? info.security} — no password needed.
                 </p>
               )}
@@ -132,7 +132,7 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
                   type="button"
                   size="lg"
                   className={cn(
-                    "min-h-13 w-full rounded-2xl text-base",
+                    "min-h-13 w-full rounded-xl text-base",
                     copied && "bg-brand-lime text-brand-black hover:bg-brand-lime-strong",
                   )}
                   onClick={() => void copyPassword()}

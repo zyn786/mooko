@@ -4,9 +4,7 @@ import { adminClient, ensureUser, fillStable, signIn } from "./support/fixtures"
 test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
 
 async function noHorizontalOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  )
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
@@ -66,7 +64,11 @@ test("onboarding: a new owner registers a restaurant that goes live on a 30-day 
     await expect(page.getByText("Your public page is live.").first()).toBeVisible()
 
     // D26: registration publishes immediately and starts a 30-day trial.
-    const { data } = await admin.from("restaurants").select("id, status, is_published, phone").eq("slug", `e2e-signup-cafe-${tag}`).single()
+    const { data } = await admin
+      .from("restaurants")
+      .select("id, status, is_published, phone")
+      .eq("slug", `e2e-signup-cafe-${tag}`)
+      .single()
     restaurantId = data!.id
     expect(data).toMatchObject({ status: "active", is_published: true, phone: "+923007654321" })
     const { data: sub } = await admin

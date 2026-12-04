@@ -40,11 +40,17 @@ test("blocks new codes at the plan limit, keeps existing ones", async ({ page },
   test.skip(info.project.name !== "desktop", "mutates shared fixture limits")
   const { admin, restaurantId, subId } = await restaurantAndSub()
   await admin.from("access_points").delete().eq("restaurant_id", restaurantId).like("label", "Limit %")
-  const { count } = await admin.from("access_points").select("id", { count: "exact", head: true }).eq("restaurant_id", restaurantId)
+  const { count } = await admin
+    .from("access_points")
+    .select("id", { count: "exact", head: true })
+    .eq("restaurant_id", restaurantId)
   const existing = count ?? 0
   // Room for exactly 5 more → after 4 we're at 80%+ ("near"), after 5 we're full.
   const limit = existing + 5
-  await admin.from("restaurant_subscriptions").update({ custom_limits: { ...BIG, access_points: limit } }).eq("id", subId)
+  await admin
+    .from("restaurant_subscriptions")
+    .update({ custom_limits: { ...BIG, access_points: limit } })
+    .eq("id", subId)
   for (let i = 1; i <= 4; i++) {
     const { error } = await admin.from("access_points").insert({
       restaurant_id: restaurantId,
@@ -61,22 +67,34 @@ test("blocks new codes at the plan limit, keeps existing ones", async ({ page },
   await expect(notice.getByRole("link", { name: "Upgrade plan" })).toHaveAttribute("href", "/dashboard/settings/billing")
 
   // Last free slot through the real UI.
-  await page.getByRole("button", { name: /New QR \/ NFC|Create QR code|Add another code/ }).first().click()
+  await page
+    .getByRole("button", { name: /New QR \/ NFC|Create QR code|Add another code/ })
+    .first()
+    .click()
   await page.getByRole("dialog").getByLabel("Name").fill("Limit 5")
   await page.getByRole("dialog").getByRole("button", { name: "Create" }).click()
   await expect(page.getByRole("heading", { name: "Limit 5" })).toBeVisible({ timeout: 15_000 })
   await expect(notice).toContainText(/used all/)
 
   // One more is refused by the server with a friendly message; nothing is created.
-  await page.getByRole("button", { name: /New QR \/ NFC|Add another code/ }).first().click()
+  await page
+    .getByRole("button", { name: /New QR \/ NFC|Add another code/ })
+    .first()
+    .click()
   await page.getByRole("dialog").getByLabel("Name").fill("Limit 6")
   await page.getByRole("dialog").getByRole("button", { name: "Create" }).click()
   await expect(page.getByText(/Your plan includes .* QR \/ NFC codes/).first()).toBeVisible({ timeout: 15_000 })
-  const { count: after } = await admin.from("access_points").select("id", { count: "exact", head: true }).eq("restaurant_id", restaurantId)
+  const { count: after } = await admin
+    .from("access_points")
+    .select("id", { count: "exact", head: true })
+    .eq("restaurant_id", restaurantId)
   expect(after).toBe(limit)
 
   // Downgrade below usage: nothing is hidden or switched off.
-  await admin.from("restaurant_subscriptions").update({ custom_limits: { ...BIG, access_points: 1 } }).eq("id", subId)
+  await admin
+    .from("restaurant_subscriptions")
+    .update({ custom_limits: { ...BIG, access_points: 1 } })
+    .eq("id", subId)
   await page.reload()
   await expect(page.getByRole("list", { name: "Your codes" }).getByRole("article")).toHaveCount(limit)
   const { count: active } = await admin

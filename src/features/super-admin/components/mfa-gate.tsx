@@ -69,7 +69,7 @@ export function MfaGate() {
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-2xl border bg-white p-6 sm:p-8">
+    <div className="mx-auto max-w-md rounded-xl border bg-white p-6 sm:p-8">
       <span className="grid size-12 place-items-center rounded-full bg-brand-black text-brand-lime">
         <ShieldCheckIcon className="size-6" aria-hidden />
       </span>
@@ -123,7 +123,7 @@ export function MfaGate() {
               autoComplete="one-time-code"
               maxLength={6}
               autoFocus
-              className="h-14 text-center font-heading text-2xl tracking-[0.4em]"
+              className="h-14 text-center font-heading text-h2 tracking-[0.4em]"
             />
           </div>
           <FormError message={error} />

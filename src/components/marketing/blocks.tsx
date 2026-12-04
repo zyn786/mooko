@@ -8,7 +8,7 @@ import { SiteFooter, SiteHeader } from "./site-header"
 
 export function MarketingShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="marketing-original flex min-h-dvh flex-col">
       <SiteHeader />
       <main className="flex-1">{children}</main>
       <SiteFooter />

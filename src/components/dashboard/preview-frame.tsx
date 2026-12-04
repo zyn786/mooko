@@ -218,11 +218,18 @@ export function PreviewFrame({
  * Phone look inside the (same-origin) frame: no visible scrollbar, and scrolling never chains
  * out to the dashboard. Set via CSSOM (no injected <style>, so the CSP is untouched).
  */
+/**
+ * Phone look inside the frame: no scrollbar, no scroll chaining. Added as a constructable
+ * stylesheet, not inline styles on <html>: that would change the server-rendered markup React
+ * hydrates against (hydration mismatch warning), and CSSOM isn't blocked by our CSP.
+ */
 function phoneLook(frame: HTMLIFrameElement) {
-  const root = frame.contentDocument?.documentElement
-  if (!root) return
-  root.style.scrollbarWidth = "none"
-  root.style.overscrollBehavior = "contain"
+  const win = frame.contentWindow as (Window & typeof globalThis) | null
+  const doc = frame.contentDocument
+  if (!win || !doc) return
+  const sheet = new win.CSSStyleSheet()
+  sheet.replaceSync("html { scrollbar-width: none; overscroll-behavior: contain; }")
+  doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet]
 }
 
 /**
@@ -356,7 +363,7 @@ export function ShareCard({ url, qrDataUrl, fileName }: { url: string; qrDataUrl
             className="min-h-10 min-w-0 flex-1 rounded-full bg-white px-3 pointer-coarse:min-h-11"
             onClick={copy}
           >
-            {copied ? <CheckIcon className="pop text-emerald-600" aria-hidden /> : <CopyIcon aria-hidden />}
+            {copied ? <CheckIcon className="text-emerald-600" aria-hidden /> : <CopyIcon aria-hidden />}
             <SwapLabel swapped={copied} base="Copy link" alt="Copied" />
             <span className="sr-only" aria-live="polite">
               {copied ? "Link copied" : ""}

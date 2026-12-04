@@ -102,26 +102,22 @@ async function Detail({ params, searchParams }: Pick<PageProps<"/super-admin/res
       </Link>
 
       {/* Identity header */}
-      <section className="relative mb-6 overflow-hidden rounded-2xl bg-brand-black p-5 text-white sm:p-6">
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-brand-lime/20 blur-3xl"
-        />
+      <section className="relative mb-6 overflow-hidden rounded-xl bg-brand-black p-5 text-white sm:p-6">
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 items-start gap-4">
             {r.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element -- Cloudinary logo, tiny
-              <img src={r.logo_url} alt="" className="size-16 shrink-0 rounded-2xl bg-white object-cover ring-2 ring-white/10" />
+              <img src={r.logo_url} alt="" className="size-16 shrink-0 rounded-xl bg-white object-cover ring-2 ring-white/10" />
             ) : (
               <span
                 aria-hidden
-                className="grid size-16 shrink-0 place-items-center rounded-2xl bg-brand-lime font-heading text-xl font-extrabold text-brand-black"
+                className="grid size-16 shrink-0 place-items-center rounded-xl bg-brand-lime font-heading text-h3 font-bold text-brand-black"
               >
                 {initials}
               </span>
             )}
             <div className="min-w-0">
-              <h1 className="text-h1 font-heading font-extrabold break-words">{r.name}</h1>
+              <h1 className="text-h1 font-heading font-bold break-words">{r.name}</h1>
               <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                 <span className={cn("rounded-full px-3 py-1 font-semibold capitalize", statusTone[r.status] ?? "bg-white/10")}>
                   {r.status}

@@ -23,13 +23,11 @@ const DETAILS = [
   { key: "atmosphere", label: "Atmosphere" },
 ] as const
 
-/** Lime disc springs in, two rings ripple out, then the tick draws itself. */
+/** Success state: the disc scales in and the tick draws itself (state change, 200ms). */
 function SuccessTick() {
   return (
     <span className="relative mt-2 mb-1 grid size-16 place-items-center" aria-hidden>
-      <span className="ripple absolute inset-0 rounded-full bg-brand-lime [--i:3]" />
-      <span className="ripple absolute inset-0 rounded-full bg-brand-lime [--i:6]" />
-      <span className="pop relative grid size-16 place-items-center rounded-full bg-brand-lime shadow-[0_8px_24px_rgb(199_243_107/0.55)] [--i:1]">
+      <span className="pop relative grid size-16 place-items-center rounded-full bg-brand-lime">
         <svg viewBox="0 0 24 24" className="size-8" fill="none">
           <path
             d="M5 12.5l4.5 4.5L19 7.5"
@@ -37,7 +35,7 @@ function SuccessTick() {
             strokeWidth={2.75}
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="draw [--i:4] [--len:22]"
+            className="draw [--len:22]"
           />
         </svg>
       </span>
@@ -45,7 +43,7 @@ function SuccessTick() {
   )
 }
 
-const CARD = "rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]"
+const CARD = "rounded-xl bg-white shadow-xs ring-1 ring-black/[0.05]"
 
 export function FeedbackForm({
   restaurantId,
@@ -112,14 +110,14 @@ export function FeedbackForm({
 
   if (sent) {
     return (
-      <div className={`${CARD} rise flex flex-col items-center gap-3 p-6 text-center`} role="status">
+      <div className={`${CARD} flex flex-col items-center gap-3 p-6 text-center`} role="status">
         <SuccessTick />
-        <h2 className="text-h2 rise mt-1 font-bold [--i:6]">Thank you!</h2>
-        <p className="rise max-w-xs text-sm leading-relaxed text-muted-foreground [--i:7]">
+        <h2 className="text-h2 mt-1 font-bold">Thank you</h2>
+        <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
           Your feedback was sent privately to {restaurantName}. Your comments are never posted publicly.
         </p>
         {googleReviewUrl ? (
-          <div className="rise mt-2 w-full rounded-2xl bg-muted/60 p-4 text-left [--i:9]">
+          <div className="mt-2 w-full rounded-xl bg-muted/60 p-4 text-left">
             <p className="text-sm">Would you also like to leave a public review on Google? It&apos;s completely optional.</p>
             <Button asChild variant="outline" className="mt-3 min-h-11 w-full bg-white">
               <a href={googleReviewUrl} target="_blank" rel="noopener noreferrer" data-track="review_click">
@@ -129,11 +127,11 @@ export function FeedbackForm({
           </div>
         ) : null}
         {onDone ? (
-          <Button type="button" className="rise mt-2 min-h-11 w-full [--i:10]" onClick={onDone}>
+          <Button type="button" className="mt-2 min-h-11 w-full" onClick={onDone}>
             Done
           </Button>
         ) : (
-          <Button asChild className="rise mt-2 min-h-11 w-full [--i:10]">
+          <Button asChild className="mt-2 min-h-11 w-full">
             <Link href={`/b/${restaurantSlug}`}>Done</Link>
           </Button>
         )}
@@ -152,8 +150,8 @@ export function FeedbackForm({
       className="space-y-4"
       noValidate
     >
-      <section className={`${CARD} rise p-5 text-center`}>
-        <Heading className="text-2xl font-bold tracking-tight">How was your visit?</Heading>
+      <section className={`${CARD} p-5 text-center`}>
+        <Heading className="text-h2 font-bold tracking-tight">How was your visit?</Heading>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
           Your feedback is private and goes directly to the restaurant.
         </p>
@@ -173,7 +171,7 @@ export function FeedbackForm({
         </div>
       </section>
 
-      <details className={`${CARD} rise group overflow-hidden [--i:1]`}>
+      <details className={`${CARD} group overflow-hidden`}>
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-3">
             <span className="font-heading font-semibold">Rate more details</span>
@@ -194,7 +192,7 @@ export function FeedbackForm({
         </div>
       </details>
 
-      <div className={`${CARD} rise p-4 [--i:2]`}>
+      <div className={`${CARD} p-4`}>
         <FormField id="message" label="Your comments (optional)" error={errors.message}>
           <Textarea
             id="message"
@@ -216,7 +214,7 @@ export function FeedbackForm({
       {/* Honeypot — hidden from people and assistive tech. */}
       <Honeypot />
 
-      <div className={`${CARD} rise space-y-3 p-4 [--i:3]`}>
+      <div className={`${CARD} space-y-3 p-4`}>
         {/* Label linked by htmlFor (not wrapping): a wrapping label can toggle the button twice. */}
         <div className="flex items-start gap-3">
           <Checkbox
@@ -277,7 +275,7 @@ export function FeedbackForm({
 
       <Turnstile className="flex justify-center" />
       <FormError message={formError} />
-      <Button type="submit" size="lg" className="h-[3.25rem] w-full rounded-2xl text-base" disabled={pending}>
+      <Button type="submit" size="lg" className="h-[3.25rem] w-full rounded-xl text-base" disabled={pending}>
         {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
         Send Feedback
         {pending ? null : <ArrowRightIcon aria-hidden />}

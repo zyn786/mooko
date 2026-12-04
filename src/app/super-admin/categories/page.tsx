@@ -44,7 +44,7 @@ async function Content() {
           </p>
         </>
       ) : (
-        <p className="rounded-2xl bg-white p-6 text-center text-sm text-muted-foreground ring-1 ring-black/[0.06]">
+        <p className="rounded-xl bg-white p-6 text-center text-sm text-muted-foreground ring-1 ring-black/[0.06]">
           No categories yet. Add the first one above.
         </p>
       )}

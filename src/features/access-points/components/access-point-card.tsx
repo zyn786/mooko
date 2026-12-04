@@ -70,12 +70,12 @@ export function AccessPointCard({
   return (
     <article
       className={cn(
-        "flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05] transition-opacity",
+        "flex h-full flex-col overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-black/[0.05] transition-opacity",
         !ap.isActive && "opacity-75",
       )}
     >
       {/* Code preview: a table-tent style tile */}
-      <div className="relative bg-[radial-gradient(90%_90%_at_50%_0%,rgb(199_243_107/0.28),transparent_70%)] px-4 pt-4 pb-5">
+      <div className="relative bg-muted/60 px-4 pt-4 pb-5">
         <div className="flex items-center justify-between gap-2">
           <span
             className={cn(
@@ -99,7 +99,7 @@ export function AccessPointCard({
         {nfc ? (
           // NFC: show the tag itself, not a QR, so it's obvious what to do with it.
           <div className="mx-auto mt-1 flex w-fit flex-col items-center">
-            <span className="relative grid size-34 place-items-center rounded-full bg-brand-black shadow-[0_14px_30px_-12px_rgb(0_0_0/0.45)]">
+            <span className="relative grid size-34 place-items-center rounded-full bg-brand-black shadow-sm">
               <span aria-hidden className="absolute inset-3 rounded-full border border-dashed border-white/20" />
               <span className="grid size-16 place-items-center rounded-full bg-brand-lime text-brand-black">
                 <NfcIcon className="size-8" aria-hidden />
@@ -108,7 +108,7 @@ export function AccessPointCard({
             <span className="mt-3 text-xs font-medium text-muted-foreground">Write this link to an NFC sticker</span>
           </div>
         ) : (
-          <div className="mx-auto mt-1 w-fit rounded-2xl bg-white p-3 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.25)] ring-1 ring-black/[0.06]">
+          <div className="mx-auto mt-1 w-fit rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/[0.06]">
             {/* eslint-disable-next-line @next/next/no-img-element -- server-generated SVG data URL */}
             <img src={ap.qrDataUrl} alt={`QR code for ${ap.label}`} width={136} height={136} className="size-34" />
           </div>
@@ -121,13 +121,13 @@ export function AccessPointCard({
           <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
             <div className="rounded-xl bg-muted/60 px-3 py-2">
               <dt className="text-xs text-muted-foreground">This week</dt>
-              <dd className="font-heading text-lg font-bold tabular-nums">
+              <dd className="font-heading text-h3 font-bold tabular-nums">
                 {weekScans === null ? "—" : weekScans.toLocaleString("en-PK")}
               </dd>
             </div>
             <div className="rounded-xl bg-muted/60 px-3 py-2">
               <dt className="text-xs text-muted-foreground">All time</dt>
-              <dd className="font-heading text-lg font-bold tabular-nums">
+              <dd className="font-heading text-h3 font-bold tabular-nums">
                 {ap.scanCount.toLocaleString("en-PK")}{" "}
                 <span className="text-xs font-medium text-muted-foreground">{ap.scanCount === 1 ? "scan" : "scans"}</span>
               </dd>

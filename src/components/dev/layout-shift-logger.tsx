@@ -4,6 +4,7 @@ import { useEffect } from "react"
 
 /** How long after a click/tap/key we attribute layout shifts to that interaction. */
 const WINDOW_MS = 1000
+const MIN_SHIFT = 0.001
 
 type LayoutShiftEntry = PerformanceEntry & {
   value: number
@@ -39,6 +40,8 @@ function LayoutShiftLoggerImpl() {
     const observer = new PerformanceObserver((list) => {
       for (const entry of list.getEntries() as LayoutShiftEntry[]) {
         if (entry.startTime - lastInput > WINDOW_MS) continue
+        // Sub-pixel text reflows (< 0.001) are invisible; only report shifts a person could see.
+        if (entry.value < MIN_SHIFT) continue
         console.warn(
           `[layout-shift] ${entry.value.toFixed(4)} after interacting with ${lastTarget}`,
           (entry.sources ?? []).map((s) => ({

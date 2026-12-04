@@ -4,9 +4,7 @@ import { AUTH_FILES, E2E, fillStable } from "./support/fixtures"
 test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
 
 async function noHorizontalOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  )
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
@@ -27,15 +25,21 @@ test("guest sends private feedback; owner triages it; other owners can't see it"
   await expect(g.getByText("Please choose an overall rating.")).toBeVisible()
   await expect(g.getByLabel(/Your comments/)).toHaveValue("draft that must survive")
 
-  await g.getByRole("radio", { name: /^2 stars/ }).first().check({ force: true })
+  await g
+    .getByRole("radio", { name: /^2 stars/ })
+    .first()
+    .check({ force: true })
   await g.getByText("Rate more details").click()
-  await g.getByRole("group", { name: /Food/ }).getByRole("radio", { name: /^1 star/ }).check({ force: true })
+  await g
+    .getByRole("group", { name: /Food/ })
+    .getByRole("radio", { name: /^1 star/ })
+    .check({ force: true })
   await fillStable(g.getByLabel(/Your comments/), message)
   await g.getByRole("checkbox", { name: /may contact me/ }).click()
   await fillStable(g.getByLabel("Email"), "guest@example.com")
   await g.getByRole("button", { name: "Send Feedback" }).click()
 
-  await expect(g.getByRole("heading", { name: "Thank you!" })).toBeVisible({ timeout: 15_000 })
+  await expect(g.getByRole("heading", { name: "Thank you" })).toBeVisible({ timeout: 15_000 })
   // Same optional Google prompt regardless of rating (no review gating).
   await expect(g.getByRole("link", { name: "Review on Google" })).toBeVisible()
   await guest.close()

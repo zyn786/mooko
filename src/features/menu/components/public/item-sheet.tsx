@@ -11,7 +11,7 @@ import type { MenuItem } from "../../queries"
 export function ItemSheet({ item, onOpenChange }: { item: MenuItem | null; onOpenChange: (open: boolean) => void }) {
   return (
     <Sheet open={item !== null} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="safe-pb mx-auto max-h-[92dvh] max-w-xl gap-0 overflow-y-auto rounded-t-[28px] p-0">
+      <SheetContent side="bottom" className="safe-pb mx-auto max-h-[92dvh] max-w-xl gap-0 overflow-y-auto rounded-t-xl p-0">
         {item ? (
           <>
             {item.imageUrl ? (
@@ -21,16 +21,16 @@ export function ItemSheet({ item, onOpenChange }: { item: MenuItem | null; onOpe
                 srcSet={`${cldUrl(item.imageUrl, { width: 600, height: 400 })} 600w, ${cldUrl(item.imageUrl, { width: 900, height: 600 })} 900w`}
                 sizes="(min-width: 640px) 576px, 100vw"
                 alt={item.name}
-                className="aspect-[3/2] w-full rounded-t-3xl object-cover"
+                className="aspect-[3/2] w-full rounded-t-xl object-cover"
               />
             ) : (
-              <div className="grid aspect-[3/1] w-full place-items-center rounded-t-3xl bg-muted">
+              <div className="grid aspect-[3/1] w-full place-items-center rounded-t-xl bg-muted">
                 <UtensilsIcon className="size-8 text-muted-foreground" aria-hidden />
               </div>
             )}
             <SheetHeader className="px-5 pt-5">
-              <SheetTitle className="text-2xl font-bold">{item.name}</SheetTitle>
-              <SheetDescription className="text-xl font-semibold text-foreground">
+              <SheetTitle className="text-h2 font-bold">{item.name}</SheetTitle>
+              <SheetDescription className="text-h3 font-semibold text-foreground">
                 {formatMoney(item.priceMinor, item.currency)}
               </SheetDescription>
             </SheetHeader>

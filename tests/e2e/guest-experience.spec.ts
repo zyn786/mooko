@@ -136,7 +136,7 @@ test.describe("feedback sheet", () => {
     if (info.project.name !== "desktop") return
     await sheet.getByLabel("Email").fill("sheet-guest@example.com")
     await sheet.getByRole("button", { name: "Send Feedback" }).click()
-    await expect(sheet.getByRole("heading", { name: "Thank you!" })).toBeVisible({ timeout: 15_000 })
+    await expect(sheet.getByRole("heading", { name: "Thank you" })).toBeVisible({ timeout: 15_000 })
     await sheet.getByRole("button", { name: "Done" }).click()
     await expect(sheet).toBeHidden()
   })

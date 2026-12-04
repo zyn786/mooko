@@ -88,7 +88,7 @@ export function StatTile({
             <TooltipContent className="max-w-64">{definition}</TooltipContent>
           </Tooltip>
         </div>
-        <p className="mt-3 font-heading text-3xl font-extrabold tracking-tight tabular-nums">
+        <p className="mt-3 font-heading text-h1 font-bold tracking-tight tabular-nums">
           {display}
           {suffix && value !== null ? (
             <span className={cn("ml-1 text-base font-semibold", highlight ? "text-brand-black/60" : "text-muted-foreground")}>

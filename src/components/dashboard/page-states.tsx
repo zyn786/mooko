@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="rise mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         <h1 className="text-h1 font-bold">{title}</h1>
         {description ? <p className="mt-1 text-muted-foreground">{description}</p> : null}
@@ -28,7 +28,7 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-white px-6 py-12 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-white px-6 py-12 text-center">
       <span className="grid size-12 place-items-center rounded-full bg-muted">{icon}</span>
       <p className="font-heading font-semibold">{title}</p>
       <p className="max-w-sm text-sm text-muted-foreground">{body}</p>

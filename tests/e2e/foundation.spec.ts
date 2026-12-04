@@ -1,9 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 
 async function expectNoHorizontalOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  )
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow, "page should not scroll horizontally").toBeLessThanOrEqual(0)
 }
 

@@ -125,7 +125,7 @@ export function AuditTable({
   if (!rows.length) return <p className="text-sm text-muted-foreground">No audit events.</p>
 
   const list = (items: AuditRow[], showDate: boolean) => (
-    <ol className={cn("divide-y overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.06]")}>
+    <ol className={cn("divide-y overflow-hidden rounded-xl bg-white ring-1 ring-black/[0.06]")}>
       {items.map((r) => (
         <Entry key={r.id} r={r} showRestaurant={showRestaurant} showDate={showDate} />
       ))}
@@ -144,7 +144,7 @@ export function AuditTable({
     <div className="space-y-6">
       {[...days.entries()].map(([key, items]) => (
         <section key={key} aria-label={dayLabel(key, now)}>
-          <h2 className="mb-2 flex items-center justify-between text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <h2 className="mb-2 flex items-center justify-between text-xs font-semibold text-muted-foreground">
             <span>{dayLabel(key, now)}</span>
             <span className="font-medium normal-case tabular-nums">
               {items.length} {items.length === 1 ? "entry" : "entries"}

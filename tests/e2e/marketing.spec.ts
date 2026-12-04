@@ -2,9 +2,7 @@ import { expect, test, type Page } from "@playwright/test"
 import { adminClient, AUTH_FILES, fillStable } from "./support/fixtures"
 
 async function noHorizontalOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  )
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
@@ -56,7 +54,10 @@ test("pricing shows the active plans from the database", async ({ page }) => {
 
 test("contact: WhatsApp link and form validation", async ({ page }) => {
   await page.goto("/#contact")
-  await expect(page.getByRole("link", { name: /Chat on WhatsApp/ }).first()).toHaveAttribute("href", /^https:\/\/wa\.me\/923249294234/)
+  await expect(page.getByRole("link", { name: /Chat on WhatsApp/ }).first()).toHaveAttribute(
+    "href",
+    /^https:\/\/wa\.me\/923249294234/,
+  )
   await page.getByRole("button", { name: "Send message" }).click()
   await expect(page.getByText("Enter your name.")).toBeVisible()
   await fillStable(page.getByLabel("Your name"), "Bilal")

@@ -76,7 +76,7 @@ export function billingEmailSubject(e: BillingEmail): string {
     case "payment_submitted":
       return "We received your payment details"
     case "payment_approved":
-      return "Your Mooko subscription is active 🎉"
+      return "Your Mooko subscription is active"
     case "payment_rejected":
       return "Update on your Mooko payment"
     case "subscription_activated":
@@ -134,7 +134,7 @@ export function billingEmailHtml(e: BillingEmail): string {
       })
     case "payment_approved":
       return baseEmail({
-        title: "Payment approved — you're live!",
+        title: "Payment approved: your page is live",
         intro: `Your payment for ${e.name} was verified and your ${e.plan} subscription is active. Your public page and QR codes are working again.`,
         cta: { label: "View subscription", href: billingHref },
       })

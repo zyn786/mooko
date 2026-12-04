@@ -36,11 +36,11 @@ function LinkPageSkeleton() {
   return (
     <main className="min-h-dvh bg-background sm:py-6" aria-busy="true">
       <div className="mx-auto max-w-xl">
-        <Skeleton className="h-44 rounded-none sm:h-52 sm:rounded-t-3xl" />
+        <Skeleton className="h-44 rounded-none sm:h-52 sm:rounded-t-xl" />
         <div className="safe-px flex flex-col items-center gap-3 pt-6">
           <Skeleton className="h-9 w-40" />
           <Skeleton className="h-4 w-60" />
-          <Skeleton className="mt-4 h-[3.25rem] w-full rounded-2xl" />
+          <Skeleton className="mt-4 h-[3.25rem] w-full rounded-xl" />
         </div>
       </div>
     </main>
@@ -52,44 +52,35 @@ async function LinkPage() {
   const tiles = (p.showWhatsapp ? 1 : 0) + (p.showEmail ? 1 : 0)
   return (
     <main className="min-h-dvh bg-background sm:py-6">
-      <article className="mx-auto min-h-dvh max-w-xl overflow-hidden bg-background pb-12 sm:min-h-0 sm:rounded-3xl sm:border">
+      <article className="mx-auto min-h-dvh max-w-xl overflow-hidden bg-background pb-12 sm:min-h-0 sm:rounded-xl sm:border">
         {/* Hero */}
-        <div className="relative h-44 overflow-hidden bg-brand-black sm:h-52">
-          <span
-            aria-hidden
-            className="absolute inset-0 bg-[radial-gradient(70%_80%_at_50%_0%,rgb(199_243_107/0.35),transparent_70%)]"
-          />
-          <span
-            aria-hidden
-            className="absolute inset-0 opacity-[0.07] [background-image:radial-gradient(rgb(255_255_255)_1px,transparent_1px)] [background-size:18px_18px]"
-          />
-        </div>
+        <div className="relative h-44 overflow-hidden bg-brand-black sm:h-52"></div>
 
         <header className="safe-px relative z-10 -mt-12 flex flex-col items-center text-center sm:px-6">
-          <span className="rise grid size-24 place-items-center overflow-hidden rounded-[1.75rem] bg-white shadow-[0_8px_24px_rgb(17_17_17/0.16)] ring-4 ring-background">
+          <span className="grid size-24 place-items-center overflow-hidden rounded-xl bg-white shadow-sm ring-4 ring-background">
             <Image src="/icons/icon-192.png" alt="" width={96} height={96} className="size-full" priority />
           </span>
-          <h1 className="rise mt-4 [--i:1]">
+          <h1 className="mt-4">
             <Logo className="text-[2.25rem]" />
           </h1>
-          {p.subtitle ? <p className="rise mt-1 text-sm text-muted-foreground [--i:1]">{p.subtitle}</p> : null}
+          {p.subtitle ? <p className="mt-1 text-sm text-muted-foreground">{p.subtitle}</p> : null}
           {p.intro ? (
-            <p className="rise mt-3 max-w-sm text-base leading-relaxed text-pretty whitespace-pre-line text-foreground/75 [--i:2]">
+            <p className="mt-3 max-w-sm text-base leading-relaxed text-pretty whitespace-pre-line text-foreground/75">
               {p.intro}
             </p>
           ) : null}
 
           <Link
             href="/register"
-            className="rise pressable mt-6 flex h-[3.25rem] w-full items-center justify-between gap-3 rounded-2xl bg-brand-black px-5 text-white shadow-[0_6px_20px_rgb(17_17_17/0.18)] [--i:3] hover:bg-brand-black/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="pressable mt-6 flex h-[3.25rem] w-full items-center justify-between gap-3 rounded-xl bg-brand-black px-5 text-white shadow-sm hover:bg-brand-black/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <span className="truncate font-heading text-lg font-semibold">{p.ctaLabel}</span>
+            <span className="truncate font-heading text-h3 font-semibold">{p.ctaLabel}</span>
             <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-lime text-brand-black">
               <ArrowRightIcon className="size-5" />
             </span>
           </Link>
           {p.ctaNote ? (
-            <p className="rise mt-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground [--i:3]">
+            <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <BadgeCheckIcon className="size-3.5 shrink-0 text-success" aria-hidden />
               {p.ctaNote}
             </p>
@@ -103,7 +94,7 @@ async function LinkPage() {
                 href={SUPPORT_WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="pressable flex min-h-24 min-w-0 flex-col justify-between rounded-2xl bg-brand-lime p-4 text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="pressable flex min-h-24 min-w-0 flex-col justify-between rounded-xl bg-brand-lime p-4 text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <SocialIcon platform="whatsapp" className="size-6" />
                 <span className="min-w-0">
@@ -115,7 +106,7 @@ async function LinkPage() {
             {p.showEmail ? (
               <a
                 href={`mailto:${SUPPORT_EMAIL}`}
-                className="pressable flex min-h-24 min-w-0 flex-col justify-between rounded-2xl bg-white p-4 ring-1 ring-black/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="pressable flex min-h-24 min-w-0 flex-col justify-between rounded-xl bg-white p-4 ring-1 ring-black/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <MailIcon className="size-6" aria-hidden />
                 <span className="min-w-0">
@@ -129,7 +120,7 @@ async function LinkPage() {
 
         {p.links.length ? (
           <nav aria-label="Mooko links" className="safe-px mt-3 sm:px-6">
-            <ul className="divide-y overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.06]">
+            <ul className="divide-y overflow-hidden rounded-xl bg-white ring-1 ring-black/[0.06]">
               {p.links.map((l, i) => {
                 const Icon = LINK_ICONS[l.icon].icon
                 const external = !l.href.startsWith("/")
@@ -180,7 +171,7 @@ async function LinkPage() {
               {p.features.map((f, i) => {
                 const Icon = FEATURE_ICONS[f.icon].icon
                 return (
-                  <li key={`${i}-${f.title}`} className="flex gap-3 rounded-2xl bg-white p-4 ring-1 ring-black/[0.06]">
+                  <li key={`${i}-${f.title}`} className="flex gap-3 rounded-xl bg-white p-4 ring-1 ring-black/[0.06]">
                     <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-black text-brand-lime">
                       <Icon className="size-5" aria-hidden />
                     </span>
@@ -243,7 +234,7 @@ function FounderCard({ founder }: { founder: BrandPage["founder"] }) {
       <h2 id="founder-title" className="text-h2 font-bold">
         Made by
       </h2>
-      <div className="mt-3 overflow-hidden rounded-3xl bg-brand-black p-5 text-white">
+      <div className="mt-3 overflow-hidden rounded-xl bg-brand-black p-5 text-white">
         <div className="flex items-center gap-4">
           {founder.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- Cloudinary delivers the sized, compressed image
@@ -253,18 +244,18 @@ function FounderCard({ founder }: { founder: BrandPage["founder"] }) {
               width={64}
               height={64}
               loading="lazy"
-              className="size-16 shrink-0 rounded-2xl object-cover ring-2 ring-brand-lime"
+              className="size-16 shrink-0 rounded-xl object-cover ring-2 ring-brand-lime"
             />
           ) : (
             <span
               aria-hidden
-              className="grid size-16 shrink-0 place-items-center rounded-2xl bg-brand-lime font-heading text-xl font-extrabold text-brand-black"
+              className="grid size-16 shrink-0 place-items-center rounded-xl bg-brand-lime font-heading text-h3 font-bold text-brand-black"
             >
               {initials}
             </span>
           )}
           <div className="min-w-0">
-            <p className="font-heading text-lg leading-tight font-bold break-words">{founder.name}</p>
+            <p className="font-heading text-h3 leading-tight font-bold break-words">{founder.name}</p>
             {founder.role ? <p className="mt-0.5 text-sm break-words text-white/70">{founder.role}</p> : null}
           </div>
         </div>

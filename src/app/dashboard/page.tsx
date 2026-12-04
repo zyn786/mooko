@@ -51,7 +51,7 @@ const STATUS: Record<RestaurantStatus, { label: string; body: string }> = {
   archived: { label: "Archived", body: "This restaurant is archived." },
 }
 
-const SOFT_CARD = "rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]"
+const SOFT_CARD = "rounded-xl bg-white shadow-xs ring-1 ring-black/[0.05]"
 
 async function Overview() {
   const access = await getRestaurantAccess()
@@ -143,11 +143,11 @@ async function Overview() {
 
         {billing ? <PlanBanner data={billing} entitled={entitled} /> : null}
 
-        {setupDone ? null : <SetupCard steps={steps} completed={completed} nextStep={nextStep} className="rise [--i:1]" />}
+        {setupDone ? null : <SetupCard steps={steps} completed={completed} nextStep={nextStep} className="" />}
 
         <InstallCard />
 
-        <nav aria-label="Quick actions" className="rise grid grid-cols-2 gap-3 sm:grid-cols-4 [--i:1]">
+        <nav aria-label="Quick actions" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {quickActions.map(({ href, label, icon: Icon, count }) => (
             <Link
               key={href}
@@ -166,7 +166,7 @@ async function Overview() {
           ))}
         </nav>
 
-        <section aria-labelledby="week-heading" className="rise [--i:2]">
+        <section aria-labelledby="week-heading" className="">
           <div className="mb-3 flex items-baseline justify-between gap-3">
             <h2 id="week-heading" className="text-h2 font-semibold">
               Last 7 days
@@ -187,7 +187,7 @@ async function Overview() {
           </div>
         </section>
 
-        <div className="rise grid gap-4 md:grid-cols-2 [--i:3]">
+        <div className="grid gap-4 md:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center justify-between gap-3">
@@ -370,10 +370,10 @@ function PlanBanner({ data, entitled }: { data: BillingData; entitled: boolean }
     // Quiet for most of the trial; only shown in the last 3 days.
     if (daysLeft > TRIAL_WARN_DAYS) return null
     return (
-      <div className="rise flex flex-col gap-4 rounded-2xl bg-brand-black p-5 text-white sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-4 rounded-xl bg-brand-black p-5 text-white sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <p className="text-sm text-white/70">Free trial ending soon</p>
-          <p className="font-heading text-xl font-bold">
+          <p className="font-heading text-h3 font-bold">
             {daysLeft} {daysLeft === 1 ? "day" : "days"} left
             <span className="ml-2 text-sm font-medium text-white/60">ends {shortDate(s.trialEndsAt)}</span>
           </p>
@@ -429,7 +429,7 @@ function BannerShell({
     <div
       role={tone === "danger" ? "alert" : "status"}
       className={cn(
-        "rise flex flex-col gap-3 rounded-2xl p-5 ring-1 sm:flex-row sm:items-center",
+        "flex flex-col gap-3 rounded-xl p-5 ring-1 sm:flex-row sm:items-center",
         tone === "danger" ? "bg-red-50 text-red-950 ring-red-200" : "bg-white ring-black/[0.06]",
       )}
     >
@@ -481,7 +481,7 @@ function SetupCard({
           aria-label="Profile setup progress"
         >
           <div
-            className="h-full rounded-full bg-brand-lime-strong transition-[width] duration-700 ease-(--ease-ios)"
+            className="h-full rounded-full bg-brand-lime-strong transition-[width] duration-200 ease-(--ease-ios)"
             style={{ width: `${(completed / steps.length) * 100}%` }}
           />
         </div>

@@ -5,9 +5,7 @@ test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for
 test.use({ storageState: AUTH_FILES.staff })
 
 async function noHorizontalOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  )
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
@@ -27,7 +25,14 @@ test("staff land on the availability board and only see Menu and Feedback", asyn
 })
 
 test("every other dashboard page is off-limits", async ({ page }) => {
-  for (const path of ["/dashboard/profile", "/dashboard/branches", "/dashboard/staff", "/dashboard/qr", "/dashboard/analytics", "/dashboard/settings"]) {
+  for (const path of [
+    "/dashboard/profile",
+    "/dashboard/branches",
+    "/dashboard/staff",
+    "/dashboard/qr",
+    "/dashboard/analytics",
+    "/dashboard/settings",
+  ]) {
     await page.goto(path)
     await expect(page.getByText("You don't have access to this page"), path).toBeVisible()
   }

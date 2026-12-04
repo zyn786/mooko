@@ -97,10 +97,10 @@ async function Subscriptions({ searchParams }: Pick<PageProps<"/super-admin/subs
           body="Assign a plan from a restaurant's page."
         />
       ) : (
-        <div className="overflow-x-auto rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]">
+        <div className="overflow-x-auto rounded-xl bg-white shadow-xs ring-1 ring-black/[0.05]">
           <table className="w-full min-w-[64rem] text-sm">
             <caption className="sr-only">Subscriptions</caption>
-            <thead className="border-b text-left text-xs tracking-wide text-muted-foreground uppercase">
+            <thead className="border-b text-left text-xs text-muted-foreground">
               <tr>
                 <th scope="col" className="px-4 py-3 font-semibold">
                   Restaurant

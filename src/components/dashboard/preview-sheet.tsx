@@ -32,7 +32,7 @@ export function PreviewSheet({
       </SheetTrigger>
       <SheetContent
         side="bottom"
-        className="h-[calc(100dvh-3rem)] gap-0 overflow-hidden rounded-t-3xl p-0 pb-[env(safe-area-inset-bottom)]"
+        className="h-[calc(100dvh-3rem)] gap-0 overflow-hidden rounded-t-xl p-0 pb-[env(safe-area-inset-bottom)]"
       >
         <SheetHeader className="border-b px-4 pt-7 pb-3">
           <SheetTitle>Live preview</SheetTitle>

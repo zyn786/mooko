@@ -22,7 +22,7 @@ export function CopyIconButton({ value, label }: { value: string; label: string 
       }}
       className="pressable grid w-11 place-items-center text-foreground/80 hover:bg-muted hover:text-foreground"
     >
-      {copied ? <CheckIcon className="pop size-4" aria-hidden /> : <LinkIcon className="size-4" aria-hidden />}
+      {copied ? <CheckIcon className="size-4" aria-hidden /> : <LinkIcon className="size-4" aria-hidden />}
       <span className="sr-only" aria-live="polite">
         {copied ? "Link copied" : ""}
       </span>
