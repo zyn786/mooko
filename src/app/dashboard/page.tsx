@@ -166,9 +166,10 @@ async function Overview() {
             </h2>
             <Link
               href="/dashboard/analytics"
-              className="relative hit-target text-sm font-medium underline-offset-4 hover:underline"
+              className="pressable inline-flex min-h-11 items-center gap-1 rounded-full border bg-white px-4 text-sm font-semibold hover:bg-muted"
             >
-              View analytics
+              Full analytics
+              <ArrowRightIcon className="size-4" aria-hidden />
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

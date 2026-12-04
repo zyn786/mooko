@@ -39,7 +39,8 @@ export function TabBar({
   more: ReactNode
 }) {
   const pathname = usePathname()
-  const allowed = new Set(groups.flatMap((g) => g.items.map((i) => i.href)))
+  const items = groups.flatMap((g) => g.items)
+  const allowed = new Set(items.map((i) => i.href))
   const tabs = TABS.filter((t) => allowed.has(t.href))
   if (!tabs.length) return null
 
@@ -50,7 +51,7 @@ export function TabBar({
     >
       <ul className="mx-auto flex max-w-lg items-stretch px-2">
         {tabs.map(({ href, label, icon: Icon, badge }) => {
-          const active = isNavActive({ href }, pathname)
+          const active = isNavActive(items.find((i) => i.href === href) ?? { href }, pathname)
           const count = badge ? (badges[badge] ?? 0) : 0
           return (
             <li key={href} className="flex flex-1">

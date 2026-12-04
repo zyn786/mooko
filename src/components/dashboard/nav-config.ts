@@ -19,8 +19,8 @@ const STAFF_UP: MemberRole[] = ["owner", "manager"]
 const ALL_ROLES: MemberRole[] = ["owner", "manager", "staff"]
 
 /**
- * Main navigation: 5 items (decision 2026-12-04). Profile, branches and team live under
- * Settings (their URLs are unchanged); analytics folds into the Home overview.
+ * Main navigation: 6 items (owner decision 2026-12-04: Analytics stays a top-level page).
+ * Profile, branches and team live under Settings (their URLs are unchanged).
  * (Loyalty, rewards, customers and the terminal are V2.)
  */
 export const NAV_GROUPS: NavGroup[] = [
@@ -31,12 +31,13 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/dashboard/menu", label: "Menu", icon: "menu", roles: ALL_ROLES },
       { href: "/dashboard/qr", label: "QR & NFC", icon: "qr", roles: STAFF_UP },
       { href: "/dashboard/feedback", label: "Feedback", icon: "feedback", roles: ALL_ROLES, badge: "feedback" },
+      { href: "/dashboard/analytics", label: "Analytics", icon: "analytics", roles: STAFF_UP },
       {
         href: "/dashboard/settings",
         label: "Settings",
         icon: "settings",
         roles: STAFF_UP,
-        also: ["/dashboard/profile", "/dashboard/branches", "/dashboard/staff", "/dashboard/analytics"],
+        also: ["/dashboard/profile", "/dashboard/branches", "/dashboard/staff"],
       },
     ],
   },
@@ -44,8 +45,9 @@ export const NAV_GROUPS: NavGroup[] = [
 
 /** True when `pathname` belongs to this nav item (its own section or one it hosts). */
 export function isNavActive(item: Pick<NavItem, "href" | "also">, pathname: string): boolean {
-  if (item.href === "/dashboard") return pathname === "/dashboard"
-  return [item.href, ...(item.also ?? [])].some((p) => pathname === p || pathname.startsWith(`${p}/`))
+  const own =
+    item.href === "/dashboard" ? pathname === "/dashboard" : pathname === item.href || pathname.startsWith(`${item.href}/`)
+  return own || (item.also ?? []).some((p) => pathname === p || pathname.startsWith(`${p}/`))
 }
 
 export function navForRole(role: MemberRole | null): NavGroup[] {
