@@ -20,7 +20,6 @@ import { HomeHero } from "@/components/dashboard/home-hero"
 import { InstallCard } from "@/components/pwa/install-card"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { StatTile } from "@/features/analytics/components/stat-tile"
 import { METRICS } from "@/features/analytics/metrics"
 import { getAnalytics } from "@/features/analytics/queries"
 import { resolveRange } from "@/features/analytics/range"
@@ -136,7 +135,11 @@ async function Overview() {
           tone={live ? "live" : paused || restaurant.status === "suspended" ? "warn" : "off"}
           live={live}
           note={live ? undefined : description}
-          canEditSettings
+          stats={(["visitors", "scans", "menu_view", "feedback"] as const).map((key) => ({
+            label: key === "feedback" ? "Feedbacks" : METRICS[key].label,
+            value: week.totals[key],
+            definition: METRICS[key].definition,
+          }))}
         />
 
         {billing ? <PlanBanner data={billing} entitled={entitled} /> : null}
@@ -163,27 +166,6 @@ async function Overview() {
             </Link>
           ))}
         </nav>
-
-        <section aria-labelledby="week-heading" className="rise [--i:2]">
-          <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h2 id="week-heading" className="text-lg font-semibold">
-              Last 7 days
-            </h2>
-            <Link
-              href="/dashboard/analytics"
-              className="pressable inline-flex min-h-11 items-center gap-1 rounded-full border bg-white px-4 text-sm font-semibold hover:bg-muted"
-            >
-              Full analytics
-              <ArrowRightIcon className="size-4" aria-hidden />
-            </Link>
-          </div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <StatTile label={METRICS.visitors.label} value={week.totals.visitors} definition={METRICS.visitors.definition} />
-            <StatTile label={METRICS.scans.label} value={week.totals.scans} definition={METRICS.scans.definition} />
-            <StatTile label={METRICS.menu_view.label} value={week.totals.menu_view} definition={METRICS.menu_view.definition} />
-            <StatTile label={METRICS.feedback.label} value={week.totals.feedback} definition={METRICS.feedback.definition} />
-          </div>
-        </section>
 
         <div className="rise grid gap-4 md:grid-cols-2 [--i:3]">
           <Card>
