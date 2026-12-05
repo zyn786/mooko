@@ -16,7 +16,7 @@ import { cn } from "cn"
 import { AutoRefresh } from "@/components/dashboard/auto-refresh"
 import { LivePreview } from "@/components/dashboard/live-preview"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
-import { ViewPublicPage } from "@/components/dashboard/view-public-page"
+import { HomeHero } from "@/components/dashboard/home-hero"
 import { InstallCard } from "@/components/pwa/install-card"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -112,11 +112,10 @@ async function Overview() {
   // Same rule guests hit: active, published AND an active trial/subscription.
   const live = restaurant.status === "active" && restaurant.is_published && entitled
   const status = STATUS[restaurant.status]
-  const description = live
-    ? "Your public page is live."
-    : restaurant.status === "active" && restaurant.is_published && !entitled
-      ? "Your trial or subscription has ended, so guests see a 'temporarily unavailable' page."
-      : status.body
+  const paused = restaurant.status === "active" && restaurant.is_published && !entitled
+  const description = paused
+    ? "Your trial or subscription has ended, so guests see a 'temporarily unavailable' page."
+    : status.body
 
   const quickActions = [
     { href: "/dashboard/menu", label: "Edit menu", icon: UtensilsIcon },
@@ -128,10 +127,16 @@ async function Overview() {
   return (
     <div className="flex gap-8">
       <div className="min-w-0 flex-1 space-y-6">
-        <PageHeader
-          title={restaurant.name}
-          description={description}
-          actions={live ? <ViewPublicPage slug={restaurant.slug} /> : null}
+        <HomeHero
+          name={restaurant.name}
+          slug={restaurant.slug}
+          logoUrl={restaurant.logo_url}
+          address={restaurant.address}
+          status={live ? "Live" : paused ? "Paused" : status.label}
+          tone={live ? "live" : paused || restaurant.status === "suspended" ? "warn" : "off"}
+          live={live}
+          note={live ? undefined : description}
+          canEditSettings
         />
 
         {billing ? <PlanBanner data={billing} entitled={entitled} /> : null}
