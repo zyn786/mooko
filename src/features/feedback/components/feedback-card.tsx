@@ -1,7 +1,7 @@
 "use client"
 
 import { useTransition } from "react"
-import { ArchiveIcon, CheckIcon, MailIcon, PhoneIcon, RotateCcwIcon, StarIcon, UserIcon } from "lucide-react"
+import { ArchiveIcon, CheckIcon, MailIcon, MessageCircleIcon, PhoneIcon, RotateCcwIcon, StarIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"
@@ -15,35 +15,36 @@ import type { FeedbackStatus } from "../schemas"
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
-  year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
   timeZone: "Asia/Karachi",
 })
 
-function Stars({ value, label }: { value: number; label: string }) {
+function Stars({ value, label, size = "size-4" }: { value: number; label: string; size?: string }) {
   return (
     <span className="inline-flex items-center gap-0.5" role="img" aria-label={`${label}: ${value} out of 5`}>
       {[1, 2, 3, 4, 5].map((n) => (
         <StarIcon
           key={n}
           aria-hidden
-          className={cn(
-            "size-4",
-            n <= value ? "fill-brand-lime stroke-brand-black" : "fill-transparent stroke-muted-foreground/50",
-          )}
+          className={cn(size, n <= value ? "fill-amber-400 stroke-amber-500" : "fill-transparent stroke-muted-foreground/40")}
         />
       ))}
     </span>
   )
 }
 
+/** wa.me wants digits only, with the country code and no "+". */
+const whatsappUrl = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "")}`
+
 export function FeedbackCard({
   restaurantId,
+  restaurantName,
   entry,
   readOnly = false,
 }: {
   restaurantId: string
+  restaurantName: string
   entry: FeedbackEntry
   /** Staff: read the feedback only — no triage buttons, no guest contact details. */
   readOnly?: boolean
@@ -63,85 +64,105 @@ export function FeedbackCard({
     ["Service", entry.service],
     ["Atmosphere", entry.atmosphere],
   ].filter(([, v]) => v !== null) as [string, number][]
+  const low = entry.overall <= 2
+  const contact = !readOnly && (entry.contactEmail || entry.contactPhone)
+  const subject = encodeURIComponent(`Your feedback for ${restaurantName}`)
 
   return (
-    <Card className={cn(entry.status === "new" && "border-brand-black", entry.status === "archived" && "opacity-75")}>
-      <CardContent className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+    <Card
+      className={cn(
+        "gap-0 py-0",
+        low && entry.status !== "archived" && "border-l-4 border-l-red-400",
+        entry.status === "archived" && "opacity-75",
+      )}
+    >
+      <CardContent className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-start sm:gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <Stars value={entry.overall} label="Overall" />
-            <span className="font-semibold">{entry.overall}/5</span>
+            <span className="text-sm font-semibold tabular-nums">{entry.overall}/5</span>
             {entry.status === "new" ? <Badge>New</Badge> : null}
+            {low && entry.status !== "archived" ? (
+              <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">
+                Needs attention
+              </Badge>
+            ) : null}
             {entry.status === "archived" ? <Badge variant="outline">Archived</Badge> : null}
+            <time className="ml-auto text-xs text-muted-foreground tabular-nums" dateTime={entry.createdAt}>
+              {dateFormat.format(new Date(entry.createdAt))}
+            </time>
           </div>
-          <time className="text-sm text-muted-foreground" dateTime={entry.createdAt}>
-            {dateFormat.format(new Date(entry.createdAt))}
-          </time>
+
+          {sub.length ? (
+            <dl className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              {sub.map(([label, value]) => (
+                <div key={label} className="flex items-center gap-1.5">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd>
+                    <Stars value={value} label={label} size="size-3" />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+
+          {entry.message ? <p className="mt-2 text-sm leading-relaxed whitespace-pre-line break-words">{entry.message}</p> : null}
+
+          {contact ? (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              <p className="w-full text-xs break-all text-muted-foreground">
+                {[entry.contactName, entry.contactEmail, entry.contactPhone ? formatPhoneForDisplay(entry.contactPhone) : null]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+              {entry.contactPhone ? (
+                <>
+                  <Button asChild size="sm" variant="outline" className="h-9 bg-white">
+                    <a href={whatsappUrl(entry.contactPhone)} target="_blank" rel="noopener noreferrer">
+                      <MessageCircleIcon aria-hidden /> WhatsApp
+                    </a>
+                  </Button>
+                  <Button asChild size="sm" variant="outline" className="h-9 bg-white">
+                    <a href={`tel:${entry.contactPhone}`} title={formatPhoneForDisplay(entry.contactPhone)}>
+                      <PhoneIcon aria-hidden /> Call
+                    </a>
+                  </Button>
+                </>
+              ) : null}
+              {entry.contactEmail ? (
+                <Button asChild size="sm" variant="outline" className="h-9 bg-white">
+                  <a href={`mailto:${entry.contactEmail}?subject=${subject}`} title={entry.contactEmail}>
+                    <MailIcon aria-hidden /> Email
+                  </a>
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
-        {sub.length ? (
-          <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-            {sub.map(([label, value]) => (
-              <div key={label} className="flex items-center gap-1.5">
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd>
-                  <Stars value={value} label={label} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-
-        {entry.message ? (
-          <p className="rounded-xl bg-muted/60 p-3 whitespace-pre-line break-words">{entry.message}</p>
-        ) : (
-          <p className="text-sm text-muted-foreground italic">No message.</p>
-        )}
-
-        {!readOnly && (entry.contactName || entry.contactEmail || entry.contactPhone) ? (
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            {entry.contactName ? (
-              <li className="flex items-center gap-1.5">
-                <UserIcon className="size-4 text-muted-foreground" aria-hidden />
-                {entry.contactName}
-              </li>
-            ) : null}
-            {entry.contactEmail ? (
-              <li className="flex min-w-0 items-center gap-1.5">
-                <MailIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <a
-                  href={`mailto:${entry.contactEmail}`}
-                  className="relative hit-target break-all underline-offset-4 hover:underline"
-                >
-                  {entry.contactEmail}
-                </a>
-              </li>
-            ) : null}
-            {entry.contactPhone ? (
-              <li className="flex items-center gap-1.5">
-                <PhoneIcon className="size-4 text-muted-foreground" aria-hidden />
-                <a href={`tel:${entry.contactPhone}`} className="underline-offset-4 hover:underline">
-                  {formatPhoneForDisplay(entry.contactPhone)}
-                </a>
-              </li>
-            ) : null}
-          </ul>
-        ) : null}
-
         {readOnly ? null : (
-          <div className="flex flex-wrap gap-2 border-t pt-3">
+          <div className="flex shrink-0 items-center gap-1.5 sm:pt-0.5">
             {entry.status === "new" ? (
-              <Button className="h-11" disabled={pending} onClick={() => setStatus("reviewed")}>
+              <Button size="sm" className="h-9" disabled={pending} onClick={() => setStatus("reviewed")}>
                 <CheckIcon aria-hidden /> Mark reviewed
               </Button>
             ) : null}
             {entry.status !== "archived" ? (
-              <Button variant="outline" className="h-11 bg-white" disabled={pending} onClick={() => setStatus("archived")}>
-                <ArchiveIcon aria-hidden /> Archive
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-9"
+                disabled={pending}
+                onClick={() => setStatus("archived")}
+                aria-label="Archive"
+                title="Archive"
+              >
+                <ArchiveIcon aria-hidden />
+                <span className="sm:sr-only">Archive</span>
               </Button>
             ) : null}
             {entry.status !== "new" ? (
-              <Button variant="ghost" className="h-11" disabled={pending} onClick={() => setStatus("new")}>
+              <Button size="sm" variant="ghost" className="h-9" disabled={pending} onClick={() => setStatus("new")}>
                 <RotateCcwIcon aria-hidden /> Mark as new
               </Button>
             ) : null}

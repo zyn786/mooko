@@ -9,6 +9,7 @@ import {
   InboxIcon,
   MailIcon,
   MessageSquareTextIcon,
+  QrCodeIcon,
   SearchIcon,
   StarIcon,
   XIcon,
@@ -19,6 +20,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { FeedbackCard } from "@/features/feedback/components/feedback-card"
+import { FilterMenu } from "@/features/feedback/components/filter-menu"
 import { FEEDBACK_PAGE_SIZE, getFeedbackPage, getFeedbackSummary } from "@/features/feedback/queries"
 import { feedbackFilterSchema, type FeedbackFilter } from "@/features/feedback/schemas"
 import { getRestaurantAccess } from "@/features/restaurants/context"
@@ -48,36 +50,48 @@ function hrefFor(filter: FeedbackFilter, patch: Partial<FeedbackFilter>) {
 /** Five stars with the average filled proportionally (decorative; the number is the label). */
 function Stars({ value }: { value: number }) {
   return (
-    <span aria-hidden className="relative mt-1.5 inline-flex">
+    <span aria-hidden className="relative mt-2 inline-flex">
       <span className="flex gap-0.5">
         {[0, 1, 2, 3, 4].map((i) => (
-          <StarIcon key={i} className="size-4 fill-muted stroke-black/15" />
+          <StarIcon key={i} className="size-4 fill-white/15 stroke-white/20" />
         ))}
       </span>
       <span className="absolute inset-y-0 left-0 flex gap-0.5 overflow-hidden" style={{ width: `${(value / 5) * 100}%` }}>
         {[0, 1, 2, 3, 4].map((i) => (
-          <StarIcon key={i} className="size-4 shrink-0 fill-amber-400 stroke-amber-500" />
+          <StarIcon key={i} className="size-4 shrink-0 fill-brand-lime stroke-brand-lime" />
         ))}
       </span>
     </span>
   )
 }
 
-function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+/** One option in a segmented control (muted track, black active pill). Links keep filters in the URL. */
+function Segment({
+  href,
+  active,
+  label,
+  children,
+}: {
+  href: string
+  active: boolean
+  label?: string
+  children: React.ReactNode
+}) {
   return (
     <Link
       href={href}
       aria-current={active ? "true" : undefined}
+      aria-label={label}
       className={cn(
-        "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap",
-        active ? "border-brand-black bg-brand-black text-white" : "bg-white hover:bg-muted",
+        "inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg px-1.5 text-sm font-semibold min-[360px]:px-2.5 sm:gap-1.5 sm:min-h-11 whitespace-nowrap transition-colors lg:flex-none",
+        "lg:px-4",
+        active ? "bg-brand-black text-white shadow-sm" : "text-muted-foreground hover:bg-white hover:text-foreground",
       )}
     >
       {children}
     </Link>
   )
 }
-
 async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "searchParams">) {
   const access = await getRestaurantAccess(["owner", "manager", "staff"])
   if (access.kind === "no-restaurant") return <NoRestaurantState isAdmin={access.ctx.isAdmin} />
@@ -114,80 +128,124 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
         }
       />
 
-      <section aria-label="Summary" className="rise mb-6 grid gap-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] [--i:1]">
-        <Card className="gap-0">
-          <CardContent className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
-            <div>
-              <p className="text-sm text-muted-foreground">Average rating · 30 days</p>
-              <p className="mt-1 flex items-baseline gap-1.5">
-                <span className="font-heading text-4xl font-extrabold tabular-nums">
+      <section aria-label="Summary" className="rise mb-5 [--i:1]">
+        <Card className="gap-0 border-0 bg-brand-black py-0 text-white ring-0">
+          <CardContent className="grid gap-5 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5 sm:gap-8">
+              <div className="min-w-24 text-center">
+                <p className="font-heading text-5xl leading-none font-extrabold tracking-tight text-brand-lime tabular-nums">
                   {summary.last30Average === null ? "—" : summary.last30Average.toFixed(1)}
-                </span>
-                <span className="text-sm text-muted-foreground">/ 5</span>
-              </p>
-              <Stars value={summary.last30Average ?? 0} />
-              <p className="mt-1.5 text-xs text-muted-foreground">
-                From {summary.last30Count} {summary.last30Count === 1 ? "guest" : "guests"}
-              </p>
-            </div>
-            <ul className="space-y-1.5" aria-label="Ratings breakdown, last 30 days">
-              {[5, 4, 3, 2, 1].map((star) => {
-                const count = summary.distribution[star - 1] ?? 0
-                const pct = summary.last30Count ? Math.round((count / summary.last30Count) * 100) : 0
-                return (
-                  <li key={star}>
-                    <Link
-                      href={hrefFor(filter, { status: "all", rating: star >= 4 ? "high" : star === 3 ? "mid" : "low" })}
-                      className="group grid min-h-11 grid-cols-[2.25rem_minmax(0,1fr)_2rem] items-center gap-2 rounded-md text-xs"
+                </p>
+                <Stars value={summary.last30Average ?? 0} />
+                <p className="mt-1 text-xs text-white/60">
+                  {summary.last30Count} {summary.last30Count === 1 ? "rating" : "ratings"} · 30 days
+                </p>
+              </div>
+              <ul className="space-y-1.5" aria-label="Ratings breakdown, last 30 days">
+                {[5, 4, 3, 2, 1].map((star) => {
+                  const count = summary.distribution[star - 1] ?? 0
+                  const pct = summary.last30Count ? Math.round((count / summary.last30Count) * 100) : 0
+                  return (
+                    <li
+                      key={star}
+                      className="grid grid-cols-[1.75rem_minmax(0,1fr)_2.75rem] items-center gap-2.5 text-xs"
                       aria-label={`${star} stars: ${count} ${count === 1 ? "guest" : "guests"}`}
                     >
-                      <span className="inline-flex items-center gap-0.5 font-medium tabular-nums">
-                        {star} <StarIcon className="size-3 fill-amber-400 stroke-amber-500" aria-hidden />
+                      <span className="inline-flex items-center gap-0.5 font-semibold tabular-nums">
+                        {star} <StarIcon className="size-3 fill-brand-lime stroke-brand-lime" aria-hidden />
                       </span>
-                      <span className="h-2 overflow-hidden rounded-full bg-muted">
+                      <span className="h-2.5 overflow-hidden rounded-full bg-white/10" aria-hidden>
                         <span
-                          className={cn(
-                            "block h-full rounded-full group-hover:opacity-80",
-                            star >= 4 ? "bg-brand-lime-strong" : star === 3 ? "bg-amber-400" : "bg-red-400",
-                          )}
+                          className={cn("block h-full rounded-full", star >= 3 ? "bg-brand-lime" : "bg-white/70")}
                           style={{ width: `${pct}%` }}
                         />
                       </span>
-                      <span className="text-right text-muted-foreground tabular-nums">{count}</span>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
+                      <span className="text-right text-white/60 tabular-nums" aria-hidden>
+                        {pct}%
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+            <div className="grid grid-cols-2 gap-2 md:w-80 md:border-l md:border-white/15 md:pl-8">
+              <Link
+                href={hrefFor(filter, { status: "new", rating: "all" })}
+                className={cn(
+                  "pressable flex flex-col justify-between gap-3 rounded-xl p-3.5",
+                  summary.unread ? "bg-brand-lime text-brand-black" : "bg-white/10 hover:bg-white/15",
+                )}
+              >
+                <MailIcon className="size-4" aria-hidden />
+                <span>
+                  <span className="block font-heading text-2xl leading-none font-extrabold tabular-nums">{summary.unread}</span>
+                  <span className={cn("mt-1 block text-xs", summary.unread ? "text-brand-black/70" : "text-white/60")}>
+                    New to read
+                  </span>
+                </span>
+              </Link>
+              <div className="flex flex-col justify-between gap-3 rounded-xl bg-white p-3.5 text-brand-black">
+                <MessageSquareTextIcon className="size-4" aria-hidden />
+                <span>
+                  <span className="block font-heading text-2xl leading-none font-extrabold tabular-nums">
+                    {summary.last30Count}
+                  </span>
+                  <span className="mt-1 block text-xs text-muted-foreground">Last 30 days</span>
+                </span>
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <div className="grid grid-cols-2 gap-3">
-          <Link
-            href={hrefFor(filter, { status: "new", rating: "all" })}
-            className={cn(
-              "pressable flex flex-col justify-between rounded-2xl p-5 ring-1",
-              summary.unread ? "bg-brand-lime ring-brand-lime-strong/40" : "bg-white ring-black/[0.05] hover:bg-muted/40",
-            )}
-          >
-            <MailIcon className="size-5" aria-hidden />
-            <span className="mt-6">
-              <span className="block font-heading text-3xl font-extrabold tabular-nums">{summary.unread}</span>
-              <span className={cn("text-sm", summary.unread ? "text-brand-black/70" : "text-muted-foreground")}>New to read</span>
-            </span>
-          </Link>
-          <div className="flex flex-col justify-between rounded-2xl bg-white p-5 ring-1 ring-black/[0.05]">
-            <MessageSquareTextIcon className="size-5" aria-hidden />
-            <span className="mt-6">
-              <span className="block font-heading text-3xl font-extrabold tabular-nums">{summary.last30Count}</span>
-              <span className="text-sm text-muted-foreground">Last 30 days</span>
-            </span>
-          </div>
-        </div>
       </section>
 
-      <div className="rise mb-6 space-y-3 [--i:2]">
+      <div className="rise mb-5 flex flex-wrap items-center gap-2 rounded-2xl bg-white p-2 ring-1 ring-black/[0.05] max-sm:gap-2.5 max-sm:p-2.5 [--i:2]">
+        <nav aria-label="Filter by status" className="flex basis-full gap-1 rounded-xl bg-muted p-1 lg:basis-auto">
+          <Segment href={hrefFor(filter, { status: "new" })} active={filter.status === "new"}>
+            New
+            {summary.unread ? (
+              <span
+                className={cn(
+                  "rounded-full px-1.5 text-xs font-bold tabular-nums",
+                  filter.status === "new" ? "bg-brand-lime text-brand-black" : "bg-brand-black text-white",
+                )}
+              >
+                {summary.unread}
+              </span>
+            ) : null}
+          </Segment>
+          <Segment href={hrefFor(filter, { status: "reviewed" })} active={filter.status === "reviewed"}>
+            Reviewed
+          </Segment>
+          <Segment href={hrefFor(filter, { status: "archived" })} active={filter.status === "archived"}>
+            Archived
+          </Segment>
+          <Segment href={hrefFor(filter, { status: "all" })} active={filter.status === "all"}>
+            All
+          </Segment>
+        </nav>
+        <FilterMenu
+          label="Rating"
+          options={(
+            [
+              ["all", "All"],
+              ["low", "1–2 ★"],
+              ["mid", "3 ★"],
+              ["high", "4–5 ★"],
+            ] as const
+          ).map(([value, text]) => ({ href: hrefFor(filter, { rating: value }), label: text, active: filter.rating === value }))}
+        />
+        <FilterMenu
+          label="Sort"
+          options={(
+            [
+              ["newest", "Newest"],
+              ["oldest", "Oldest"],
+              ["lowest", "Lowest rating"],
+            ] as const
+          ).map(([value, text]) => ({ href: hrefFor(filter, { sort: value }), label: text, active: filter.sort === value }))}
+        />{" "}
         {/* Plain GET form: works without JS; keeps the other filters. */}
-        <form role="search" action="/dashboard/feedback" className="relative max-w-md">
+        <form role="search" action="/dashboard/feedback" className="relative min-w-0 flex-1 basis-full sm:basis-48">
           <SearchIcon
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden
@@ -199,7 +257,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
             placeholder="Search comments"
             aria-label="Search comments"
             maxLength={80}
-            className="h-11 rounded-xl bg-white pr-11 pl-9"
+            className="h-12 rounded-xl bg-muted/40 pr-11 pl-9 sm:h-11"
           />
           {filter.status !== "new" ? <input type="hidden" name="status" value={filter.status} /> : null}
           {filter.rating !== "all" ? <input type="hidden" name="rating" value={filter.rating} /> : null}
@@ -214,54 +272,6 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
             </Link>
           ) : null}
         </form>
-        <nav aria-label="Filter by status" className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          <Chip href={hrefFor(filter, { status: "new" })} active={filter.status === "new"}>
-            New
-            {summary.unread ? (
-              <span
-                className={cn(
-                  "ml-1.5 rounded-full px-1.5 text-xs font-bold tabular-nums",
-                  filter.status === "new" ? "bg-brand-lime text-brand-black" : "bg-brand-black text-white",
-                )}
-              >
-                {summary.unread}
-              </span>
-            ) : null}
-          </Chip>
-          <Chip href={hrefFor(filter, { status: "reviewed" })} active={filter.status === "reviewed"}>
-            Reviewed
-          </Chip>
-          <Chip href={hrefFor(filter, { status: "archived" })} active={filter.status === "archived"}>
-            Archived
-          </Chip>
-          <Chip href={hrefFor(filter, { status: "all" })} active={filter.status === "all"}>
-            All
-          </Chip>
-        </nav>
-        <nav aria-label="Filter by rating and sort" className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          <Chip href={hrefFor(filter, { rating: "all" })} active={filter.rating === "all"}>
-            Any rating
-          </Chip>
-          <Chip href={hrefFor(filter, { rating: "low" })} active={filter.rating === "low"}>
-            1–2 ★
-          </Chip>
-          <Chip href={hrefFor(filter, { rating: "mid" })} active={filter.rating === "mid"}>
-            3 ★
-          </Chip>
-          <Chip href={hrefFor(filter, { rating: "high" })} active={filter.rating === "high"}>
-            4–5 ★
-          </Chip>
-          <span className="mx-1 w-px shrink-0 bg-border" aria-hidden />
-          <Chip href={hrefFor(filter, { sort: "newest" })} active={filter.sort === "newest"}>
-            Newest
-          </Chip>
-          <Chip href={hrefFor(filter, { sort: "oldest" })} active={filter.sort === "oldest"}>
-            Oldest
-          </Chip>
-          <Chip href={hrefFor(filter, { sort: "lowest" })} active={filter.sort === "lowest"}>
-            Lowest first
-          </Chip>
-        </nav>
       </div>
 
       {entries.length === 0 ? (
@@ -282,16 +292,27 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
           }
           body={
             summary.last30Count === 0 && filter.status === "new"
-              ? "When guests send feedback from your page, it appears here. Only you and your team can see it."
+              ? "When guests send feedback from your page, it appears here. Only you and your team can see it. Put the feedback QR on tables to get more."
               : filter.status === "new" && filter.rating === "all" && !filter.q
-                ? "No new feedback to read. Earlier messages are under Reviewed and All."
+                ? "No new feedback to read. Earlier messages are under Reviewed. More guests reply when the QR code is on the table."
                 : "Try another filter or clear your search."
           }
           action={
             filter.status === "new" && filter.rating === "all" && !filter.q ? (
-              <Button asChild variant="outline" className="h-11 bg-white">
-                <Link href={hrefFor(filter, { status: "all" })}>See all feedback</Link>
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                {summary.last30Count > 0 ? (
+                  <Button asChild className="h-11">
+                    <Link href={hrefFor(filter, { status: "reviewed" })}>See reviewed feedback</Link>
+                  </Button>
+                ) : null}
+                {readOnly ? null : (
+                  <Button asChild variant="outline" className="h-11 bg-white">
+                    <Link href="/dashboard/qr">
+                      <QrCodeIcon aria-hidden /> Get more feedback
+                    </Link>
+                  </Button>
+                )}
+              </div>
             ) : (
               <Button asChild variant="outline" className="h-11 bg-white">
                 <Link href="/dashboard/feedback">Clear filters</Link>
@@ -300,10 +321,10 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
           }
         />
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-2">
           {entries.map((entry) => (
             <li key={entry.id}>
-              <FeedbackCard restaurantId={restaurant.id} entry={entry} readOnly={readOnly} />
+              <FeedbackCard restaurantId={restaurant.id} restaurantName={restaurant.name} entry={entry} readOnly={readOnly} />
             </li>
           ))}
         </ul>
