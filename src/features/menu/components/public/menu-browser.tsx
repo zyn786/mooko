@@ -61,14 +61,27 @@ export function MenuBrowser({
         >
           <ArrowLeftIcon className="size-5" aria-hidden />
         </Link>
-        <div className="min-w-0 flex-1">
-          <h1 className="font-heading text-lg leading-tight font-bold">Menu</h1>
-          <p className="truncate text-xs text-muted-foreground">{restaurantName}</p>
-        </div>
         {logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized logo
-          <img src={cldUrl(logoUrl, { width: 72, height: 72 })} alt="" className="size-9 shrink-0 rounded-full object-cover" />
-        ) : null}
+          <img
+            src={cldUrl(logoUrl, { width: 80, height: 80 })}
+            alt=""
+            className="size-10 shrink-0 rounded-full object-cover ring-1 ring-black/10"
+          />
+        ) : (
+          <span
+            aria-hidden
+            className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-lime font-heading text-sm font-bold text-brand-black"
+          >
+            {restaurantName.trim().charAt(0).toUpperCase()}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <h1 className="font-heading text-lg leading-tight font-bold">Menu</h1>
+          <p className="truncate text-xs text-muted-foreground" dir="auto">
+            {restaurantName}
+          </p>
+        </div>
       </header>
 
       {!hasItems && categories.length === 0 ? (
@@ -280,7 +293,8 @@ function MenuRow({
   onSelect: (item: MenuItem) => void
 }) {
   return (
-    <li>
+    // The id lets the dashboard preview scroll to an item after it's edited (not on search results).
+    <li id={label ? undefined : `item-${item.id}`} className="scroll-mt-32">
       <button
         type="button"
         onClick={() => onSelect(item)}

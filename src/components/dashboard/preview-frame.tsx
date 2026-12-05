@@ -1,9 +1,10 @@
 "use client"
 
-import { useCallback, useEffect } from "react"
+import { useCallback, useEffect, useRef } from "react"
 
 /** iPhone 17 screen height in CSS px (402×874; 6.3", 1206×2622 @3x). The page renders at exactly this size. */
 const SCREEN_H = 874
+const SCREEN_W = 402
 /** Vertical room the panel needs besides the screen: sticky top + bottom gap, bezel, gap, share card. */
 const RESERVED = 40 + 40 + 20 + 16 + 98
 
@@ -43,18 +44,50 @@ function prepare(frame: HTMLIFrameElement) {
  * Framing is same-origin only (see next.config.ts); framed views aren't counted as visits.
  * `version` (the restaurant's updated_at) reloads the frame after each save, so edits show at once.
  */
-export function PreviewFrame({ slug, version, page = "" }: { slug: string; version?: string; page?: "" | "/menu" }) {
+export function PreviewFrame({
+  slug,
+  version,
+  page = "",
+  focusId,
+  maxWidth,
+  reserved = RESERVED,
+}: {
+  slug: string
+  version?: string
+  page?: "" | "/menu"
+  /** Element id inside the page to scroll into view (e.g. `item-<uuid>`), after load and when it changes. */
+  focusId?: string
+  /** Width available for the phone (px); the scale shrinks to fit it. */
+  maxWidth?: number
+  /** Vertical room needed besides the screen (px). */
+  reserved?: number
+}) {
   const path = `/b/${slug}${page}`
+  const frameRef = useRef<HTMLIFrameElement | null>(null)
   // The frame can finish loading before hydration attaches onLoad (slow devices, Safari):
   // prepare it on mount too if it's already loaded.
   const ref = useCallback((frame: HTMLIFrameElement | null) => {
+    frameRef.current = frame
     if (frame) prepare(frame)
   }, [])
+
+  const reveal = useCallback(() => {
+    if (!focusId) return
+    try {
+      frameRef.current?.contentDocument?.getElementById(focusId)?.scrollIntoView({ block: "center" })
+    } catch {
+      // Not same-origin: nothing to do.
+    }
+  }, [focusId])
+
+  useEffect(reveal, [reveal])
 
   useEffect(() => {
     const root = document.documentElement
     const fit = () => {
-      const scale = Math.min(1, Math.max(0.55, (window.innerHeight - RESERVED) / SCREEN_H))
+      const byHeight = (window.innerHeight - reserved) / SCREEN_H
+      const byWidth = maxWidth ? (maxWidth - 20) / SCREEN_W : 1
+      const scale = Math.min(1, byWidth, Math.max(0.5, byHeight))
       // CSSOM write (not a style attribute), so the strict style CSP still applies.
       root.style.setProperty("--preview-scale", scale.toFixed(3))
     }
@@ -64,7 +97,7 @@ export function PreviewFrame({ slug, version, page = "" }: { slug: string; versi
       window.removeEventListener("resize", fit)
       root.style.removeProperty("--preview-scale")
     }
-  }, [])
+  }, [maxWidth, reserved])
 
   return (
     <div className="relative mx-auto w-fit rounded-[calc(64px*var(--preview-scale,0.75))] bg-brand-black p-2.5 shadow-[0_24px_60px_rgb(17_17_17/0.22)]">
@@ -76,7 +109,10 @@ export function PreviewFrame({ slug, version, page = "" }: { slug: string; versi
           title={`Live preview: ${page ? "menu" : "restaurant page"} (iPhone 17 size)`}
           className="h-[874px] w-[402px] origin-top-left scale-(--preview-scale,0.75) border-0"
           loading="lazy"
-          onLoad={(e) => prepare(e.currentTarget)}
+          onLoad={(e) => {
+            prepare(e.currentTarget)
+            reveal()
+          }}
         />
         {/* Dynamic Island, to scale. */}
         <span

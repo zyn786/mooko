@@ -228,6 +228,8 @@ test.describe("keyboard", () => {
   test.describe("owner", () => {
     test.use({ storageState: AUTH_FILES.owner })
     test("Esc closes dashboard dialogs and focus returns to the trigger", async ({ page }) => {
+      // From 1024 px the menu editor is an inline pane, not a dialog.
+      test.skip((page.viewportSize()?.width ?? 0) >= 1024, "menu editor is inline on wide screens")
       await page.goto("/dashboard/menu")
       const trigger = page.getByRole("button", { name: "Add category" }).first()
       await trigger.click()

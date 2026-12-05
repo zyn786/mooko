@@ -101,3 +101,56 @@ export const availabilitySchema = z.object({
   itemId: z.uuid(),
   isAvailable: z.boolean(),
 })
+
+/** Show/hide or feature/unfeature one item. At least one flag. */
+export const itemFlagsSchema = z
+  .object({
+    restaurantId: z.uuid(),
+    itemId: z.uuid(),
+    isVisible: z.boolean().optional(),
+    isFeatured: z.boolean().optional(),
+  })
+  .refine((v) => v.isVisible !== undefined || v.isFeatured !== undefined, "Nothing to change.")
+
+export const categoryVisibilitySchema = z.object({
+  restaurantId: z.uuid(),
+  categoryId: z.uuid(),
+  isVisible: z.boolean(),
+})
+
+/** Full new order: every category of the menu, or every item of one category. */
+export const reorderSchema = z.object({
+  restaurantId: z.uuid(),
+  categoryId: z.uuid().optional(),
+  ids: z.array(z.uuid()).min(1).max(500),
+})
+
+export const moveToCategorySchema = z.object({
+  restaurantId: z.uuid(),
+  itemId: z.uuid(),
+  categoryId: z.uuid(),
+})
+
+/** A deleted item row sent back for undo. Same limits as the DB; RLS, FKs and CHECKs apply on insert. */
+export const restoreItemSchema = z.object({
+  restaurantId: z.uuid(),
+  row: z.object({
+    id: z.uuid(),
+    category_id: z.uuid(),
+    name: z.string().trim().min(1).max(80),
+    description: z.string().max(500).nullable(),
+    image_url: z.string().url().max(2048).nullable(),
+    price_minor: z.number().int().min(0).max(100_000_000_000),
+    currency: z.string().length(3),
+    is_available: z.boolean(),
+    is_visible: z.boolean(),
+    is_featured: z.boolean(),
+    serving_size: z.string().max(40).nullable(),
+    prep_minutes: z.number().int().min(1).max(240).nullable(),
+    calories_kcal: z.number().int().min(0).max(10000).nullable(),
+    variants: z
+      .array(z.object({ label: z.string().min(1).max(30), price_minor: z.number().int().min(0) }).strict())
+      .max(MAX_VARIANTS),
+    sort_order: z.number().int().min(0).max(100_000),
+  }),
+})

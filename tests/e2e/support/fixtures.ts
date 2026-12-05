@@ -2,6 +2,23 @@ import { createClient } from "@supabase/supabase-js"
 import { expect, type Locator, type Page } from "@playwright/test"
 
 /**
+ * The menu builder's item/category editor: an inline pane on wide screens (≥1024 px),
+ * a sheet (dialog) on tablets and phones. Both are named "New item", "Edit category", …
+ */
+export function menuEditor(page: Page): Locator {
+  const name = /^(New|Edit) (item|category)$/
+  return page.getByRole("dialog", { name }).or(page.getByRole("complementary", { name }))
+}
+
+/** Deletes a category from the builder: ⋯ → Delete category → confirm. */
+export async function deleteMenuCategory(page: Page, name: string) {
+  await page.getByRole("button", { name: `More actions for ${name}` }).first().click()
+  await page.getByRole("menuitem", { name: "Delete category" }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete category" }).click()
+  await expect(page.getByText("Category deleted.")).toBeVisible({ timeout: 15_000 })
+}
+
+/**
  * Fill and verify, retrying until the value sticks. Under parallel load, hydration
  * can re-render between Playwright's select-all and insert, appending instead of
  * replacing text.

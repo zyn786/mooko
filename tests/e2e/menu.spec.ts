@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { adminClient, AUTH_FILES, E2E, fillStable } from "./support/fixtures"
+import { adminClient, AUTH_FILES, deleteMenuCategory, E2E, fillStable, menuEditor } from "./support/fixtures"
 
 test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
 
@@ -23,14 +23,14 @@ test("owner builds a menu and guests see it with correct prices and availability
 
   // Category
   await o.getByRole("button", { name: "Add category" }).first().click()
-  const catDialog = o.getByRole("dialog")
+  const catDialog = menuEditor(o)
   await fillStable(catDialog.getByLabel("Name"), category)
   await catDialog.getByRole("button", { name: "Add category" }).click()
   await expect(o.getByRole("heading", { name: category })).toBeVisible({ timeout: 15_000 })
 
   // Visible item with a decimal price
   await o.getByRole("button", { name: `Add item to ${category}` }).click()
-  let itemDialog = o.getByRole("dialog")
+  let itemDialog = menuEditor(o)
   await fillStable(itemDialog.getByLabel("Name"), latte)
   await fillStable(itemDialog.getByLabel(/^Price/), "650.50")
   await itemDialog.getByRole("button", { name: "Add item" }).click()
@@ -38,7 +38,7 @@ test("owner builds a menu and guests see it with correct prices and availability
 
   // Hidden item
   await o.getByRole("button", { name: `Add item to ${category}` }).click()
-  itemDialog = o.getByRole("dialog")
+  itemDialog = menuEditor(o)
   await fillStable(itemDialog.getByLabel("Name"), secret)
   await fillStable(itemDialog.getByLabel(/^Price/), "400")
   await itemDialog.getByRole("switch", { name: "Show on public menu" }).click()
@@ -47,11 +47,13 @@ test("owner builds a menu and guests see it with correct prices and availability
 
   // Item with sizes and details: the list shows "from" the cheapest size
   await o.getByRole("button", { name: `Add item to ${category}` }).click()
-  itemDialog = o.getByRole("dialog")
+  itemDialog = menuEditor(o)
   await fillStable(itemDialog.getByLabel("Name"), karahi)
   await itemDialog.getByRole("button", { name: "Sizes", exact: true }).click()
   await fillStable(itemDialog.getByLabel("Size 1 price (PKR)"), "1200")
   await fillStable(itemDialog.getByLabel("Size 2 price (PKR)"), "2200")
+  // Serving size and prep time are folded under "More details".
+  await itemDialog.getByRole("button", { name: /More details/ }).click()
   await fillStable(itemDialog.getByLabel("Serving size"), "Serves 2")
   await fillStable(itemDialog.getByLabel("Prep time (min)"), "25")
   await itemDialog.getByRole("button", { name: "Add item" }).click()
@@ -59,12 +61,14 @@ test("owner builds a menu and guests see it with correct prices and availability
 
   // Invalid price is rejected with a field error
   await o.getByRole("button", { name: `Add item to ${category}` }).click()
-  itemDialog = o.getByRole("dialog")
+  itemDialog = menuEditor(o)
   await fillStable(itemDialog.getByLabel("Name"), "Bad price")
   await fillStable(itemDialog.getByLabel(/^Price/), "12.345")
   await itemDialog.getByRole("button", { name: "Add item" }).click()
   await expect(itemDialog.getByText(/Enter a price like 650/)).toBeVisible()
-  await o.keyboard.press("Escape")
+  // Discard (the unsaved-changes confirm is accepted by the dialog handler).
+  await itemDialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(itemDialog).toBeHidden()
   await noHorizontalOverflow(o)
 
   // Guest view
@@ -94,9 +98,7 @@ test("owner builds a menu and guests see it with correct prices and availability
   await expect(g.getByRole("listitem").filter({ hasText: latte })).toContainText("Sold out")
 
   // Delete the category (and its items)
-  await o.getByRole("button", { name: `More actions for ${category}` }).click()
-  await o.getByRole("menuitem", { name: "Delete category" }).click()
-  await expect(o.getByText("Category deleted.")).toBeVisible({ timeout: 15_000 })
+  await deleteMenuCategory(o, category)
   // Deletes expire the guest cache at once. A guest request already in flight during the delete
   // can re-cache the old menu; that heals on the 60 s refresh, so allow for it under parallel load.
   await expect(async () => {
@@ -125,7 +127,7 @@ test("a double tap on Add category creates exactly one category", async ({ brows
   o.on("dialog", (d) => void d.accept())
   await o.goto("/dashboard/menu")
   await o.getByRole("button", { name: "Add category" }).first().click()
-  const dialog = o.getByRole("dialog")
+  const dialog = menuEditor(o)
   await fillStable(dialog.getByLabel("Name"), name)
   // Two taps ~30 ms apart, faster than React can disable the button.
   await dialog.getByRole("button", { name: "Add category" }).dblclick({ delay: 30 })
@@ -134,8 +136,6 @@ test("a double tap on Add category creates exactly one category", async ({ brows
   const { data } = await adminClient().from("menu_categories").select("id").eq("name", name)
   expect(data ?? []).toHaveLength(1)
 
-  await o.getByRole("button", { name: `More actions for ${name}` }).click()
-  await o.getByRole("menuitem", { name: "Delete category" }).click()
-  await expect(o.getByText("Category deleted.")).toBeVisible({ timeout: 15_000 })
+  await deleteMenuCategory(o, name)
   await owner.close()
 })

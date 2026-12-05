@@ -14,10 +14,13 @@
         "db:types": "supabase gen types typescript --project-id kriyplhzbsveafxbutew --schema public > src/types/database.ts",
         "admin:grant": "node --env-file=.env.local scripts/grant-super-admin.mjs",
         "perf": "node scripts/perf/lighthouse.mjs",
-    "smoke": "node scripts/smoke.mjs",
+        "smoke": "node scripts/smoke.mjs",
         "check:env": "node --env-file=.env.local scripts/check-env.mjs"
     },
     "dependencies": {
+        "@dnd-kit/core": "^6.3.1",
+        "@dnd-kit/sortable": "^10.0.0",
+        "@dnd-kit/utilities": "^3.2.2",
         "@hookform/resolvers": "^7.0.10",
         "@supabase/ssr": "^0.12.7",
         "@supabase/supabase-js": "^2.120.0",

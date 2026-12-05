@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { adminClient, E2E, ensureUser, fillStable, signIn } from "./support/fixtures"
+import { adminClient, E2E, ensureUser, fillStable, menuEditor, signIn } from "./support/fixtures"
 
 /**
  * Phase 9 end-to-end journeys, each in one go as a real person would do it.
@@ -78,12 +78,12 @@ test("owner: sign up → set up restaurant → first menu item → QR code → p
     // First menu: one category, one item
     await page.goto("/dashboard/menu")
     await page.getByRole("button", { name: "Add category" }).first().click()
-    let dialog = page.getByRole("dialog")
+    let dialog = menuEditor(page)
     await fillStable(dialog.getByLabel("Name"), "Chai")
     await dialog.getByRole("button", { name: "Add category" }).click()
     await expect(page.getByRole("heading", { name: "Chai" })).toBeVisible({ timeout: 15_000 })
     await page.getByRole("button", { name: "Add item to Chai" }).click()
-    dialog = page.getByRole("dialog")
+    dialog = menuEditor(page)
     await fillStable(dialog.getByLabel("Name"), "Doodh Patti")
     await fillStable(dialog.getByLabel(/^Price/), "220")
     await dialog.getByRole("button", { name: "Add item" }).click()
