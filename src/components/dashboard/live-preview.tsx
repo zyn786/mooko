@@ -30,22 +30,22 @@ export async function LivePreview({ slug, live, version }: { slug: string; live:
       )}
 
       {qr ? (
-        <section aria-label="Your page link" className="mt-5 flex items-center gap-3 rounded-2xl border bg-white p-2.5">
+        <section aria-label="Share your page" className="mt-5 flex items-center gap-3 rounded-2xl border bg-white p-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- generated data: URL */}
-          <img src={qr} alt={`QR code for ${url}`} width={64} height={64} className="size-16 shrink-0 rounded-lg border p-1" />
+          <img src={qr} alt={`QR code for ${url}`} width={80} height={80} className="size-20 shrink-0 rounded-xl border p-1" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">Open on your phone</p>
-            <p className="truncate text-xs text-muted-foreground" title={url}>
-              {url.replace(/^https?:\/\/(www\.)?/, "")}
-            </p>
-          </div>
-          <div className="flex shrink-0 gap-1">
-            <CopyLinkButton url={url} />
-            <Button asChild variant="outline" size="icon" className="size-9 rounded-lg bg-white">
-              <a href={`/b/${slug}`} target="_blank" rel="noopener" aria-label="Preview" title="Preview in a new tab">
-                <ExternalLinkIcon aria-hidden />
-              </a>
-            </Button>
+            <p className="text-sm font-semibold">Share your page</p>
+            <div className="mt-2 flex h-10 items-center gap-0.5 rounded-full border bg-background pr-1 pl-3.5">
+              <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={url}>
+                {url.replace(/^https?:\/\/(www\.)?/, "")}
+              </span>
+              <CopyLinkButton url={url} />
+              <Button asChild variant="ghost" size="icon" className="hit-target relative size-8 rounded-full">
+                <a href={`/b/${slug}`} target="_blank" rel="noopener" aria-label="Preview" title="Preview in a new tab">
+                  <ExternalLinkIcon aria-hidden />
+                </a>
+              </Button>
+            </div>
           </div>
         </section>
       ) : null}
