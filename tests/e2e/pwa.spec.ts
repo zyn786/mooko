@@ -52,6 +52,17 @@ test("service worker is served uncached and activates", async ({ page, request }
   await waitForServiceWorker(page)
 })
 
+test("photos still load once the service worker controls the page", async ({ page }) => {
+  test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging fixtures with menu photos")
+  // Regression: the worker fetches Cloudinary photos itself, and CSP connect-src blocked them.
+  await waitForServiceWorker(page)
+  await page.goto(`/b/${E2E.restaurantSlug}/menu`)
+  const photos = page.locator('img[src^="https://res.cloudinary.com"]')
+  test.skip((await photos.count()) === 0, "fixture menu has no photos")
+  await photos.first().scrollIntoViewIfNeeded()
+  await expect.poll(() => photos.first().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
+})
+
 test("offline: pages fall back to the offline screen", async ({ page, context }) => {
   await waitForServiceWorker(page)
   await context.setOffline(true)

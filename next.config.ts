@@ -19,7 +19,15 @@ function csp(frameAncestors: "'none'" | "'self'") {
     // Supabase: signed URLs for private images (guest feedback photos in the dashboard).
     "img-src": ["'self'", "data:", "blob:", "https://res.cloudinary.com", supabaseOrigin].filter(Boolean),
     "font-src": ["'self'"],
-    "connect-src": ["'self'", supabaseOrigin, "https://api.cloudinary.com", ...(isDev ? ["ws:"] : [])].filter(Boolean),
+    // res.cloudinary.com: the service worker fetches guest photos to cache them, and a worker's
+    // fetch() is checked against connect-src (img-src alone left every photo broken after install).
+    "connect-src": [
+      "'self'",
+      supabaseOrigin,
+      "https://api.cloudinary.com",
+      "https://res.cloudinary.com",
+      ...(isDev ? ["ws:"] : []),
+    ].filter(Boolean),
     "frame-src": ["'self'", turnstile].filter(Boolean),
     "worker-src": ["'self'"],
     "manifest-src": ["'self'"],

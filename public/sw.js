@@ -10,7 +10,9 @@
  * Never caches: /api, /dashboard, /super-admin, /auth, login/register/onboarding pages, scan links,
  * React Server Component payloads, or any non-GET request. No offline queues.
  */
-const VERSION = "v2"
+// Bump on any change, including CSP header changes: browsers only re-install the worker (and pick up
+// its new CSP) when this file's bytes change.
+const VERSION = "v3"
 const STATIC_CACHE = `mooko-static-${VERSION}`
 const IMAGE_CACHE = `mooko-images-${VERSION}`
 const PAGE_CACHE = `mooko-pages-${VERSION}`
