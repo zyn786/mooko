@@ -22,8 +22,8 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { cldUrl } from "@/lib/cloudinary-url"
-import { formatMoney } from "@/lib/money"
 import { deleteCategory, deleteItem, duplicateItem, moveCategory, moveItem, setItemAvailability } from "../actions"
+import { itemPriceLabel } from "../format"
 import type { Menu } from "../queries"
 import { CategoryDialog } from "./category-dialog"
 import { ItemDialog } from "./item-dialog"
@@ -219,7 +219,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
                         <p className="line-clamp-2 text-sm break-words text-muted-foreground">{item.description}</p>
                       ) : null}
                       <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
-                        <span className="font-semibold tabular-nums">{formatMoney(item.priceMinor, item.currency)}</span>
+                        <span className="font-semibold tabular-nums">{itemPriceLabel(item)}</span>
                         {item.isFeatured ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-brand-lime px-2 py-px text-xs font-semibold text-brand-black">
                             <StarIcon className="size-3" aria-hidden /> Featured

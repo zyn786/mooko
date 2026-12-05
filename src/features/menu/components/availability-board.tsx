@@ -7,7 +7,7 @@ import { cn } from "cn"
 import { EmptyState } from "@/components/dashboard/page-states"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
-import { formatMoney } from "@/lib/money"
+import { itemPriceLabel } from "../format"
 import { setItemAvailability } from "../actions"
 import type { MenuCategory } from "../queries"
 
@@ -94,7 +94,7 @@ export function AvailabilityBoard({ restaurantId, categories }: { restaurantId: 
                         {item.name}
                       </span>
                       <span className="text-sm text-muted-foreground">
-                        {formatMoney(item.priceMinor, item.currency)}
+                        {itemPriceLabel(item)}
                         {available ? "" : " · Sold out"}
                       </span>
                     </label>

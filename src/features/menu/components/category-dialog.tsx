@@ -156,7 +156,7 @@ export function CategoryDialog({
             />
           </div>
 
-          <DialogFooter className="sticky bottom-0 gap-2 border-t bg-background/95 px-5 py-4 backdrop-blur sm:px-6">
+          <DialogFooter className="sticky bottom-0 flex-row gap-2 border-t bg-background/95 px-5 py-4 backdrop-blur sm:px-6 [&>*]:flex-1 sm:[&>*]:flex-none">
             <DialogClose asChild>
               <Button type="button" variant="outline" className="h-11 w-full bg-white sm:w-auto">
                 Cancel

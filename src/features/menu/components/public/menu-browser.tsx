@@ -6,7 +6,7 @@ import { ArrowLeftIcon, SearchIcon, SearchXIcon, UtensilsIcon, XIcon } from "luc
 import { cn } from "cn"
 import { Input } from "@/components/ui/input"
 import { cldUrl } from "@/lib/cloudinary-url"
-import { formatMoney } from "@/lib/money"
+import { itemMetaLine, itemPriceLabel } from "../../format"
 import type { MenuCategory, MenuItem } from "../../queries"
 import { ItemSheet } from "./item-sheet"
 
@@ -255,13 +255,14 @@ function FeaturedCard({ item, eager, onSelect }: { item: MenuItem; eager: boolea
           {item.description ? (
             <span className="mt-1 line-clamp-2 block text-sm text-muted-foreground">{item.description}</span>
           ) : null}
+          {itemMetaLine(item) ? <span className="mt-1 block text-xs text-muted-foreground">{itemMetaLine(item)}</span> : null}
           {!item.isAvailable ? (
             <span className="mt-2 inline-flex">
               <SoldOut />
             </span>
           ) : null}
         </span>
-        <span className="shrink-0 font-heading font-semibold tabular-nums">{formatMoney(item.priceMinor, item.currency)}</span>
+        <span className="shrink-0 font-heading font-semibold tabular-nums">{itemPriceLabel(item)}</span>
       </span>
     </button>
   )
@@ -310,10 +311,11 @@ function MenuRow({
                 !item.isAvailable && "text-muted-foreground line-through",
               )}
             >
-              {formatMoney(item.priceMinor, item.currency)}
+              {itemPriceLabel(item)}
             </span>
           </span>
           {item.description ? <span className="line-clamp-2 text-sm text-muted-foreground">{item.description}</span> : null}
+          {itemMetaLine(item) ? <span className="text-xs text-muted-foreground">{itemMetaLine(item)}</span> : null}
           {!item.isAvailable ? (
             <span className="inline-flex">
               <SoldOut />

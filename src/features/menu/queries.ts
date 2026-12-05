@@ -15,7 +15,15 @@ export type MenuItem = {
   isAvailable: boolean
   isVisible: boolean
   isFeatured: boolean
+  /** e.g. "Serves 2", "250 ml". */
+  servingSize: string | null
+  prepMinutes: number | null
+  caloriesKcal: number | null
+  /** Size/price options; when present, priceMinor is the cheapest. */
+  variants: MenuVariant[]
 }
+
+export type MenuVariant = { label: string; priceMinor: number }
 
 export type MenuCategory = {
   id: string
@@ -44,12 +52,26 @@ type CategoryRow = {
     is_available: boolean
     is_visible: boolean
     is_featured: boolean
+    serving_size: string | null
+    prep_minutes: number | null
+    calories_kcal: number | null
+    variants: unknown
     sort_order: number
   }[]
 }
 
 const SELECT =
-  "id, name, description, is_visible, sort_order, items:menu_items(id, category_id, name, description, image_url, price_minor, currency, is_available, is_visible, is_featured, sort_order)"
+  "id, name, description, is_visible, sort_order, items:menu_items(id, category_id, name, description, image_url, price_minor, currency, is_available, is_visible, is_featured, serving_size, prep_minutes, calories_kcal, variants, sort_order)"
+
+/** The DB checks the shape; this just narrows the JSON type and drops anything unexpected. */
+function parseVariants(value: unknown): MenuVariant[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((v) =>
+    v && typeof v === "object" && typeof v.label === "string" && typeof v.price_minor === "number"
+      ? [{ label: v.label as string, priceMinor: v.price_minor as number }]
+      : [],
+  )
+}
 
 function shape(menuId: string | null, rows: CategoryRow[]): Menu {
   return {
@@ -74,6 +96,10 @@ function shape(menuId: string | null, rows: CategoryRow[]): Menu {
             isAvailable: i.is_available,
             isVisible: i.is_visible,
             isFeatured: i.is_featured,
+            servingSize: i.serving_size,
+            prepMinutes: i.prep_minutes,
+            caloriesKcal: i.calories_kcal,
+            variants: parseVariants(i.variants),
           })),
       })),
   }

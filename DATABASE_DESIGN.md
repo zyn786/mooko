@@ -126,7 +126,14 @@ unique where not null), `birthday date`, `member_code text unique`
 `sort_order`, `is_visible`.
 **menu_items** — `id`, `restaurant_id`, `category_id`, `name`, `description`,
 `image_url`, `price_minor bigint check (>= 0)`, `currency char(3)`, `is_available`,
-`is_visible`, `sort_order`, timestamps.
+`is_visible`, `is_featured`, `sort_order`, timestamps.
+Details (migration `menu_item_details`, 2026-12-05): `serving_size text (1–40)`,
+`prep_minutes smallint (1–240)`, `calories_kcal int (0–10000)`, and
+`variants jsonb` — size/price options `[{label, price_minor}]`, max 6, unique labels,
+whole minor units. CHECK `app.menu_variants_ok(variants, price_minor)`: when options
+exist, `price_minor` must equal the cheapest, so lists keep using it ("from PKR …").
+Stored on the row so item + options save in one statement under the same RLS and
+column grants (staff still can't update items).
 Indexes: `(category_id, sort_order)`, `(restaurant_id)`.
 Reordering via RPC `reorder_menu(restaurant_id, kind, ids uuid[])` in one statement.
 

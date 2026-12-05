@@ -481,6 +481,7 @@ export type Database = {
       }
       menu_items: {
         Row: {
+          calories_kcal: number | null
           category_id: string
           created_at: string
           currency: string
@@ -491,13 +492,17 @@ export type Database = {
           is_featured: boolean
           is_visible: boolean
           name: string
+          prep_minutes: number | null
           price_minor: number
           restaurant_id: string
+          serving_size: string | null
           sort_order: number
           updated_at: string
+          variants: NonNullable<Json>
         }
         ComputedFields: never
         Insert: {
+          calories_kcal?: number | null
           category_id: string
           created_at?: string
           currency?: string
@@ -508,12 +513,16 @@ export type Database = {
           is_featured?: boolean
           is_visible?: boolean
           name: string
+          prep_minutes?: number | null
           price_minor: number
           restaurant_id: string
+          serving_size?: string | null
           sort_order?: number
           updated_at?: string
+          variants?: NonNullable<Json>
         }
         Update: {
+          calories_kcal?: number | null
           category_id?: string
           created_at?: string
           currency?: string
@@ -524,10 +533,13 @@ export type Database = {
           is_featured?: boolean
           is_visible?: boolean
           name?: string
+          prep_minutes?: number | null
           price_minor?: number
           restaurant_id?: string
+          serving_size?: string | null
           sort_order?: number
           updated_at?: string
+          variants?: NonNullable<Json>
         }
         Relationships: [
           {

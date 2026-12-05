@@ -16,6 +16,7 @@ test("owner builds a menu and guests see it with correct prices and availability
   const category = `E2E Drinks ${tag}`
   const latte = `Latte ${tag}`
   const secret = `Secret cake ${tag}`
+  const karahi = `Karahi ${tag}`
 
   const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
   const o = await owner.newPage()
@@ -46,6 +47,18 @@ test("owner builds a menu and guests see it with correct prices and availability
   await itemDialog.getByRole("button", { name: "Add item" }).click()
   await expect(o.getByText(secret)).toBeVisible({ timeout: 15_000 })
 
+  // Item with sizes and details: the list shows "from" the cheapest size
+  await o.getByRole("button", { name: `Add item to ${category}` }).click()
+  itemDialog = o.getByRole("dialog")
+  await fillStable(itemDialog.getByLabel("Name"), karahi)
+  await itemDialog.getByRole("button", { name: "Sizes", exact: true }).click()
+  await fillStable(itemDialog.getByLabel("Size 1 price (PKR)"), "1200")
+  await fillStable(itemDialog.getByLabel("Size 2 price (PKR)"), "2200")
+  await fillStable(itemDialog.getByLabel("Serving size"), "Serves 2")
+  await fillStable(itemDialog.getByLabel("Prep time (min)"), "25")
+  await itemDialog.getByRole("button", { name: "Add item" }).click()
+  await expect(o.getByText(karahi)).toBeVisible({ timeout: 15_000 })
+
   // Invalid price is rejected with a field error
   await o.getByRole("button", { name: `Add item to ${category}` }).click()
   itemDialog = o.getByRole("dialog")
@@ -66,6 +79,14 @@ test("owner builds a menu and guests see it with correct prices and availability
   const row = g.getByRole("listitem").filter({ hasText: latte })
   await expect(row).toContainText(/PKR\s?650\.50/)
   await expect(g.getByText(secret)).toHaveCount(0)
+  const karahiRow = g.getByRole("listitem").filter({ hasText: karahi })
+  await expect(karahiRow).toContainText(/from PKR\s?1,200/)
+  await expect(karahiRow).toContainText("Serves 2 · 25 min")
+  await karahiRow.getByRole("button").click()
+  const sizes = g.getByRole("region", { name: "Sizes and prices" })
+  await expect(sizes).toContainText(/Half\s*PKR\s?1,200/)
+  await expect(sizes).toContainText(/Full\s*PKR\s?2,200/)
+  await g.keyboard.press("Escape")
   await noHorizontalOverflow(g)
 
   // Mark unavailable → guest sees the badge

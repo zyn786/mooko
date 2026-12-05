@@ -13,6 +13,11 @@ const SPACING =
 const RAW_LENGTH = /^-?\d*\.?\d+(px|rem|em)$/
 const EXCEPTIONS = new Set([
   "src/components/honeypot.tsx::-left-[9999px]", // bot trap: off-screen on purpose, not layout spacing
+  // Bottom tab bar is fixed-size like native tab bars, so 5 tabs still fit at 200% text size.
+  "src/components/dashboard/tab-bar.tsx::px-[8px]",
+  "src/components/dashboard/tab-bar.tsx::-top-[4px]",
+  "src/components/dashboard/tab-bar.tsx::-right-[4px]",
+  "src/components/dashboard/tab-bar.tsx::px-[4px]",
 ])
 
 function files(dir: string): string[] {

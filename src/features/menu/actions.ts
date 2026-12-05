@@ -118,8 +118,23 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
   if (!parsed.success) {
     return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
   }
-  const { restaurantId, itemId, requestId, categoryId, name, description, price, imageUrl, isAvailable, isVisible, isFeatured } =
-    parsed.data
+  const {
+    restaurantId,
+    itemId,
+    requestId,
+    categoryId,
+    name,
+    description,
+    price,
+    servingSize,
+    prepMinutes,
+    calories,
+    variants,
+    imageUrl,
+    isAvailable,
+    isVisible,
+    isFeatured,
+  } = parsed.data
   const membership = await requireManagerOf(restaurantId)
   if (!membership) return DENIED
   if (imageUrl && !isRestaurantImageUrl(imageUrl, restaurantId)) {
@@ -134,6 +149,10 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
     description,
     image_url: imageUrl,
     price_minor: price,
+    serving_size: servingSize,
+    prep_minutes: prepMinutes,
+    calories_kcal: calories,
+    variants,
     currency: restaurant?.currency ?? "PKR",
     is_available: isAvailable,
     is_visible: isVisible,
@@ -185,7 +204,9 @@ export async function duplicateItem(input: unknown): Promise<ActionResult> {
   const supabase = await createClient()
   const { data: source, error: readError } = await supabase
     .from("menu_items")
-    .select("category_id, name, description, image_url, price_minor, currency, is_available")
+    .select(
+      "category_id, name, description, image_url, price_minor, currency, is_available, serving_size, prep_minutes, calories_kcal, variants",
+    )
     .eq("id", parsed.data.id)
     .eq("restaurant_id", parsed.data.restaurantId)
     .maybeSingle()

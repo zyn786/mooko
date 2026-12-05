@@ -4,7 +4,7 @@ import { useState } from "react"
 import { ChevronRightIcon, UtensilsIcon } from "lucide-react"
 import { cn } from "cn"
 import { cldUrl } from "@/lib/cloudinary-url"
-import { formatMoney } from "@/lib/money"
+import { itemPriceLabel } from "../../format"
 import type { MenuItem } from "../../queries"
 import { ItemSheet } from "./item-sheet"
 
@@ -46,7 +46,7 @@ export function FeaturedStrip({ items }: { items: MenuItem[] }) {
                   <span className="mt-0.5 block text-sm text-muted-foreground">Sold out</span>
                 ) : null}
               </span>
-              <span className="shrink-0 text-sm font-bold tabular-nums">{formatMoney(item.priceMinor, item.currency)}</span>
+              <span className="shrink-0 text-sm font-bold tabular-nums">{itemPriceLabel(item)}</span>
               <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground/60" aria-hidden />
             </button>
           </li>
