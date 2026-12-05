@@ -136,6 +136,52 @@ It checks:
    Never edit an applied migration; add a new one.
 3. Deploy, then `pnpm smoke https://mooko.app`.
 
+## 6. Backups
+
+| What | How | Kept |
+| --- | --- | --- |
+| Database (automatic) | Supabase **Pro** plan daily backups | 7 days |
+| Database (point in time) | Supabase **PITR** add-on: restore to any second | 7 days (recommended for launch) |
+| Database (off-site) | Weekly `pnpm supabase db dump --linked -f backup-YYYY-MM-DD.sql` (schema) and `--data-only` (data), stored outside Supabase (e.g. an encrypted Google Drive folder) | 8 weeks |
+| Photos | Cloudinary keeps originals; the DB stores only their URLs | Cloudinary account lifetime |
+| Code + migrations | Git (`main`) | Forever |
+
+- The free plan has **no** backups: production must be on Pro before the first customer.
+- **Restore drill, once per quarter:** restore the latest dump into a scratch Supabase project,
+  run `pnpm smoke <scratch-url>` against a preview pointed at it, then delete the project.
+- Dumps contain personal data (owner emails, guest feedback). Keep them encrypted and
+  delete ones older than 8 weeks.
+
+## 7. Rollback plan
+
+Decide within **10 minutes** of a bad release: if `pnpm smoke https://mooko.app` fails, guests
+can't open pages, or error rates jump, roll back first and debug afterwards.
+
+**App only (no new migration in the release)**
+1. Vercel → Deployments → the last good production deployment → **Promote to Production**
+   (instant; no rebuild).
+2. `pnpm smoke https://mooko.app --restaurant <a live slug>`.
+3. Revert the bad commit on `main` so the next deploy doesn't bring it back.
+
+**Release included a migration**
+- Migrations are written to be **additive** (new tables/columns/functions; nothing dropped or
+  renamed in the same release), so the previous app version keeps working against the newer
+  schema. Roll back the app as above and leave the database alone.
+- If the migration itself broke data: put the app in maintenance (promote the previous
+  deployment), then write a **new forward migration** that fixes it. Never edit or delete an
+  applied migration.
+- Last resort (data loss or corruption): restore with PITR to just before the migration ran.
+  Restoring rolls back *everything* written after that point (new feedback, scans, sign-ups),
+  so note the time and tell affected customers.
+
+**What never changes in a rollback:** QR/NFC URLs (`/t/<code>`) and guest page URLs
+(`/b/<slug>`) are permanent; printed codes must keep working on every version.
+
+**Secrets leaked:** rotate in this order: Supabase service role key, `CRON_SECRET` (and the
+Vault copy), Resend, Cloudinary and Turnstile keys. Redeploy after each rotation.
+`APP_ENCRYPTION_KEY` is **not** rotated casually: stored Wi-Fi passwords are encrypted with it,
+so rotating needs a re-encryption step first.
+
 ## Production checklist
 
 - [ ] Resend domain verified: DKIM, SPF (`send`), DMARC `p=none` (→ quarantine after 2 weeks)

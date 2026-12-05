@@ -41,7 +41,14 @@ export async function generateMetadata({ params }: PageProps<"/b/[slug]">): Prom
     title: r.name,
     description,
     alternates: { canonical: `/b/${r.slug}` },
-    openGraph: { title: r.name, description, type: "website", images: image ? [{ url: image, width: 1200, height: 630 }] : [] },
+    // No cover photo: leave `images` out so the default Mooko share image is used.
+    openGraph: {
+      title: r.name,
+      description,
+      type: "website",
+      ...(image ? { images: [{ url: image, width: 1200, height: 630 }] } : {}),
+    },
+    twitter: { card: "summary_large_image", title: r.name, description },
   }
 }
 

@@ -23,6 +23,8 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Mooko", statusBarStyle: "default" },
   icons: { apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }] },
   formatDetection: { telephone: false },
+  openGraph: { type: "website", siteName: "Mooko", locale: "en_PK" },
+  twitter: { card: "summary_large_image" },
 }
 
 export const viewport: Viewport = {

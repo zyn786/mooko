@@ -105,6 +105,29 @@ await check("Web app manifest", async () => {
   assert(m.name && m.icons?.length, "manifest missing name or icons")
 })
 
+// --- Search and sharing -------------------------------------------------------------
+await check("robots.txt: private areas blocked (whole site on non-HTTPS/staging)", async () => {
+  const r = await get("/robots.txt")
+  assert(r.status === 200, `status ${r.status}`)
+  const txt = await r.text()
+  if (isHttps && !base.includes("staging")) {
+    for (const p of ["/dashboard", "/super-admin", "/api/"])
+      assert(txt.includes(`Disallow: ${p}`), `robots.txt doesn't block ${p}`)
+    assert(txt.includes("Sitemap:"), "robots.txt has no Sitemap line")
+  } else assert(/Disallow: \/\s*$/m.test(txt), "non-production robots.txt should block everything")
+})
+await check("sitemap.xml lists the home page", async () => {
+  const r = await get("/sitemap.xml")
+  assert(r.status === 200, `status ${r.status}`)
+  assert((await r.text()).includes("<loc>"), "no <loc> entries")
+})
+await check("Share image (Open Graph) is a PNG and linked from /", async () => {
+  const img = await get("/opengraph-image")
+  assert(img.status === 200 && (img.headers.get("content-type") ?? "").includes("image/png"), `status ${img.status}`)
+  const html = await (await get("/")).text()
+  assert(html.includes('property="og:image"'), "home page has no og:image tag")
+})
+
 // --- Optional: a live restaurant ----------------------------------------------------
 if (restaurant) {
   await check(`/b/${restaurant} is live`, async () => {
