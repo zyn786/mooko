@@ -41,14 +41,20 @@ test.describe("owner", () => {
 
     const tabs = page.getByRole("navigation", { name: "Quick navigation" })
     const preview = page.getByRole("complementary", { name: "Live preview" })
-    if (info.project.name === "desktop") {
+    if (info.project.name.startsWith("desktop")) {
       await expect(tabs).toBeHidden()
-      // e2e-cafe is approved and published, so the phone-frame preview and QR show.
+      // e2e-cafe is approved and published, so the phone-frame preview shows — and only that.
       const frame = preview.frameLocator("iframe")
       await expect(frame.getByRole("heading", { level: 1, name: "E2E Café" })).toBeVisible({ timeout: 20_000 })
+      // Below the phone: the page's QR code with Copy link and Preview (new tab).
       await expect(preview.getByRole("img", { name: /QR code for .*\/b\/e2e-cafe/ })).toBeVisible()
-      await preview.getByRole("tab", { name: "Menu" }).click()
-      await expect(frame.getByRole("heading", { level: 1, name: "Menu" })).toBeVisible({ timeout: 20_000 })
+      await expect(preview.getByRole("button", { name: "Copy link" })).toBeVisible()
+      await expect(preview.getByRole("link", { name: "Preview" })).toHaveAttribute("href", "/b/e2e-cafe")
+      await expect(preview.getByRole("link", { name: "Preview" })).toHaveAttribute("target", "_blank")
+      // View-only: links inside the preview don't navigate away from the restaurant page.
+      await frame.getByRole("link", { name: "View menu" }).click()
+      await page.waitForTimeout(500)
+      await expect(frame.getByRole("heading", { level: 1, name: "E2E Café" })).toBeVisible()
     } else {
       await expect(preview).toBeHidden()
       await tabs.getByRole("link", { name: "QR" }).click()

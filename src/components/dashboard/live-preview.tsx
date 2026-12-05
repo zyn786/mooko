@@ -1,11 +1,13 @@
-import { EyeOffIcon, SmartphoneIcon } from "lucide-react"
+import { ExternalLinkIcon, EyeOffIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { appUrl } from "@/config/env"
 import { qrSvgDataUrl } from "@/lib/qr"
-import { CopyLinkButton, PreviewFrame } from "./preview-frame"
+import { CopyLinkButton } from "./copy-link-button"
+import { PreviewFrame } from "./preview-frame"
 
 /**
- * Desktop-only side panel: the live guest page in a phone frame, plus a QR code to
- * open the same page on a real phone. Only shown when the page is actually public.
+ * Desktop-only side panel: the live guest page in a (view-only) phone frame, and below it
+ * the page's QR code with Copy link and Preview. Only shown when the page is actually public.
  */
 export async function LivePreview({ slug, live, version }: { slug: string; live: boolean; version?: string }) {
   const url = `${appUrl}/b/${slug}`
@@ -28,17 +30,24 @@ export async function LivePreview({ slug, live, version }: { slug: string; live:
       )}
 
       {qr ? (
-        <div className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]">
+        <section aria-label="Your page link" className="mt-5 flex items-center gap-3 rounded-2xl border bg-white p-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element -- generated data: URL */}
-          <img src={qr} alt={`QR code for ${url}`} width={104} height={104} className="size-26 shrink-0 rounded-lg" />
-          <div className="min-w-0 flex-1 space-y-2">
-            <p className="flex items-center gap-1.5 text-sm font-semibold">
-              <SmartphoneIcon className="size-4" aria-hidden /> Check it on your phone
+          <img src={qr} alt={`QR code for ${url}`} width={64} height={64} className="size-16 shrink-0 rounded-lg border p-1" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">Open on your phone</p>
+            <p className="truncate text-xs text-muted-foreground" title={url}>
+              {url.replace(/^https?:\/\/(www\.)?/, "")}
             </p>
-            <p className="text-xs break-all text-muted-foreground">{url.replace(/^https?:\/\//, "")}</p>
-            <CopyLinkButton url={url} />
           </div>
-        </div>
+          <div className="flex shrink-0 gap-1">
+            <CopyLinkButton url={url} />
+            <Button asChild variant="outline" size="icon" className="size-9 rounded-lg bg-white">
+              <a href={`/b/${slug}`} target="_blank" rel="noopener" aria-label="Preview" title="Preview in a new tab">
+                <ExternalLinkIcon aria-hidden />
+              </a>
+            </Button>
+          </div>
+        </section>
       ) : null}
     </aside>
   )
