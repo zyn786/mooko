@@ -1,48 +1,87 @@
 "use client"
 
+import { useCallback, useEffect } from "react"
+
+/** iPhone 17 screen height in CSS px (402×874; 6.3", 1206×2622 @3x). The page renders at exactly this size. */
+const SCREEN_H = 874
+/** Vertical room the panel needs besides the screen: sticky top + bottom gap, bezel, gap, share card. */
+const RESERVED = 40 + 40 + 20 + 16 + 98
+
+const prepared = new WeakSet<Document>()
+
+/** Phone look and view-only behaviour for one loaded document (runs once per document). */
+function prepare(frame: HTMLIFrameElement) {
+  try {
+    const win = frame.contentWindow as (Window & typeof globalThis) | null
+    const doc = frame.contentDocument
+    if (!win || !doc || doc.readyState !== "complete" || doc.URL === "about:blank" || prepared.has(doc)) return
+    prepared.add(doc)
+    // Hide the scrollbar but keep wheel/touch scrolling. A constructed stylesheet (no inline
+    // style on <html>, so no hydration warning; CSP untouched).
+    const sheet = new win.CSSStyleSheet()
+    sheet.replaceSync("html { scrollbar-width: none; overscroll-behavior: contain; }")
+    doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet]
+    // View-only: links that would leave the page do nothing here.
+    doc.addEventListener(
+      "click",
+      (event) => {
+        const link = (event.target as Element | null)?.closest?.("a[href]")
+        if (link && !link.getAttribute("href")!.startsWith("#")) event.preventDefault()
+      },
+      true,
+    )
+  } catch {
+    // Not same-origin (shouldn't happen): leave the frame as is.
+  }
+}
+
 /**
- * The guest page inside a phone frame (320px wide — our smallest supported screen).
+ * The guest page inside an iPhone 17 frame. The page lays out at the real 402×874 screen size;
+ * the whole phone is then scaled (`--preview-scale`, set on <html>) to fit the window height,
+ * so it matches a real iPhone 17 at any desktop size.
  * View-only: links inside the preview don't navigate, so it always shows the restaurant page.
  * Framing is same-origin only (see next.config.ts); framed views aren't counted as visits.
  * `version` (the restaurant's updated_at) reloads the frame after each save, so edits show at once.
  */
 export function PreviewFrame({ slug, version }: { slug: string; version?: string }) {
   const path = `/b/${slug}`
+  // The frame can finish loading before hydration attaches onLoad (slow devices, Safari):
+  // prepare it on mount too if it's already loaded.
+  const ref = useCallback((frame: HTMLIFrameElement | null) => {
+    if (frame) prepare(frame)
+  }, [])
+
+  useEffect(() => {
+    const root = document.documentElement
+    const fit = () => {
+      const scale = Math.min(1, Math.max(0.55, (window.innerHeight - RESERVED) / SCREEN_H))
+      // CSSOM write (not a style attribute), so the strict style CSP still applies.
+      root.style.setProperty("--preview-scale", scale.toFixed(3))
+    }
+    fit()
+    window.addEventListener("resize", fit)
+    return () => {
+      window.removeEventListener("resize", fit)
+      root.style.removeProperty("--preview-scale")
+    }
+  }, [])
 
   return (
-    <div className="relative rounded-[46px] bg-brand-black p-2.5 shadow-[0_24px_60px_rgb(17_17_17/0.22)]">
-      <span aria-hidden className="absolute top-4 left-1/2 z-10 h-5 w-24 -translate-x-1/2 rounded-full bg-brand-black" />
-      <div className="h-[clamp(420px,calc(100dvh-20rem),620px)] w-[320px] overflow-hidden rounded-[36px] bg-background">
+    <div className="relative mx-auto w-fit rounded-[calc(64px*var(--preview-scale,0.75))] bg-brand-black p-2.5 shadow-[0_24px_60px_rgb(17_17_17/0.22)]">
+      <div className="relative h-[calc(874px*var(--preview-scale,0.75))] w-[calc(402px*var(--preview-scale,0.75))] overflow-hidden rounded-[calc(54px*var(--preview-scale,0.75))] bg-background">
         <iframe
+          ref={ref}
           key={`${path}-${version ?? ""}`}
           src={path}
-          title="Live preview: restaurant page"
-          className="size-full border-0"
+          title="Live preview: restaurant page (iPhone 17 size)"
+          className="h-[874px] w-[402px] origin-top-left scale-(--preview-scale,0.75) border-0"
           loading="lazy"
-          onLoad={(e) => {
-            try {
-              const frame = e.currentTarget
-              const win = frame.contentWindow as (Window & typeof globalThis) | null
-              const doc = frame.contentDocument
-              if (!win || !doc) return
-              // Phone look: hide the scrollbar but keep wheel/touch scrolling. A constructed
-              // stylesheet (no inline style on <html>, so no hydration warning; CSP untouched).
-              const sheet = new win.CSSStyleSheet()
-              sheet.replaceSync("html { scrollbar-width: none; overscroll-behavior: contain; }")
-              doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet]
-              // View-only: links and buttons that would leave the page do nothing here.
-              doc.addEventListener(
-                "click",
-                (event) => {
-                  const link = (event.target as Element | null)?.closest?.("a[href]")
-                  if (link && !link.getAttribute("href")!.startsWith("#")) event.preventDefault()
-                },
-                true,
-              )
-            } catch {
-              // Not same-origin (shouldn't happen): leave the frame as is.
-            }
-          }}
+          onLoad={(e) => prepare(e.currentTarget)}
+        />
+        {/* Dynamic Island, to scale. */}
+        <span
+          aria-hidden
+          className="absolute top-[calc(11px*var(--preview-scale,0.75))] left-1/2 h-[calc(37px*var(--preview-scale,0.75))] w-[calc(126px*var(--preview-scale,0.75))] -translate-x-1/2 rounded-full bg-brand-black"
         />
       </div>
     </div>

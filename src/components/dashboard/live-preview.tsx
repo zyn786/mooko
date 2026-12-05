@@ -6,7 +6,7 @@ import { CopyLinkButton } from "./copy-link-button"
 import { PreviewFrame } from "./preview-frame"
 
 /**
- * Desktop-only side panel: the live guest page in a (view-only) phone frame, and below it
+ * Desktop-only side panel: the live guest page in a (view-only) iPhone 17 frame, and below it
  * the page's QR code with Copy link and Preview. Only shown when the page is actually public.
  */
 export async function LivePreview({ slug, live, version }: { slug: string; live: boolean; version?: string }) {
@@ -14,11 +14,14 @@ export async function LivePreview({ slug, live, version }: { slug: string; live:
   const qr = live ? await qrSvgDataUrl(url) : null
 
   return (
-    <aside aria-label="Live preview" className="sticky top-10 hidden w-[340px] shrink-0 space-y-4 self-start xl:block">
+    <aside
+      aria-label="Live preview"
+      className="sticky top-10 hidden w-[max(300px,calc(402px*var(--preview-scale,0.75)+20px))] shrink-0 space-y-4 self-start xl:block"
+    >
       {live ? (
         <PreviewFrame slug={slug} version={version} />
       ) : (
-        <div className="grid h-[clamp(440px,calc(100dvh-17rem),660px)] place-items-center rounded-[46px] border-2 border-dashed bg-white p-8 text-center">
+        <div className="grid h-[calc(874px*var(--preview-scale,0.75)+20px)] place-items-center rounded-[calc(64px*var(--preview-scale,0.75))] border-2 border-dashed bg-white p-8 text-center">
           <div className="space-y-2">
             <EyeOffIcon className="mx-auto size-6 text-muted-foreground" aria-hidden />
             <p className="font-heading font-semibold">Your page isn&apos;t live yet</p>
@@ -30,17 +33,17 @@ export async function LivePreview({ slug, live, version }: { slug: string; live:
       )}
 
       {qr ? (
-        <section aria-label="Share your page" className="mt-5 flex items-center gap-3 rounded-2xl border bg-white p-3">
+        <section aria-label="Share your page" className="flex items-center gap-3 rounded-2xl border bg-white p-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- generated data: URL */}
-          <img src={qr} alt={`QR code for ${url}`} width={80} height={80} className="size-20 shrink-0 rounded-xl border p-1" />
+          <img src={qr} alt={`QR code for ${url}`} width={72} height={72} className="size-18 shrink-0 rounded-xl border p-1" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">Share your page</p>
-            <div className="mt-2 flex h-10 items-center gap-0.5 rounded-full border bg-background pr-1 pl-3.5">
+            <p className="font-heading text-base leading-tight font-bold">Scan with your phone</p>
+            <div className="mt-2 flex h-10 items-center rounded-full border bg-background pr-0.5 pl-3">
               <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={url}>
                 {url.replace(/^https?:\/\/(www\.)?/, "")}
               </span>
               <CopyLinkButton url={url} />
-              <Button asChild variant="ghost" size="icon" className="hit-target relative size-8 rounded-full">
+              <Button asChild variant="ghost" size="icon" className="relative size-8 rounded-full">
                 <a href={`/b/${slug}`} target="_blank" rel="noopener" aria-label="Preview" title="Preview in a new tab">
                   <ExternalLinkIcon aria-hidden />
                 </a>

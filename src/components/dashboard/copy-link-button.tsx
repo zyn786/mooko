@@ -11,7 +11,7 @@ export function CopyLinkButton({ url }: { url: string }) {
       type="button"
       variant="ghost"
       size="icon"
-      className="hit-target relative size-8 rounded-full"
+      className="relative size-8 rounded-full"
       aria-label={copied ? "Link copied" : "Copy link"}
       title={copied ? "Link copied" : "Copy link"}
       onClick={async () => {
