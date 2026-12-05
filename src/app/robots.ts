@@ -6,7 +6,9 @@ import { appUrl } from "@/config/env"
  * (Those pages also send `noindex`; this keeps well-behaved crawlers out entirely.)
  */
 export default function robots(): MetadataRoute.Robots {
-  const production = appUrl.startsWith("https://") && !appUrl.includes("localhost")
+  // *.vercel.app = staging/preview deploys; only the real domain is indexed.
+  const host = new URL(appUrl).hostname
+  const production = appUrl.startsWith("https://") && host !== "localhost" && !host.endsWith(".vercel.app")
   return {
     rules: production
       ? {
