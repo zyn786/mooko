@@ -17,14 +17,14 @@ function Sparkline({ values, highlight }: { values: number[]; highlight: boolean
   const pts = values.map((v, i) => `${(i * step).toFixed(2)},${(22 - (v / max) * 20).toFixed(2)}`)
   return (
     <svg aria-hidden viewBox="0 0 100 24" preserveAspectRatio="none" className="mt-3 h-6 w-full overflow-visible">
-      <polygon points={`0,24 ${pts.join(" ")} 100,24`} className={highlight ? "fill-brand-lime/50" : "fill-black/[0.05]"} />
+      <polygon points={`0,24 ${pts.join(" ")} 100,24`} className={highlight ? "fill-brand-black/10" : "fill-brand-lime/40"} />
       <polyline
         points={pts.join(" ")}
         fill="none"
         strokeWidth="1.5"
         vectorEffect="non-scaling-stroke"
         strokeLinejoin="round"
-        className={highlight ? "stroke-brand-black" : "stroke-black/40"}
+        className={highlight ? "stroke-brand-black" : "stroke-brand-lime-strong"}
       />
     </svg>
   )
@@ -114,10 +114,6 @@ export function StatTile({
               {Math.abs(change)}%
             </span>
             {changeLabel}
-          </span>
-        ) : change === null ? (
-          <span className={cn("mt-1 text-xs", highlight ? "text-brand-black/60" : "text-muted-foreground")}>
-            No earlier data to compare
           </span>
         ) : null}
         {spark ? (

@@ -1,3 +1,5 @@
+import { cn } from "cn"
+
 /** Horizontal bars for the 1–5 star distribution. Bars ≤ 24px, 4px rounded data-end, value at the tip. */
 export function RatingBars({ distribution }: { distribution: Record<1 | 2 | 3 | 4 | 5, number> }) {
   const total = Object.values(distribution).reduce((a, b) => a + b, 0)
@@ -10,10 +12,13 @@ export function RatingBars({ distribution }: { distribution: Record<1 | 2 | 3 | 
         return (
           <li key={star} className="grid grid-cols-[3rem_1fr_4.5rem] items-center gap-3 text-sm">
             <span className="text-muted-foreground">{star} ★</span>
-            <span className="relative h-4" aria-hidden>
+            <span className="relative h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
               {n > 0 ? (
                 <span
-                  className="absolute inset-y-0 left-0 rounded-r bg-brand-black"
+                  className={cn(
+                    "absolute inset-y-0 left-0 rounded-full",
+                    star >= 4 ? "bg-brand-lime-strong" : "bg-brand-black/35",
+                  )}
                   style={{ width: `${(n / max) * 100}%`, minWidth: 4 }}
                 />
               ) : null}

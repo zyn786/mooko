@@ -15,12 +15,22 @@ const longFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numer
 const asDate = (d: string) => new Date(`${d}T00:00:00Z`)
 const num = (n: number) => n.toLocaleString("en-PK")
 
-/** Clean axis maximum: 1, 2, 5 × 10^k. */
-function niceMax(value: number): number {
-  if (value <= 4) return 4
-  const pow = 10 ** Math.floor(Math.log10(value))
-  for (const step of [1, 2, 5, 10]) if (value <= step * pow) return step * pow
-  return 10 * pow
+/** Round axis steps (1, 2, 2.5, 5 × 10^k; whole numbers only) with at most 5 intervals. */
+function niceScale(value: number): { max: number; ticks: number[] } {
+  const target = Math.max(value, 4)
+  let step = 1
+  outer: for (let pow = 1; pow <= 1e9; pow *= 10) {
+    for (const m of [1, 2, 2.5, 5]) {
+      const s = m * pow
+      if (!Number.isInteger(s)) continue
+      if (Math.ceil(target / s) <= 5) {
+        step = s
+        break outer
+      }
+    }
+  }
+  const intervals = Math.max(2, Math.ceil(target / step))
+  return { max: intervals * step, ticks: Array.from({ length: intervals + 1 }, (_, i) => i * step) }
 }
 
 /**
@@ -41,12 +51,11 @@ export function LineChart({ points, label, unit }: { points: Point[]; label: str
     return () => ro.disconnect()
   }, [])
 
-  const max = niceMax(Math.max(0, ...points.map((p) => p.value)))
+  const { max, ticks } = niceScale(Math.max(0, ...points.map((p) => p.value)))
   const innerW = Math.max(0, width - PAD.left - PAD.right)
   const innerH = HEIGHT - PAD.top - PAD.bottom
   const x = (i: number) => PAD.left + (points.length <= 1 ? innerW / 2 : (i / (points.length - 1)) * innerW)
   const y = (v: number) => PAD.top + innerH - (v / max) * innerH
-  const ticks = [0, max / 4, max / 2, (3 * max) / 4, max]
 
   const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join("")
   const area = points.length ? `${line}L${x(points.length - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z` : ""

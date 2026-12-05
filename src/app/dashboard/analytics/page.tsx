@@ -22,7 +22,6 @@ import { cn } from "cn"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { LineChart } from "@/features/analytics/components/line-chart"
 import { RatingBars } from "@/features/analytics/components/rating-bars"
 import { StatTile } from "@/features/analytics/components/stat-tile"
@@ -109,7 +108,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
       <PageHeader title="Analytics" description={`${range.label} · times in ${restaurant.timezone}`} />
 
       {/* Filters: segmented presets + custom dates, one bar. */}
-      <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-2 ring-1 ring-black/[0.05] lg:flex-row lg:items-center lg:justify-between">
+      <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-2 ring-1 ring-black/[0.05] lg:flex-row lg:items-center lg:justify-between lg:pr-3">
         <nav aria-label="Date range" className="flex gap-1 rounded-xl bg-muted p-1">
           {PRESETS.map((preset) => (
             <Link
@@ -127,24 +126,36 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
             </Link>
           ))}
         </nav>
-        <form method="get" className="flex flex-wrap items-end gap-2 px-1 pb-1 lg:pb-0" aria-label="Custom date range">
-          <label className="w-full min-w-0 text-sm sm:w-auto">
-            <span className="mb-1 block text-xs text-muted-foreground">From</span>
-            <Input
-              type="date"
-              name="from"
-              defaultValue={range.from}
-              max={today}
-              required
-              className="h-11 w-full bg-white sm:w-40"
-            />
-          </label>
-          <label className="w-full min-w-0 text-sm sm:w-auto">
-            <span className="mb-1 block text-xs text-muted-foreground">To</span>
-            <Input type="date" name="to" defaultValue={range.to} max={today} required className="h-11 w-full bg-white sm:w-40" />
-          </label>
-          <Button type="submit" className="h-10 w-full sm:w-auto">
-            Apply
+        <form
+          method="get"
+          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 lg:w-[28rem]"
+          aria-label="Custom date range"
+        >
+          {(
+            [
+              ["from", "From", range.from],
+              ["to", "To", range.to],
+            ] as const
+          ).map(([name, text, value]) => (
+            <label
+              key={name}
+              className="flex h-14 min-w-0 cursor-text flex-col justify-center rounded-xl border bg-white px-3 transition-colors focus-within:border-brand-black focus-within:ring-2 focus-within:ring-ring/30 hover:border-brand-black/30"
+            >
+              <span className="text-[0.6875rem] leading-none font-semibold tracking-wide text-muted-foreground uppercase">
+                {text}
+              </span>
+              <input
+                type="date"
+                name={name}
+                defaultValue={value}
+                max={today}
+                required
+                className="mt-1 w-full min-w-0 bg-transparent text-sm font-semibold tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60"
+              />
+            </label>
+          ))}
+          <Button type="submit" size="icon" className="size-12 rounded-full" aria-label="Apply dates" title="Apply dates">
+            <ArrowRightIcon aria-hidden />
           </Button>
         </form>
       </div>
@@ -205,15 +216,23 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
         />
       </section>
 
+      {[t.visitors, t.scans, t.menu_view, t.wifi_reveal, t.review_click].every(
+        (v, i) => percentChange(v, [p.visitors, p.scans, p.menu_view, p.wifi_reveal, p.review_click][i]!) === null,
+      ) ? (
+        <p className="mt-3 text-xs text-muted-foreground">
+          No data from {prevRange.label} yet, so changes against the previous period will show up later.
+        </p>
+      ) : null}
+
       {insights.length ? (
         <ul aria-label="Highlights" className="rise mt-4 grid gap-3 sm:grid-cols-3 [--i:2]">
           {insights.map((i) => (
-            <li key={i.title} className="flex min-w-0 items-center gap-3 rounded-2xl bg-brand-black p-4 text-white">
+            <li key={i.title} className="flex min-w-0 items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-black/[0.05]">
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-lime text-brand-black">
                 <i.icon className="size-4" aria-hidden />
               </span>
               <span className="min-w-0">
-                <span className="block text-xs text-white/60">{i.title}</span>
+                <span className="block text-xs text-muted-foreground">{i.title}</span>
                 <span className="block truncate text-sm font-semibold">{i.body}</span>
               </span>
             </li>
@@ -344,15 +363,13 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
               const Icon = ACTION_ICONS[m]
               const change = percentChange(t[m], p[m])
               return (
-                <li key={m} className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3">
+                <li key={m} className="grid grid-cols-[2.25rem_minmax(0,1fr)_3.5rem] items-start gap-3">
                   <span className="grid size-9 place-items-center rounded-xl bg-muted">
                     <Icon className="size-4" aria-hidden />
                   </span>
                   <span className="min-w-0">
                     <span className="block text-sm font-medium">{METRICS[m].label}</span>
-                    <span className="block truncate text-xs text-muted-foreground" title={METRICS[m].definition}>
-                      {METRICS[m].definition}
-                    </span>
+                    <span className="block text-xs leading-snug text-muted-foreground">{METRICS[m].definition}</span>
                     <span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-muted">
                       <span
                         className="block h-full rounded-full bg-brand-black"
@@ -360,8 +377,10 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
                       />
                     </span>
                   </span>
-                  <span className="text-right">
-                    <span className="block font-heading text-lg font-bold tabular-nums">{t[m].toLocaleString("en-PK")}</span>
+                  <span className="pt-0.5 text-right">
+                    <span className="block font-heading text-lg leading-tight font-bold tabular-nums">
+                      {t[m].toLocaleString("en-PK")}
+                    </span>
                     {change !== null ? (
                       <span
                         className={cn(
