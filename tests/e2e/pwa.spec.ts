@@ -74,7 +74,13 @@ test.describe("cache isolation", () => {
 
   test("private pages and API responses are never stored by the service worker", async ({ page, context }) => {
     await waitForServiceWorker(page)
-    for (const path of ["/dashboard", "/dashboard/menu", "/dashboard/feedback", "/dashboard/settings", `/b/${E2E.restaurantSlug}`]) {
+    for (const path of [
+      "/dashboard",
+      "/dashboard/menu",
+      "/dashboard/feedback",
+      "/dashboard/settings",
+      `/b/${E2E.restaurantSlug}`,
+    ]) {
       await page.goto(path)
       await page.waitForLoadState("networkidle")
     }
@@ -92,8 +98,8 @@ test.describe("cache isolation", () => {
     expect(cached.length).toBeGreaterThan(0)
     for (const entry of cached) {
       expect(entry.url, JSON.stringify(entry)).not.toMatch(/^\/(dashboard|super-admin|api|auth|login)/)
-      // The only HTML document allowed in cache is the offline page.
-      if (entry.type?.includes("text/html")) expect(entry.url).toBe("/offline")
+      // HTML allowed in cache: the offline page and public guest pages (no personal data).
+      if (entry.type?.includes("text/html")) expect(entry.url).toMatch(/^\/(offline|b\/[a-z0-9-]+(\/menu)?)$/)
     }
 
     // Offline, a private page must show the offline screen — never stale private content.
@@ -101,6 +107,23 @@ test.describe("cache isolation", () => {
     await page.goto("/dashboard/feedback").catch(() => undefined)
     await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible()
     await expect(page.getByRole("heading", { name: "Feedback", level: 1 })).toHaveCount(0)
+    await context.setOffline(false)
+  })
+})
+
+test.describe("guest pages offline", () => {
+  test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
+
+  test("a guest page and menu seen once still open without a network", async ({ page, context }) => {
+    await waitForServiceWorker(page)
+    for (const path of [`/b/${E2E.restaurantSlug}`, `/b/${E2E.restaurantSlug}/menu`]) {
+      await page.goto(path)
+      await page.waitForLoadState("networkidle")
+    }
+    await context.setOffline(true)
+    await page.goto(`/b/${E2E.restaurantSlug}/menu`).catch(() => undefined)
+    await expect(page.getByRole("heading", { name: "You're offline" })).toHaveCount(0)
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible()
     await context.setOffline(false)
   })
 })

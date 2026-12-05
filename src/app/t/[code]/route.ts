@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server"
+import { after, NextResponse, type NextRequest } from "next/server"
 import { isValidCode } from "@/features/access-points/code"
 import { visitorSessionHash } from "@/features/engagement/record"
 import { getEntitlement } from "@/lib/subscriptions/entitlement"
@@ -22,18 +22,21 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/t/[co
   const unavailable = NextResponse.redirect(new URL("/unavailable", request.url), { status: 302, headers: noStore })
 
   if (!isValidCode(code)) return notFound
-  if (!(await rateLimit(`scan:${hashIdentifier(await getClientIp())}`, 120, 60))) {
-    return new NextResponse("Too many requests", { status: 429, headers: noStore })
-  }
 
   const admin = createAdminClient()
   if (!admin) return new NextResponse("Unavailable", { status: 503, headers: noStore })
 
-  const { data: ap } = await admin
-    .from("access_points")
-    .select("id, destination, is_active, restaurant:restaurants!inner(slug, id, status, is_published)")
-    .eq("code", code)
-    .maybeSingle()
+  // Rate limit and lookup run in parallel (one database round trip instead of two); the
+  // limit is still enforced before anything is recorded or revealed.
+  const [allowed, { data: ap }] = await Promise.all([
+    rateLimit(`scan:${hashIdentifier(await getClientIp())}`, 120, 60),
+    admin
+      .from("access_points")
+      .select("id, destination, is_active, restaurant:restaurants!inner(slug, id, status, is_published)")
+      .eq("code", code)
+      .maybeSingle(),
+  ])
+  if (!allowed) return new NextResponse("Too many requests", { status: 429, headers: noStore })
 
   if (!ap || !ap.is_active || ap.restaurant.status !== "active" || !ap.restaurant.is_published) {
     return notFound
@@ -41,11 +44,12 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/t/[co
 
   if ((await getEntitlement(ap.restaurant.id)) !== "active") return unavailable
 
-  const { error } = await admin.rpc("record_scan", {
-    p_access_point: ap.id,
-    p_session_hash: await visitorSessionHash(),
+  // Count the scan after the redirect is sent: the guest never waits for the insert.
+  const sessionHash = await visitorSessionHash()
+  after(async () => {
+    const { error } = await admin.rpc("record_scan", { p_access_point: ap.id, p_session_hash: sessionHash })
+    if (error) console.error("[scan] record failed", error.code, error.message)
   })
-  if (error) console.error("[scan] record failed", error.code, error.message)
 
   const path = ap.destination === "menu" ? `/b/${ap.restaurant.slug}/menu` : `/b/${ap.restaurant.slug}`
   return NextResponse.redirect(new URL(path, request.url), { status: 302, headers: noStore })

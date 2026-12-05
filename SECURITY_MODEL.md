@@ -105,7 +105,11 @@ semi-public by nature (shown to every guest); encryption prevents bulk DB exposu
 ## 9. PWA cache isolation
 
 - Service worker caches only: build assets (`/_next/static/*`), fonts, icons, the
-  offline page, and public Cloudinary images.
+  offline page, public Cloudinary images, and the public guest pages `/b/<slug>` and
+  `/b/<slug>/menu` (network-first; the saved copy is used offline or after 3.5 s). Guest
+  page HTML is identical for every visitor (verified 2026-12-05: no cookies, no owner
+  data); the Wi-Fi password is fetched from `/api/wifi` and never cached. A redirect or
+  error response removes the saved copy (e.g. lapsed subscription).
 - Network-only for: `/api/*`, `/wallet*`, `/dashboard*`, `/terminal*`,
   `/super-admin*`, `/auth*`, any request with `Authorization` or Server Action header.
 - Cache cleared on logout (`postMessage` to SW → delete runtime caches).

@@ -24,19 +24,26 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400, headers })
   const { restaurantId } = parsed.data
 
-  const visitor = hashIdentifier(await getClientIp())
-  if (!(await rateLimit(`wifi:${visitor}:${restaurantId}`, 20, 60 * 60))) {
-    return NextResponse.json({ error: "Too many requests. Try again later." }, { status: 429, headers })
-  }
-
   const admin = createAdminClient()
   if (!admin) return NextResponse.json({ error: "Unavailable" }, { status: 503, headers })
 
-  const { data: restaurant } = await admin
-    .from("restaurants")
-    .select("status, is_published, section_visibility")
-    .eq("id", restaurantId)
-    .maybeSingle()
+  // One parallel database round trip instead of four. Every check below still runs before
+  // the password is decrypted or returned; denied requests reveal nothing.
+  const visitor = hashIdentifier(await getClientIp())
+  const [allowed, { data: restaurant }, entitlement, { data: wifi }] = await Promise.all([
+    rateLimit(`wifi:${visitor}:${restaurantId}`, 20, 60 * 60),
+    admin.from("restaurants").select("status, is_published, section_visibility").eq("id", restaurantId).maybeSingle(),
+    getEntitlement(restaurantId),
+    admin
+      .from("restaurant_wifi")
+      .select("ssid, security, password_ciphertext, is_visible")
+      .eq("restaurant_id", restaurantId)
+      .is("branch_id", null)
+      .maybeSingle(),
+  ])
+  if (!allowed) {
+    return NextResponse.json({ error: "Too many requests. Try again later." }, { status: 429, headers })
+  }
   if (
     !restaurant ||
     restaurant.status !== "active" ||
@@ -46,16 +53,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Not found" }, { status: 404, headers })
   }
   // Expired subscription: never reveal Wi-Fi credentials (spec §2/§9).
-  if ((await getEntitlement(restaurantId)) !== "active") {
-    return NextResponse.json({ error: "Not found" }, { status: 404, headers })
-  }
-
-  const { data: wifi } = await admin
-    .from("restaurant_wifi")
-    .select("ssid, security, password_ciphertext, is_visible")
-    .eq("restaurant_id", restaurantId)
-    .is("branch_id", null)
-    .maybeSingle()
+  if (entitlement !== "active") return NextResponse.json({ error: "Not found" }, { status: 404, headers })
   if (!wifi || !wifi.is_visible) return NextResponse.json({ error: "Not found" }, { status: 404, headers })
 
   let password: string | null = null

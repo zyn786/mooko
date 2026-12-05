@@ -1,6 +1,7 @@
 "use client"
 
-import { CheckIcon, ChevronsUpDownIcon } from "lucide-react"
+import { useTransition } from "react"
+import { CheckIcon, ChevronsUpDownIcon, Loader2Icon } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,8 +22,16 @@ function Initial({ name }: { name: string }) {
 }
 
 export function RestaurantSwitcher({ options, activeId }: { options: Option[]; activeId: string }) {
+  const [switching, startSwitch] = useTransition()
   const active = options.find((o) => o.id === activeId) ?? options[0]
   if (!active) return null
+
+  function choose(id: string) {
+    if (id === active?.id) return
+    const fd = new FormData()
+    fd.set("restaurantId", id)
+    startSwitch(() => switchRestaurant(fd))
+  }
 
   const label = (
     <span className="flex min-w-0 items-center gap-3">
@@ -40,22 +49,25 @@ export function RestaurantSwitcher({ options, activeId }: { options: Option[]; a
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border bg-white px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <DropdownMenuTrigger
+        aria-busy={switching}
+        disabled={switching}
+        className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border bg-white px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         {label}
-        <ChevronsUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        {switching ? (
+          <Loader2Icon className="size-4 shrink-0 animate-spin text-muted-foreground" aria-label="Switching restaurant" />
+        ) : (
+          <ChevronsUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuLabel>Switch restaurant</DropdownMenuLabel>
         {options.map((o) => (
-          <form key={o.id} action={switchRestaurant}>
-            <input type="hidden" name="restaurantId" value={o.id} />
-            <DropdownMenuItem asChild>
-              <button type="submit" className="flex w-full items-center gap-2">
-                <span className="min-w-0 flex-1 truncate">{o.name}</span>
-                {o.id === active.id ? <CheckIcon className="size-4" aria-hidden /> : null}
-              </button>
-            </DropdownMenuItem>
-          </form>
+          <DropdownMenuItem key={o.id} onSelect={() => choose(o.id)} className="flex w-full items-center gap-2">
+            <span className="min-w-0 flex-1 truncate">{o.name}</span>
+            {o.id === active.id ? <CheckIcon className="size-4" aria-hidden /> : null}
+          </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

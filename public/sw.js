@@ -4,15 +4,22 @@
  *   - the offline page, icons and manifest (precached)
  *   - hashed Next.js build assets under /_next/static (cache-first, immutable)
  *   - public Cloudinary images (stale-while-revalidate, capped)
+ *   - restaurant guest pages /b/<slug> and /b/<slug>/menu (network-first; the last copy is shown
+ *     when the network is down or slower than 3.5 s). These pages carry no cookies or personal
+ *     data; the Wi-Fi password comes from /api/wifi, which is never cached.
  * Never caches: /api, /dashboard, /super-admin, /auth, login/register/onboarding pages, scan links,
  * React Server Component payloads, or any non-GET request. No offline queues.
  */
-const VERSION = "v1"
+const VERSION = "v2"
 const STATIC_CACHE = `mooko-static-${VERSION}`
 const IMAGE_CACHE = `mooko-images-${VERSION}`
+const PAGE_CACHE = `mooko-pages-${VERSION}`
 const OFFLINE_URL = "/offline"
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png", "/manifest.webmanifest"]
 const MAX_IMAGES = 150
+const MAX_PAGES = 20
+const SLOW_NETWORK_MS = 3500
+const GUEST_PAGE = /^\/b\/[a-z0-9-]+(\/menu)?\/?$/
 
 const PRIVATE_PREFIXES = [
   "/api/", "/dashboard", "/super-admin", "/auth/", "/login", "/forgot-password", "/t/", "/register", "/onboarding",
@@ -26,7 +33,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      const keep = new Set([STATIC_CACHE, IMAGE_CACHE])
+      const keep = new Set([STATIC_CACHE, IMAGE_CACHE, PAGE_CACHE])
       for (const key of await caches.keys()) {
         if (key.startsWith("mooko-") && !keep.has(key)) await caches.delete(key)
       }
@@ -37,7 +44,8 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("message", (event) => {
   if (event.data === "SKIP_WAITING") self.skipWaiting()
-  if (event.data === "CLEAR_RUNTIME_CACHES") event.waitUntil(caches.delete(IMAGE_CACHE))
+  if (event.data === "CLEAR_RUNTIME_CACHES")
+    event.waitUntil(Promise.all([caches.delete(IMAGE_CACHE), caches.delete(PAGE_CACHE)]))
 })
 
 function isPrivate(url) {
@@ -75,11 +83,36 @@ async function staleWhileRevalidate(request) {
   return cached || network
 }
 
+/** Guest page: network-first. Offline or slower than SLOW_NETWORK_MS → last saved copy. */
+async function guestPage(request) {
+  const cache = await caches.open(PAGE_CACHE)
+  const key = new URL(request.url).pathname.replace(/\/$/, "")
+  const network = fetch(request).then(async (response) => {
+    const html = (response.headers.get("Content-Type") || "").includes("text/html")
+    if (response.ok && !response.redirected && html) {
+      await cache.put(key, response.clone())
+      const keys = await cache.keys()
+      for (let i = 0; i < keys.length - MAX_PAGES; i++) await cache.delete(keys[i])
+    } else {
+      await cache.delete(key) // page gone, unpublished or redirected: forget the old copy
+    }
+    return response
+  })
+  const cached = await cache.match(key)
+  if (!cached) return network.catch(() => offlinePage())
+  const slow = new Promise((resolve) => setTimeout(() => resolve(cached), SLOW_NETWORK_MS))
+  return Promise.race([network.catch(() => cached), slow])
+}
+
+async function offlinePage() {
+  return (await caches.match(OFFLINE_URL)) || new Response("You are offline.", { status: 503 })
+}
+
 async function networkWithOfflineFallback(request) {
   try {
     return await fetch(request)
   } catch {
-    return (await caches.match(OFFLINE_URL)) || new Response("You are offline.", { status: 503 })
+    return offlinePage()
   }
 }
 
@@ -106,6 +139,11 @@ self.addEventListener("fetch", (event) => {
     return
   }
 
-  // Public pages are not stored (they change); show the offline page if unreachable.
+  if (request.mode === "navigate" && GUEST_PAGE.test(url.pathname) && !url.search) {
+    event.respondWith(guestPage(request))
+    return
+  }
+
+  // Other public pages are not stored; show the offline page if unreachable.
   if (request.mode === "navigate") event.respondWith(networkWithOfflineFallback(request))
 })

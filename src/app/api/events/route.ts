@@ -1,6 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server"
+import { after, NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
-import { EVENT_TYPES, recordEvent } from "@/features/engagement/record"
+import { EVENT_TYPES, recordEvent, visitorSessionHash } from "@/features/engagement/record"
 import { isSameOrigin } from "@/lib/security/origin"
 
 const bodySchema = z.object({
@@ -13,6 +13,11 @@ const bodySchema = z.object({
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return new NextResponse(null, { status: 403 })
   const parsed = bodySchema.safeParse(await request.json().catch(() => null))
-  if (parsed.success) await recordEvent(parsed.data.restaurantId, parsed.data.type)
+  if (parsed.success) {
+    // Recorded after the response is sent: the beacon reply never waits on the database.
+    const { restaurantId, type } = parsed.data
+    const session = await visitorSessionHash()
+    after(() => recordEvent(restaurantId, type, session))
+  }
   return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } })
 }
