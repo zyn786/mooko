@@ -12,6 +12,7 @@ const roles = [
   ["manager", E2E.managerEmail],
   ["staff", E2E.staffEmail],
   ["outsider", E2E.outsiderEmail],
+  ["big", E2E.bigOwnerEmail],
 ] as const
 
 for (const [role, email] of roles) {
@@ -33,7 +34,10 @@ setup("sign in as super admin with MFA", async ({ page }) => {
   setup.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key")
   await signIn(page, ADMIN_EMAIL, "/super-admin")
   await expect(page.getByRole("heading", { name: "Two-factor verification" })).toBeVisible({ timeout: 20_000 })
-  const keyText = await page.getByText(/Enter this key:/).locator("span.font-mono").textContent({ timeout: 20_000 })
+  const keyText = await page
+    .getByText(/Enter this key:/)
+    .locator("span.font-mono")
+    .textContent({ timeout: 20_000 })
   const secret = keyText!.trim()
 
   // Avoid submitting in the last seconds of a 30 s window.

@@ -83,6 +83,8 @@ _Last updated: 2026-12-03_
 | 12 Subscriptions | ✅ Done | 2026-12-03 | Trial + manual payments; hardened in Phase 10 |
 | 10 Security / E2E | 🟡 In progress | 2026-12-03 | See Phase 10 report below |
 | 11 Production | Not started | | Mumbai project, cron secrets, domain |
+| Readiness 8 Speed | ✅ Done | 2026-12-05 | Branch `production-readiness`; `docs/audit/performance.md` |
+| Readiness 9 Testing | ✅ Done | 2026-12-05 | Cross-browser, responsive, journeys, stress; `docs/audit/testing.md` |
 
 ## Phase 10 report (2026-12-03) — in progress
 

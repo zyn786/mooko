@@ -12,6 +12,10 @@ describe("limitState", () => {
     expect(limitState({ used: 999, limit: null })).toBe("ok")
     expect(limitState({ used: 39, limit: 50 })).toBe("ok") // 78%
     expect(limitState({ used: 40, limit: 50 })).toBe("near")
+    expect(limitState({ used: 79, limit: 100 })).toBe("ok") // 79%
+    expect(limitState({ used: 80, limit: 100 })).toBe("near") // 80%
+    expect(limitState({ used: 100, limit: 100 })).toBe("full") // 100%
+    expect(limitState({ used: 101, limit: 100 })).toBe("full") // over
   })
 })
 

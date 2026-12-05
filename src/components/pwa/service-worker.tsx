@@ -16,6 +16,10 @@ export function ServiceWorkerRegistrar() {
     // `controllerchange` (clients.claim) and must not reload a first-time visitor.
     let updateAccepted = false
     let reloading = false
+    // An update only exists if an older worker already controlled this page when it loaded.
+    // Checking `controller` later is unreliable: Safari reports a first install as "installed"
+    // after clients.claim(), which made first-time visitors see the update toast.
+    const hadController = Boolean(navigator.serviceWorker.controller)
 
     const promptUpdate = (worker: ServiceWorker) => {
       toast("A new version of Mooko is available.", {
@@ -40,11 +44,11 @@ export function ServiceWorkerRegistrar() {
     navigator.serviceWorker
       .register("/sw.js", { scope: "/" })
       .then((registration) => {
-        if (registration.waiting && navigator.serviceWorker.controller) promptUpdate(registration.waiting)
+        if (registration.waiting && hadController) promptUpdate(registration.waiting)
         registration.addEventListener("updatefound", () => {
           const installing = registration.installing
           installing?.addEventListener("statechange", () => {
-            if (installing.state === "installed" && navigator.serviceWorker.controller) promptUpdate(installing)
+            if (installing.state === "installed" && hadController) promptUpdate(installing)
           })
         })
         // Check for updates when the app comes back to the foreground.

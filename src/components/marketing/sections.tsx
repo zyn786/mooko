@@ -371,7 +371,7 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
               />
             </svg>
             {/* Phone lock screen with the NFC banner */}
-            <div className="absolute top-4 right-4 bottom-[-2rem] w-[11.5rem] rounded-[1.75rem] bg-brand-black p-1.5 shadow-[0_24px_40px_-20px_rgb(0_0_0/0.6)] sm:right-8">
+            <div className="absolute top-4 right-4 -bottom-8 w-[11.5rem] rounded-[1.75rem] bg-brand-black p-1.5 shadow-[0_24px_40px_-20px_rgb(0_0_0/0.6)] sm:right-8">
               <div className="flex h-full flex-col rounded-[1.4rem] bg-[linear-gradient(160deg,#2b3324,#111111_70%)] px-2.5 pt-2 text-white">
                 <span className="mx-auto h-4 w-14 rounded-full bg-black" />
                 <span className="mt-2 text-center font-heading text-2xl font-extrabold tracking-tight tabular-nums">9:41</span>

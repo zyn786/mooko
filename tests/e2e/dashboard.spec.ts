@@ -52,7 +52,20 @@ test.describe("owner", () => {
       await expect(preview.getByRole("link", { name: "Preview" })).toHaveAttribute("href", "/b/e2e-cafe")
       await expect(preview.getByRole("link", { name: "Preview" })).toHaveAttribute("target", "_blank")
       // View-only: links inside the preview don't navigate away from the restaurant page.
-      await frame.getByRole("link", { name: "View menu" }).click()
+      // Wait until the frame is made view-only (its load event can lag behind the visible heading).
+      await expect
+        .poll(
+          () =>
+            page.evaluate(
+              () =>
+                document.querySelector("aside iframe") instanceof HTMLIFrameElement &&
+                (document.querySelector("aside iframe") as HTMLIFrameElement).contentDocument?.adoptedStyleSheets.length,
+            ),
+          { timeout: 20_000 },
+        )
+        .toBeGreaterThan(0)
+      // Dispatched: the frame is CSS-scaled to iPhone 17 size, which pointer actionability checks dislike.
+      await frame.getByRole("link", { name: "View menu" }).dispatchEvent("click")
       await page.waitForTimeout(500)
       await expect(frame.getByRole("heading", { level: 1, name: "E2E Café" })).toBeVisible()
     } else {
@@ -77,8 +90,9 @@ test.describe("owner", () => {
   test("edits the profile and the change persists", async ({ page }) => {
     const description = `Fresh coffee, test run ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
     await page.goto("/dashboard/profile")
-    await fillStable(page.getByLabel("Description"), description)
-    await page.getByRole("button", { name: "Save changes" }).click()
+    const save = page.getByRole("button", { name: "Save changes" })
+    await fillStable(page.getByLabel("Description"), description, save)
+    await save.click()
     await expect(page.getByText("Profile saved.")).toBeVisible({ timeout: 15_000 })
     await page.reload()
     await expect(page.getByLabel("Description")).toHaveValue(description)
@@ -87,8 +101,9 @@ test.describe("owner", () => {
 
   test("rejects an invalid slug with a field error", async ({ page }) => {
     await page.goto("/dashboard/profile")
-    await fillStable(page.getByLabel("Web address"), "Not Valid!")
-    await page.getByRole("button", { name: "Save changes" }).click()
+    const save = page.getByRole("button", { name: "Save changes" })
+    await fillStable(page.getByLabel("Web address"), "Not Valid!", save)
+    await save.click()
     await expect(page.getByText(/lowercase letters, numbers and single hyphens/i)).toBeVisible()
   })
 

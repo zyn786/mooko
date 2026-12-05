@@ -2,9 +2,7 @@ import { expect, test, type Page } from "@playwright/test"
 import { adminClient, AUTH_FILES, fillStable } from "./support/fixtures"
 
 async function noHorizontalOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  )
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
@@ -25,9 +23,14 @@ test("one-page site: all sections on the home page, one h1, no horizontal overfl
 test("old page URLs redirect to their section", async ({ page }) => {
   // /pricing is a real page since step 3; the rest are sections of the home page.
   for (const id of ["features", "how-it-works", "about", "contact"]) {
-    await page.goto(`/${id}`)
-    await expect(page).toHaveURL(new RegExp(`/#${id}$`))
+    const res = await page.request.get(`/${id}`, { maxRedirects: 0 })
+    expect(res.status(), id).toBe(308)
+    expect(res.headers().location, id).toMatch(new RegExp(`/#${id}$`))
   }
+  // One followed in the browser (more would be same-page hash jumps, which Firefox doesn't
+  // report as navigations).
+  await page.goto("/about")
+  await expect(page).toHaveURL(/\/#about$/)
 })
 
 test("navigation reaches every page (menu sheet on phones)", async ({ page }) => {
@@ -56,7 +59,10 @@ test("pricing shows the active plans from the database", async ({ page }) => {
 
 test("contact: WhatsApp link and form validation", async ({ page }) => {
   await page.goto("/#contact")
-  await expect(page.getByRole("link", { name: /Chat on WhatsApp/ }).first()).toHaveAttribute("href", /^https:\/\/wa\.me\/923249294234/)
+  await expect(page.getByRole("link", { name: /Chat on WhatsApp/ }).first()).toHaveAttribute(
+    "href",
+    /^https:\/\/wa\.me\/923249294234/,
+  )
   await page.getByRole("button", { name: "Send message" }).click()
   await expect(page.getByText("Enter your name.")).toBeVisible()
   await fillStable(page.getByLabel("Your name"), "Bilal")

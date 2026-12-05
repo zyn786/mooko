@@ -1,6 +1,6 @@
 "use client"
 
-import { useDeferredValue, useMemo, useState } from "react"
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowLeftIcon, SearchIcon, SearchXIcon, UtensilsIcon, XIcon } from "lucide-react"
 import { cn } from "cn"
@@ -31,6 +31,14 @@ export function MenuBrowser({
   const [active, setActive] = useState<string>(ALL)
   const [selected, setSelected] = useState<MenuItem | null>(null)
   const deferred = useDeferredValue(query)
+  const searchRef = useRef<HTMLInputElement>(null)
+
+  // A guest can type before the page is interactive (slow phones, Safari). React keeps the
+  // server value ("") and would ignore that text, so adopt it once hydrated.
+  useEffect(() => {
+    const typed = searchRef.current?.value
+    if (typed) setQuery(typed)
+  }, [])
 
   const allItems = useMemo(() => categories.flatMap((c) => c.items.map((item) => ({ item, category: c.name }))), [categories])
   const featured = useMemo(() => allItems.filter((x) => x.item.isFeatured).map((x) => x.item), [allItems])
@@ -74,6 +82,7 @@ export function MenuBrowser({
                 aria-hidden
               />
               <Input
+                ref={searchRef}
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -130,7 +139,7 @@ export function MenuBrowser({
                       aria-pressed={active === c.id}
                       onClick={() => setActive(c.id)}
                       className={cn(
-                        "min-h-10 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
+                        "min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
                         active === c.id
                           ? "border-brand-black bg-brand-black text-white"
                           : "bg-white text-muted-foreground hover:text-foreground",

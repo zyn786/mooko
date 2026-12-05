@@ -74,6 +74,87 @@ export default async function globalSetup() {
     .eq("id", cafeId)
   await admin.from("restaurants").update({ is_published: false }).eq("id", otherId)
 
+  await ensureBigFixture()
+
+  /**
+   * Stress fixture (Phase 9 edge cases): long mixed Urdu/English name, 150 menu items with
+   * photos (long and Urdu item names), 3 branches, 10 team members. Menu rebuilt only when counts drift.
+   */
+  async function ensureBigFixture() {
+    const bigOwnerId = await ensureUser(E2E.bigOwnerEmail, "E2E Big Owner")
+    const id = await ensureRestaurant(E2E.bigRestaurantSlug, E2E.bigRestaurantName)
+    await ensureMember(id, bigOwnerId, "owner")
+    await ensureFreshTrial(id)
+    await admin
+      .from("restaurants")
+      .update({
+        name: E2E.bigRestaurantName,
+        status: "active",
+        is_published: true,
+        description: "چائے، پراٹھا اور بہت کچھ. Chai, parathas and a very long list of things guests might want to try.",
+        city: "Lahore",
+      })
+      .eq("id", id)
+
+    const branchNames = ["Gulberg", "DHA Phase 5 — Commercial Area", "ماڈل ٹاؤن"]
+    const { count: branchCount } = await admin
+      .from("restaurant_branches")
+      .select("id", { count: "exact", head: true })
+      .eq("restaurant_id", id)
+    for (let i = branchCount ?? 0; i < 3; i++) {
+      await admin.from("restaurant_branches").insert({ restaurant_id: id, name: branchNames[i]! })
+    }
+    const { count: teamCount } = await admin
+      .from("restaurant_members")
+      .select("id", { count: "exact", head: true })
+      .eq("restaurant_id", id)
+    for (let i = teamCount ?? 0; i < 10; i++) {
+      await admin.from("restaurant_members").insert({
+        restaurant_id: id,
+        invited_email: `e2e-big-team-${i}@test.mooko.app`,
+        role: i % 2 ? "staff" : "manager",
+        status: "invited",
+      })
+    }
+
+    const { count: itemCount } = await admin
+      .from("menu_items")
+      .select("id", { count: "exact", head: true })
+      .eq("restaurant_id", id)
+    if (itemCount === 150) return
+    await admin.from("menus").delete().eq("restaurant_id", id)
+    const { data: menu, error: menuError } = await admin.from("menus").insert({ restaurant_id: id }).select("id").single()
+    if (menuError) throw menuError
+    const photo = "https://res.cloudinary.com/demo/image/upload/sample.jpg"
+    const categories = ["چائے · Chai", "Coffee", "Breakfast & all-day parathas", "Snacks", "Desserts", "Cold drinks"]
+    for (const [ci, name] of categories.entries()) {
+      const { data: cat, error: catError } = await admin
+        .from("menu_categories")
+        .insert({ restaurant_id: id, menu_id: menu.id, name, sort_order: ci })
+        .select("id")
+        .single()
+      if (catError) throw catError
+      const rows = Array.from({ length: 25 }, (_, i) => ({
+        restaurant_id: id,
+        category_id: cat.id,
+        sort_order: i,
+        name:
+          i === 0
+            ? "Extraordinarily long item name with saffron cardamom pistachio and rose syrup"
+            : i % 5 === 1
+              ? `کشمیری چائے ${ci}-${i}`
+              : `Item ${ci}-${i + 1}`,
+        description: i % 3 ? "Slow-cooked and served hot. Ask our team about allergens and the specials of the day." : null,
+        image_url: i % 4 === 3 ? null : photo,
+        price_minor: 15000 + i * 2500,
+        is_featured: ci === 0 && i < 3,
+        is_available: i % 9 !== 8,
+      }))
+      const { error } = await admin.from("menu_items").insert(rows)
+      if (error) throw error
+    }
+  }
+
   /** Stable public menu: a featured item, a searchable item, and an empty category. */
   async function ensureMenuFixtures(restaurantId: string) {
     let { data: menu } = await admin.from("menus").select("id").eq("restaurant_id", restaurantId).limit(1).maybeSingle()

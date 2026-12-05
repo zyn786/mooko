@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { adminClient, E2E } from "./support/fixtures"
+import { adminClient, E2E, openUntilVisible } from "./support/fixtures"
 
 test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
 
@@ -69,11 +69,8 @@ test.describe("menu", () => {
     await expect(page.getByRole("region", { name: "Featured" })).toHaveCount(0)
     await expect(page.getByRole("region", { name: "E2E Empty" })).toBeVisible()
     await page.getByRole("button", { name: "All", exact: true }).click()
-    await page
-      .getByRole("button", { name: /Fixture Kashmiri Chai/ })
-      .first()
-      .click()
     const sheet = page.getByRole("dialog")
+    await openUntilVisible(page.getByRole("button", { name: /Fixture Kashmiri Chai/ }).first(), sheet)
     await expect(sheet.getByRole("heading", { name: "Fixture Kashmiri Chai" })).toBeVisible()
     await expect(sheet).toContainText(/PKR\s?380\.50/)
     await expect(sheet).toContainText("Pink tea with pistachio")
@@ -95,6 +92,9 @@ test.describe("feedback copy", () => {
 
 test.describe("feedback sheet", () => {
   test("opens over the restaurant page; contact consent needs a phone or email", async ({ page }, info) => {
+    // Open item (docs/audit/testing.md): headless Firefox's content process crashes when a star
+    // is selected in this sheet; not reproduced outside the runner. Other engines cover the flow.
+    test.fixme(info.project.name === "desktop-firefox", "headless Firefox crashes selecting a star in the sheet")
     await page.goto(`/b/${E2E.restaurantSlug}`)
     await page
       .getByRole("navigation", { name: "Quick actions" })
@@ -105,6 +105,8 @@ test.describe("feedback sheet", () => {
     await expect(page).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}$`))
     await noHorizontalOverflow(page)
 
+    // Let the opening animation finish before tapping.
+    await sheet.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null))))
     // Radios are visually hidden inside a scrolling sheet: dispatch the click directly.
     await sheet.getByRole("radio", { name: /^4 stars/ }).dispatchEvent("click")
     await expect(sheet.getByRole("radio", { name: /^4 stars/ })).toBeChecked()
@@ -146,6 +148,7 @@ test.describe("menu navigation", () => {
 
   test("swipe left opens the menu; old game link lands on the guest page", async ({ page }, info) => {
     test.skip(!info.project.use.hasTouch, "touch gesture")
+    test.skip(info.project.name.includes("safari"), "WebKit has no Touch constructor for synthetic swipes (covered on Chromium)")
     const menuUrl = new RegExp(`/b/${E2E.restaurantSlug}/menu$`)
     await page.goto(`/b/${E2E.restaurantSlug}`)
     // Retry until hydration has attached the listeners.
@@ -216,7 +219,8 @@ test.describe("compact title bar", () => {
     await expect(bar).toHaveAttribute("aria-hidden", "true")
     await expect(bar).toContainText("E2E Café")
     await expect(async () => {
-      await page.mouse.wheel(0, 1500)
+      // Scroll via script: mobile WebKit has no mouse wheel.
+      await page.evaluate(() => window.scrollBy({ top: 1500, behavior: "instant" }))
       await expect(bar).toHaveAttribute("aria-hidden", "false", { timeout: 1_000 })
     }).toPass({ timeout: 10_000 })
     await expect(bar).toHaveAttribute("aria-hidden", "false")

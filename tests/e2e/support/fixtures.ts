@@ -6,10 +6,21 @@ import { expect, type Locator, type Page } from "@playwright/test"
  * can re-render between Playwright's select-all and insert, appending instead of
  * replacing text.
  */
-export async function fillStable(field: Locator, value: string) {
+export async function fillStable(field: Locator, value: string, enables?: Locator) {
   await expect(async () => {
+    // Text typed before hydration is in the DOM but unseen by the form: retype until it counts.
+    await field.fill("")
     await field.fill(value)
     await expect(field).toHaveValue(value, { timeout: 1_000 })
+    if (enables) await expect(enables).toBeEnabled({ timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
+}
+
+/** Click until `target` shows (a click before hydration does nothing). */
+export async function openUntilVisible(trigger: Locator, target: Locator) {
+  await expect(async () => {
+    if (!(await target.isVisible())) await trigger.click()
+    await expect(target).toBeVisible({ timeout: 1_000 })
   }).toPass({ timeout: 15_000 })
 }
 
@@ -24,6 +35,10 @@ export const E2E = {
   outsiderEmail: "e2e-outsider@test.mooko.app",
   restaurantSlug: "e2e-cafe",
   otherRestaurantSlug: "e2e-other-cafe",
+  /** Stress fixture: long Urdu/English name, 150 items with photos, 3 branches, 10 team members. */
+  bigOwnerEmail: "e2e-big-owner@test.mooko.app",
+  bigRestaurantSlug: "e2e-big-cafe",
+  bigRestaurantName: "کیفے لاہور · The Extraordinarily Long Chai House",
 }
 
 /** Saved sessions written by auth.setup.ts and reused by specs. */
@@ -32,6 +47,7 @@ export const AUTH_FILES = {
   manager: "tests/e2e/.auth/manager.json",
   staff: "tests/e2e/.auth/staff.json",
   outsider: "tests/e2e/.auth/outsider.json",
+  big: "tests/e2e/.auth/big.json",
   /** Super Admin with an MFA-verified (AAL2) session. */
   admin: "tests/e2e/.auth/admin.json",
 } as const
@@ -65,7 +81,5 @@ export async function signIn(page: Page, email: string, next = "/dashboard") {
   const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email })
   if (error) throw error
   const tokenHash = data.properties.hashed_token
-  await page.goto(
-    `/auth/callback?token_hash=${encodeURIComponent(tokenHash)}&type=magiclink&next=${encodeURIComponent(next)}`,
-  )
+  await page.goto(`/auth/callback?token_hash=${encodeURIComponent(tokenHash)}&type=magiclink&next=${encodeURIComponent(next)}`)
 }
