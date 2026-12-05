@@ -5,8 +5,8 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   CopyPlusIcon,
+  EllipsisIcon,
   EyeOffIcon,
-  ImageIcon,
   PencilIcon,
   PlusIcon,
   SearchIcon,
@@ -20,10 +20,17 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Switch } from "@/components/ui/switch"
 import { cldUrl } from "@/lib/cloudinary-url"
 import { deleteCategory, deleteItem, duplicateItem, moveCategory, moveItem, setItemAvailability } from "../actions"
-import { itemPriceLabel } from "../format"
+import { itemMetaLine, itemPriceLabel } from "../format"
 import type { Menu } from "../queries"
 import { CategoryDialog } from "./category-dialog"
 import { ItemDialog } from "./item-dialog"
@@ -202,111 +209,147 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
           </CardHeader>
           <CardContent className="space-y-3">
             {category.items.length ? (
-              <ul className="divide-y rounded-xl border">
-                {category.items.map((item, ii) => (
-                  <li key={item.id} className="flex flex-wrap items-center gap-3 p-3">
-                    <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted">
-                      {item.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- Cloudinary thumbnail
-                        <img src={cldUrl(item.imageUrl, { width: 112, height: 112 })} alt="" className="size-full object-cover" />
-                      ) : (
-                        <ImageIcon className="size-5 text-muted-foreground" aria-hidden />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1 basis-40">
-                      <p className={cn("font-medium break-words", !item.isAvailable && "text-muted-foreground")}>{item.name}</p>
-                      {item.description ? (
-                        <p className="line-clamp-2 text-sm break-words text-muted-foreground">{item.description}</p>
-                      ) : null}
-                      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
-                        <span className="font-semibold tabular-nums">{itemPriceLabel(item)}</span>
-                        {item.isFeatured ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-brand-lime px-2 py-px text-xs font-semibold text-brand-black">
-                            <StarIcon className="size-3" aria-hidden /> Featured
-                          </span>
-                        ) : null}
-                        {!item.isAvailable ? (
-                          <span className="rounded-full bg-amber-100 px-2 py-px text-xs font-semibold text-amber-900">
-                            Sold out
-                          </span>
-                        ) : null}
-                        {!item.isVisible ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-px text-xs font-semibold text-muted-foreground">
-                            <EyeOffIcon className="size-3" aria-hidden /> Hidden
-                          </span>
-                        ) : null}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-end max-sm:border-t max-sm:pt-2">
-                      <label className="mr-2 flex items-center gap-2 text-xs text-muted-foreground">
-                        <Switch
-                          checked={item.isAvailable}
-                          disabled={pending}
-                          onCheckedChange={(v) =>
-                            run(() => setItemAvailability({ restaurantId, itemId: item.id, isAvailable: v }))
-                          }
-                          aria-label={`${item.name} available`}
-                        />
-                        <span className="hidden sm:inline">{item.isAvailable ? "Available" : "Unavailable"}</span>
-                      </label>
-                      {searching ? null : (
-                        <>
-                          <Button
-                            variant="ghost"
-                            size="icon-lg"
-                            aria-label={`Move ${item.name} up`}
-                            disabled={pending || ii === 0}
-                            onClick={() => run(() => moveItem({ restaurantId, id: item.id, direction: "up" }), true)}
+              <ul className="divide-y overflow-hidden rounded-2xl border bg-white">
+                {category.items.map((item, ii) => {
+                  const meta = itemMetaLine(item)
+                  return (
+                    <li key={item.id} className={cn("flex gap-3 p-3 sm:gap-4", !item.isVisible && "bg-muted/30")}>
+                      <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-muted sm:size-20">
+                        {item.imageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- Cloudinary thumbnail
+                          <img
+                            src={cldUrl(item.imageUrl, { width: 160, height: 160 })}
+                            alt=""
+                            className={cn("size-full object-cover", !item.isAvailable && "opacity-60 grayscale")}
+                          />
+                        ) : (
+                          <UtensilsIcon className="size-5 text-muted-foreground/60" aria-hidden />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-3">
+                          <p
+                            className={cn(
+                              "font-heading leading-snug font-semibold break-words",
+                              !item.isAvailable && "text-muted-foreground",
+                            )}
                           >
-                            <ArrowUpIcon />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-lg"
-                            aria-label={`Move ${item.name} down`}
-                            disabled={pending || ii === category.items.length - 1}
-                            onClick={() => run(() => moveItem({ restaurantId, id: item.id, direction: "down" }), true)}
+                            {item.name}
+                          </p>
+                          <span
+                            className={cn(
+                              "shrink-0 font-heading font-semibold whitespace-nowrap tabular-nums",
+                              !item.isAvailable && "text-muted-foreground line-through",
+                            )}
                           >
-                            <ArrowDownIcon />
-                          </Button>
-                        </>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="icon-lg"
-                        aria-label={`Duplicate ${item.name}`}
-                        disabled={pending}
-                        onClick={() => run(() => duplicateItem({ restaurantId, id: item.id }))}
-                      >
-                        <CopyPlusIcon />
-                      </Button>
-                      <ItemDialog
-                        restaurantId={restaurantId}
-                        categories={categoryOptions}
-                        defaultCategoryId={category.id}
-                        item={item}
-                        currency={currency}
-                        trigger={
-                          <Button variant="ghost" size="icon-lg" aria-label={`Edit ${item.name}`}>
-                            <PencilIcon />
-                          </Button>
-                        }
-                      />
-                      <Button
-                        variant="ghost"
-                        size="icon-lg"
-                        className="text-destructive"
-                        aria-label={`Delete ${item.name}`}
-                        disabled={pending}
-                        onClick={() => {
-                          if (window.confirm(`Delete “${item.name}”?`)) run(() => deleteItem({ restaurantId, id: item.id }))
-                        }}
-                      >
-                        <Trash2Icon />
-                      </Button>
-                    </div>
-                  </li>
-                ))}
+                            {itemPriceLabel(item)}
+                          </span>
+                        </div>
+                        {item.description ? (
+                          <p className="mt-0.5 line-clamp-1 text-sm break-words text-muted-foreground">{item.description}</p>
+                        ) : null}
+                        {meta || item.variants.length || item.isFeatured || !item.isAvailable || !item.isVisible ? (
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+                            {item.isFeatured ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-brand-lime px-2 py-0.5 font-semibold text-brand-black">
+                                <StarIcon className="size-3" aria-hidden /> Featured
+                              </span>
+                            ) : null}
+                            {!item.isAvailable ? (
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900">Sold out</span>
+                            ) : null}
+                            {!item.isVisible ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-brand-black px-2 py-0.5 font-semibold text-white">
+                                <EyeOffIcon className="size-3" aria-hidden /> Hidden
+                              </span>
+                            ) : null}
+                            {item.variants.length ? (
+                              <span className="rounded-full border px-2 py-0.5 font-medium">{item.variants.length} sizes</span>
+                            ) : null}
+                            {meta ? <span className="text-muted-foreground">{meta}</span> : null}
+                          </div>
+                        ) : null}
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          <label className="flex min-h-9 items-center gap-2 text-xs font-medium text-muted-foreground">
+                            <Switch
+                              checked={item.isAvailable}
+                              disabled={pending}
+                              onCheckedChange={(v) =>
+                                run(() => setItemAvailability({ restaurantId, itemId: item.id, isAvailable: v }))
+                              }
+                              aria-label={`${item.name} available`}
+                            />
+                            {item.isAvailable ? "Available" : "Sold out"}
+                          </label>
+                          <div className="flex items-center gap-0.5">
+                            <ItemDialog
+                              restaurantId={restaurantId}
+                              categories={categoryOptions}
+                              defaultCategoryId={category.id}
+                              item={item}
+                              currency={currency}
+                              trigger={
+                                <Button variant="ghost" size="sm" className="h-9" aria-label={`Edit ${item.name}`}>
+                                  <PencilIcon aria-hidden /> <span className="max-sm:sr-only">Edit</span>
+                                </Button>
+                              }
+                            />
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon-lg"
+                                  className="size-9"
+                                  aria-label={`More actions for ${item.name}`}
+                                  disabled={pending}
+                                >
+                                  <EllipsisIcon aria-hidden />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="min-w-44">
+                                {searching ? null : (
+                                  <>
+                                    <DropdownMenuItem
+                                      className="min-h-11"
+                                      disabled={ii === 0}
+                                      onSelect={() => run(() => moveItem({ restaurantId, id: item.id, direction: "up" }), true)}
+                                    >
+                                      <ArrowUpIcon aria-hidden /> Move up
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      className="min-h-11"
+                                      disabled={ii === category.items.length - 1}
+                                      onSelect={() => run(() => moveItem({ restaurantId, id: item.id, direction: "down" }), true)}
+                                    >
+                                      <ArrowDownIcon aria-hidden /> Move down
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                                <DropdownMenuItem
+                                  className="min-h-11"
+                                  onSelect={() => run(() => duplicateItem({ restaurantId, id: item.id }))}
+                                >
+                                  <CopyPlusIcon aria-hidden /> Duplicate
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  className="min-h-11"
+                                  onSelect={() => {
+                                    if (window.confirm(`Delete “${item.name}”?`))
+                                      run(() => deleteItem({ restaurantId, id: item.id }))
+                                  }}
+                                >
+                                  <Trash2Icon aria-hidden /> Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </div>
+                      </div>
+                    </li>
+                  )
+                })}
               </ul>
             ) : (
               <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed bg-background/60 px-4 py-8 text-center">
