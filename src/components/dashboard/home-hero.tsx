@@ -99,7 +99,7 @@ export function HomeHero({
                 <span className="break-words">{name}</span>
                 {badge}
                 <ArrowUpRightIcon
-                  className="size-5 shrink-0 text-white/60 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-lime motion-reduce:transition-none"
+                  className="size-5 shrink-0 text-white/60 transition-transform duration-200 group-hover:text-brand-lime motion-reduce:transition-none"
                   aria-hidden
                 />
                 <span className="sr-only"> — view public page (opens in a new tab)</span>

@@ -428,18 +428,16 @@
     transform: translate(-50%, -50%);
   }
 }
+/* Press feedback without moving anything: shrinking made big tiles and buttons look like they
+   drifted under the finger. Instant dim on press, quick fade back on release. */
 @utility pressable {
   transition:
-    transform 160ms var(--ease-ios),
+    opacity 160ms ease,
     background-color 160ms ease,
     box-shadow 160ms ease;
   &:active {
-    transform: scale(0.97);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    &:active {
-      transform: none;
-    }
+    opacity: 0.72;
+    transition-duration: 0ms;
   }
 }
 @utility safe-pt {

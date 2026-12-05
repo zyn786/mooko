@@ -32,7 +32,7 @@ export default function HomePage() {
               <Button asChild size="lg" className="group h-12 rounded-full px-7 text-base">
                 <Link href="/register">
                   Register your restaurant{" "}
-                  <ArrowRightIcon className="transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden />
+                  <ArrowRightIcon className="transition-transform duration-300" aria-hidden />
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="h-12 rounded-full bg-white px-7 text-base">

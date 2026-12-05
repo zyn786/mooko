@@ -48,7 +48,7 @@ export function LoginForm() {
       <Button
         type="submit"
         size="lg"
-        className="h-12 w-full text-base transition-transform duration-300 hover:-translate-y-0.5"
+        className="h-12 w-full text-base transition-transform duration-300"
         disabled={pending}
       >
         {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}

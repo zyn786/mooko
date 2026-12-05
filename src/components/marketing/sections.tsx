@@ -511,7 +511,7 @@ function ShowcaseCard({ feature, surface, index }: { feature: ShowcaseFeature; s
   return (
     <li
       className={cn(
-        "reveal relative flex flex-col overflow-hidden rounded-3xl p-6 ring-1 ring-black/[0.05] transition-[box-shadow,transform] duration-300 hover:-translate-y-1 hover:ring-black/[0.12] lg:p-7",
+        "reveal relative flex flex-col overflow-hidden rounded-3xl p-6 ring-1 ring-black/[0.05] transition-[box-shadow,transform] duration-300 hover:ring-black/[0.12] lg:p-7",
         surface,
         feature.span,
       )}
@@ -1011,7 +1011,7 @@ function PlanCard({ plan, featured, className }: { plan: PublicPlan; featured: b
     <li
       aria-labelledby={headingId}
       className={cn(
-        "reveal relative flex overflow-hidden rounded-[2rem] transition-transform duration-300 hover:-translate-y-1",
+        "reveal relative flex overflow-hidden rounded-[2rem] transition-transform duration-300",
         featured
           ? "bg-brand-black text-white ring-1 ring-brand-black"
           : // Solid white + visible border + shadow: an active card, not a disabled one.
@@ -1271,7 +1271,7 @@ export function ContactSection() {
               <span className="block text-sm text-white/70 tabular-nums">{SUPPORT_WHATSAPP_DISPLAY}</span>
             </span>
             <ArrowUpRightIcon
-              className="size-5 shrink-0 text-white/60 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              className="size-5 shrink-0 text-white/60 transition-transform duration-300"
               aria-hidden
             />
             <span className="sr-only">(opens WhatsApp)</span>
@@ -1288,7 +1288,7 @@ export function ContactSection() {
               <span className="block truncate text-sm text-muted-foreground">{SUPPORT_EMAIL}</span>
             </span>
             <ArrowUpRightIcon
-              className="size-5 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              className="size-5 shrink-0 text-muted-foreground transition-transform duration-300"
               aria-hidden
             />
           </a>
@@ -1309,7 +1309,7 @@ export function ContactSection() {
             >
               <Link href="/register">
                 Register your restaurant
-                <ArrowRightIcon className="transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden />
+                <ArrowRightIcon className="transition-transform duration-300" aria-hidden />
               </Link>
             </Button>
           </div>

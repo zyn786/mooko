@@ -20,7 +20,7 @@ export function ViewPublicPage({ slug }: { slug: string }) {
         </span>
         View public page
         <ArrowUpRightIcon
-          className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+          className="size-4 transition-transform duration-200 motion-reduce:transition-none"
           aria-hidden
         />
         <span className="sr-only"> (opens in a new tab)</span>

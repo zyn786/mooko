@@ -133,7 +133,7 @@ export function CtaBand() {
             >
               <Link href="/register">
                 Register your restaurant{" "}
-                <ArrowRightIcon className="transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden />
+                <ArrowRightIcon className="transition-transform duration-300" aria-hidden />
               </Link>
             </Button>
             <Button
