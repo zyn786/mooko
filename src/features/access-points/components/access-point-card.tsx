@@ -75,7 +75,7 @@ export function AccessPointCard({
       )}
     >
       {/* Code preview: a table-tent style tile */}
-      <div className="relative bg-[radial-gradient(90%_90%_at_50%_0%,rgb(199_243_107/0.28),transparent_70%)] px-4 pt-4 pb-5">
+      <div className="relative bg-[radial-gradient(90%_90%_at_50%_0%,rgb(199_243_107/0.28),transparent_70%)] px-4 pt-3 pb-4 sm:pt-4 sm:pb-5">
         <div className="flex items-center justify-between gap-2">
           <span
             className={cn(
@@ -99,10 +99,10 @@ export function AccessPointCard({
         {nfc ? (
           // NFC: show the tag itself, not a QR, so it's obvious what to do with it.
           <div className="mx-auto mt-1 flex w-fit flex-col items-center">
-            <span className="relative grid size-34 place-items-center rounded-full bg-brand-black shadow-[0_14px_30px_-12px_rgb(0_0_0/0.45)]">
+            <span className="relative grid size-24 place-items-center rounded-full bg-brand-black sm:size-34 shadow-[0_14px_30px_-12px_rgb(0_0_0/0.45)]">
               <span aria-hidden className="absolute inset-3 rounded-full border border-dashed border-white/20" />
-              <span className="grid size-16 place-items-center rounded-full bg-brand-lime text-brand-black">
-                <NfcIcon className="size-8" aria-hidden />
+              <span className="grid size-12 place-items-center rounded-full bg-brand-lime text-brand-black sm:size-16">
+                <NfcIcon className="size-6 sm:size-8" aria-hidden />
               </span>
             </span>
             <span className="mt-3 text-xs font-medium text-muted-foreground">Write this link to an NFC sticker</span>
@@ -110,12 +110,12 @@ export function AccessPointCard({
         ) : (
           <div className="mx-auto mt-1 w-fit rounded-2xl bg-white p-2.5 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.25)] ring-1 ring-black/[0.06]">
             {/* eslint-disable-next-line @next/next/no-img-element -- server-generated SVG data URL */}
-            <img src={ap.qrDataUrl} alt={`QR code for ${ap.label}`} width={136} height={136} className="size-34" />
+            <img src={ap.qrDataUrl} alt={`QR code for ${ap.label}`} width={136} height={136} className="size-28 sm:size-34" />
           </div>
         )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-4 border-t border-black/[0.05] p-4">
+      <div className="flex flex-1 flex-col gap-3 border-t border-black/[0.05] p-4 sm:gap-4">
         <div>
           <h3 className="font-heading text-lg font-bold break-words">{ap.label}</h3>
           <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">

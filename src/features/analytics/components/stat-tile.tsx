@@ -16,7 +16,7 @@ function Sparkline({ values, highlight }: { values: number[]; highlight: boolean
   const step = 100 / (values.length - 1)
   const pts = values.map((v, i) => `${(i * step).toFixed(2)},${(22 - (v / max) * 20).toFixed(2)}`)
   return (
-    <svg aria-hidden viewBox="0 0 100 24" preserveAspectRatio="none" className="mt-3 h-6 w-full overflow-visible">
+    <svg aria-hidden viewBox="0 0 100 24" preserveAspectRatio="none" className="mt-2 h-5 w-full overflow-visible sm:mt-3 sm:h-6">
       <polygon points={`0,24 ${pts.join(" ")} 100,24`} className={highlight ? "fill-brand-black/10" : "fill-brand-lime/40"} />
       <polyline
         points={pts.join(" ")}
@@ -57,8 +57,8 @@ export function StatTile({
 }) {
   const display = value === null ? "—" : typeof value === "number" ? compact(value) : value
   return (
-    <Card className={cn("h-full gap-0 py-4", highlight && "bg-brand-lime ring-brand-lime-strong/40")}>
-      <CardContent className="flex h-full flex-col px-4">
+    <Card className={cn("h-full gap-0 py-3 sm:py-4", highlight && "bg-brand-lime ring-brand-lime-strong/40")}>
+      <CardContent className="flex h-full flex-col px-3 sm:px-4">
         <div className="flex items-start justify-between gap-2">
           <span className="flex min-w-0 items-center gap-2">
             {Icon ? (
@@ -88,7 +88,7 @@ export function StatTile({
             <TooltipContent className="max-w-64">{definition}</TooltipContent>
           </Tooltip>
         </div>
-        <p className="mt-3 font-heading text-3xl font-extrabold tracking-tight tabular-nums">
+        <p className="mt-2 font-heading text-2xl font-extrabold sm:mt-3 sm:text-3xl tracking-tight tabular-nums">
           {display}
           {suffix && value !== null ? (
             <span className={cn("ml-1 text-base font-semibold", highlight ? "text-brand-black/60" : "text-muted-foreground")}>

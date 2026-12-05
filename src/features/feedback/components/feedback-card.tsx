@@ -76,8 +76,8 @@ export function FeedbackCard({
         entry.status === "archived" && "opacity-75",
       )}
     >
-      <CardContent className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-start sm:gap-4">
-        <div className="min-w-0 flex-1">
+      <CardContent className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 px-4 py-3.5 sm:gap-x-4">
+        <div className="col-span-2 min-w-0 sm:col-span-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <Stars value={entry.overall} label="Overall" />
             <span className="text-sm font-semibold tabular-nums">{entry.overall}/5</span>
@@ -109,39 +109,43 @@ export function FeedbackCard({
           {entry.message ? <p className="mt-2 text-sm leading-relaxed whitespace-pre-line break-words">{entry.message}</p> : null}
 
           {contact ? (
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <p className="w-full text-xs break-all text-muted-foreground">
-                {[entry.contactName, entry.contactEmail, entry.contactPhone ? formatPhoneForDisplay(entry.contactPhone) : null]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-              {entry.contactPhone ? (
-                <>
-                  <Button asChild size="sm" variant="outline" className="h-9 bg-white">
-                    <a href={whatsappUrl(entry.contactPhone)} target="_blank" rel="noopener noreferrer">
-                      <MessageCircleIcon aria-hidden /> WhatsApp
-                    </a>
-                  </Button>
-                  <Button asChild size="sm" variant="outline" className="h-9 bg-white">
-                    <a href={`tel:${entry.contactPhone}`} title={formatPhoneForDisplay(entry.contactPhone)}>
-                      <PhoneIcon aria-hidden /> Call
-                    </a>
-                  </Button>
-                </>
-              ) : null}
-              {entry.contactEmail ? (
-                <Button asChild size="sm" variant="outline" className="h-9 bg-white">
-                  <a href={`mailto:${entry.contactEmail}?subject=${subject}`} title={entry.contactEmail}>
-                    <MailIcon aria-hidden /> Email
-                  </a>
-                </Button>
-              ) : null}
-            </div>
+            <p className="mt-2 text-xs break-all text-muted-foreground">
+              {[entry.contactName, entry.contactEmail, entry.contactPhone ? formatPhoneForDisplay(entry.contactPhone) : null]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
           ) : null}
         </div>
 
+        {/* Phones: reply buttons and status actions share one row. */}
+        {contact ? (
+          <div className="col-start-1 flex min-w-0 flex-wrap items-center gap-1.5">
+            {entry.contactPhone ? (
+              <>
+                <Button asChild size="sm" variant="outline" className="h-9 bg-white">
+                  <a href={whatsappUrl(entry.contactPhone)} target="_blank" rel="noopener noreferrer">
+                    <MessageCircleIcon aria-hidden /> WhatsApp
+                  </a>
+                </Button>
+                <Button asChild size="sm" variant="outline" className="h-9 bg-white">
+                  <a href={`tel:${entry.contactPhone}`} title={formatPhoneForDisplay(entry.contactPhone)}>
+                    <PhoneIcon aria-hidden /> Call
+                  </a>
+                </Button>
+              </>
+            ) : null}
+            {entry.contactEmail ? (
+              <Button asChild size="sm" variant="outline" className="h-9 bg-white">
+                <a href={`mailto:${entry.contactEmail}?subject=${subject}`} title={entry.contactEmail}>
+                  <MailIcon aria-hidden /> Email
+                </a>
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
         {readOnly ? null : (
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:pt-0.5">
+          <div className="col-start-2 flex shrink-0 flex-wrap items-center justify-end gap-1.5 self-end sm:row-start-1 sm:self-start sm:pt-0.5">
             {entry.status === "new" ? (
               <Button size="sm" className="h-9" disabled={pending} onClick={() => setStatus("reviewed")}>
                 <CheckIcon aria-hidden /> Mark reviewed
@@ -158,7 +162,7 @@ export function FeedbackCard({
                 title="Archive"
               >
                 <ArchiveIcon aria-hidden />
-                <span className="sm:sr-only">Archive</span>
+                <span className="sr-only">Archive</span>
               </Button>
             ) : null}
             {entry.status !== "new" ? (

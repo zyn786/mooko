@@ -4,6 +4,7 @@ import { Suspense } from "react"
 import {
   ArrowRightIcon,
   CheckCircle2Icon,
+  ChevronDownIcon,
   CircleIcon,
   MapPinIcon,
   MessageSquareHeartIcon,
@@ -148,17 +149,20 @@ async function Overview() {
 
         <InstallCard />
 
-        <nav aria-label="Quick actions" className="rise grid grid-cols-2 gap-3 sm:grid-cols-4 [--i:1]">
+        <nav aria-label="Quick actions" className="rise grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 [--i:1]">
           {quickActions.map(({ href, label, icon: Icon, count }) => (
             <Link
               key={href}
               href={href}
-              className={cn(SOFT_CARD, "pressable relative flex min-h-24 flex-col justify-between p-4 hover:bg-white/80")}
+              className={cn(
+                SOFT_CARD,
+                "pressable relative flex min-h-14 items-center gap-2.5 px-3 py-2 hover:bg-white/80 sm:min-h-24 sm:flex-col sm:items-start sm:justify-between sm:p-4",
+              )}
             >
-              <Icon className="size-5" aria-hidden />
-              <span className="text-sm font-semibold">{label}</span>
+              <Icon className="size-5 shrink-0" aria-hidden />
+              <span className="min-w-0 text-sm font-semibold break-words max-sm:pr-6">{label}</span>
               {count ? (
-                <span className="absolute top-3 right-3 min-w-6 rounded-full bg-brand-black px-1.5 text-center text-xs font-bold text-white tabular-nums">
+                <span className="absolute top-1/2 right-2.5 min-w-6 -translate-y-1/2 sm:top-3 sm:right-3 sm:translate-y-0 rounded-full bg-brand-black px-1.5 text-center text-xs font-bold text-white tabular-nums">
                   {count > 99 ? "99+" : count}
                   <span className="sr-only"> new</span>
                 </span>
@@ -477,23 +481,40 @@ function SetupCard({
             <ArrowRightIcon className="size-4 shrink-0" aria-hidden />
           </Link>
         ) : null}
-        <ul className="grid gap-1 sm:grid-cols-2">
-          {steps.map((step) => (
-            <li key={step.label}>
-              <Link href={step.href} className="flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm hover:bg-muted">
-                {step.done ? (
-                  <CheckCircle2Icon className="size-5 shrink-0 text-success" aria-hidden />
-                ) : (
-                  <CircleIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-                )}
-                <span className={step.done ? "text-muted-foreground line-through" : ""}>{step.label}</span>
-                <span className="sr-only">{step.done ? "(done)" : "(to do)"}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <StepList steps={steps.filter((s) => !s.done)} />
+        {completed > 0 ? (
+          <details className="group mt-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-2 text-sm text-muted-foreground hover:bg-muted [&::-webkit-details-marker]:hidden">
+              <CheckCircle2Icon className="size-5 shrink-0 text-success" aria-hidden />
+              {completed} done
+              <ChevronDownIcon className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <StepList steps={steps.filter((s) => s.done)} />
+          </details>
+        ) : null}
       </CardContent>
     </Card>
+  )
+}
+
+function StepList({ steps }: { steps: Step[] }) {
+  if (!steps.length) return null
+  return (
+    <ul className="grid gap-1 sm:grid-cols-2">
+      {steps.map((step) => (
+        <li key={step.label}>
+          <Link href={step.href} className="flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm hover:bg-muted">
+            {step.done ? (
+              <CheckCircle2Icon className="size-5 shrink-0 text-success" aria-hidden />
+            ) : (
+              <CircleIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+            )}
+            <span className={step.done ? "text-muted-foreground line-through" : ""}>{step.label}</span>
+            <span className="sr-only">{step.done ? "(done)" : "(to do)"}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 

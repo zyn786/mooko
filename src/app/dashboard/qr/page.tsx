@@ -325,13 +325,15 @@ async function QrContent() {
                 body: "Tap the tag with another phone. Your page opens, no app needed.",
               },
             ].map((s, i) => (
-              <li key={s.title} className="relative rounded-xl bg-muted/50 p-4">
+              <li key={s.title} className="relative flex items-start gap-3 rounded-xl bg-muted/50 p-3 pr-8 sm:block sm:p-4">
                 <span className="absolute top-3 right-3 font-heading text-xs font-bold text-muted-foreground tabular-nums">
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <s.icon className="size-5" aria-hidden />
-                <p className="mt-3 text-sm font-semibold">{s.title}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{s.body}</p>
+                <s.icon className="mt-0.5 size-5 shrink-0 sm:mt-0" aria-hidden />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold sm:mt-3">{s.title}</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground sm:mt-1">{s.body}</p>
+                </div>
               </li>
             ))}
           </ol>

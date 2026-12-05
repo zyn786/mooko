@@ -10,7 +10,10 @@ export function RatingBars({ distribution }: { distribution: Record<1 | 2 | 3 | 
         const n = distribution[star]
         const pct = total ? Math.round((n / total) * 100) : 0
         return (
-          <li key={star} className="grid grid-cols-[3rem_1fr_4.5rem] items-center gap-3 text-sm">
+          <li
+            key={star}
+            className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-2 text-sm sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:gap-3"
+          >
             <span className="text-muted-foreground">{star} ★</span>
             <span className="relative h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
               {n > 0 ? (
@@ -23,7 +26,7 @@ export function RatingBars({ distribution }: { distribution: Record<1 | 2 | 3 | 
                 />
               ) : null}
             </span>
-            <span className="text-right tabular-nums">
+            <span className="min-w-[4.5rem] text-right whitespace-nowrap tabular-nums">
               {n.toLocaleString("en-PK")}
               <span className="text-muted-foreground"> ({pct}%)</span>
             </span>
