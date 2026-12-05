@@ -52,7 +52,6 @@ test.describe("menu", () => {
     await expect(page.getByRole("region", { name: "Featured" })).toContainText("Fixture Espresso")
     await expect(page.getByRole("region", { name: "E2E Empty" })).toContainText("Nothing in this category yet")
 
-    await page.getByRole("button", { name: "Search the menu" }).click()
     const search = page.getByRole("searchbox", { name: "Search the menu" })
     await search.fill("kashmiri")
     const results = page.getByRole("region", { name: "Search results" })
@@ -62,7 +61,14 @@ test.describe("menu", () => {
     await search.fill("zzzz-not-on-menu")
     await expect(results).toContainText("No matches")
 
-    await page.getByRole("button", { name: "Close search" }).click()
+    await page.getByRole("button", { name: "Clear search" }).click()
+    await expect(search).toHaveValue("")
+
+    // Category tabs filter the list.
+    await page.getByRole("button", { name: "E2E Empty", exact: true }).click()
+    await expect(page.getByRole("region", { name: "Featured" })).toHaveCount(0)
+    await expect(page.getByRole("region", { name: "E2E Empty" })).toBeVisible()
+    await page.getByRole("button", { name: "All", exact: true }).click()
     await page
       .getByRole("button", { name: /Fixture Kashmiri Chai/ })
       .first()

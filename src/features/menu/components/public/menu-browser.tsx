@@ -1,6 +1,6 @@
 "use client"
 
-import { useDeferredValue, useMemo, useRef, useState } from "react"
+import { useDeferredValue, useMemo, useState } from "react"
 import Link from "next/link"
 import { ArrowLeftIcon, SearchIcon, SearchXIcon, UtensilsIcon, XIcon } from "lucide-react"
 import { cn } from "cn"
@@ -8,11 +8,13 @@ import { Input } from "@/components/ui/input"
 import { cldUrl } from "@/lib/cloudinary-url"
 import { formatMoney } from "@/lib/money"
 import type { MenuCategory, MenuItem } from "../../queries"
-import { CategoryNav } from "../category-nav"
 import { ItemSheet } from "./item-sheet"
 
 /** Accent- and case-insensitive matching ("cafe" finds "Café"). */
 const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+
+const ALL = "all"
+const countLabel = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export function MenuBrowser({
   categories,
@@ -26,9 +28,8 @@ export function MenuBrowser({
   logoUrl: string | null
 }) {
   const [query, setQuery] = useState("")
-  const [searching, setSearching] = useState(false)
+  const [active, setActive] = useState<string>(ALL)
   const [selected, setSelected] = useState<MenuItem | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
   const deferred = useDeferredValue(query)
 
   const allItems = useMemo(() => categories.flatMap((c) => c.items.map((item) => ({ item, category: c.name }))), [categories])
@@ -39,137 +40,174 @@ export function MenuBrowser({
     return allItems.filter(({ item, category }) => fold(`${item.name} ${item.description ?? ""} ${category}`).includes(q))
   }, [allItems, deferred])
 
+  const shown = active === ALL ? categories : categories.filter((c) => c.id === active)
   const hasItems = allItems.length > 0
-
-  function openSearch() {
-    setSearching(true)
-    requestAnimationFrame(() => inputRef.current?.focus())
-  }
-  function closeSearch() {
-    setSearching(false)
-    setQuery("")
-  }
 
   return (
     <>
-      <header className="safe-px safe-pt sticky top-0 z-30 flex min-h-16 items-center gap-2 border-b border-black/5 bg-background/90 backdrop-blur-xl sm:px-6">
+      <header className="safe-px safe-pt sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b bg-background sm:px-6">
         <Link
           href={`/b/${restaurantSlug}`}
-          className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-muted"
+          className="grid size-11 shrink-0 place-items-center rounded-full border bg-white transition-colors hover:bg-muted"
           aria-label={`Back to ${restaurantName}`}
         >
           <ArrowLeftIcon className="size-5" aria-hidden />
         </Link>
-        {searching ? (
-          <div className="relative min-w-0 flex-1">
-            <SearchIcon
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              ref={inputRef}
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search the menu"
-              aria-label="Search the menu"
-              enterKeyHint="search"
-              className="h-11 rounded-full bg-white pl-9"
-            />
-          </div>
-        ) : (
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized logo
-              <img src={cldUrl(logoUrl, { width: 72, height: 72 })} alt="" className="size-9 shrink-0 rounded-xl object-cover" />
-            ) : null}
-            <div className="min-w-0">
-              <p className="truncate font-heading text-base leading-tight font-bold">{restaurantName}</p>
-              <h1 className="text-xs font-medium text-muted-foreground">Menu</h1>
-            </div>
-          </div>
-        )}
-        {hasItems ? (
-          <button
-            type="button"
-            onClick={searching ? closeSearch : openSearch}
-            className="grid size-11 shrink-0 place-items-center rounded-full"
-            aria-label={searching ? "Close search" : "Search the menu"}
-          >
-            <span className="grid size-9 place-items-center rounded-full bg-muted text-muted-foreground hover:text-foreground">
-              {searching ? <XIcon className="size-4" aria-hidden /> : <SearchIcon className="size-4" aria-hidden />}
-            </span>
-          </button>
+        <div className="min-w-0 flex-1">
+          <h1 className="font-heading text-lg leading-tight font-bold">Menu</h1>
+          <p className="truncate text-xs text-muted-foreground">{restaurantName}</p>
+        </div>
+        {logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized logo
+          <img src={cldUrl(logoUrl, { width: 72, height: 72 })} alt="" className="size-9 shrink-0 rounded-full object-cover" />
         ) : null}
       </header>
 
       {!hasItems && categories.length === 0 ? (
         <EmptyMenu />
-      ) : results !== null ? (
-        <section aria-label="Search results" className="safe-px pt-2 pb-10 sm:px-6" aria-live="polite">
-          {results.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-14 text-center">
-              <SearchXIcon className="size-8 text-muted-foreground" aria-hidden />
-              <p className="font-heading font-semibold">No matches for &ldquo;{deferred.trim()}&rdquo;</p>
-              <p className="text-sm text-muted-foreground">Try another word, or browse the categories.</p>
-            </div>
-          ) : (
-            <>
-              <p className="py-2 text-sm text-muted-foreground">
-                {results.length} {results.length === 1 ? "result" : "results"}
-              </p>
-              <ul className="space-y-2.5">
-                {results.map(({ item, category }) => (
-                  <MenuRow key={item.id} item={item} label={category} onSelect={setSelected} />
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
       ) : (
-        <div className="safe-px pb-10 sm:px-6">
-          {featured.length ? (
-            <section aria-label="Featured" className="pt-2 pb-4">
-              <h2 className="mb-3 text-lg font-bold">Featured</h2>
-              <ul className="-mx-4 flex snap-x gap-3 no-scrollbar overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6">
-                {featured.map((item) => (
-                  <li key={item.id} className="w-40 shrink-0 snap-start">
-                    <FeaturedCard item={item} onSelect={setSelected} />
-                  </li>
-                ))}
-              </ul>
-            </section>
+        <div className="safe-px flex flex-col gap-4 pt-4 pb-10 sm:px-6">
+          {hasItems ? (
+            <div className="relative">
+              <SearchIcon
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <Input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+                placeholder="Search the menu"
+                aria-label="Search the menu"
+                enterKeyHint="search"
+                className="h-12 rounded-xl bg-white pr-11 pl-10 [&::-webkit-search-cancel-button]:hidden"
+              />
+              {query ? (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:text-foreground"
+                  aria-label="Clear search"
+                >
+                  <XIcon className="size-4" aria-hidden />
+                </button>
+              ) : null}
+            </div>
           ) : null}
-          <CategoryNav
-            stickyTop="top-16"
-            categories={categories.map((c) => ({ id: c.id, name: c.name, count: c.items.length }))}
-          />
-          {categories.map((category, ci) => (
-            <section key={category.id} id={`cat-${category.id}`} className="scroll-mt-36 pt-6" aria-label={category.name}>
-              <h2 className="text-lg font-bold">{category.name}</h2>
-              {category.description ? <p className="mt-0.5 text-sm text-muted-foreground">{category.description}</p> : null}
-              {category.items.length ? (
-                <ul className="mt-3 space-y-2.5">
-                  {category.items.map((item, ii) => (
-                    <MenuRow key={item.id} item={item} eager={ci === 0 && ii < 4} onSelect={setSelected} />
-                  ))}
-                </ul>
+
+          {results !== null ? (
+            <section aria-label="Search results" aria-live="polite" className="flex flex-col gap-3">
+              {results.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 rounded-2xl border bg-white px-6 py-10 text-center">
+                  <SearchXIcon className="size-7 text-muted-foreground" aria-hidden />
+                  <p className="font-heading font-semibold">No matches for &ldquo;{deferred.trim()}&rdquo;</p>
+                  <p className="text-sm text-muted-foreground">Try another word, or clear the search.</p>
+                </div>
               ) : (
-                <p className="mt-3 rounded-xl bg-muted/60 p-4 text-sm text-muted-foreground">
-                  Nothing in this category yet — ask our team what&apos;s available.
-                </p>
+                <>
+                  <SectionHead title="Results" count={countLabel(results.length, "result", "results")} />
+                  <ul className="flex flex-col gap-3">
+                    {results.map(({ item, category }) => (
+                      <MenuRow key={item.id} item={item} label={category} onSelect={setSelected} />
+                    ))}
+                  </ul>
+                </>
               )}
             </section>
-          ))}
-          <p className="mt-8 text-center text-xs text-muted-foreground">
-            Prices in {allItems[0]?.item.currency ?? "PKR"}. Ask staff about allergens.
-          </p>
+          ) : (
+            <>
+              {categories.length > 1 ? (
+                <div
+                  role="group"
+                  aria-label="Menu categories"
+                  className="-mx-4 flex gap-2 no-scrollbar overflow-x-auto px-4 sm:-mx-6 sm:px-6"
+                >
+                  {[{ id: ALL, name: "All" }, ...categories].map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      aria-pressed={active === c.id}
+                      onClick={() => setActive(c.id)}
+                      className={cn(
+                        "min-h-10 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
+                        active === c.id
+                          ? "border-brand-black bg-brand-black text-white"
+                          : "bg-white text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+
+              {active === ALL && featured.length ? (
+                <section aria-label="Featured" className="flex flex-col gap-3">
+                  <SectionHead title="Featured" />
+                  <ul
+                    className={cn(
+                      "flex gap-3",
+                      featured.length > 1 &&
+                        "-mx-4 snap-x scroll-px-4 no-scrollbar overflow-x-auto px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6",
+                    )}
+                  >
+                    {featured.map((item, i) => (
+                      <li key={item.id} className={cn("snap-start", featured.length > 1 ? "w-[85%] shrink-0" : "w-full")}>
+                        <FeaturedCard item={item} eager={i === 0} onSelect={setSelected} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+
+              {shown.map((category, ci) => (
+                <section key={category.id} aria-label={category.name} className="flex flex-col gap-3 pt-2">
+                  <div>
+                    <SectionHead
+                      title={category.name}
+                      count={category.items.length ? countLabel(category.items.length, "item", "items") : undefined}
+                    />
+                    {category.description ? <p className="mt-0.5 text-sm text-muted-foreground">{category.description}</p> : null}
+                  </div>
+                  {category.items.length ? (
+                    <ul className="flex flex-col gap-3">
+                      {category.items.map((item, ii) => (
+                        <MenuRow key={item.id} item={item} eager={ci === 0 && ii < 4} onSelect={setSelected} />
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="rounded-2xl border bg-white p-4 text-sm text-muted-foreground">
+                      Nothing in this category yet. Ask our team what&apos;s available.
+                    </p>
+                  )}
+                </section>
+              ))}
+
+              <p className="mt-4 text-center text-xs text-muted-foreground">
+                Prices in {allItems[0]?.item.currency ?? "PKR"}. Ask staff about allergens.
+              </p>
+            </>
+          )}
         </div>
       )}
 
       <ItemSheet item={selected} onOpenChange={(open) => !open && setSelected(null)} />
     </>
   )
+}
+
+function SectionHead({ title, count }: { title: string; count?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <h2 className="font-heading text-base font-bold">{title}</h2>
+      {count ? <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{count}</span> : null}
+    </div>
+  )
+}
+
+function SoldOut() {
+  return <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">Sold out</span>
 }
 
 function EmptyMenu() {
@@ -184,29 +222,37 @@ function EmptyMenu() {
   )
 }
 
-export function FeaturedCard({ item, onSelect }: { item: MenuItem; onSelect: (item: MenuItem) => void }) {
+function FeaturedCard({ item, eager, onSelect }: { item: MenuItem; eager: boolean; onSelect: (item: MenuItem) => void }) {
   return (
     <button
       type="button"
       onClick={() => onSelect(item)}
-      className="pressable block w-full overflow-hidden rounded-2xl bg-white text-left shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_16px_rgb(0_0_0/0.05)] ring-1 ring-black/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="block w-full overflow-hidden rounded-2xl border bg-white text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {item.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- Cloudinary thumbnail
+        // eslint-disable-next-line @next/next/no-img-element -- Cloudinary resizes and picks the format
         <img
-          src={cldUrl(item.imageUrl, { width: 320, height: 240 })}
+          src={cldUrl(item.imageUrl, { width: 600, height: 352 })}
+          srcSet={`${cldUrl(item.imageUrl, { width: 600, height: 352 })} 1x, ${cldUrl(item.imageUrl, { width: 1200, height: 704 })} 2x`}
           alt=""
-          loading="lazy"
-          className={cn("aspect-[4/3] w-full object-cover", !item.isAvailable && "grayscale")}
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+          className={cn("h-44 w-full bg-muted object-cover", !item.isAvailable && "grayscale")}
         />
-      ) : (
-        <span className="grid aspect-[4/3] w-full place-items-center bg-muted">
-          <UtensilsIcon className="size-6 text-muted-foreground" aria-hidden />
+      ) : null}
+      <span className="flex items-start justify-between gap-3 p-4">
+        <span className="min-w-0">
+          <span className="block font-heading font-semibold">{item.name}</span>
+          {item.description ? (
+            <span className="mt-1 line-clamp-2 block text-sm text-muted-foreground">{item.description}</span>
+          ) : null}
+          {!item.isAvailable ? (
+            <span className="mt-2 inline-flex">
+              <SoldOut />
+            </span>
+          ) : null}
         </span>
-      )}
-      <span className="block p-3">
-        <span className="line-clamp-2 block text-sm font-semibold">{item.name}</span>
-        <span className="mt-1 block text-sm text-muted-foreground">{formatMoney(item.priceMinor, item.currency)}</span>
+        <span className="shrink-0 font-heading font-semibold tabular-nums">{formatMoney(item.priceMinor, item.currency)}</span>
       </span>
     </button>
   )
@@ -224,45 +270,17 @@ function MenuRow({
   onSelect: (item: MenuItem) => void
 }) {
   return (
-    <li className="reveal">
+    <li>
       <button
         type="button"
         onClick={() => onSelect(item)}
-        className={cn(
-          "pressable flex w-full items-center gap-3 rounded-2xl p-3.5 text-left ring-1 ring-black/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-          item.isAvailable ? "bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)]" : "bg-muted/60",
-        )}
+        className="flex w-full items-center gap-3 rounded-2xl border bg-white p-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <span className="min-w-0 flex-1">
-          {label ? <span className="block text-xs text-muted-foreground">{label}</span> : null}
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={cn("font-heading font-bold", !item.isAvailable && "text-muted-foreground line-through")}>
-              {item.name}
-            </span>
-            {item.isAvailable && item.isFeatured ? (
-              <span className="rounded-full bg-brand-lime px-2 py-0.5 text-xs font-semibold text-brand-black">Featured</span>
-            ) : null}
-            {!item.isAvailable ? (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">Sold out</span>
-            ) : null}
-          </span>
-          {item.description ? (
-            <span className="mt-1 line-clamp-2 block text-sm leading-relaxed text-muted-foreground">{item.description}</span>
-          ) : null}
-          <span
-            className={cn(
-              "mt-1.5 block text-sm font-bold",
-              !item.isAvailable && "font-semibold text-muted-foreground line-through",
-            )}
-          >
-            {formatMoney(item.priceMinor, item.currency)}
-          </span>
-        </span>
         {item.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- Cloudinary resizes and picks the format
           <img
-            src={cldUrl(item.imageUrl, { width: 192, height: 192 })}
-            srcSet={`${cldUrl(item.imageUrl, { width: 192, height: 192 })} 1x, ${cldUrl(item.imageUrl, { width: 384, height: 384 })} 2x`}
+            src={cldUrl(item.imageUrl, { width: 160, height: 160 })}
+            srcSet={`${cldUrl(item.imageUrl, { width: 160, height: 160 })} 1x, ${cldUrl(item.imageUrl, { width: 320, height: 320 })} 2x`}
             alt=""
             width={80}
             height={80}
@@ -271,6 +289,28 @@ function MenuRow({
             className={cn("size-20 shrink-0 rounded-xl bg-muted object-cover", !item.isAvailable && "opacity-60 grayscale")}
           />
         ) : null}
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          {label ? <span className="text-xs text-muted-foreground">{label}</span> : null}
+          <span className="flex items-start justify-between gap-2">
+            <span className={cn("font-heading text-sm font-semibold", !item.isAvailable && "text-muted-foreground")}>
+              {item.name}
+            </span>
+            <span
+              className={cn(
+                "shrink-0 font-heading text-sm font-semibold tabular-nums",
+                !item.isAvailable && "text-muted-foreground line-through",
+              )}
+            >
+              {formatMoney(item.priceMinor, item.currency)}
+            </span>
+          </span>
+          {item.description ? <span className="line-clamp-2 text-sm text-muted-foreground">{item.description}</span> : null}
+          {!item.isAvailable ? (
+            <span className="inline-flex">
+              <SoldOut />
+            </span>
+          ) : null}
+        </span>
       </button>
     </li>
   )
