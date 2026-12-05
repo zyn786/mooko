@@ -83,7 +83,7 @@ function Segment({
       aria-current={active ? "true" : undefined}
       aria-label={label}
       className={cn(
-        "inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg px-1.5 text-sm font-semibold min-[360px]:px-2.5 sm:gap-1.5 sm:min-h-11 whitespace-nowrap transition-colors lg:flex-none",
+        "inline-flex min-h-12 flex-1 items-center justify-center gap-1 rounded-lg px-1.5 text-sm font-semibold min-[360px]:px-2.5 sm:gap-1.5 sm:min-h-11 whitespace-nowrap transition-colors lg:flex-none",
         "lg:px-4",
         active ? "bg-brand-black text-white shadow-sm" : "text-muted-foreground hover:bg-white hover:text-foreground",
       )}
@@ -131,8 +131,8 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
       <section aria-label="Summary" className="rise mb-5 [--i:1]">
         <Card className="gap-0 border-0 bg-brand-black py-0 text-white ring-0">
           <CardContent className="grid gap-5 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8">
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5 sm:gap-8">
-              <div className="min-w-24 text-center">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-4 sm:gap-x-8">
+              <div className="min-w-24 shrink-0 text-center">
                 <p className="font-heading text-5xl leading-none font-extrabold tracking-tight text-brand-lime tabular-nums">
                   {summary.last30Average === null ? "—" : summary.last30Average.toFixed(1)}
                 </p>
@@ -141,7 +141,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
                   {summary.last30Count} {summary.last30Count === 1 ? "rating" : "ratings"} · 30 days
                 </p>
               </div>
-              <ul className="space-y-1.5" aria-label="Ratings breakdown, last 30 days">
+              <ul className="min-w-[min(100%,11rem)] flex-1 space-y-1.5" aria-label="Ratings breakdown, last 30 days">
                 {[5, 4, 3, 2, 1].map((star) => {
                   const count = summary.distribution[star - 1] ?? 0
                   const pct = summary.last30Count ? Math.round((count / summary.last30Count) * 100) : 0
@@ -168,7 +168,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
                 })}
               </ul>
             </div>
-            <div className="grid grid-cols-2 gap-2 md:w-80 md:border-l md:border-white/15 md:pl-8">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2 md:w-80 md:border-l md:border-white/15 md:pl-8">
               <Link
                 href={hrefFor(filter, { status: "new", rating: "all" })}
                 className={cn(
@@ -199,7 +199,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
       </section>
 
       <div className="rise mb-5 flex flex-wrap items-center gap-2 rounded-2xl bg-white p-2 ring-1 ring-black/[0.05] max-sm:gap-2.5 max-sm:p-2.5 [--i:2]">
-        <nav aria-label="Filter by status" className="flex basis-full gap-1 rounded-xl bg-muted p-1 lg:basis-auto">
+        <nav aria-label="Filter by status" className="flex basis-full flex-wrap gap-1 rounded-xl bg-muted p-1 lg:basis-auto">
           <Segment href={hrefFor(filter, { status: "new" })} active={filter.status === "new"}>
             New
             {summary.unread ? (

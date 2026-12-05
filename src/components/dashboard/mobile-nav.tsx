@@ -31,7 +31,7 @@ export function MobileNav({
           </Button>
         )}
       </SheetTrigger>
-      <SheetContent side="left" className="w-[min(20rem,85vw)] gap-0 overflow-y-auto p-0">
+      <SheetContent side="left" showCloseButton={false} className="w-[min(20rem,85vw)] gap-0 overflow-y-auto p-0">
         <SheetHeader className="border-b">
           <SheetTitle className="sr-only">Menu</SheetTitle>
           {header}

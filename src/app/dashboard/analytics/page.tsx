@@ -109,7 +109,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
 
       {/* Filters: segmented presets + custom dates, one bar. */}
       <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-2 ring-1 ring-black/[0.05] lg:flex-row lg:items-center lg:justify-between lg:pr-3">
-        <nav aria-label="Date range" className="flex gap-1 rounded-xl bg-muted p-1">
+        <nav aria-label="Date range" className="flex flex-wrap gap-1 rounded-xl bg-muted p-1">
           {PRESETS.map((preset) => (
             <Link
               key={preset}
@@ -233,7 +233,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
               </span>
               <span className="min-w-0">
                 <span className="block text-xs text-muted-foreground">{i.title}</span>
-                <span className="block truncate text-sm font-semibold">{i.body}</span>
+                <span className="block text-sm font-semibold break-words">{i.body}</span>
               </span>
             </li>
           ))}
@@ -297,7 +297,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
                     </span>
                     <span className="min-w-0">
                       <span className="flex items-center gap-1.5 font-medium">
-                        <span className="truncate">{ap.label}</span>
+                        <span className="min-w-0 break-words">{ap.label}</span>
                         <span className="shrink-0 text-xs text-muted-foreground uppercase">{ap.kind}</span>
                       </span>
                       <span aria-hidden className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">

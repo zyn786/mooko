@@ -25,11 +25,11 @@ export function InstallCard() {
         <p className="text-sm text-muted-foreground">Open your dashboard like an app — no app store needed.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {state.canPrompt ? (
-            <Button className="h-11" onClick={() => void installStore.prompt()}>
+            <Button className="h-auto min-h-11 max-w-full whitespace-normal" onClick={() => void installStore.prompt()}>
               <DownloadIcon aria-hidden /> Install app
             </Button>
           ) : (
-            <Button asChild className="h-11">
+            <Button asChild className="h-auto min-h-11 max-w-full whitespace-normal">
               <Link href="/install">{state.isIOS ? "Show me how (iPhone)" : "How to install"}</Link>
             </Button>
           )}

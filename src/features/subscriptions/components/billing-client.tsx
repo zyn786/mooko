@@ -382,7 +382,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
                   <UploadIcon className="size-4" aria-hidden />
                 </span>
                 <span className="min-w-0 text-sm">
-                  <span className="block truncate font-medium">{file ? file.name : "Choose a file"}</span>
+                  <span className="block font-medium break-all">{file ? file.name : "Choose a file"}</span>
                   <span className="block text-xs text-muted-foreground">
                     JPG, PNG, WebP or PDF. Optional, but speeds up review.
                   </span>

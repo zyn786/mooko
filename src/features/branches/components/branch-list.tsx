@@ -51,7 +51,7 @@ export function BranchList({ restaurantId, branches }: { restaurantId: string; b
             <CardContent className="space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate font-heading font-semibold">{branch.name}</p>
+                  <p className="font-heading font-semibold break-words">{branch.name}</p>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {branch.isDefault ? <Badge>Main</Badge> : null}
                     {!branch.isActive ? <Badge variant="outline">Inactive</Badge> : null}
@@ -84,7 +84,7 @@ export function BranchList({ restaurantId, branches }: { restaurantId: string; b
                 ) : null}
               </div>
               {!branch.isDefault ? (
-                <div className="flex min-h-11 items-center justify-between gap-3 border-t pt-3 text-sm">
+                <div className="flex min-h-11 flex-wrap items-center justify-between gap-3 border-t pt-3 text-sm">
                   <label className="flex items-center gap-3">
                     <Switch
                       checked={branch.isActive}

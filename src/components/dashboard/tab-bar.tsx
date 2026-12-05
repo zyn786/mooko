@@ -22,7 +22,8 @@ const TABS: { href: string; label: string; icon: LucideIcon; badge?: "feedback" 
   { href: "/dashboard/feedback", label: "Feedback", icon: MessageSquareHeartIcon, badge: "feedback" },
 ]
 
-const TAB = "pressable flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold"
+const TAB =
+  "pressable flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-center text-[min(0.6875rem,15px)] leading-tight font-semibold break-words"
 
 /**
  * iOS-style bottom tab bar for phones/tablets. Shows only the pages this role can
@@ -49,28 +50,28 @@ export function TabBar({
       aria-label="Quick navigation"
       className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t border-black/5 bg-white/80 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-xl backdrop-saturate-150 lg:hidden"
     >
-      <ul className="mx-auto flex max-w-lg items-stretch px-2">
+      <ul className="mx-auto flex max-w-[512px] items-stretch px-[8px]">
         {tabs.map(({ href, label, icon: Icon, badge }) => {
           const active = isNavActive(items.find((i) => i.href === href) ?? { href }, pathname)
           const count = badge ? (badges[badge] ?? 0) : 0
           return (
-            <li key={href} className="flex flex-1">
+            <li key={href} className="flex min-w-0 flex-1">
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(TAB, active ? "text-foreground" : "text-muted-foreground")}
               >
-                <span className="relative">
+                <span className="relative max-w-full">
                   <span
                     className={cn(
-                      "grid h-7 w-12 place-items-center rounded-full transition-colors duration-200",
+                      "grid h-[28px] w-[48px] max-w-full place-items-center rounded-full transition-colors duration-200",
                       active && "bg-brand-lime",
                     )}
                   >
-                    <Icon className="size-5" aria-hidden />
+                    <Icon className="size-[20px]" aria-hidden />
                   </span>
                   {count > 0 ? (
-                    <span className="absolute -top-1 -right-1 min-w-5 rounded-full bg-brand-black px-1 text-center text-[0.625rem] leading-5 font-bold text-white tabular-nums">
+                    <span className="absolute -top-[4px] -right-[4px] min-w-[20px] rounded-full bg-brand-black px-[4px] text-center text-[10px] leading-[20px] font-bold text-white tabular-nums">
                       {count > 99 ? "99+" : count}
                       <span className="sr-only"> new</span>
                     </span>
@@ -81,7 +82,7 @@ export function TabBar({
             </li>
           )
         })}
-        <li className="flex flex-1">{more}</li>
+        <li className="flex min-w-0 flex-1">{more}</li>
       </ul>
     </nav>
   )
@@ -94,8 +95,8 @@ export const MoreTabButton = forwardRef<HTMLButtonElement, ComponentPropsWithout
 ) {
   return (
     <button ref={ref} type="button" className={cn(TAB, "w-full text-muted-foreground", className)} {...props}>
-      <span className="grid h-7 w-12 place-items-center rounded-full">
-        <EllipsisIcon className="size-5" aria-hidden />
+      <span className="grid h-[28px] w-[48px] max-w-full place-items-center rounded-full">
+        <EllipsisIcon className="size-[20px]" aria-hidden />
       </span>
       More
     </button>

@@ -56,11 +56,11 @@ export function TeamList({
             <Card className={member.status === "deactivated" ? "opacity-70" : ""}>
               <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="truncate font-medium">
+                  <p className="font-medium break-words">
                     {displayName}
                     {isSelf ? <span className="text-muted-foreground"> (you)</span> : null}
                   </p>
-                  {member.name && member.email ? <p className="truncate text-sm text-muted-foreground">{member.email}</p> : null}
+                  {member.name && member.email ? <p className="text-sm break-all text-muted-foreground">{member.email}</p> : null}
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <Badge variant={member.status === "active" ? "secondary" : "outline"}>{STATUS_LABEL[member.status]}</Badge>
                     {member.role === "staff" && !(editable && branches.length > 1) ? (

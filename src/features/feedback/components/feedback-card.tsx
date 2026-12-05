@@ -141,7 +141,7 @@ export function FeedbackCard({
         </div>
 
         {readOnly ? null : (
-          <div className="flex shrink-0 items-center gap-1.5 sm:pt-0.5">
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:pt-0.5">
             {entry.status === "new" ? (
               <Button size="sm" className="h-9" disabled={pending} onClick={() => setStatus("reviewed")}>
                 <CheckIcon aria-hidden /> Mark reviewed

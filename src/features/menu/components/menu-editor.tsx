@@ -214,8 +214,10 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
                       )}
                     </div>
                     <div className="min-w-0 flex-1 basis-40">
-                      <p className={cn("truncate font-medium", !item.isAvailable && "text-muted-foreground")}>{item.name}</p>
-                      {item.description ? <p className="truncate text-sm text-muted-foreground">{item.description}</p> : null}
+                      <p className={cn("font-medium break-words", !item.isAvailable && "text-muted-foreground")}>{item.name}</p>
+                      {item.description ? (
+                        <p className="line-clamp-2 text-sm break-words text-muted-foreground">{item.description}</p>
+                      ) : null}
                       <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
                         <span className="font-semibold tabular-nums">{formatMoney(item.priceMinor, item.currency)}</span>
                         {item.isFeatured ? (

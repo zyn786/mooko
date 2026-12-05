@@ -216,7 +216,7 @@ async function QrContent() {
                         ) : (
                           <QrCodeIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
                         )}
-                        <span className="truncate">{ap.label}</span>
+                        <span className="min-w-0 break-words">{ap.label}</span>
                       </span>
                       <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">
                         <span

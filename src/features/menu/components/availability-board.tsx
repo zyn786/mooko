@@ -90,7 +90,7 @@ export function AvailabilityBoard({ restaurantId, categories }: { restaurantId: 
                 return (
                   <li key={item.id} className="flex min-h-16 items-center justify-between gap-4 px-4 py-2">
                     <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer">
-                      <span className={cn("block truncate font-medium", !available && "text-muted-foreground line-through")}>
+                      <span className={cn("block font-medium break-words", !available && "text-muted-foreground line-through")}>
                         {item.name}
                       </span>
                       <span className="text-sm text-muted-foreground">

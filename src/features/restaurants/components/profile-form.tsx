@@ -157,7 +157,7 @@ export function ProfileForm({
               />
             </label>
           </FormField>
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid gap-6 sm:grid-cols-2 [&>*]:min-w-0">
             {text("name", "Restaurant name", { autoComplete: "organization" })}
             <FormField id="categoryId" label="Category" error={err("categoryId")}>
               <Controller
@@ -208,7 +208,7 @@ export function ProfileForm({
           <CardTitle>Contact</CardTitle>
           <CardDescription>Shown as tap-to-call, email and website buttons.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-6 sm:grid-cols-2">
+        <CardContent className="grid gap-6 sm:grid-cols-2 [&>*]:min-w-0">
           {text("phone", "Phone", {
             type: "tel",
             inputMode: "tel",
@@ -236,7 +236,7 @@ export function ProfileForm({
           <CardTitle>Location</CardTitle>
           <CardDescription>Helps guests find you, with a Directions button.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-6 sm:grid-cols-2">
+        <CardContent className="grid gap-6 sm:grid-cols-2 [&>*]:min-w-0">
           {text("city", "City", {
             autoComplete: "address-level2",
             placeholder: "Lahore",

@@ -117,7 +117,7 @@ export function AccessPointCard({
 
       <div className="flex flex-1 flex-col gap-4 border-t border-black/[0.05] p-4">
         <div>
-          <h3 className="truncate font-heading text-lg font-bold">{ap.label}</h3>
+          <h3 className="font-heading text-lg font-bold break-words">{ap.label}</h3>
           <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
             <div className="rounded-xl bg-muted/60 px-3 py-2">
               <dt className="text-xs text-muted-foreground">This week</dt>

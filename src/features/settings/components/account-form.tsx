@@ -45,7 +45,7 @@ export function AccountForm({ email, fullName, phone }: { email: string; fullNam
             {initials}
           </span>
           <div className="min-w-0">
-            <p className="truncate font-heading text-lg font-bold">{fullName || "Your account"}</p>
+            <p className="font-heading text-lg font-bold break-words">{fullName || "Your account"}</p>
             <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
               <MailIcon className="size-3.5 shrink-0" aria-hidden />
               <span className="break-all">{email}</span>
