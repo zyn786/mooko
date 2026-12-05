@@ -13,7 +13,8 @@ export function itemPriceLabel(item: Priced): string {
 /** "Serves 2 · 15 min · 450 kcal" — only the parts that are set; null when none are. */
 export function itemMetaLine(item: Detailed): string | null {
   const parts = [
-    item.servingSize,
+    // A bare number ("2") reads as "Serves 2"; anything else is shown as typed.
+    item.servingSize && /^\d+$/.test(item.servingSize.trim()) ? `Serves ${item.servingSize.trim()}` : item.servingSize,
     item.prepMinutes ? `${item.prepMinutes} min` : null,
     item.caloriesKcal !== null ? `${item.caloriesKcal.toLocaleString("en")} kcal` : null,
   ].filter(Boolean)

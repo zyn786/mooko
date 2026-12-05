@@ -99,46 +99,63 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
     { label: "hidden", value: hidden },
   ]
 
+  const summary = stats
+    .filter((s) => s.value > 0 || s.label.startsWith("categor") || s.label.startsWith("item"))
+    .map((s) => `${s.value} ${s.label}`)
+    .join(" · ")
+
   return (
-    <div className="space-y-6" aria-busy={pending}>
-      <ul aria-label="Menu at a glance" className="rise flex flex-wrap gap-2 [--i:1]">
-        {stats.map((s) => (
-          <li
-            key={s.label}
-            className={cn(
-              "inline-flex items-baseline gap-1.5 rounded-full px-3.5 py-1.5 text-sm ring-1",
-              s.tone === "warn" ? "bg-amber-50 text-amber-950 ring-amber-200" : "bg-white ring-black/[0.06]",
-            )}
-          >
-            <span className="font-heading font-bold tabular-nums">{s.value}</span>
-            <span className={s.tone === "warn" ? "text-amber-900/80" : "text-muted-foreground"}>{s.label}</span>
-          </li>
-        ))}
-      </ul>
-      {itemCount > 0 ? (
-        <div className="relative max-w-md">
-          <SearchIcon
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={`Search ${itemCount} items`}
-            aria-label="Search menu items"
-            className="h-11 rounded-xl bg-white pl-9"
-          />
-        </div>
-      ) : null}
+    <div className="space-y-5" aria-busy={pending}>
+      <p className="rise -mt-3 text-sm text-muted-foreground tabular-nums [--i:1]">
+        <span className="sr-only">Menu at a glance: </span>
+        {summary}
+      </p>
+
+      {/* Pinned toolbar: search + jump to a category. */}
+      <div className="rise sticky top-14 z-20 -mx-4 space-y-2 border-b border-black/5 bg-background/90 px-4 py-2 backdrop-blur-xl lg:top-0 lg:border-0 lg:mx-0 lg:px-0 [--i:2]">
+        {itemCount > 0 ? (
+          <div className="relative">
+            <SearchIcon
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={`Search ${itemCount} items`}
+              aria-label="Search menu items"
+              className="h-11 rounded-xl bg-white pl-9"
+            />
+          </div>
+        ) : null}
+        {!searching && menu.categories.length > 1 ? (
+          <nav aria-label="Jump to category" className="no-scrollbar -mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
+            <ul className="flex w-max gap-1.5">
+              {menu.categories.map((c) => (
+                <li key={c.id}>
+                  <a
+                    href={`#category-${c.id}`}
+                    className="pressable inline-flex h-9 items-center gap-1.5 rounded-full border bg-white px-3.5 text-sm font-medium whitespace-nowrap hover:border-brand-black/30"
+                  >
+                    {c.name}
+                    <span className="text-xs text-muted-foreground tabular-nums">{c.items.length}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
+      </div>
+
       {searching && categories.length === 0 ? (
         <p className="rounded-2xl bg-white p-8 text-center text-sm text-muted-foreground ring-1 ring-black/[0.05]">
           No items match &ldquo;{deferred.trim()}&rdquo;.
         </p>
       ) : null}
       {categories.map((category, ci) => (
-        <Card key={category.id}>
-          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+        <Card key={category.id} id={`category-${category.id}`} className="scroll-mt-36 lg:scroll-mt-28">
+          <CardHeader className="flex flex-row items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold break-words">
                 {category.name}
@@ -158,53 +175,62 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
                 <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{category.description}</p>
               ) : null}
             </div>
-            <div className="flex flex-wrap items-center gap-1">
-              {searching ? null : (
-                <>
-                  <Button
-                    variant="ghost"
-                    size="icon-lg"
-                    aria-label={`Move ${category.name} up`}
-                    disabled={pending || ci === 0}
-                    onClick={() => run(() => moveCategory({ restaurantId, id: category.id, direction: "up" }), true)}
-                  >
-                    <ArrowUpIcon />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-lg"
-                    aria-label={`Move ${category.name} down`}
-                    disabled={pending || ci === menu.categories.length - 1}
-                    onClick={() => run(() => moveCategory({ restaurantId, id: category.id, direction: "down" }), true)}
-                  >
-                    <ArrowDownIcon />
-                  </Button>
-                </>
-              )}
+            <div className="flex shrink-0 items-center gap-0.5">
               <CategoryDialog
                 restaurantId={restaurantId}
                 category={category}
                 trigger={
-                  <Button variant="ghost" size="icon-lg" aria-label={`Edit ${category.name}`}>
-                    <PencilIcon />
+                  <Button variant="ghost" size="sm" className="h-9" aria-label={`Edit ${category.name}`}>
+                    <PencilIcon aria-hidden /> <span className="max-sm:sr-only">Edit</span>
                   </Button>
                 }
               />
-              <Button
-                variant="ghost"
-                size="icon-lg"
-                className="text-destructive"
-                aria-label={`Delete ${category.name}`}
-                disabled={pending}
-                onClick={() => {
-                  const extra = category.items.length ? ` and its ${category.items.length} items` : ""
-                  if (window.confirm(`Delete “${category.name}”${extra}? This can't be undone.`)) {
-                    run(() => deleteCategory({ restaurantId, id: category.id }))
-                  }
-                }}
-              >
-                <Trash2Icon />
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-lg"
+                    className="size-9"
+                    aria-label={`More actions for ${category.name}`}
+                    disabled={pending}
+                  >
+                    <EllipsisIcon aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-48">
+                  {searching ? null : (
+                    <>
+                      <DropdownMenuItem
+                        className="min-h-11"
+                        disabled={ci === 0}
+                        onSelect={() => run(() => moveCategory({ restaurantId, id: category.id, direction: "up" }), true)}
+                      >
+                        <ArrowUpIcon aria-hidden /> Move up
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="min-h-11"
+                        disabled={ci === menu.categories.length - 1}
+                        onSelect={() => run(() => moveCategory({ restaurantId, id: category.id, direction: "down" }), true)}
+                      >
+                        <ArrowDownIcon aria-hidden /> Move down
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                    </>
+                  )}
+                  <DropdownMenuItem
+                    variant="destructive"
+                    className="min-h-11"
+                    onSelect={() => {
+                      const extra = category.items.length ? ` and its ${category.items.length} items` : ""
+                      if (window.confirm(`Delete “${category.name}”${extra}? This can't be undone.`)) {
+                        run(() => deleteCategory({ restaurantId, id: category.id }))
+                      }
+                    }}
+                  >
+                    <Trash2Icon aria-hidden /> Delete category
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -370,7 +396,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
               trigger={
                 <Button
                   variant={category.items.length ? "outline" : "default"}
-                  className={cn("h-11", category.items.length ? "bg-white" : "w-full sm:w-auto")}
+                  className={cn("h-11 w-full", category.items.length && "border-dashed bg-white hover:border-brand-black/30")}
                   aria-label={`Add item to ${category.name}`}
                 >
                   <PlusIcon aria-hidden /> {category.items.length ? "Add item" : "Add first item"}
@@ -380,6 +406,22 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
           </CardContent>
         </Card>
       ))}
+
+      {/* Phones: one big Add item button above the tab bar; the category can be changed in the form. */}
+      <div aria-hidden className="h-14 lg:hidden" />
+      <div className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 lg:hidden">
+        <ItemDialog
+          restaurantId={restaurantId}
+          categories={categoryOptions}
+          defaultCategoryId={menu.categories[0].id}
+          currency={currency}
+          trigger={
+            <Button className="h-12 rounded-full px-5 shadow-[0_8px_24px_rgb(17_17_17/0.25)]" aria-label="New item">
+              <PlusIcon aria-hidden /> Add item
+            </Button>
+          }
+        />
+      </div>
     </div>
   )
 }

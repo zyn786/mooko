@@ -4,9 +4,7 @@ import { adminClient, AUTH_FILES, E2E, fillStable } from "./support/fixtures"
 test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
 
 async function noHorizontalOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  )
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
@@ -96,7 +94,8 @@ test("owner builds a menu and guests see it with correct prices and availability
   await expect(g.getByRole("listitem").filter({ hasText: latte })).toContainText("Sold out")
 
   // Delete the category (and its items)
-  await o.getByRole("button", { name: `Delete ${category}` }).click()
+  await o.getByRole("button", { name: `More actions for ${category}` }).click()
+  await o.getByRole("menuitem", { name: "Delete category" }).click()
   await expect(o.getByText("Category deleted.")).toBeVisible({ timeout: 15_000 })
   // Deletes expire the guest cache at once. A guest request already in flight during the delete
   // can re-cache the old menu; that heals on the 60 s refresh, so allow for it under parallel load.
@@ -135,7 +134,8 @@ test("a double tap on Add category creates exactly one category", async ({ brows
   const { data } = await adminClient().from("menu_categories").select("id").eq("name", name)
   expect(data ?? []).toHaveLength(1)
 
-  await o.getByRole("button", { name: `Delete ${name}` }).click()
+  await o.getByRole("button", { name: `More actions for ${name}` }).click()
+  await o.getByRole("menuitem", { name: "Delete category" }).click()
   await expect(o.getByText("Category deleted.")).toBeVisible({ timeout: 15_000 })
   await owner.close()
 })
