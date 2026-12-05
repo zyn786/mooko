@@ -12,6 +12,7 @@ import { rateLimit } from "@/lib/security/rate-limit"
 import { CAPTCHA_FAILED, verifyTurnstile } from "@/lib/security/turnstile"
 import { getClientIp, hashIdentifier } from "@/lib/security/request"
 import { alreadyCreated, idFor, isRepeatInsert } from "@/lib/idempotency"
+import { sniffFileType } from "@/lib/file-sniff"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { submitFeedbackSchema } from "./schemas"
 
@@ -22,6 +23,22 @@ import { submitFeedbackSchema } from "./schemas"
  * role because guests have no table privileges.
  */
 const SENT: ActionResult = { ok: true, message: "Thank you! Your feedback was sent privately to the restaurant." }
+
+const PHOTO_BUCKET = "feedback-photos"
+/** Client shrinks to ~1280 px JPEG; the Server Action body limit is 1 MB anyway. */
+const PHOTO_MAX_BYTES = 1024 * 1024
+const PHOTO_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }
+
+/** null = no photo; "invalid" = something was sent but it isn't a small JPG/PNG/WebP. */
+async function readPhoto(value: unknown): Promise<{ bytes: Uint8Array; type: string; ext: string } | null | "invalid"> {
+  if (value === undefined || value === null || value === "") return null
+  if (!(value instanceof Blob) || value.size === 0 || value.size > PHOTO_MAX_BYTES) return "invalid"
+  const bytes = new Uint8Array(await value.arrayBuffer())
+  // Trust the bytes, not the browser-reported type.
+  const type = sniffFileType(bytes.subarray(0, 16))
+  const ext = type ? PHOTO_EXT[type] : undefined
+  return type && ext ? { bytes, type, ext } : "invalid"
+}
 
 export async function submitFeedback(input: unknown): Promise<ActionResult> {
   const parsed = submitFeedbackSchema.safeParse(input)
@@ -64,19 +81,43 @@ export async function submitFeedback(input: unknown): Promise<ActionResult> {
     return { ok: false, error: "This restaurant isn't accepting feedback right now." }
   }
 
+  const id = f.requestId ?? crypto.randomUUID()
+  const photo = await readPhoto((input as { photo?: unknown } | null)?.photo)
+  if (photo === "invalid") {
+    return {
+      ok: false,
+      error: "That photo couldn't be used. Try a JPG or PNG.",
+      fieldErrors: { photo: "Use a JPG, PNG or WebP photo." },
+    }
+  }
+  let photoPath: string | null = null
+  if (photo) {
+    photoPath = `${f.restaurantId}/${id}.${photo.ext}`
+    const { error: uploadError } = await admin.storage
+      .from(PHOTO_BUCKET)
+      .upload(photoPath, photo.bytes, { contentType: photo.type, upsert: false })
+    if (uploadError) {
+      console.error("[feedback] photo upload failed", uploadError.message)
+      return { ok: false, error: "We couldn't upload your photo. Remove it or try again." }
+    }
+  }
+
   const { error } = await admin.from("feedback").insert({
-    ...idFor(f.requestId),
+    ...idFor(id),
     restaurant_id: f.restaurantId,
     overall_rating: f.overall,
     food_rating: f.food,
     service_rating: f.service,
     atmosphere_rating: f.atmosphere,
+    highlights: f.highlights,
     message: f.message,
     contact_name: f.contactName,
     contact_email: f.contactEmail,
     contact_phone: f.contactPhone,
+    photo_path: photoPath,
     session_hash: session,
   })
+  if (error && photoPath) await admin.storage.from(PHOTO_BUCKET).remove([photoPath])
   if (error && isRepeatInsert(error, "feedback")) return SENT
   if (error) {
     console.error("[feedback] insert failed", error.code, error.message)

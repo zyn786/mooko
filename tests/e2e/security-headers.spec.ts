@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { AUTH_FILES, E2E } from "./support/fixtures"
+import { AUTH_FILES, E2E, openUntilVisible } from "./support/fixtures"
 
 /** Record every CSP violation the browser reports on this page. */
 async function watchCsp(page: Page) {
@@ -30,8 +30,10 @@ test("guest pages run without CSP violations", async ({ page }) => {
   await watchCsp(page)
   await page.goto("/")
   await page.goto(`/b/${E2E.restaurantSlug}`)
-  await page.getByRole("navigation", { name: "Quick actions" }).getByRole("button", { name: /^Feedback/ }).click()
-  await expect(page.getByRole("dialog")).toBeVisible()
+  await openUntilVisible(
+    page.getByRole("navigation", { name: "Quick actions" }).getByRole("button", { name: /^Feedback/ }),
+    page.getByRole("dialog"),
+  )
   expect(await violations(page)).toEqual([])
   await page.goto(`/b/${E2E.restaurantSlug}/menu`)
   expect(await violations(page)).toEqual([])

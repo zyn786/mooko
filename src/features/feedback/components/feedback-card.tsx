@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { formatPhoneForDisplay } from "@/lib/phone"
 import { setFeedbackStatus } from "../actions"
+import { HIGHLIGHT_LABEL } from "../constants"
 import type { FeedbackEntry } from "../queries"
 import type { FeedbackStatus } from "../schemas"
 
@@ -106,7 +107,30 @@ export function FeedbackCard({
             </dl>
           ) : null}
 
+          {entry.highlights.length ? (
+            <ul aria-label="What stood out" className="mt-2 flex flex-wrap gap-1.5">
+              {entry.highlights.map((h) => (
+                <li key={h} className="rounded-full bg-brand-black px-2.5 py-0.5 text-xs font-semibold text-brand-lime">
+                  {HIGHLIGHT_LABEL[h]}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
           {entry.message ? <p className="mt-2 text-sm leading-relaxed whitespace-pre-line break-words">{entry.message}</p> : null}
+
+          {entry.photoUrl && !readOnly ? (
+            <a
+              href={entry.photoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-block overflow-hidden rounded-xl border hover:opacity-90"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+              <img src={entry.photoUrl} alt="Photo from the guest" className="h-24 w-32 object-cover" loading="lazy" />
+              <span className="sr-only"> (opens full size in a new tab)</span>
+            </a>
+          ) : null}
 
           {contact ? (
             <p className="mt-2 text-xs break-all text-muted-foreground">

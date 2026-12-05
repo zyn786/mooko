@@ -1,51 +1,57 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 import Link from "next/link"
-import { ArrowRightIcon, ChevronDownIcon, Loader2Icon, LockIcon, StarIcon } from "lucide-react"
-import { describedBy, FormField } from "@/components/form-field"
+import {
+  ArmchairIcon,
+  CheckIcon,
+  ConciergeBellIcon,
+  ExternalLinkIcon,
+  ImagePlusIcon,
+  Loader2Icon,
+  MusicIcon,
+  NotebookPenIcon,
+  PhoneIcon,
+  SendIcon,
+  StarIcon,
+  UploadIcon,
+  UserIcon,
+  UtensilsIcon,
+  XIcon,
+  type LucideIcon,
+} from "lucide-react"
+import { cn } from "cn"
 import { useRequestId } from "@/lib/use-request-id"
+import { prepareImage } from "@/lib/image-prep"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { FormError } from "@/components/ui/form-error"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { Honeypot, HONEYPOT_FIELD } from "@/components/honeypot"
 import { Turnstile } from "@/components/turnstile"
 import { submitFeedback } from "../public-actions"
-import { CONTACT_REQUIRED_MESSAGE } from "../constants"
-import { StarRating } from "./star-rating"
+import {
+  FEEDBACK_HIGHLIGHTS,
+  type FeedbackHighlight,
+  NAME_REQUIRED_MESSAGE,
+  PHONE_REQUIRED_MESSAGE,
+  RATING_WORDS,
+} from "../constants"
 
 const MESSAGE_MAX = 2000
-const DETAILS = [
-  { key: "food", label: "Food & drinks" },
-  { key: "service", label: "Service" },
-  { key: "atmosphere", label: "Atmosphere" },
-] as const
-
-/** Lime disc springs in, two rings ripple out, then the tick draws itself. */
-function SuccessTick() {
-  return (
-    <span className="relative mt-2 mb-1 grid size-16 place-items-center" aria-hidden>
-      <span className="ripple absolute inset-0 rounded-full bg-brand-lime [--i:3]" />
-      <span className="ripple absolute inset-0 rounded-full bg-brand-lime [--i:6]" />
-      <span className="pop relative grid size-16 place-items-center rounded-full bg-brand-lime shadow-[0_8px_24px_rgb(199_243_107/0.55)] [--i:1]">
-        <svg viewBox="0 0 24 24" className="size-8" fill="none">
-          <path
-            d="M5 12.5l4.5 4.5L19 7.5"
-            stroke="#111111"
-            strokeWidth={2.75}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="draw [--i:4] [--len:22]"
-          />
-        </svg>
-      </span>
-    </span>
-  )
+const HIGHLIGHT_ICON: Record<FeedbackHighlight, LucideIcon> = {
+  food: UtensilsIcon,
+  service: ConciergeBellIcon,
+  vibe: MusicIcon,
+  space: ArmchairIcon,
 }
 
-const CARD = "rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]"
+const GROUP = "rounded-2xl border bg-muted/50"
+const FIELD_ROW = "flex min-w-0 items-center gap-2 px-3 transition-colors focus-within:bg-white"
+const FIELD_INPUT =
+  "w-full min-w-0 bg-transparent text-[0.9375rem] outline-none placeholder:text-muted-foreground aria-[invalid=true]:placeholder:text-destructive"
+const LIME_BUTTON =
+  "pressable h-[3.25rem] w-full rounded-2xl bg-brand-lime text-base font-semibold text-brand-black ring-1 ring-black/10 ring-inset hover:bg-brand-lime-strong"
+
+type Photo = { file: File; url: string }
 
 export function FeedbackForm({
   restaurantId,
@@ -58,7 +64,7 @@ export function FeedbackForm({
   restaurantId: string
   restaurantSlug: string
   restaurantName: string
-  /** Shown to every guest after submitting, whatever their rating (no review gating). */
+  /** Shown to every guest, before and after sending, whatever their rating (no review gating). */
   googleReviewUrl: string | null
   /** "h2" inside the restaurant page sheet (the page already has an h1). */
   headingLevel?: "h1" | "h2"
@@ -66,42 +72,67 @@ export function FeedbackForm({
   onDone?: () => void
 }) {
   const Heading = headingLevel
-  const [ratings, setRatings] = useState({ overall: 0, food: 0, service: 0, atmosphere: 0 })
+  const [rating, setRating] = useState(0)
+  const [highlights, setHighlights] = useState<FeedbackHighlight[]>([])
+  const [photo, setPhoto] = useState<Photo | null>(null)
+  const [photoBusy, setPhotoBusy] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
-  const [sent, setSent] = useState(false)
-  const [showContact, setShowContact] = useState(false)
-  const [length, setLength] = useState(0)
+  const [sent, setSent] = useState<{ name: string; rating: number; photo: boolean } | null>(null)
   const [pending, startTransition] = useTransition()
   const request = useRequestId()
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  // Free the preview URL when it's replaced or the form goes away.
+  useEffect(() => () => (photo ? URL.revokeObjectURL(photo.url) : undefined), [photo])
+
+  function clearError(key: string) {
+    setErrors((e) => (e[key] ? { ...e, [key]: "" } : e))
+  }
+
+  async function onPhotoChosen(file: File | undefined) {
+    if (fileInput.current) fileInput.current.value = ""
+    if (!file) return
+    setPhotoBusy(true)
+    clearError("photo")
+    const result = await prepareImage(file, "feedback")
+    setPhotoBusy(false)
+    if ("error" in result) {
+      setErrors((e) => ({ ...e, photo: result.error }))
+      return
+    }
+    setPhoto({ file: result.file, url: URL.createObjectURL(result.file) })
+  }
 
   function onSubmit(formData: FormData) {
     setFormError(null)
-    if (ratings.overall === 0) {
-      setErrors({ overall: "Please choose an overall rating." })
-      return
-    }
-    if (showContact && !String(formData.get("contactPhone") ?? "").trim() && !String(formData.get("contactEmail") ?? "").trim()) {
-      setErrors({ contactPhone: CONTACT_REQUIRED_MESSAGE, contactEmail: CONTACT_REQUIRED_MESSAGE })
-      document.getElementById("contactPhone")?.focus()
+    const name = String(formData.get("contactName") ?? "").trim()
+    const phone = String(formData.get("contactPhone") ?? "").trim()
+    const next: Record<string, string> = {}
+    if (rating === 0) next.overall = "Tap a star to rate your visit."
+    if (!name) next.contactName = NAME_REQUIRED_MESSAGE
+    if (!phone) next.contactPhone = PHONE_REQUIRED_MESSAGE
+    if (Object.values(next).some(Boolean)) {
+      setErrors(next)
+      document.getElementById(next.overall ? "rating-1" : next.contactName ? "contactName" : "contactPhone")?.focus()
       return
     }
     startTransition(async () => {
       const result = await submitFeedback({
         restaurantId,
         requestId: request.current(),
-        ...ratings,
+        overall: rating,
+        highlights,
         message: String(formData.get("message") ?? ""),
-        contactName: showContact ? String(formData.get("contactName") ?? "") : "",
-        contactEmail: showContact ? String(formData.get("contactEmail") ?? "") : "",
-        contactPhone: showContact ? String(formData.get("contactPhone") ?? "") : "",
+        contactName: name,
+        contactPhone: phone,
+        photo: photo?.file,
         website: String(formData.get(HONEYPOT_FIELD) ?? ""),
-        contactConsent: showContact,
         turnstileToken: String(formData.get("cf-turnstile-response") ?? ""),
       })
       if (result.ok) {
         request.next()
-        setSent(true)
+        setSent({ name, rating, photo: Boolean(photo) })
         if (!onDone) window.scrollTo({ top: 0, behavior: "smooth" })
       } else {
         setErrors(result.fieldErrors ?? {})
@@ -110,178 +141,290 @@ export function FeedbackForm({
     })
   }
 
+  const reviewBar = googleReviewUrl ? <GoogleReviewBar href={googleReviewUrl} /> : null
+
   if (sent) {
     return (
-      <div className={`${CARD} rise flex flex-col items-center gap-3 p-6 text-center`} role="status">
-        <SuccessTick />
-        <h2 className="rise mt-1 text-xl font-bold [--i:6]">Thank you!</h2>
-        <p className="rise max-w-xs text-sm leading-relaxed text-muted-foreground [--i:7]">
-          Your feedback was sent privately to {restaurantName}. Your comments are never posted publicly.
-        </p>
-        {googleReviewUrl ? (
-          <div className="rise mt-2 w-full rounded-2xl bg-muted/60 p-4 text-left [--i:9]">
-            <p className="text-sm">Would you also like to leave a public review on Google? It&apos;s completely optional.</p>
-            <Button asChild variant="outline" className="mt-3 h-11 w-full bg-white">
-              <a href={googleReviewUrl} target="_blank" rel="noopener noreferrer" data-track="review_click">
-                <StarIcon className="fill-amber-400 stroke-amber-500" aria-hidden /> Review on Google
-              </a>
-            </Button>
-          </div>
-        ) : null}
+      <div className="space-y-4">
+        <div className="rise flex flex-col items-center gap-3 py-4 text-center" role="status">
+          <span
+            aria-hidden
+            className="pop grid size-16 place-items-center rounded-full bg-brand-black text-brand-lime shadow-lg ring-4 ring-brand-lime/40"
+          >
+            <CheckIcon className="size-8" strokeWidth={2.75} />
+          </span>
+          <h2 className="mt-1 text-xl font-bold break-words">Thanks, {sent.name}!</h2>
+          <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
+            Your note was sent privately to {restaurantName}. It&apos;s never posted publicly.
+          </p>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-black px-3 py-1.5 text-xs font-semibold text-brand-lime tabular-nums">
+            <StarIcon className="size-3.5 fill-current" aria-hidden />
+            {sent.rating} / 5{sent.photo ? " · Photo attached" : ""} · Delivered privately
+          </span>
+        </div>
         {onDone ? (
-          <Button type="button" className="rise mt-2 h-11 w-full [--i:10]" onClick={onDone}>
+          <Button type="button" className={LIME_BUTTON} onClick={onDone}>
             Done
           </Button>
         ) : (
-          <Button asChild className="rise mt-2 h-11 w-full [--i:10]">
-            <Link href={`/b/${restaurantSlug}`}>Done</Link>
+          <Button asChild className={LIME_BUTTON}>
+            <Link href={`/b/${restaurantSlug}`}>Back to {restaurantName}</Link>
           </Button>
         )}
+        {reviewBar}
       </div>
     )
   }
 
+  const contactError = errors.contactName || errors.contactPhone
+
   return (
-    // onSubmit (not `action`): React resets a form after its action runs, which wiped the
-    // guest's comment and unticked "may contact me" whenever validation failed.
-    <form
-      onSubmit={(e) => {
-        e.preventDefault()
-        onSubmit(new FormData(e.currentTarget))
-      }}
-      className="space-y-4"
-      noValidate
-    >
-      <section className={`${CARD} rise p-5 text-center`}>
-        <Heading className="text-2xl font-bold tracking-tight">How was your visit?</Heading>
-        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-          Your feedback is private and goes directly to the restaurant.
-        </p>
-        <div className="mt-4">
-          <StarRating
-            name="overall"
-            label="Overall experience"
-            variant="hero"
-            value={ratings.overall}
-            onChange={(v) => {
-              setRatings((r) => ({ ...r, overall: v }))
-              setErrors((e) => ({ ...e, overall: "" }))
-            }}
-            required
-            error={errors.overall}
-          />
-        </div>
-      </section>
-
-      <details className={`${CARD} rise group overflow-hidden [--i:1]`}>
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-          <span className="flex items-center gap-2.5">
-            <span className="font-heading font-semibold">Rate more details</span>
-            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">Optional</span>
-          </span>
-          <ChevronDownIcon className="size-5 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
-        </summary>
-        <div className="space-y-2 border-t px-5 pt-3 pb-4">
-          {DETAILS.map(({ key, label }) => (
-            <StarRating
-              key={key}
-              name={key}
-              label={label}
-              value={ratings[key]}
-              onChange={(v) => setRatings((r) => ({ ...r, [key]: v }))}
-            />
-          ))}
-        </div>
-      </details>
-
-      <div className={`${CARD} rise p-4 [--i:2]`}>
-        <FormField id="message" label="Your comments (optional)" error={errors.message}>
-          <Textarea
-            id="message"
-            name="message"
-            rows={3}
-            maxLength={MESSAGE_MAX}
-            onChange={(e) => setLength(e.target.value.length)}
-            className="resize-none bg-muted/40"
-            placeholder="Tell us more about your experience"
-            aria-invalid={errors.message ? true : undefined}
-            aria-describedby={describedBy("message", errors.message) ?? "message-count"}
-          />
-        </FormField>
-        <p id="message-count" className="mt-1.5 text-right text-xs text-muted-foreground">
-          {length.toLocaleString("en-US")} / {MESSAGE_MAX.toLocaleString("en-US")}
-        </p>
-      </div>
-
-      {/* Honeypot — hidden from people and assistive tech. */}
-      <Honeypot />
-
-      <div className={`${CARD} rise space-y-3 p-4 [--i:3]`}>
-        {/* Label linked by htmlFor (not wrapping): a wrapping label can toggle the button twice. */}
-        <div className="flex items-start gap-3">
-          <Checkbox
-            id="contactConsent"
-            checked={showContact}
-            onCheckedChange={(v) => setShowContact(v === true)}
-            className="mt-0.5"
-            aria-describedby="contact-hint"
-          />
-          <div className="flex flex-col">
-            <label htmlFor="contactConsent" className="cursor-pointer text-sm leading-tight font-medium">
-              {restaurantName} may contact me about my feedback
-            </label>
-            <span id="contact-hint" className="mt-0.5 text-xs text-muted-foreground">
-              Add a phone number or email. Only the restaurant sees these details.
-            </span>
+    <div className="space-y-3">
+      {/* onSubmit (not `action`): React resets a form after its action runs, which wiped the guest's
+          note whenever validation failed. */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          onSubmit(new FormData(e.currentTarget))
+        }}
+        className="space-y-3"
+        noValidate
+      >
+        {/* Rating + what stood out */}
+        <section className={cn(GROUP, "space-y-2.5 p-3")}>
+          <div className="flex items-center justify-between gap-2">
+            <Heading className="font-heading text-base font-semibold">How was your visit?</Heading>
+            <p aria-live="polite" className="shrink-0">
+              {rating > 0 ? (
+                <span
+                  key={rating}
+                  className="pop inline-flex rounded-full bg-brand-black px-2.5 py-1 text-xs font-semibold text-brand-lime tabular-nums"
+                >
+                  {rating} / 5 · {RATING_WORDS[rating - 1]}
+                </span>
+              ) : (
+                <span className="text-xs text-muted-foreground">Tap a star</span>
+              )}
+            </p>
           </div>
-        </div>
-        {showContact ? (
-          <div className="space-y-3 border-t pt-3">
-            <FormField id="contactName" label="Your name" error={errors.contactName}>
-              <Input id="contactName" name="contactName" autoComplete="name" className="h-11 bg-white" />
-            </FormField>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <FormField id="contactPhone" label="Phone" error={errors.contactPhone}>
-                <Input
+
+          <fieldset aria-describedby={errors.overall ? "overall-error" : undefined}>
+            <legend className="sr-only">Overall experience (required)</legend>
+            <div
+              className={cn(
+                "flex items-center gap-1.5 rounded-xl border bg-white p-1.5",
+                errors.overall && "border-destructive/60",
+              )}
+            >
+              {[1, 2, 3, 4, 5].map((n) => (
+                <label key={n} className="min-w-0 flex-1 cursor-pointer">
+                  <input
+                    id={`rating-${n}`}
+                    type="radio"
+                    name="overall"
+                    value={n}
+                    checked={rating === n}
+                    onChange={() => {
+                      setRating(n)
+                      clearError("overall")
+                    }}
+                    className="peer sr-only"
+                    aria-label={`${n} star${n > 1 ? "s" : ""} – ${RATING_WORDS[n - 1]}`}
+                  />
+                  <span
+                    className={cn(
+                      "grid h-11 place-items-center rounded-lg transition-colors duration-150 peer-focus-visible:ring-2 peer-focus-visible:ring-ring motion-reduce:transition-none",
+                      n <= rating ? "bg-brand-black text-brand-lime shadow-sm" : "text-muted-foreground hover:bg-muted",
+                    )}
+                  >
+                    <StarIcon aria-hidden className={cn("size-5", n <= rating && "fill-current")} />
+                  </span>
+                </label>
+              ))}
+            </div>
+            {errors.overall ? (
+              <p id="overall-error" role="alert" className="mt-1.5 text-xs font-medium text-destructive">
+                {errors.overall}
+              </p>
+            ) : null}
+          </fieldset>
+
+          <div role="group" aria-label="What stood out (optional)" className="grid grid-cols-4 gap-1">
+            {FEEDBACK_HIGHLIGHTS.map(({ value, label }) => {
+              const on = highlights.includes(value)
+              const Icon = HIGHLIGHT_ICON[value]
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setHighlights((h) => (on ? h.filter((v) => v !== value) : [...h, value]))}
+                  className={cn(
+                    "pressable inline-flex h-11 min-w-0 items-center justify-center gap-1 rounded-full px-1 text-xs font-medium transition-colors",
+                    on ? "bg-brand-black text-brand-lime" : "border bg-white hover:bg-muted",
+                  )}
+                >
+                  <Icon className="size-3.5 shrink-0" aria-hidden />
+                  <span className="truncate">{label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+
+        {/* Name + phone, note, photo */}
+        <div className="space-y-1.5">
+          <div className={cn(GROUP, "divide-y overflow-hidden")}>
+            <div className="grid grid-cols-2 divide-x">
+              <label className={cn(FIELD_ROW, "h-12", errors.contactName && "bg-destructive/5")}>
+                <UserIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <input
+                  id="contactName"
+                  name="contactName"
+                  autoComplete="name"
+                  maxLength={80}
+                  aria-label="Your name (required)"
+                  placeholder="Name *"
+                  aria-invalid={errors.contactName ? true : undefined}
+                  aria-describedby={contactError ? "contact-error" : undefined}
+                  onChange={() => clearError("contactName")}
+                  className={FIELD_INPUT}
+                />
+              </label>
+              <label className={cn(FIELD_ROW, "h-12", errors.contactPhone && "bg-destructive/5")}>
+                <PhoneIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <input
                   id="contactPhone"
                   name="contactPhone"
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
-                  placeholder="0300 1234567"
-                  className="h-11 bg-white"
+                  aria-label="Phone number (required)"
+                  placeholder="Phone *"
                   aria-invalid={errors.contactPhone ? true : undefined}
+                  aria-describedby={contactError ? "contact-error" : undefined}
+                  onChange={() => clearError("contactPhone")}
+                  className={FIELD_INPUT}
                 />
-              </FormField>
-              <FormField id="contactEmail" label="Email" error={errors.contactEmail}>
-                <Input
-                  id="contactEmail"
-                  name="contactEmail"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  className="h-11 bg-white"
-                  aria-invalid={errors.contactEmail ? true : undefined}
-                />
-              </FormField>
+              </label>
+            </div>
+            <label className={cn(FIELD_ROW, "items-start py-2.5")}>
+              <NotebookPenIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <textarea
+                id="message"
+                name="message"
+                rows={2}
+                maxLength={MESSAGE_MAX}
+                aria-label="Note for the team (optional)"
+                placeholder="Add a quick note for the team (optional)"
+                aria-invalid={errors.message ? true : undefined}
+                className={cn(FIELD_INPUT, "resize-none leading-snug")}
+              />
+            </label>
+            <div className="flex items-center gap-2 px-3 py-2">
+              {photo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- local preview (blob: URL)
+                <img src={photo.url} alt="" className="size-9 shrink-0 rounded-lg border object-cover" />
+              ) : (
+                <span
+                  aria-hidden
+                  className="grid size-9 shrink-0 place-items-center rounded-lg border bg-white text-muted-foreground"
+                >
+                  {photoBusy ? <Loader2Icon className="size-4 animate-spin" /> : <ImagePlusIcon className="size-4" />}
+                </span>
+              )}
+              <span className={cn("min-w-0 flex-1 truncate text-sm", photo ? "font-medium" : "text-muted-foreground")}>
+                {photo ? "Photo attached" : photoBusy ? "Preparing photo…" : "Attach a photo (optional)"}
+              </span>
+              <input
+                ref={fileInput}
+                id="feedback-photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden
+                onChange={(e) => void onPhotoChosen(e.target.files?.[0])}
+              />
+              {photo ? (
+                <button
+                  type="button"
+                  onClick={() => setPhoto(null)}
+                  className="pressable inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border bg-white px-3 text-xs font-semibold hover:bg-muted"
+                >
+                  <XIcon className="size-3.5" aria-hidden /> Remove<span className="sr-only"> photo</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={photoBusy}
+                  onClick={() => fileInput.current?.click()}
+                  className="pressable inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border bg-white px-3 text-xs font-semibold hover:bg-muted disabled:opacity-60"
+                >
+                  <UploadIcon className="size-3.5" aria-hidden /> Add<span className="sr-only"> photo</span>
+                </button>
+              )}
             </div>
           </div>
-        ) : null}
-      </div>
+          {contactError ? (
+            <p id="contact-error" role="alert" className="px-1 text-sm text-destructive">
+              {errors.contactName && errors.contactPhone && errors.contactPhone === PHONE_REQUIRED_MESSAGE
+                ? "Please enter your name and phone number."
+                : contactError}
+            </p>
+          ) : null}
+          {errors.photo ? (
+            <p role="alert" className="px-1 text-sm text-destructive">
+              {errors.photo}
+            </p>
+          ) : null}
+          {errors.message ? (
+            <p role="alert" className="px-1 text-sm text-destructive">
+              {errors.message}
+            </p>
+          ) : null}
+          <p className="px-1 text-xs leading-snug text-muted-foreground">
+            Only {restaurantName} sees your note, name, phone and photo. Your star rating counts toward its average.
+          </p>
+        </div>
 
-      <p className="flex items-start gap-2.5 px-2 text-xs leading-snug text-muted-foreground">
-        <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Your comments go only to the restaurant and are never published. Your star rating counts toward the average shown on its
-        Mooko page.
-      </p>
+        {/* Honeypot — hidden from people and assistive tech. */}
+        <Honeypot />
+        <Turnstile className="flex justify-center" />
+        <FormError message={formError} />
+        <Button type="submit" className={LIME_BUTTON} disabled={pending || photoBusy}>
+          {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : <SendIcon aria-hidden />}
+          Send Private Feedback
+        </Button>
+      </form>
+      {reviewBar}
+    </div>
+  )
+}
 
-      <Turnstile className="flex justify-center" />
-      <FormError message={formError} />
-      <Button type="submit" size="lg" className="h-[3.25rem] w-full rounded-2xl text-base" disabled={pending}>
-        {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
-        Send Feedback
-        {pending ? null : <ArrowRightIcon aria-hidden />}
-      </Button>
-    </form>
+/** Public review is always offered, whatever the rating (no review gating). */
+function GoogleReviewBar({ href }: { href: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-track="review_click"
+      className={cn(GROUP, "pressable flex min-h-14 items-center justify-between gap-2 px-3 py-2 hover:bg-muted")}
+    >
+      <span className="flex min-w-0 items-center gap-2.5">
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-black text-brand-lime">
+          <StarIcon className="size-4 fill-current" />
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-semibold">Leave a Google review</span>
+          <span className="block truncate text-xs text-muted-foreground">Optional · shared publicly</span>
+        </span>
+      </span>
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-black px-3 py-1.5 text-xs font-semibold text-brand-lime">
+        Open <ExternalLinkIcon className="size-3.5" aria-hidden />
+        <span className="sr-only"> (opens in a new tab)</span>
+      </span>
+    </a>
   )
 }

@@ -16,7 +16,8 @@ function csp(frameAncestors: "'none'" | "'self'") {
     "default-src": ["'self'"],
     "script-src": ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : []), turnstile].filter(Boolean),
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "data:", "blob:", "https://res.cloudinary.com"],
+    // Supabase: signed URLs for private images (guest feedback photos in the dashboard).
+    "img-src": ["'self'", "data:", "blob:", "https://res.cloudinary.com", supabaseOrigin].filter(Boolean),
     "font-src": ["'self'"],
     "connect-src": ["'self'", supabaseOrigin, "https://api.cloudinary.com", ...(isDev ? ["ws:"] : [])].filter(Boolean),
     "frame-src": ["'self'", turnstile].filter(Boolean),

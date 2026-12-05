@@ -1,6 +1,7 @@
 import "server-only"
 import { escapeLike } from "@/lib/like"
 import { createClient } from "@/lib/supabase/server"
+import { type FeedbackHighlight, HIGHLIGHT_LABEL } from "./constants"
 import type { FeedbackFilter, FeedbackStatus } from "./schemas"
 
 export const FEEDBACK_PAGE_SIZE = 20
@@ -11,18 +12,22 @@ export type FeedbackEntry = {
   food: number | null
   service: number | null
   atmosphere: number | null
+  highlights: FeedbackHighlight[]
   message: string | null
   contactName: string | null
   contactEmail: string | null
   contactPhone: string | null
+  /** Short-lived signed URL; owners/managers only. */
+  photoUrl: string | null
   status: FeedbackStatus
   createdAt: string
   reviewedAt: string | null
 }
 
 const BASE_COLUMNS =
-  "id, overall_rating, food_rating, service_rating, atmosphere_rating, message, status, created_at, reviewed_at"
-const CONTACT_COLUMNS = "contact_name, contact_email, contact_phone"
+  "id, overall_rating, food_rating, service_rating, atmosphere_rating, highlights, message, status, created_at, reviewed_at"
+const CONTACT_COLUMNS = "contact_name, contact_email, contact_phone, photo_path"
+const PHOTO_URL_TTL_SECONDS = 60 * 60
 
 export async function getFeedbackPage(
   restaurantId: string,
@@ -56,6 +61,7 @@ export async function getFeedbackPage(
     food_rating: number | null
     service_rating: number | null
     atmosphere_rating: number | null
+    highlights: string[] | null
     message: string | null
     status: string
     created_at: string
@@ -63,17 +69,34 @@ export async function getFeedbackPage(
     contact_name?: string | null
     contact_email?: string | null
     contact_phone?: string | null
+    photo_path?: string | null
   }
-  const entries: FeedbackEntry[] = ((data ?? []) as unknown as Row[]).map((f) => ({
+  const rows = (data ?? []) as unknown as Row[]
+
+  // Photos live in a private bucket: sign the page's photos in one call (storage RLS limits
+  // this to the restaurant's owners/managers).
+  const paths = rows.map((f) => f.photo_path).filter((p): p is string => Boolean(p))
+  const signed = new Map<string, string>()
+  if (paths.length) {
+    const { data: urls, error: signError } = await supabase.storage
+      .from("feedback-photos")
+      .createSignedUrls(paths, PHOTO_URL_TTL_SECONDS)
+    if (signError) console.error("[feedback] photo signing failed", signError.message)
+    for (const u of urls ?? []) if (u.path && u.signedUrl) signed.set(u.path, u.signedUrl)
+  }
+
+  const entries: FeedbackEntry[] = rows.map((f) => ({
     id: f.id,
     overall: f.overall_rating,
     food: f.food_rating,
     service: f.service_rating,
     atmosphere: f.atmosphere_rating,
+    highlights: (f.highlights ?? []).filter((h): h is FeedbackHighlight => h in HIGHLIGHT_LABEL),
     message: f.message,
     contactName: f.contact_name ?? null,
     contactEmail: f.contact_email ?? null,
     contactPhone: f.contact_phone ?? null,
+    photoUrl: f.photo_path ? (signed.get(f.photo_path) ?? null) : null,
     status: f.status as FeedbackStatus,
     createdAt: f.created_at,
     reviewedAt: f.reviewed_at,

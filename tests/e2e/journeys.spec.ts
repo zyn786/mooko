@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { adminClient, E2E, ensureUser, fillStable, signIn } from "./support/fixtures"
+import { adminClient, E2E, ensureUser, fillStable, openUntilVisible, signIn } from "./support/fixtures"
 
 /**
  * Phase 9 end-to-end journeys, each in one go as a real person would do it.
@@ -28,11 +28,9 @@ test("guest: scan a QR code → restaurant page → menu → item → private fe
   // Menu → item details
   await page.getByRole("link", { name: "View menu" }).click()
   await expect(page).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}/menu$`))
-  await page
-    .getByRole("button", { name: /Fixture Kashmiri Chai/ })
-    .first()
-    .click()
   const sheet = page.getByRole("dialog")
+  // Retries until hydrated: a tap before React attaches handlers does nothing.
+  await openUntilVisible(page.getByRole("button", { name: /Fixture Kashmiri Chai/ }).first(), sheet)
   await expect(sheet).toContainText(/PKR\s?380\.50/)
   await sheet.getByRole("button", { name: "Done" }).click()
 
@@ -45,9 +43,11 @@ test("guest: scan a QR code → restaurant page → menu → item → private fe
     .getByRole("radio", { name: /^4 stars/ })
     .first()
     .check({ force: true })
-  await fillStable(page.getByLabel(/Your comments/), message)
-  await page.getByRole("button", { name: "Send Feedback" }).click()
-  await expect(page.getByRole("heading", { name: /Thank you/ })).toBeVisible({ timeout: 15_000 })
+  await fillStable(page.getByLabel(/Note for the team/), message)
+  await fillStable(page.getByLabel(/Your name/), "Journey Guest")
+  await fillStable(page.getByLabel(/Phone number/), "0321 7654321")
+  await page.getByRole("button", { name: "Send Private Feedback" }).click()
+  await expect(page.getByRole("heading", { name: /Thanks, Journey Guest/ })).toBeVisible({ timeout: 15_000 })
 
   const { data: fb } = await admin.from("feedback").select("overall_rating").eq("message", message).single()
   expect(fb!.overall_rating).toBe(4)

@@ -10,7 +10,10 @@ export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 /** Files above this are refused before decoding (would exhaust memory on low-end phones). */
 export const MAX_SOURCE_BYTES = 25 * 1024 * 1024
 
-type Kind = "logo" | "cover" | "menu" | "brand"
+type Kind = "logo" | "cover" | "menu" | "brand" | "feedback"
+
+/** Guest feedback photos go through a Server Action (1 MB body limit): keep them well under. */
+export const FEEDBACK_PHOTO_MAX_BYTES = 950 * 1024
 
 /** Longest side we upload, and the smallest short side we accept, per image kind. */
 export const IMAGE_RULES: Record<Kind, { maxSide: number; minSide: number }> = {
@@ -18,6 +21,7 @@ export const IMAGE_RULES: Record<Kind, { maxSide: number; minSide: number }> = {
   menu: { maxSide: 1600, minSide: 320 },
   cover: { maxSide: 2400, minSide: 600 },
   brand: { maxSide: 1200, minSide: 200 },
+  feedback: { maxSide: 1280, minSide: 200 },
 }
 
 /** Pure size maths: scale (w, h) so the longest side is at most `maxSide`. Never upscales. */
@@ -65,21 +69,25 @@ export async function prepareImage(file: File, kind: Kind): Promise<{ file: File
 
     const target = fitWithin(bitmap.width, bitmap.height, IMAGE_RULES[kind].maxSide)
     const needsResize = target.width !== bitmap.width
-    if (!needsResize && file.size <= 1.5 * 1024 * 1024) return { file }
+    const limit = kind === "feedback" ? FEEDBACK_PHOTO_MAX_BYTES : MAX_UPLOAD_BYTES
+    if (!needsResize && file.size <= Math.min(1.5 * 1024 * 1024, limit)) return { file }
 
     const canvas = document.createElement("canvas")
     canvas.width = target.width
     canvas.height = target.height
     const ctx = canvas.getContext("2d")
-    if (!ctx) return file.size <= MAX_UPLOAD_BYTES ? { file } : { error: "This photo is too large. Choose one under 5 MB." }
+    if (!ctx) return file.size <= limit ? { file } : { error: "This photo is too large. Try another one." }
     ctx.imageSmoothingQuality = "high"
     ctx.drawImage(bitmap, 0, 0, target.width, target.height)
 
     const keepPng = kind === "logo" && file.type === "image/png"
     const type = keepPng ? "image/png" : "image/jpeg"
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, keepPng ? undefined : 0.85))
+    const encode = (quality?: number) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality))
+    let blob = await encode(keepPng ? undefined : 0.85)
+    // Busy photos can stay large at 0.85: one lower-quality pass before giving up.
+    if (blob && blob.size > limit && !keepPng) blob = await encode(0.7)
     if (!blob) return { error: "We couldn't process this photo. Try another one." }
-    if (blob.size > MAX_UPLOAD_BYTES) return { error: "This photo is still over 5 MB after shrinking. Try another one." }
+    if (blob.size > limit) return { error: "This photo is still too large after shrinking. Try another one." }
     const name = file.name.replace(/\.[^.]+$/, "") + (keepPng ? ".png" : ".jpg")
     return { file: new File([blob], name, { type }) }
   } finally {

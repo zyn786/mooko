@@ -325,9 +325,11 @@ export type Database = {
           contact_phone: string | null
           created_at: string
           food_rating: number | null
+          highlights: string[]
           id: string
           message: string | null
           overall_rating: number
+          photo_path: string | null
           restaurant_id: string
           reviewed_at: string | null
           reviewed_by: string | null
@@ -344,9 +346,11 @@ export type Database = {
           contact_phone?: string | null
           created_at?: string
           food_rating?: number | null
+          highlights?: string[]
           id?: string
           message?: string | null
           overall_rating: number
+          photo_path?: string | null
           restaurant_id: string
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -362,9 +366,11 @@ export type Database = {
           contact_phone?: string | null
           created_at?: string
           food_rating?: number | null
+          highlights?: string[]
           id?: string
           message?: string | null
           overall_rating?: number
+          photo_path?: string | null
           restaurant_id?: string
           reviewed_at?: string | null
           reviewed_by?: string | null

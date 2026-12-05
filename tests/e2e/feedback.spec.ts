@@ -4,9 +4,7 @@ import { AUTH_FILES, E2E, fillStable } from "./support/fixtures"
 test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
 
 async function noHorizontalOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  )
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
@@ -21,23 +19,33 @@ test("guest sends private feedback; owner triages it; other owners can't see it"
   await g.goto(`/feedback/${E2E.restaurantSlug}`)
   await noHorizontalOverflow(g)
 
-  // Overall rating is required — and a failed attempt keeps what the guest typed.
-  await fillStable(g.getByLabel(/Your comments/), "draft that must survive")
-  await g.getByRole("button", { name: "Send Feedback" }).click()
-  await expect(g.getByText("Please choose an overall rating.")).toBeVisible()
-  await expect(g.getByLabel(/Your comments/)).toHaveValue("draft that must survive")
+  // Rating, name and phone are required — and a failed attempt keeps what the guest typed.
+  const note = g.getByLabel(/Note for the team/)
+  await fillStable(note, "draft that must survive")
+  await g.getByRole("button", { name: "Send Private Feedback" }).click()
+  await expect(g.getByText("Tap a star to rate your visit.")).toBeVisible()
+  await expect(g.getByText("Please enter your name and phone number.")).toBeVisible()
+  await expect(note).toHaveValue("draft that must survive")
 
-  await g.getByRole("radio", { name: /^2 stars/ }).first().check({ force: true })
-  await g.getByText("Rate more details").click()
-  await g.getByRole("group", { name: /Food/ }).getByRole("radio", { name: /^1 star/ }).check({ force: true })
-  await fillStable(g.getByLabel(/Your comments/), message)
-  await g.getByRole("checkbox", { name: /may contact me/ }).click()
-  await fillStable(g.getByLabel("Email"), "guest@example.com")
-  await g.getByRole("button", { name: "Send Feedback" }).click()
+  await g
+    .getByRole("radio", { name: /^2 stars/ })
+    .first()
+    .check({ force: true })
+  await expect(g.getByText("2 / 5 · Could be better")).toBeVisible()
+  const food = g.getByRole("button", { name: "Food" })
+  await food.click()
+  await expect(food).toHaveAttribute("aria-pressed", "true")
+  await fillStable(note, message)
+  await fillStable(g.getByLabel(/Your name/), "E2E Guest")
+  await fillStable(g.getByLabel(/Phone number/), "0300 1234567")
+  // Photo: shrunk in the browser, uploaded by the server into the private bucket.
+  await g.locator("#feedback-photo").setInputFiles("public/icons/icon-512.png")
+  await expect(g.getByText("Photo attached")).toBeVisible({ timeout: 10_000 })
+  await g.getByRole("button", { name: "Send Private Feedback" }).click()
 
-  await expect(g.getByRole("heading", { name: "Thank you!" })).toBeVisible({ timeout: 15_000 })
+  await expect(g.getByRole("heading", { name: "Thanks, E2E Guest!" })).toBeVisible({ timeout: 15_000 })
   // Same optional Google prompt regardless of rating (no review gating).
-  await expect(g.getByRole("link", { name: "Review on Google" })).toBeVisible()
+  await expect(g.getByRole("link", { name: /Leave a Google review/ })).toBeVisible()
   await guest.close()
 
   // Owner inbox
@@ -47,7 +55,12 @@ test("guest sends private feedback; owner triages it; other owners can't see it"
   const card = o.getByRole("listitem").filter({ hasText: message })
   await expect(card).toBeVisible()
   await expect(card).toContainText("2/5")
-  await expect(card).toContainText("guest@example.com")
+  await expect(card).toContainText("E2E Guest")
+  await expect(card.getByRole("list", { name: "What stood out" })).toHaveText("Food")
+  // Owner sees the guest's photo through a signed URL that actually loads.
+  const photo = card.getByRole("img", { name: "Photo from the guest" })
+  await expect(photo).toBeVisible()
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
   await noHorizontalOverflow(o)
 
   await card.getByRole("button", { name: "Mark reviewed" }).click()
