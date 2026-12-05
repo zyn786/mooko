@@ -9,7 +9,18 @@ import { PreviewFrame } from "./preview-frame"
  * Desktop-only side panel: the live guest page in a (view-only) iPhone 17 frame, and below it
  * the page's QR code with Copy link and Preview. Only shown when the page is actually public.
  */
-export async function LivePreview({ slug, live, version }: { slug: string; live: boolean; version?: string }) {
+export async function LivePreview({
+  slug,
+  live,
+  version,
+  page = "",
+}: {
+  slug: string
+  live: boolean
+  version?: string
+  /** Which guest page the phone shows: the profile page, or its menu. The QR always opens the profile page. */
+  page?: "" | "/menu"
+}) {
   const url = `${appUrl}/b/${slug}`
   const qr = live ? await qrSvgDataUrl(url) : null
 
@@ -19,7 +30,7 @@ export async function LivePreview({ slug, live, version }: { slug: string; live:
       className="sticky top-10 hidden w-[max(300px,calc(402px*var(--preview-scale,0.75)+20px))] shrink-0 space-y-4 self-start xl:block"
     >
       {live ? (
-        <PreviewFrame slug={slug} version={version} />
+        <PreviewFrame slug={slug} version={version} page={page} />
       ) : (
         <div className="grid h-[calc(874px*var(--preview-scale,0.75)+20px)] place-items-center rounded-[calc(64px*var(--preview-scale,0.75))] border-2 border-dashed bg-white p-8 text-center">
           <div className="space-y-2">

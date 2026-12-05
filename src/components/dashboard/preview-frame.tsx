@@ -43,8 +43,8 @@ function prepare(frame: HTMLIFrameElement) {
  * Framing is same-origin only (see next.config.ts); framed views aren't counted as visits.
  * `version` (the restaurant's updated_at) reloads the frame after each save, so edits show at once.
  */
-export function PreviewFrame({ slug, version }: { slug: string; version?: string }) {
-  const path = `/b/${slug}`
+export function PreviewFrame({ slug, version, page = "" }: { slug: string; version?: string; page?: "" | "/menu" }) {
+  const path = `/b/${slug}${page}`
   // The frame can finish loading before hydration attaches onLoad (slow devices, Safari):
   // prepare it on mount too if it's already loaded.
   const ref = useCallback((frame: HTMLIFrameElement | null) => {
@@ -73,7 +73,7 @@ export function PreviewFrame({ slug, version }: { slug: string; version?: string
           ref={ref}
           key={`${path}-${version ?? ""}`}
           src={path}
-          title="Live preview: restaurant page (iPhone 17 size)"
+          title={`Live preview: ${page ? "menu" : "restaurant page"} (iPhone 17 size)`}
           className="h-[874px] w-[402px] origin-top-left scale-(--preview-scale,0.75) border-0"
           loading="lazy"
           onLoad={(e) => prepare(e.currentTarget)}
