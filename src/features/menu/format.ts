@@ -1,20 +1,28 @@
 import { formatMoney } from "@/lib/money"
 import type { MenuItem } from "./queries"
 
-type Priced = Pick<MenuItem, "priceMinor" | "currency" | "variants">
+type Priced = Pick<MenuItem, "priceMinor" | "currency">
 type Detailed = Pick<MenuItem, "servingSize" | "prepMinutes" | "caloriesKcal">
 
-/** "PKR 650", or "from PKR 1,200" when the item comes in sizes (priceMinor is the cheapest). */
+/**
+ * "PKR 650". Sizes are hidden in the UI for now (the backend still stores them); an item that
+ * still has sizes shows its price_minor, which is the cheapest size.
+ */
 export function itemPriceLabel(item: Priced): string {
-  const price = formatMoney(item.priceMinor, item.currency)
-  return item.variants.length ? `from ${price}` : price
+  return formatMoney(item.priceMinor, item.currency)
+}
+
+/** A bare number ("2") reads as "Serves 2"; anything else ("250 ml") is shown as typed. */
+export function servingLabel(servingSize: string | null): string | null {
+  const value = servingSize?.trim()
+  if (!value) return null
+  return /^\d+$/.test(value) ? `Serves ${value}` : value
 }
 
 /** "Serves 2 · 15 min · 450 kcal" — only the parts that are set; null when none are. */
 export function itemMetaLine(item: Detailed): string | null {
   const parts = [
-    // A bare number ("2") reads as "Serves 2"; anything else is shown as typed.
-    item.servingSize && /^\d+$/.test(item.servingSize.trim()) ? `Serves ${item.servingSize.trim()}` : item.servingSize,
+    servingLabel(item.servingSize),
     item.prepMinutes ? `${item.prepMinutes} min` : null,
     item.caloriesKcal !== null ? `${item.caloriesKcal.toLocaleString("en")} kcal` : null,
   ].filter(Boolean)

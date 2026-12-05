@@ -1,7 +1,7 @@
 "use client"
 
-import { useState, useTransition, type ReactNode } from "react"
-import { CameraIcon, FlameIcon, Loader2Icon, PlusIcon, TimerIcon, Trash2Icon, UtensilsIcon, XIcon } from "lucide-react"
+import { useRef, useState, useTransition, type ReactNode } from "react"
+import { CameraIcon, FlameIcon, Loader2Icon, PlusIcon, TimerIcon, UtensilsIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { describedBy, FormField } from "@/components/form-field"
@@ -25,12 +25,9 @@ import { Textarea } from "@/components/ui/textarea"
 import { minorToMajorInput } from "@/lib/money"
 import { saveItem } from "../actions"
 import type { MenuItem } from "../queries"
-import { MAX_VARIANTS } from "../schemas"
 
 const NAME_MAX = 80
 const DESCRIPTION_MAX = 500
-
-type SizeRow = { label: string; price: string }
 
 /** One labelled switch, shown as a tappable option card (used by the category editor). */
 export function OptionRow({
@@ -106,13 +103,17 @@ function Divider({ id, children }: { id: string; children: ReactNode }) {
   )
 }
 
-function Counter({ id, value, max }: { id: string; value: number; max: number }) {
+/** Characters used, shown only from 80% of the limit (the field stops at the limit). */
+function Counter({ value, max }: { value: number; max: number }) {
+  if (value < max * 0.8) return null
   return (
-    <p id={id} className={cn("text-right text-xs tabular-nums", value > max ? "text-destructive" : "text-muted-foreground")}>
+    <p aria-live="polite" className="text-right text-xs text-muted-foreground tabular-nums">
       {value}/{max}
     </p>
   )
 }
+
+const DESCRIPTION_HINT = "What's in it, how it's cooked, how spicy it is."
 
 /** Input with a small icon or currency code inside on the left. */
 function Adorned({ adornment, children }: { adornment: ReactNode; children: ReactNode }) {
@@ -139,7 +140,7 @@ function PhotoTile({
   value: string | null
   onChange: (url: string | null) => void
 }) {
-  const upload = useImageUpload({ restaurantId, kind: "menu", onChange })
+  const upload = useImageUpload({ restaurantId, kind: "menu", onChange, inputHidden: true })
   return (
     <div className="space-y-1">
       {upload.input}
@@ -186,12 +187,6 @@ function PhotoTile({
   )
 }
 
-/** Cheapest size price as typed. */
-function cheapest(rows: SizeRow[]): string {
-  const values = rows.map((v) => Number(v.price)).filter((n) => Number.isFinite(n) && n > 0)
-  return values.length ? String(Math.min(...values)) : ""
-}
-
 export function ItemDialog({
   restaurantId,
   categories,
@@ -219,31 +214,40 @@ export function ItemDialog({
   const [servingSize, setServingSize] = useState(item?.servingSize ?? "")
   const [prepMinutes, setPrepMinutes] = useState(item?.prepMinutes?.toString() ?? "")
   const [calories, setCalories] = useState(item?.caloriesKcal?.toString() ?? "")
-  const [variants, setVariants] = useState<SizeRow[]>(
-    item?.variants.map((v) => ({ label: v.label, price: minorToMajorInput(v.priceMinor) })) ?? [],
-  )
   const [errors, setErrors] = useState<Record<string, string>>({})
+  // The optional details start folded unless one is already set.
+  const [moreOpen, setMoreOpen] = useState(
+    Boolean(item?.servingSize || item?.prepMinutes || (item?.caloriesKcal ?? null) !== null),
+  )
   const [pending, startTransition] = useTransition()
   const request = useRequestId()
-  const hasSizes = variants.length > 0
+  const nameRef = useRef<HTMLInputElement>(null)
+  /** Set by "Add & add another": keep the pop-up open for the next item after saving. */
+  const addAnother = useRef(false)
 
-  function setVariant(index: number, patch: Partial<SizeRow>) {
-    setVariants((list) => list.map((v, i) => (i === index ? { ...v, ...patch } : v)))
+  function resetForNewItem() {
+    // Category stays, so a run of items lands in the same category.
+    setImageUrl(null)
+    setName("")
+    setPrice("")
+    setDescription("")
+    setIsAvailable(true)
+    setIsVisible(true)
+    setIsFeatured(false)
+    setServingSize("")
+    setPrepMinutes("")
+    setCalories("")
+    setMoreOpen(false)
   }
 
-  function choosePricing(mode: "one" | "sizes") {
-    if (mode === "sizes" && !hasSizes) {
-      setVariants([
-        { label: "Half", price },
-        { label: "Full", price: "" },
-      ])
-    } else if (mode === "one" && hasSizes) {
-      if (!price) setPrice(cheapest(variants))
-      setVariants([])
-    }
+  function openDetails() {
+    setMoreOpen(true)
+    requestAnimationFrame(() => document.getElementById("item-serving")?.focus())
   }
 
   function onSubmit() {
+    const again = addAnother.current
+    addAnother.current = false
     startTransition(async () => {
       const result = await saveItem({
         restaurantId,
@@ -256,7 +260,8 @@ export function ItemDialog({
         servingSize,
         prepMinutes,
         calories,
-        variants,
+        // Sizes are off in the UI for now (the backend still supports them): always one price.
+        variants: [],
         imageUrl: imageUrl ?? "",
         isAvailable,
         isVisible,
@@ -264,67 +269,61 @@ export function ItemDialog({
       })
       if (result.ok) {
         request.next()
-        toast.success(result.message ?? "Saved.")
         setErrors({})
-        setOpen(false)
-        if (!item) {
-          setImageUrl(null)
-          setName("")
-          setPrice("")
-          setDescription("")
-          setIsAvailable(true)
-          setIsVisible(true)
-          setIsFeatured(false)
-          setServingSize("")
-          setPrepMinutes("")
-          setCalories("")
-          setVariants([])
+        if (item) {
+          toast.success(result.message ?? "Saved.")
+          setOpen(false)
+        } else if (again) {
+          toast.success(`Added ${name.trim()}. Add the next one.`)
+          resetForNewItem()
+          requestAnimationFrame(() => nameRef.current?.focus())
+        } else {
+          toast.success(result.message ?? "Saved.")
+          setOpen(false)
+          resetForNewItem()
         }
       } else {
-        setErrors(result.fieldErrors ?? {})
+        const fieldErrors = result.fieldErrors ?? {}
+        setErrors(fieldErrors)
+        if (fieldErrors.servingSize || fieldErrors.prepMinutes || fieldErrors.calories) setMoreOpen(true)
+        // Focus the first invalid field once the errors have rendered.
+        requestAnimationFrame(() =>
+          document.querySelector<HTMLElement>("[data-slot=dialog-content] [aria-invalid=true]")?.focus(),
+        )
         toast.error(result.error)
       }
     })
   }
 
-  const pricingSwitch = (
-    <div role="group" aria-label="Pricing" className="inline-flex gap-1 rounded-xl bg-muted p-1">
-      {(
-        [
-          ["one", "One price"],
-          ["sizes", "Sizes"],
-        ] as const
-      ).map(([mode, label]) => {
-        const active = mode === "sizes" ? hasSizes : !hasSizes
-        return (
-          <button
-            key={mode}
-            type="button"
-            aria-pressed={active}
-            onClick={() => choosePricing(mode)}
-            className={cn(
-              "inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition-colors",
-              active ? "bg-brand-black text-white shadow-sm" : "text-muted-foreground hover:bg-white hover:text-foreground",
-            )}
-          >
-            {label}
-          </button>
-        )
-      })}
-    </div>
-  )
-
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="max-h-[94dvh] gap-0 overflow-y-auto p-0 sm:max-w-xl">
-        <DialogHeader className="px-5 pt-5 pb-1 sm:px-6">
+      <DialogContent
+        showCloseButton={false}
+        // Tablet and desktop: start in Name. Phones keep the default, so the keyboard doesn't cover the form.
+        onOpenAutoFocus={(e) => {
+          if (!window.matchMedia("(min-width: 640px)").matches) return
+          e.preventDefault()
+          nameRef.current?.focus()
+        }}
+        className={cn(
+          "max-h-[94dvh] gap-0 overflow-y-auto overscroll-contain p-0 sm:max-w-xl",
+          // Phones: a full-screen sheet instead of a floating card (steady when the keyboard opens).
+          "max-sm:inset-0 max-sm:flex max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:flex-col max-sm:rounded-none max-sm:border-0",
+        )}
+      >
+        <DialogHeader className="px-5 pt-5 pr-14 pb-1 text-left max-sm:pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6">
           <DialogTitle className="font-heading text-xl">{item ? "Edit item" : "Add item"}</DialogTitle>
-          <DialogDescription>Prices are shown in {currency}.</DialogDescription>
+          <DialogDescription>Only a name and price are needed. Everything else is optional.</DialogDescription>
         </DialogHeader>
+        {/* 44px target on phones; the usual small close from 640px. */}
+        <DialogClose className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-2 grid size-11 place-items-center rounded-full text-foreground/80 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring sm:top-4 sm:right-4 sm:size-auto sm:rounded-xs sm:opacity-70 sm:hover:bg-transparent sm:hover:opacity-100">
+          <XIcon className="size-5 sm:size-4" aria-hidden />
+          <span className="sr-only">Close</span>
+        </DialogClose>
 
-        <form action={onSubmit} noValidate>
-          <div className="space-y-4 px-5 pt-4 pb-5 sm:px-6">
+        <form action={onSubmit} noValidate className="max-sm:flex max-sm:flex-1 max-sm:flex-col">
+          <div className="space-y-4 px-5 pt-4 pb-5 max-sm:flex-1 sm:px-6">
             {/* Photo beside name / category / price */}
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3">
               <div className="sm:row-span-2">
@@ -333,6 +332,7 @@ export function ItemDialog({
               <div className="min-w-0 self-center sm:self-start">
                 <FormField id="item-name" label="Name" error={errors.name}>
                   <Input
+                    ref={nameRef}
                     id="item-name"
                     name="name"
                     value={name}
@@ -347,10 +347,10 @@ export function ItemDialog({
                 </FormField>
               </div>
               <div className="col-span-2 sm:col-span-1">
-                <div className={cn("grid gap-3 [&>*]:min-w-0", !hasSizes && "grid-cols-2")}>
+                <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
                   <FormField id="item-category" label="Category" error={errors.categoryId}>
                     <Select value={categoryId} onValueChange={setCategoryId}>
-                      <SelectTrigger id="item-category" className="h-11 w-full">
+                      <SelectTrigger id="item-category" className="w-full data-[size=default]:h-11">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -362,118 +362,55 @@ export function ItemDialog({
                       </SelectContent>
                     </Select>
                   </FormField>
-                  {hasSizes ? null : (
-                    <FormField id="item-price" label={`Price (${currency})`} error={errors.price}>
-                      <Adorned adornment={currency}>
-                        <Input
-                          id="item-price"
-                          name="price"
-                          inputMode="decimal"
-                          placeholder="650"
-                          value={price}
-                          onChange={(e) => setPrice(e.target.value)}
-                          required
-                          className="h-11 pl-12 tabular-nums"
-                          aria-invalid={errors.price ? true : undefined}
-                          aria-describedby={describedBy("item-price", errors.price)}
-                        />
-                      </Adorned>
-                    </FormField>
-                  )}
+                  <FormField id="item-price" label={`Price (${currency})`} error={errors.price}>
+                    <Adorned adornment={currency}>
+                      <Input
+                        id="item-price"
+                        name="price"
+                        inputMode="decimal"
+                        placeholder="650"
+                        value={price}
+                        onChange={(e) => setPrice(e.target.value)}
+                        required
+                        className="h-11 pl-12 tabular-nums"
+                        aria-invalid={errors.price ? true : undefined}
+                        aria-describedby={describedBy("item-price", errors.price)}
+                      />
+                    </Adorned>
+                  </FormField>
                 </div>
               </div>
             </div>
 
-            {/* Pricing mode + sizes */}
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                {pricingSwitch}
-                <span className="text-xs text-muted-foreground">
-                  {hasSizes ? "Menu shows “from” the cheapest." : "For Half / Full, Small / Large…"}
-                </span>
-              </div>
-              {hasSizes ? (
-                <div className="space-y-2 rounded-2xl bg-muted/40 p-3">
-                  {variants.map((v, i) => {
-                    const labelError = errors[`variants.${i}.label`]
-                    const priceError = errors[`variants.${i}.price`]
-                    return (
-                      <div key={i} className="space-y-1">
-                        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,8.5rem)_2.75rem] items-center gap-2">
-                          <Input
-                            aria-label={`Size ${i + 1}`}
-                            value={v.label}
-                            onChange={(e) => setVariant(i, { label: e.target.value })}
-                            placeholder={["Half", "Full", "Family"][i] ?? "Size"}
-                            maxLength={30}
-                            className="h-11 bg-white"
-                            aria-invalid={labelError ? true : undefined}
-                          />
-                          <Adorned adornment={currency}>
-                            <Input
-                              aria-label={`Size ${i + 1} price (${currency})`}
-                              value={v.price}
-                              onChange={(e) => setVariant(i, { price: e.target.value })}
-                              inputMode="decimal"
-                              placeholder="0"
-                              className="h-11 bg-white pl-11 tabular-nums"
-                              aria-invalid={priceError ? true : undefined}
-                            />
-                          </Adorned>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-lg"
-                            aria-label={`Remove size ${v.label || i + 1}`}
-                            disabled={variants.length <= 2}
-                            onClick={() => setVariants((list) => list.filter((_, j) => j !== i))}
-                          >
-                            <Trash2Icon aria-hidden />
-                          </Button>
-                        </div>
-                        {labelError || priceError ? (
-                          <p className="px-1 text-xs text-destructive" role="alert">
-                            {labelError ?? priceError}
-                          </p>
-                        ) : null}
-                      </div>
-                    )
-                  })}
-                  {errors.variants ? (
-                    <p className="px-1 text-xs text-destructive" role="alert">
-                      {errors.variants}
-                    </p>
-                  ) : null}
-                  {variants.length < MAX_VARIANTS ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-9"
-                      onClick={() => setVariants((list) => [...list, { label: "", price: "" }])}
-                    >
-                      <PlusIcon aria-hidden /> Add size
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-
-            <FormField id="item-description" label="Description (optional)" error={errors.description}>
+            <FormField id="item-description" label="Description (optional)" hint={DESCRIPTION_HINT} error={errors.description}>
               <Textarea
                 id="item-description"
                 name="description"
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="What's in it, how it's cooked, spice level…"
+                placeholder="e.g. Slow-cooked with tomatoes, ginger and green chillies"
+                maxLength={DESCRIPTION_MAX}
                 className="min-h-20"
-                aria-describedby="item-description-count"
+                aria-invalid={errors.description ? true : undefined}
+                aria-describedby={describedBy("item-description", errors.description, DESCRIPTION_HINT)}
               />
-              <Counter id="item-description-count" value={description.length} max={DESCRIPTION_MAX} />
+              <Counter value={description.length} max={DESCRIPTION_MAX} />
             </FormField>
 
-            <section aria-labelledby="item-more" className="space-y-3">
+            {moreOpen ? null : (
+              <button
+                type="button"
+                onClick={openDetails}
+                aria-controls="item-more-section"
+                aria-expanded={false}
+                className="pressable flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed bg-white px-4 text-sm font-medium text-muted-foreground hover:border-brand-black/30 hover:text-foreground"
+              >
+                <PlusIcon className="size-4" aria-hidden /> Serving size, prep time, calories
+              </button>
+            )}
+
+            <section id="item-more-section" aria-labelledby="item-more" hidden={!moreOpen} className="space-y-3">
               <Divider id="item-more">More details · optional</Divider>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
                 <div className="col-span-2 sm:col-span-1">
@@ -528,19 +465,14 @@ export function ItemDialog({
               <div className="divide-y overflow-hidden rounded-2xl border">
                 <SwitchRow
                   title="Available"
-                  body="Off when it runs out — guests see it as unavailable."
+                  body="Turn off when it runs out. Guests see “Sold out”."
                   checked={isAvailable}
                   onChange={setIsAvailable}
                 />
-                <SwitchRow
-                  title="Show on public menu"
-                  body="Off hides it from guests completely."
-                  checked={isVisible}
-                  onChange={setIsVisible}
-                />
+                <SwitchRow title="Show on menu" body="Off hides it from guests." checked={isVisible} onChange={setIsVisible} />
                 <SwitchRow
                   title="Featured"
-                  body="Highlighted on your page and at the top of the menu."
+                  body="Shown at the top of your menu and on your page."
                   checked={isFeatured}
                   onChange={setIsFeatured}
                 />
@@ -548,13 +480,36 @@ export function ItemDialog({
             </section>
           </div>
 
-          <DialogFooter className="sticky bottom-0 flex-row gap-2 border-t bg-background/95 px-5 py-4 backdrop-blur sm:px-6 [&>*]:flex-1 sm:[&>*]:flex-none">
+          <DialogFooter className="sticky bottom-0 flex-row gap-2 border-t bg-background/95 px-5 py-4 backdrop-blur max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 [&>*]:flex-1 sm:[&>*]:flex-none">
             <DialogClose asChild>
-              <Button type="button" variant="outline" className="h-11 bg-white">
+              {/* Phones adding an item: ✕ closes, so the row has room for "Add & add another". */}
+              <Button type="button" variant="outline" className={cn("h-11 bg-white", !item && "max-sm:hidden")}>
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" className="h-11" disabled={pending}>
+            {item ? null : (
+              // type="button" so Enter in a field still means "Add item" (the form's default button).
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 bg-white"
+                disabled={pending}
+                onClick={(e) => {
+                  addAnother.current = true
+                  e.currentTarget.form?.requestSubmit()
+                }}
+              >
+                Add &amp; add another
+              </Button>
+            )}
+            <Button
+              type="submit"
+              className="h-11"
+              disabled={pending}
+              onClick={() => {
+                addAnother.current = false
+              }}
+            >
               {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
               {item ? "Save item" : "Add item"}
             </Button>

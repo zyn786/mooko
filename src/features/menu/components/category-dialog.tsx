@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition, type ReactNode } from "react"
-import { EyeIcon, Loader2Icon } from "lucide-react"
+import { EyeIcon, Loader2Icon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { describedBy, FormField } from "@/components/form-field"
@@ -26,6 +26,17 @@ import { OptionRow } from "./item-dialog"
 const NAME_MAX = 60
 const DESCRIPTION_MAX = 300
 const SUGGESTIONS = ["Starters", "Mains", "BBQ", "Desserts", "Hot drinks", "Cold drinks", "Breakfast"]
+const DESCRIPTION_HINT = "Shown under the category name on your menu."
+
+/** Characters used, shown only from 80% of the limit (the field stops at the limit). */
+function Counter({ value, max }: { value: number; max: number }) {
+  if (value < max * 0.8) return null
+  return (
+    <p aria-live="polite" className="text-right text-xs text-muted-foreground tabular-nums">
+      {value}/{max}
+    </p>
+  )
+}
 
 export function CategoryDialog({
   restaurantId,
@@ -74,13 +85,25 @@ export function CategoryDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="max-h-[92dvh] gap-0 overflow-y-auto p-0 sm:max-w-lg">
-        <DialogHeader className="border-b px-5 pt-5 pb-4 sm:px-6">
+      <DialogContent
+        showCloseButton={false}
+        className={cn(
+          "max-h-[92dvh] gap-0 overflow-y-auto overscroll-contain p-0 sm:max-w-lg",
+          // Phones: a full-screen sheet instead of a floating card (steady when the keyboard opens).
+          "max-sm:inset-0 max-sm:flex max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:flex-col max-sm:rounded-none max-sm:border-0",
+        )}
+      >
+        <DialogHeader className="border-b px-5 pt-5 pr-14 pb-4 text-left max-sm:pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6">
           <DialogTitle className="font-heading text-xl">{category ? "Edit category" : "Add category"}</DialogTitle>
           <DialogDescription>Categories group your menu, like sections in a printed menu.</DialogDescription>
         </DialogHeader>
-        <form action={onSubmit} noValidate>
-          <div className="space-y-5 px-5 py-5 sm:px-6">
+        {/* 44px target on phones; the usual small close from 640px. */}
+        <DialogClose className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-2 grid size-11 place-items-center rounded-full text-foreground/80 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring sm:top-4 sm:right-4 sm:size-auto sm:rounded-xs sm:opacity-70 sm:hover:bg-transparent sm:hover:opacity-100">
+          <XIcon className="size-5 sm:size-4" aria-hidden />
+          <span className="sr-only">Close</span>
+        </DialogClose>
+        <form action={onSubmit} noValidate className="max-sm:flex max-sm:flex-1 max-sm:flex-col">
+          <div className="space-y-5 px-5 py-5 max-sm:flex-1 sm:px-6">
             <FormField id="category-name" label="Name" error={errors.name}>
               <Input
                 id="category-name"
@@ -88,20 +111,13 @@ export function CategoryDialog({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Hot drinks"
+                maxLength={NAME_MAX}
                 required
                 className="h-11"
                 aria-invalid={errors.name ? true : undefined}
-                aria-describedby={describedBy("category-name", errors.name) ?? "category-name-count"}
+                aria-describedby={describedBy("category-name", errors.name)}
               />
-              <p
-                id="category-name-count"
-                className={cn(
-                  "text-right text-xs tabular-nums",
-                  name.length > NAME_MAX ? "text-destructive" : "text-muted-foreground",
-                )}
-              >
-                {name.length}/{NAME_MAX}
-              </p>
+              <Counter value={name.length} max={NAME_MAX} />
             </FormField>
 
             {category ? null : (
@@ -126,37 +142,36 @@ export function CategoryDialog({
               </div>
             )}
 
-            <FormField id="category-description" label="Description (optional)" error={errors.description}>
+            <FormField
+              id="category-description"
+              label="Description (optional)"
+              hint={DESCRIPTION_HINT}
+              error={errors.description}
+            >
               <Textarea
                 id="category-description"
                 name="description"
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Shown under the category name, e.g. “Served 8 am – 12 pm”."
-                aria-describedby="category-description-count"
+                placeholder="e.g. Served 8 am – 12 pm"
+                maxLength={DESCRIPTION_MAX}
+                aria-invalid={errors.description ? true : undefined}
+                aria-describedby={describedBy("category-description", errors.description, DESCRIPTION_HINT)}
               />
-              <p
-                id="category-description-count"
-                className={cn(
-                  "text-right text-xs tabular-nums",
-                  description.length > DESCRIPTION_MAX ? "text-destructive" : "text-muted-foreground",
-                )}
-              >
-                {description.length}/{DESCRIPTION_MAX}
-              </p>
+              <Counter value={description.length} max={DESCRIPTION_MAX} />
             </FormField>
 
             <OptionRow
               icon={<EyeIcon className="size-4" />}
-              title="Show on public menu"
-              body="Turn off to hide this category and all its items from guests."
+              title="Show on menu"
+              body="Off hides it and its items from guests."
               checked={visible}
               onChange={setVisible}
             />
           </div>
 
-          <DialogFooter className="sticky bottom-0 flex-row gap-2 border-t bg-background/95 px-5 py-4 backdrop-blur sm:px-6 [&>*]:flex-1 sm:[&>*]:flex-none">
+          <DialogFooter className="sticky bottom-0 flex-row gap-2 border-t bg-background/95 px-5 py-4 backdrop-blur max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 [&>*]:flex-1 sm:[&>*]:flex-none">
             <DialogClose asChild>
               <Button type="button" variant="outline" className="h-11 w-full bg-white sm:w-auto">
                 Cancel

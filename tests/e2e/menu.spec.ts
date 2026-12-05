@@ -33,25 +33,28 @@ test("owner builds a menu and guests see it with correct prices and availability
   let itemDialog = o.getByRole("dialog")
   await fillStable(itemDialog.getByLabel("Name"), latte)
   await fillStable(itemDialog.getByLabel(/^Price/), "650.50")
-  await itemDialog.getByRole("button", { name: "Add item" }).click()
-  await expect(o.getByText(latte)).toBeVisible({ timeout: 15_000 })
+  // "Add & add another" saves and keeps the pop-up open with an empty form.
+  await itemDialog.getByRole("button", { name: "Add & add another" }).click()
+  await expect(o.getByText(latte, { exact: true })).toBeVisible({ timeout: 15_000 })
+  await expect(itemDialog).toBeVisible()
+  await expect(itemDialog.getByLabel("Name")).toHaveValue("")
 
-  // Hidden item
-  await o.getByRole("button", { name: `Add item to ${category}` }).click()
-  itemDialog = o.getByRole("dialog")
+  // Hidden item, in the same pop-up
   await fillStable(itemDialog.getByLabel("Name"), secret)
   await fillStable(itemDialog.getByLabel(/^Price/), "400")
-  await itemDialog.getByRole("switch", { name: "Show on public menu" }).click()
+  await itemDialog.getByRole("switch", { name: "Show on menu" }).click()
   await itemDialog.getByRole("button", { name: "Add item" }).click()
   await expect(o.getByText(secret)).toBeVisible({ timeout: 15_000 })
 
-  // Item with sizes and details: the list shows "from" the cheapest size
+  // Item with details. Sizes are hidden in the UI for now: one price only.
   await o.getByRole("button", { name: `Add item to ${category}` }).click()
   itemDialog = o.getByRole("dialog")
   await fillStable(itemDialog.getByLabel("Name"), karahi)
-  await itemDialog.getByRole("button", { name: "Sizes", exact: true }).click()
-  await fillStable(itemDialog.getByLabel("Size 1 price (PKR)"), "1200")
-  await fillStable(itemDialog.getByLabel("Size 2 price (PKR)"), "2200")
+  await expect(itemDialog.getByRole("button", { name: "Sizes", exact: true })).toHaveCount(0)
+  await fillStable(itemDialog.getByLabel(/^Price/), "1200")
+  // Phones fold the optional details behind one button.
+  const moreDetails = itemDialog.getByRole("button", { name: "Serving size, prep time, calories" })
+  if (await moreDetails.isVisible()) await moreDetails.click()
   await fillStable(itemDialog.getByLabel("Serving size"), "Serves 2")
   await fillStable(itemDialog.getByLabel("Prep time (min)"), "25")
   await itemDialog.getByRole("button", { name: "Add item" }).click()
@@ -78,12 +81,11 @@ test("owner builds a menu and guests see it with correct prices and availability
   await expect(row).toContainText(/PKR\s?650\.50/)
   await expect(g.getByText(secret)).toHaveCount(0)
   const karahiRow = g.getByRole("listitem").filter({ hasText: karahi })
-  await expect(karahiRow).toContainText(/from PKR\s?1,200/)
+  await expect(karahiRow).toContainText(/PKR\s?1,200/)
+  await expect(karahiRow).not.toContainText("from")
   await expect(karahiRow).toContainText("Serves 2 · 25 min")
   await karahiRow.getByRole("button").click()
-  const sizes = g.getByRole("region", { name: "Sizes and prices" })
-  await expect(sizes).toContainText(/Half\s*PKR\s?1,200/)
-  await expect(sizes).toContainText(/Full\s*PKR\s?2,200/)
+  await expect(g.getByRole("region", { name: "Sizes and prices" })).toHaveCount(0)
   await g.keyboard.press("Escape")
   await noHorizontalOverflow(g)
 

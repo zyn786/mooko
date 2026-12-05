@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon, Loader2Icon, LockIcon, WifiIcon } from "lucide-react"
+import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon, KeyRoundIcon, Loader2Icon, LockIcon, RouterIcon, WifiIcon } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -65,13 +65,16 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
       <SheetTrigger asChild>
         <ActionTile icon={<WifiIcon aria-hidden />} label="Wi-Fi" hint="Tap for password" className={tileClassName} />
       </SheetTrigger>
-      <SheetContent side="bottom" className="safe-pb mx-auto max-w-lg gap-0 rounded-t-[28px] border-0">
-        <div aria-hidden className="mx-auto mt-3 h-1 w-9 rounded-full bg-muted" />
-        <SheetHeader className="px-6 pt-3 pb-2">
-          <SheetTitle className="flex items-center gap-2 text-xl font-bold">
-            <span aria-hidden className="size-2 rounded-full bg-brand-lime-strong" /> Guest Wi-Fi
-          </SheetTitle>
-          <SheetDescription className="sr-only">Network name and password for the guest Wi-Fi.</SheetDescription>
+      <SheetContent side="bottom" showCloseButton={false} className="safe-pb mx-auto max-w-lg gap-0 rounded-t-3xl border-0">
+        <div aria-hidden className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-black/10" />
+        <SheetHeader className="flex-row items-center gap-3 px-6 pt-4 pb-3 text-left">
+          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-black text-brand-lime">
+            <WifiIcon className="size-6" />
+          </span>
+          <div className="min-w-0">
+            <SheetTitle className="text-lg font-bold">Guest Wi-Fi</SheetTitle>
+            <SheetDescription>Free for guests. Copy the password, then join in your Wi-Fi settings.</SheetDescription>
+          </div>
         </SheetHeader>
         <div className="space-y-3 px-6 pb-6">
           {loading ? (
@@ -86,45 +89,57 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
           ) : null}
           {info ? (
             <>
-              <div className="rise flex items-center gap-3 rounded-2xl bg-muted/70 p-4">
-                <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white shadow-sm">
-                  <WifiIcon className="size-6" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Network name</p>
-                  <p className="font-heading text-lg font-semibold break-all">{info.ssid}</p>
+              {/* One grouped card: network name, then password. */}
+              <div className="rise divide-y overflow-hidden rounded-2xl border bg-muted/50">
+                <div className="flex items-center gap-3 px-4 py-3">
+                  <span
+                    aria-hidden
+                    className="grid size-9 shrink-0 place-items-center rounded-xl border bg-white text-muted-foreground"
+                  >
+                    <RouterIcon className="size-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-muted-foreground">Network name</p>
+                    <p className="font-mono text-[0.9375rem] font-semibold break-all">{info.ssid}</p>
+                  </div>
                 </div>
-              </div>
-
-              {info.password ? (
-                <div className="rise rounded-2xl bg-muted/70 p-4 [--i:1]">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Password</p>
+                {info.password ? (
+                  <div className="flex items-center gap-3 px-4 py-3">
+                    <span
+                      aria-hidden
+                      className="grid size-9 shrink-0 place-items-center rounded-xl border bg-white text-muted-foreground"
+                    >
+                      <KeyRoundIcon className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-muted-foreground">Password</p>
+                      <p
+                        className={cn(
+                          "font-mono text-[0.9375rem] font-semibold tracking-wider break-all",
+                          revealed && "select-all",
+                        )}
+                      >
+                        {revealed ? info.password : <span aria-label="Hidden password">••••••••••</span>}
+                      </p>
+                    </div>
                     <button
                       type="button"
                       onClick={() => setRevealed((v) => !v)}
                       aria-pressed={revealed}
-                      className="-my-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+                      className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border bg-white px-3 text-xs font-semibold text-muted-foreground hover:text-foreground"
                     >
-                      {revealed ? <EyeOffIcon className="size-4" aria-hidden /> : <EyeIcon className="size-4" aria-hidden />}
+                      {revealed ? <EyeOffIcon className="size-3.5" aria-hidden /> : <EyeIcon className="size-3.5" aria-hidden />}
                       {revealed ? "Hide" : "Show"}
                       <span className="sr-only"> password</span>
                     </button>
                   </div>
-                  <div className="mt-1 flex items-center justify-between gap-3">
-                    <p className={cn("min-w-0 font-mono text-xl font-semibold break-all", revealed && "select-all")}>
-                      {revealed ? info.password : <span aria-label="Hidden password">••••••••••</span>}
-                    </p>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-muted-foreground">
-                      <LockIcon className="size-3.5" aria-hidden /> {SECURITY_LABEL[info.security] ?? info.security}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <p className="rounded-2xl bg-muted/70 p-4 text-sm">
-                  {SECURITY_LABEL[info.security] ?? info.security} — no password needed.
-                </p>
-              )}
+                ) : null}
+              </div>
+              <p className="inline-flex items-center gap-1 px-1 text-xs font-medium text-muted-foreground">
+                <LockIcon className="size-3.5" aria-hidden />
+                {SECURITY_LABEL[info.security] ?? info.security}
+                {info.password ? "" : " — no password needed"}
+              </p>
 
               {info.password ? (
                 <Button
@@ -132,21 +147,24 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
                   size="lg"
                   className={cn(
                     "h-13 w-full rounded-2xl text-base",
-                    copied && "bg-brand-lime text-brand-black hover:bg-brand-lime-strong",
+                    copied
+                      ? "bg-brand-black text-brand-lime hover:bg-brand-black"
+                      : "bg-brand-lime text-brand-black ring-1 ring-black/10 ring-inset hover:bg-brand-lime-strong",
                   )}
                   onClick={() => void copyPassword()}
                 >
                   {copied ? <CheckIcon key="ok" className="pop" aria-hidden /> : <CopyIcon key="copy" aria-hidden />}
-                  {copied ? "Password copied" : "Copy Password"}
+                  {copied ? "Password copied" : "Copy password"}
                 </Button>
               ) : null}
               <p className="sr-only" aria-live="polite">
                 {copied ? "Password copied" : ""}
               </p>
-              <p className="px-1 text-sm leading-relaxed text-muted-foreground">
-                Open Wi-Fi in your phone&apos;s settings, choose <span className="font-medium text-foreground">{info.ssid}</span>
-                {info.password ? " and paste the password." : "."}
-              </p>
+              {copied ? (
+                <p className="rounded-xl bg-success/10 px-4 py-2.5 text-center text-sm font-medium text-success">
+                  Now open Wi-Fi settings, pick <span className="font-semibold">{info.ssid}</span> and paste.
+                </p>
+              ) : null}
             </>
           ) : null}
           <SheetClose asChild>

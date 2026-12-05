@@ -2,12 +2,13 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
-import { ArrowLeftIcon, SearchIcon, SearchXIcon, UtensilsIcon, XIcon } from "lucide-react"
+import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, SearchIcon, SearchXIcon, UtensilsIcon, XIcon } from "lucide-react"
 import { cn } from "cn"
 import { Input } from "@/components/ui/input"
 import { cldUrl } from "@/lib/cloudinary-url"
-import { itemMetaLine, itemPriceLabel } from "../../format"
+import { itemMetaLine } from "../../format"
 import type { MenuCategory, MenuItem } from "../../queries"
+import { PricePill } from "../price-pill"
 import { ItemSheet } from "./item-sheet"
 
 /** Accent- and case-insensitive matching ("cafe" finds "Café"). */
@@ -42,6 +43,7 @@ export function MenuBrowser({
 
   const allItems = useMemo(() => categories.flatMap((c) => c.items.map((item) => ({ item, category: c.name }))), [categories])
   const featured = useMemo(() => allItems.filter((x) => x.item.isFeatured).map((x) => x.item), [allItems])
+  const categoryOf = useMemo(() => new Map(allItems.map((x) => [x.item.id, x.category])), [allItems])
   const results = useMemo(() => {
     const q = fold(deferred.trim())
     if (!q) return null
@@ -61,14 +63,28 @@ export function MenuBrowser({
         >
           <ArrowLeftIcon className="size-5" aria-hidden />
         </Link>
-        <div className="min-w-0 flex-1">
-          <h1 className="font-heading text-lg leading-tight font-bold">Menu</h1>
-          <p className="truncate text-xs text-muted-foreground">{restaurantName}</p>
-        </div>
+        {/* Restaurant first: logo (or initial) + name, with "Menu" as the page label under it. */}
         {logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized logo
-          <img src={cldUrl(logoUrl, { width: 72, height: 72 })} alt="" className="size-9 shrink-0 rounded-full object-cover" />
-        ) : null}
+          <img
+            src={cldUrl(logoUrl, { width: 80, height: 80 })}
+            alt=""
+            className="size-10 shrink-0 rounded-full bg-muted object-cover ring-1 ring-black/5"
+          />
+        ) : (
+          <span
+            aria-hidden
+            className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-lime font-heading font-bold text-brand-black"
+          >
+            {restaurantName.trim().charAt(0).toUpperCase()}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-heading text-base leading-tight font-bold">{restaurantName}</h1>
+          <p className="truncate text-xs text-muted-foreground tabular-nums">
+            Menu{hasItems ? ` · ${countLabel(allItems.length, "item", "items")}` : ""}
+          </p>
+        </div>
       </header>
 
       {!hasItems && categories.length === 0 ? (
@@ -116,9 +132,9 @@ export function MenuBrowser({
               ) : (
                 <>
                   <SectionHead title="Results" count={countLabel(results.length, "result", "results")} />
-                  <ul className="flex flex-col gap-3">
+                  <ul className={GRID}>
                     {results.map(({ item, category }) => (
-                      <MenuRow key={item.id} item={item} label={category} onSelect={setSelected} />
+                      <MenuCard key={item.id} item={item} label={category} onSelect={setSelected} />
                     ))}
                   </ul>
                 </>
@@ -141,7 +157,7 @@ export function MenuBrowser({
                       className={cn(
                         "min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
                         active === c.id
-                          ? "border-brand-black bg-brand-black text-white"
+                          ? "border-brand-lime bg-brand-lime text-brand-black"
                           : "bg-white text-muted-foreground hover:text-foreground",
                       )}
                     >
@@ -152,22 +168,7 @@ export function MenuBrowser({
               ) : null}
 
               {active === ALL && featured.length ? (
-                <section aria-label="Featured" className="flex flex-col gap-3">
-                  <SectionHead title="Featured" />
-                  <ul
-                    className={cn(
-                      "flex gap-3",
-                      featured.length > 1 &&
-                        "-mx-4 snap-x scroll-px-4 no-scrollbar overflow-x-auto px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6",
-                    )}
-                  >
-                    {featured.map((item, i) => (
-                      <li key={item.id} className={cn("snap-start", featured.length > 1 ? "w-[85%] shrink-0" : "w-full")}>
-                        <FeaturedCard item={item} eager={i === 0} onSelect={setSelected} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
+                <FeaturedCarousel items={featured} categoryOf={categoryOf} onSelect={setSelected} />
               ) : null}
 
               {shown.map((category, ci) => (
@@ -180,9 +181,9 @@ export function MenuBrowser({
                     {category.description ? <p className="mt-0.5 text-sm text-muted-foreground">{category.description}</p> : null}
                   </div>
                   {category.items.length ? (
-                    <ul className="flex flex-col gap-3">
+                    <ul className={GRID}>
                       {category.items.map((item, ii) => (
-                        <MenuRow key={item.id} item={item} eager={ci === 0 && ii < 4} onSelect={setSelected} />
+                        <MenuCard key={item.id} item={item} eager={ci === 0 && ii < 4} onSelect={setSelected} />
                       ))}
                     </ul>
                   ) : (
@@ -215,8 +216,10 @@ function SectionHead({ title, count }: { title: string; count?: string }) {
   )
 }
 
-function SoldOut() {
-  return <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">Sold out</span>
+function SoldOut({ className }: { className?: string }) {
+  return (
+    <span className={cn("rounded-full bg-brand-black px-2.5 py-0.5 text-xs font-semibold text-white", className)}>Sold out</span>
+  )
 }
 
 function EmptyMenu() {
@@ -231,44 +234,135 @@ function EmptyMenu() {
   )
 }
 
-function FeaturedCard({ item, eager, onSelect }: { item: MenuItem; eager: boolean; onSelect: (item: MenuItem) => void }) {
+const CARD =
+  "flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-white text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-muted/60"
+
+function reducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+}
+
+/** Featured items as swipeable photo cards. With more than one: dots (visual only) and ←/→ buttons. */
+function FeaturedCarousel({
+  items,
+  categoryOf,
+  onSelect,
+}: {
+  items: MenuItem[]
+  categoryOf: Map<string, string>
+  onSelect: (item: MenuItem) => void
+}) {
+  const trackRef = useRef<HTMLUListElement>(null)
+  const [index, setIndex] = useState(0)
+  const many = items.length > 1
+
+  function onScroll() {
+    const track = trackRef.current
+    const first = track?.children[0] as HTMLElement | undefined
+    if (!track || !first) return
+    const step = first.offsetWidth + 12 // card + gap-3
+    // At the end the last card may not reach the start edge: treat it as current.
+    const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2
+    setIndex(atEnd ? items.length - 1 : Math.round(track.scrollLeft / step))
+  }
+
+  function go(to: number) {
+    const track = trackRef.current
+    const card = track?.children[Math.max(0, Math.min(to, items.length - 1))] as HTMLElement | undefined
+    if (!track || !card) return
+    track.scrollTo({ left: card.offsetLeft - track.offsetLeft, behavior: reducedMotion() ? "auto" : "smooth" })
+  }
+
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(item)}
-      className="block w-full overflow-hidden rounded-2xl border bg-white text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      {item.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- Cloudinary resizes and picks the format
-        <img
-          src={cldUrl(item.imageUrl, { width: 600, height: 352 })}
-          srcSet={`${cldUrl(item.imageUrl, { width: 600, height: 352 })} 1x, ${cldUrl(item.imageUrl, { width: 1200, height: 704 })} 2x`}
-          alt=""
-          loading={eager ? "eager" : "lazy"}
-          decoding="async"
-          className={cn("h-44 w-full bg-muted object-cover", !item.isAvailable && "grayscale")}
-        />
-      ) : null}
-      <span className="flex items-start justify-between gap-3 p-4">
-        <span className="min-w-0">
-          <span className="block font-heading font-semibold">{item.name}</span>
-          {item.description ? (
-            <span className="mt-1 line-clamp-2 block text-sm text-muted-foreground">{item.description}</span>
-          ) : null}
-          {itemMetaLine(item) ? <span className="mt-1 block text-xs text-muted-foreground">{itemMetaLine(item)}</span> : null}
-          {!item.isAvailable ? (
-            <span className="mt-2 inline-flex">
-              <SoldOut />
+    <section aria-label="Featured" className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-heading text-base font-bold">Featured</h2>
+        {many ? (
+          <div className="flex items-center gap-3">
+            <span aria-hidden className="flex items-center gap-1.5">
+              {items.map((item, i) => (
+                <span
+                  key={item.id}
+                  className={cn("h-1 rounded-full transition-all", i === index ? "w-6 bg-brand-black" : "w-3 bg-border")}
+                />
+              ))}
             </span>
-          ) : null}
-        </span>
-        <span className="shrink-0 font-heading font-semibold tabular-nums">{itemPriceLabel(item)}</span>
-      </span>
-    </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => go(index - 1)}
+                disabled={index === 0}
+                aria-label="Previous featured item"
+                className="grid size-11 place-items-center rounded-full border bg-white transition-colors hover:bg-muted disabled:opacity-40"
+              >
+                <ChevronLeftIcon className="size-4" aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() => go(index + 1)}
+                disabled={index === items.length - 1}
+                aria-label="Next featured item"
+                className="grid size-11 place-items-center rounded-full border bg-white transition-colors hover:bg-muted disabled:opacity-40"
+              >
+                <ChevronRightIcon className="size-4" aria-hidden />
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+      <ul
+        ref={trackRef}
+        onScroll={many ? onScroll : undefined}
+        className={cn(
+          "flex gap-3",
+          many && "-mx-4 snap-x snap-mandatory scroll-px-4 no-scrollbar overflow-x-auto px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6",
+        )}
+      >
+        {items.map((item, i) => (
+          <li key={item.id} className={cn("snap-start", many ? "w-[84%] shrink-0 sm:w-[60%]" : "w-full")}>
+            <button type="button" onClick={() => onSelect(item)} className={CARD}>
+              <span className="relative block h-40 w-full shrink-0 bg-muted">
+                {item.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- Cloudinary resizes and picks the format
+                  <img
+                    src={cldUrl(item.imageUrl, { width: 600, height: 320 })}
+                    srcSet={`${cldUrl(item.imageUrl, { width: 600, height: 320 })} 1x, ${cldUrl(item.imageUrl, { width: 1200, height: 640 })} 2x`}
+                    alt=""
+                    loading={i === 0 ? "eager" : "lazy"}
+                    decoding="async"
+                    className={cn("size-full object-cover", !item.isAvailable && "grayscale")}
+                  />
+                ) : (
+                  <span className="grid size-full place-items-center">
+                    <UtensilsIcon className="size-6 text-muted-foreground/60" aria-hidden />
+                  </span>
+                )}
+                {!item.isAvailable ? <SoldOut className="absolute top-2 left-2" /> : null}
+              </span>
+              <span className="flex flex-1 flex-col gap-3 p-4">
+                <span className="min-w-0">
+                  <span className="block font-heading leading-snug font-semibold break-words">{item.name}</span>
+                  {item.description ? (
+                    <span className="mt-1 line-clamp-2 text-sm text-muted-foreground">{item.description}</span>
+                  ) : null}
+                </span>
+                <span className="mt-auto flex items-center justify-between gap-3 border-t pt-3">
+                  <PricePill item={item} />
+                  <span className="truncate text-xs text-muted-foreground">{categoryOf.get(item.id)}</span>
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
-function MenuRow({
+/** Two cards per row on phones, three from 768px. */
+const GRID = "grid grid-cols-2 gap-3 md:grid-cols-3"
+
+/** Grid card: photo (or a plain tile), name, description, details, price pill at the bottom. */
+function MenuCard({
   item,
   label,
   eager = false,
@@ -279,48 +373,45 @@ function MenuRow({
   eager?: boolean
   onSelect: (item: MenuItem) => void
 }) {
+  const meta = itemMetaLine(item)
   return (
     <li>
-      <button
-        type="button"
-        onClick={() => onSelect(item)}
-        className="flex w-full items-center gap-3 rounded-2xl border bg-white p-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        {item.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- Cloudinary resizes and picks the format
-          <img
-            src={cldUrl(item.imageUrl, { width: 160, height: 160 })}
-            srcSet={`${cldUrl(item.imageUrl, { width: 160, height: 160 })} 1x, ${cldUrl(item.imageUrl, { width: 320, height: 320 })} 2x`}
-            alt=""
-            width={80}
-            height={80}
-            loading={eager ? "eager" : "lazy"}
-            decoding="async"
-            className={cn("size-20 shrink-0 rounded-xl bg-muted object-cover", !item.isAvailable && "opacity-60 grayscale")}
-          />
-        ) : null}
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          {label ? <span className="text-xs text-muted-foreground">{label}</span> : null}
-          <span className="flex items-start justify-between gap-2">
-            <span className={cn("font-heading text-sm font-semibold", !item.isAvailable && "text-muted-foreground")}>
-              {item.name}
+      <button type="button" onClick={() => onSelect(item)} className={CARD}>
+        <span className="relative block aspect-[4/3] w-full shrink-0 bg-muted">
+          {item.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- Cloudinary resizes and picks the format
+            <img
+              src={cldUrl(item.imageUrl, { width: 320, height: 240 })}
+              srcSet={`${cldUrl(item.imageUrl, { width: 320, height: 240 })} 1x, ${cldUrl(item.imageUrl, { width: 640, height: 480 })} 2x`}
+              alt=""
+              loading={eager ? "eager" : "lazy"}
+              decoding="async"
+              className={cn("size-full object-cover", !item.isAvailable && "opacity-60 grayscale")}
+            />
+          ) : (
+            <span className="grid size-full place-items-center">
+              <UtensilsIcon className="size-6 text-muted-foreground/50" aria-hidden />
             </span>
-            <span
-              className={cn(
-                "shrink-0 font-heading text-sm font-semibold tabular-nums",
-                !item.isAvailable && "text-muted-foreground line-through",
-              )}
-            >
-              {itemPriceLabel(item)}
-            </span>
+          )}
+          {!item.isAvailable ? <SoldOut className="absolute top-2 left-2" /> : null}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1 p-3">
+          {label ? <span className="truncate text-xs text-muted-foreground">{label}</span> : null}
+          <span
+            className={cn(
+              "line-clamp-2 font-heading text-sm leading-snug font-semibold break-words",
+              !item.isAvailable && "text-muted-foreground",
+            )}
+          >
+            {item.name}
           </span>
-          {item.description ? <span className="line-clamp-2 text-sm text-muted-foreground">{item.description}</span> : null}
-          {itemMetaLine(item) ? <span className="text-xs text-muted-foreground">{itemMetaLine(item)}</span> : null}
-          {!item.isAvailable ? (
-            <span className="inline-flex">
-              <SoldOut />
-            </span>
+          {item.description ? (
+            <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{item.description}</span>
           ) : null}
+          {meta ? <span className="text-xs text-muted-foreground">{meta}</span> : null}
+          <span className="mt-auto pt-2">
+            <PricePill item={item} />
+          </span>
         </span>
       </button>
     </li>

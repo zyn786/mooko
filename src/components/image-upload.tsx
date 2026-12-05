@@ -26,6 +26,7 @@ export function useImageUpload({
   signUrl = "/api/uploads/sign",
   onChange,
   disabled,
+  inputHidden = false,
 }: {
   restaurantId?: string
   kind?: Kind
@@ -33,6 +34,11 @@ export function useImageUpload({
   signUrl?: string
   onChange: (url: string | null) => void
   disabled?: boolean
+  /**
+   * Set when the caller has its own button that calls `pick()`: the file input is then left out of
+   * the Tab order and the accessibility tree (no second "Choose file / No file chosen" control).
+   */
+  inputHidden?: boolean
 }) {
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -91,6 +97,8 @@ export function useImageUpload({
       type="file"
       accept={ACCEPTED_TYPES.join(",")}
       className="sr-only"
+      tabIndex={inputHidden ? -1 : undefined}
+      aria-hidden={inputHidden || undefined}
       disabled={disabled || busy}
       onChange={(e) => {
         const file = e.target.files?.[0]

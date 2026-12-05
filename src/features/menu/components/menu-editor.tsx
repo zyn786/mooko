@@ -9,7 +9,6 @@ import {
   EyeOffIcon,
   PencilIcon,
   PlusIcon,
-  SearchIcon,
   StarIcon,
   Trash2Icon,
   UtensilsIcon,
@@ -19,7 +18,6 @@ import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,10 +28,12 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { cldUrl } from "@/lib/cloudinary-url"
 import { deleteCategory, deleteItem, duplicateItem, moveCategory, moveItem, setItemAvailability } from "../actions"
-import { itemMetaLine, itemPriceLabel } from "../format"
+import { itemMetaLine } from "../format"
 import type { Menu } from "../queries"
 import { CategoryDialog } from "./category-dialog"
 import { ItemDialog } from "./item-dialog"
+import { MenuToolbar } from "./menu-toolbar"
+import { PricePill } from "./price-pill"
 
 export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: string; menu: Menu; currency: string }) {
   const [pending, startTransition] = useTransition()
@@ -112,41 +112,13 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
       </p>
 
       {/* Pinned toolbar: search + jump to a category. */}
-      <div className="rise sticky top-14 z-20 -mx-4 space-y-2 border-b border-black/5 bg-background/90 px-4 py-2 backdrop-blur-xl lg:top-0 lg:border-0 lg:mx-0 lg:px-0 [--i:2]">
-        {itemCount > 0 ? (
-          <div className="relative">
-            <SearchIcon
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Search ${itemCount} items`}
-              aria-label="Search menu items"
-              className="h-11 rounded-xl bg-white pl-9"
-            />
-          </div>
-        ) : null}
-        {!searching && menu.categories.length > 1 ? (
-          <nav aria-label="Jump to category" className="no-scrollbar -mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
-            <ul className="flex w-max gap-1.5">
-              {menu.categories.map((c) => (
-                <li key={c.id}>
-                  <a
-                    href={`#category-${c.id}`}
-                    className="pressable inline-flex h-9 items-center gap-1.5 rounded-full border bg-white px-3.5 text-sm font-medium whitespace-nowrap hover:border-brand-black/30"
-                  >
-                    {c.name}
-                    <span className="text-xs text-muted-foreground tabular-nums">{c.items.length}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ) : null}
-      </div>
+      <MenuToolbar
+        query={query}
+        onQuery={setQuery}
+        itemCount={itemCount}
+        categories={menu.categories.map((c) => ({ id: c.id, name: c.name, count: c.items.length }))}
+        showChips={!searching && menu.categories.length > 1}
+      />
 
       {searching && categories.length === 0 ? (
         <p className="rounded-2xl bg-white p-8 text-center text-sm text-muted-foreground ring-1 ring-black/[0.05]">
@@ -253,28 +225,24 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-3">
+                        {/* Phones: price pill under the name, so long names keep their width. */}
+                        <div className="flex flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-3">
                           <p
                             className={cn(
-                              "font-heading leading-snug font-semibold break-words",
+                              "min-w-0 font-heading leading-snug font-semibold break-words",
                               !item.isAvailable && "text-muted-foreground",
                             )}
                           >
                             {item.name}
                           </p>
-                          <span
-                            className={cn(
-                              "shrink-0 font-heading font-semibold whitespace-nowrap tabular-nums",
-                              !item.isAvailable && "text-muted-foreground line-through",
-                            )}
-                          >
-                            {itemPriceLabel(item)}
-                          </span>
+                          <PricePill item={item} />
                         </div>
                         {item.description ? (
-                          <p className="mt-0.5 line-clamp-1 text-sm break-words text-muted-foreground">{item.description}</p>
+                          <p className="mt-1 line-clamp-1 text-sm break-words sm:line-clamp-2 text-muted-foreground">
+                            {item.description}
+                          </p>
                         ) : null}
-                        {meta || item.variants.length || item.isFeatured || !item.isAvailable || !item.isVisible ? (
+                        {meta || item.isFeatured || !item.isAvailable || !item.isVisible ? (
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
                             {item.isFeatured ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-brand-lime px-2 py-0.5 font-semibold text-brand-black">
@@ -288,9 +256,6 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
                               <span className="inline-flex items-center gap-1 rounded-full bg-brand-black px-2 py-0.5 font-semibold text-white">
                                 <EyeOffIcon className="size-3" aria-hidden /> Hidden
                               </span>
-                            ) : null}
-                            {item.variants.length ? (
-                              <span className="rounded-full border px-2 py-0.5 font-medium">{item.variants.length} sizes</span>
                             ) : null}
                             {meta ? <span className="text-muted-foreground">{meta}</span> : null}
                           </div>
