@@ -67,7 +67,10 @@ test("owner builds a menu and guests see it with correct prices and availability
   await fillStable(itemDialog.getByLabel(/^Price/), "12.345")
   await itemDialog.getByRole("button", { name: "Add item" }).click()
   await expect(itemDialog.getByText(/Enter a price like 650/)).toBeVisible()
+  // Unsaved changes: Esc asks before throwing them away.
   await o.keyboard.press("Escape")
+  await o.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click()
+  await expect(o.getByRole("dialog")).toHaveCount(0)
   await noHorizontalOverflow(o)
 
   // Guest view

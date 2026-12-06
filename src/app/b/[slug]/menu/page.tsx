@@ -38,7 +38,7 @@ async function MenuContent({ params }: Pick<PageProps<"/b/[slug]/menu">, "params
   const menu = await getPublicMenu(r.id)
 
   return (
-    <article className="push-in mx-auto min-h-dvh max-w-xl bg-background sm:min-h-0 sm:overflow-hidden sm:rounded-3xl sm:border">
+    <article className="push-in mx-auto min-h-dvh max-w-xl bg-background sm:min-h-0 sm:overflow-clip sm:rounded-3xl sm:border">
       <Tracker restaurantId={r.id} view="menu_view" />
       <MenuBrowser categories={menu.categories} restaurantName={r.name} restaurantSlug={r.slug} logoUrl={r.logoUrl} />
       <footer className="safe-pb border-t py-6 text-center text-xs text-muted-foreground">

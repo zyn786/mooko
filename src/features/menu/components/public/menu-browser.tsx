@@ -6,7 +6,7 @@ import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, SearchIcon, SearchXIc
 import { cn } from "cn"
 import { Input } from "@/components/ui/input"
 import { cldUrl } from "@/lib/cloudinary-url"
-import { itemMetaLine, itemPriceLabel } from "../../format"
+import { itemMetaLine } from "../../format"
 import type { MenuCategory, MenuItem } from "../../queries"
 import { PricePill } from "../price-pill"
 import { ItemSheet } from "./item-sheet"
@@ -61,8 +61,8 @@ export function MenuBrowser({
   return (
     <>
       {/* Centred title bar (docs/DESIGN_BASE.md): back · "Menu" + restaurant name · logo, then
-          the search field: 8 · 44 · 8 · 44 · 12 = 116px. Solid, no hairline. Pinned together; the
-          category chips stick right under it. */}
+          the search field, then the category chips (8 · 44 · 8 · 44 · 12 · 44 · 12). Solid, no
+          hairline. One sticky block. */}
       <header className="safe-px sticky top-0 z-30 bg-background pt-[calc(0.5rem+env(safe-area-inset-top))] pb-3 sm:px-6">
         <div className="grid h-11 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3">
           <Link
@@ -116,7 +116,7 @@ export function MenuBrowser({
                   if (query) setQuery("")
                   else e.currentTarget.blur()
                 }}
-                placeholder="Search dishes and drinks"
+                placeholder="Search the menu"
                 aria-label="Search the menu"
                 enterKeyHint="search"
                 className="h-11 rounded-full bg-white pr-12 pl-11 text-base [&::-webkit-search-cancel-button]:hidden"
@@ -134,12 +134,41 @@ export function MenuBrowser({
             </div>
           </div>
         ) : null}
+        {results === null && categories.length > 1 ? (
+          // Chips live inside the header: one sticky block, so nothing can drift or shake against
+          // it during momentum scrolling (two stacked sticky layers did on iOS).
+          <div
+            role="group"
+            aria-label="Menu categories"
+            className="-mx-5 mt-3 -mb-1 flex gap-2 no-scrollbar overflow-x-auto px-5 py-1 sm:-mx-6 sm:px-6"
+          >
+            {[{ id: ALL, name: "All" }, ...categories].map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={active === c.id}
+                onClick={() => {
+                  setActive(c.id)
+                  window.scrollTo({ top: 0 })
+                }}
+                className={cn(
+                  "min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
+                  active === c.id
+                    ? "border-brand-lime bg-brand-lime text-brand-black"
+                    : "bg-white text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </header>
 
       {!hasItems && categories.length === 0 ? (
         <EmptyMenu />
       ) : (
-        <div className="safe-px flex flex-col gap-4 pb-10 sm:px-6">
+        <div className="safe-px flex flex-col gap-4 pt-2 pb-10 sm:px-6">
           {results !== null ? (
             <section aria-label="Search results" aria-live="polite" className="flex flex-col gap-3">
               {results.length === 0 ? (
@@ -161,35 +190,6 @@ export function MenuBrowser({
             </section>
           ) : (
             <>
-              {categories.length > 1 ? (
-                // Chips pin right under the header (116px with search, 64px without) in a 56px row.
-                <div
-                  role="group"
-                  aria-label="Menu categories"
-                  className={cn(
-                    "sticky z-20 -mx-5 flex min-h-14 items-center gap-2 no-scrollbar overflow-x-auto bg-background px-5 sm:-mx-6 sm:px-6",
-                    hasItems ? "top-[calc(7.25rem+env(safe-area-inset-top))]" : "top-[calc(4rem+env(safe-area-inset-top))]",
-                  )}
-                >
-                  {[{ id: ALL, name: "All" }, ...categories].map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-pressed={active === c.id}
-                      onClick={() => setActive(c.id)}
-                      className={cn(
-                        "min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
-                        active === c.id
-                          ? "border-brand-lime bg-brand-lime text-brand-black"
-                          : "bg-white text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {c.name}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-
               {hasItems ? (
                 <p className="-mb-1 text-sm text-muted-foreground tabular-nums">
                   Menu · {countLabel(allItems.length, "item", "items")}
@@ -306,8 +306,9 @@ function FeaturedCarousel({
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-heading text-xl font-bold sm:text-base">Featured</h2>
         {many ? (
-          <div className="flex items-center gap-3">
-            <span aria-hidden className="flex items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-3">
+            {/* Dots are decoration: dropped on the narrowest phones so the arrows always fit. */}
+            <span aria-hidden className="flex items-center gap-1.5 max-[374px]:hidden">
               {items.map((item, i) => (
                 <span
                   key={item.id}
@@ -315,7 +316,7 @@ function FeaturedCarousel({
                 />
               ))}
             </span>
-            <div className="flex gap-2">
+            <div className="flex shrink-0 gap-2">
               <button
                 type="button"
                 onClick={() => go(index - 1)}
@@ -457,20 +458,11 @@ function MenuCard({
             </span>
           ) : null}
           {meta ? <span className="text-xs text-muted-foreground">{meta}</span> : null}
-          {/* Phones: plain bold price, "Sold out" as a text label beside it. */}
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 sm:hidden">
-            <span
-              className={cn(
-                "font-heading text-[1.0625rem] font-bold tabular-nums",
-                !item.isAvailable && "text-muted-foreground line-through",
-              )}
-            >
-              {itemPriceLabel(item)}
-            </span>
-            {!item.isAvailable ? <SoldOut /> : null}
-          </span>
-          <span className="mt-auto hidden pt-2 sm:block">
-            <PricePill item={item} />
+          {/* Price: black pill, lime text (grey and struck through when sold out). Phones add a
+              "Sold out" label beside it; wider cards show it on the photo. */}
+          <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-2">
+            <PricePill item={item} className="max-sm:px-3 max-sm:py-1" />
+            {!item.isAvailable ? <SoldOut className="sm:hidden" /> : null}
           </span>
         </span>
       </button>
