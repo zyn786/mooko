@@ -91,7 +91,7 @@ async function QrContent() {
 
       <div className="space-y-6">
         {!live ? (
-          <p className="flex items-start gap-2.5 rounded-2xl bg-white p-4 text-sm text-muted-foreground ring-1 ring-black/[0.05]">
+          <p className="flex items-start gap-2.5 rounded-2xl bg-white p-4 text-sm text-muted-foreground border">
             <EyeOffIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
               Your page isn&apos;t live yet, so scans will show &ldquo;code not active&rdquo; until Mooko approves your restaurant
@@ -171,7 +171,7 @@ async function QrContent() {
           </section>
 
           {/* Weekly scans per code */}
-          <section className="flex flex-col rounded-2xl bg-white p-5 ring-1 ring-black/[0.05] sm:p-6 lg:col-span-2">
+          <section className="flex flex-col rounded-2xl bg-white p-5 border sm:p-6 lg:col-span-2">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="flex items-center gap-2 font-heading font-bold">
@@ -285,7 +285,7 @@ async function QrContent() {
         )}
 
         {/* How to write an NFC tag */}
-        <section aria-labelledby="nfc-heading" className="rounded-2xl bg-white p-5 ring-1 ring-black/[0.05] sm:p-6">
+        <section aria-labelledby="nfc-heading" className="rounded-2xl bg-white p-5 border sm:p-6">
           <div className="flex items-start gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-black text-brand-lime">
               <NfcIcon className="size-5" aria-hidden />

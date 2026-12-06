@@ -109,7 +109,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
       <PageHeader title="Analytics" description={`${range.label} · times in ${restaurant.timezone}`} />
 
       {/* Filters: segmented presets + custom dates, one bar. */}
-      <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-2 ring-1 ring-black/[0.05] lg:flex-row lg:items-center lg:justify-between lg:pr-3">
+      <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-2 border lg:flex-row lg:items-center lg:justify-between lg:pr-3">
         <nav aria-label="Date range" className={SEGMENTED_TRACK}>
           {PRESETS.map((preset) => (
             <Link
@@ -223,7 +223,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
       {insights.length ? (
         <ul aria-label="Highlights" className="rise mt-4 grid gap-3 sm:grid-cols-3 [--i:2]">
           {insights.map((i) => (
-            <li key={i.title} className="flex min-w-0 items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-black/[0.05]">
+            <li key={i.title} className="flex min-w-0 items-center gap-3 rounded-2xl bg-white p-4 border">
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-lime text-brand-black">
                 <i.icon className="size-4" aria-hidden />
               </span>
@@ -395,7 +395,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
           </ul>
         </CardContent>
       </Card>
-      <details className="mt-4 rounded-2xl bg-white ring-1 ring-black/[0.05]">
+      <details className="mt-4 rounded-2xl bg-white border">
         <summary className="flex min-h-12 cursor-pointer items-center px-4 font-medium">Daily table</summary>
         <div className="overflow-x-auto border-t">
           <table className="w-full min-w-[640px] text-sm">

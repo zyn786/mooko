@@ -75,7 +75,7 @@ async function Payments({ searchParams }: Pick<PageProps<"/super-admin/payments"
               "pressable inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold",
               filter.status === s
                 ? "bg-brand-black text-white"
-                : "bg-white text-muted-foreground ring-1 ring-black/[0.06] hover:text-foreground",
+                : "bg-white text-muted-foreground border hover:text-foreground",
             )}
           >
             {LABEL[s]}
@@ -90,7 +90,7 @@ async function Payments({ searchParams }: Pick<PageProps<"/super-admin/payments"
           body="New submissions from restaurant owners will appear here."
         />
       ) : (
-        <div className="overflow-x-auto rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]">
+        <div className="overflow-x-auto rounded-2xl bg-white border">
           <table className="w-full min-w-[48rem] text-sm">
             <caption className="sr-only">Payment verification requests</caption>
             <thead className="border-b text-left text-xs tracking-wide text-muted-foreground uppercase">

@@ -32,7 +32,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           </Suspense>
           <LoginForm />
         </div>
-        <p className="mt-6 border-t border-black/5 pt-5 text-sm text-muted-foreground">
+        <p className="mt-6 border-t border-border pt-5 text-sm text-muted-foreground">
           New to Mooko?{" "}
           <Link
             href="/register"

@@ -82,7 +82,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/super-admin/inbox">, "se
               aria-current={active ? "true" : undefined}
               className={cn(
                 "pressable inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full pr-2 pl-4 text-sm font-semibold capitalize",
-                active ? "bg-brand-black text-white" : "bg-white text-muted-foreground ring-1 ring-black/[0.06]",
+                active ? "bg-brand-black text-white" : "bg-white text-muted-foreground border",
               )}
             >
               {s}

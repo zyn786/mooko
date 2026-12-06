@@ -30,7 +30,7 @@ export function HomeStats({ stats, className }: { stats: HeroStat[]; className?:
         {stats.map((s) => (
           <div
             key={s.label}
-            className="rounded-2xl bg-white px-4 py-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]"
+            className="rounded-2xl bg-white px-4 py-3 border"
             title={s.definition}
           >
             <dt className="text-xs break-words text-muted-foreground">{s.label}</dt>

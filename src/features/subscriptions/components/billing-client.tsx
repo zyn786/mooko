@@ -195,7 +195,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
                   onClick={() => choosePlan(p)}
                   aria-pressed={planId === p.id}
                   className={cn(
-                    "pressable relative rounded-2xl border bg-white p-5 text-left ring-1 ring-black/[0.05] transition-colors",
+                    "pressable relative rounded-2xl border bg-white p-5 text-left border transition-colors",
                     planId === p.id ? "border-brand-black bg-brand-lime/25 ring-2 ring-brand-black" : "hover:border-black/20",
                   )}
                 >
@@ -234,7 +234,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
       </section>
 
       {hasOpenPayment ? (
-        <p className="flex items-start gap-3 rounded-2xl bg-white p-4 text-sm text-muted-foreground ring-1 ring-black/[0.05]">
+        <p className="flex items-start gap-3 rounded-2xl bg-white p-4 text-sm text-muted-foreground border">
           <HourglassIcon className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
           Your payment is being reviewed. You can submit a new payment once the review is finished.
         </p>
@@ -266,7 +266,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
                   <div
                     key={m.id}
                     className={cn(
-                      "rounded-2xl border bg-white p-4 ring-1 ring-black/[0.05]",
+                      "rounded-2xl border bg-white p-4 border",
                       active && "border-brand-black ring-2 ring-brand-black",
                     )}
                   >
@@ -305,7 +305,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
             )}
           </section>
 
-          <section aria-labelledby="submit-title" className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-black/[0.05] sm:p-6">
+          <section aria-labelledby="submit-title" className="space-y-4 rounded-2xl bg-white p-5 border sm:p-6">
             <Step
               n={3}
               id="submit-title"
@@ -378,7 +378,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
                   file ? "border-brand-lime-strong/60 bg-brand-lime/15" : "border-black/10 bg-muted/30",
                 )}
               >
-                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-white ring-1 ring-black/[0.06]">
+                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-white border">
                   <UploadIcon className="size-4" aria-hidden />
                 </span>
                 <span className="min-w-0 text-sm">
@@ -424,7 +424,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
             {data.payments.map((p) => (
               <li
                 key={p.id}
-                className="flex items-center justify-between gap-3 rounded-xl bg-white p-4 text-sm ring-1 ring-black/[0.05]"
+                className="flex items-center justify-between gap-3 rounded-xl bg-white p-4 text-sm border"
               >
                 <span className="min-w-0">
                   <span className="block font-semibold">

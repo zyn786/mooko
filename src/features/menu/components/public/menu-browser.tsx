@@ -63,7 +63,7 @@ export function MenuBrowser({
       {/* One 52px bar: back, restaurant, search. The search icon IS the input (a 44px circle); it
           widens over the name while focused or holding text. CSS-driven (focus-within), so it works
           before hydration and text typed early is adopted (see the effect above). */}
-      <header className="safe-px safe-pt sticky top-0 z-30 border-b border-black/5 bg-background/90 backdrop-blur-xl backdrop-saturate-150 sm:px-6">
+      <header className="safe-px safe-pt sticky top-0 z-30 border-b border-border bg-background sm:px-6">
         <div className="relative flex h-[3.25rem] items-center gap-2">
           <Link
             href={`/b/${restaurantSlug}`}
@@ -78,7 +78,7 @@ export function MenuBrowser({
               <img
                 src={cldUrl(logoUrl, { width: 64, height: 64 })}
                 alt=""
-                className="size-8 shrink-0 rounded-full bg-muted object-cover ring-1 ring-black/5"
+                className="size-8 shrink-0 rounded-full bg-muted object-cover border"
               />
             ) : (
               <span
@@ -117,7 +117,7 @@ export function MenuBrowser({
                 placeholder="Search the menu"
                 aria-label="Search the menu"
                 enterKeyHint="search"
-                className="h-11 cursor-pointer rounded-full bg-white pr-11 pl-10 text-base placeholder:text-transparent group-focus-within:cursor-text group-focus-within:placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+                className="h-11 cursor-pointer rounded-full bg-white px-0 group-focus-within:pr-11 group-focus-within:pl-10 group-data-[active=true]:pr-11 group-data-[active=true]:pl-10 text-base placeholder:text-transparent group-focus-within:cursor-text group-focus-within:placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
               />
               {query ? (
                 <button
@@ -170,7 +170,7 @@ export function MenuBrowser({
                 <div
                   role="group"
                   aria-label="Menu categories"
-                  className="sticky top-[calc(3.25rem+1px+env(safe-area-inset-top))] z-20 -mx-4 flex min-h-12 items-center gap-2 no-scrollbar overflow-x-auto bg-background/90 px-4 backdrop-blur-xl backdrop-saturate-150 sm:-mx-6 sm:px-6"
+                  className="sticky top-[calc(3.25rem+1px+env(safe-area-inset-top))] z-20 -mx-4 flex min-h-12 items-center gap-2 no-scrollbar overflow-x-auto bg-background px-4 sm:-mx-6 sm:px-6"
                 >
                   {[{ id: ALL, name: "All" }, ...categories].map((c) => (
                     <button

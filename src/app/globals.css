@@ -9,6 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-brand-black: #111111;
   --color-brand-lime: #c7f36b;
@@ -20,6 +21,12 @@
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-success: var(--success);
+  --color-success-container: var(--success-container);
+  --color-warning: var(--warning);
+  --color-warning-container: var(--warning-container);
+  --color-destructive-container: var(--destructive-container);
+  --color-surface-soft: var(--muted);
+  --color-accent-tint: #faffe5;
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -46,58 +53,67 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  /* iOS-style deceleration curve for sheets and pressed states. */
-  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Motion (docs/DESIGN_BASE.md): state changes 120ms ease-out; surfaces enter in 220ms on a
+     smooth deceleration and leave in 150ms. --ease-ios is the enter curve (name kept for callers). */
+  --ease-ios: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  /* Radius scale (docs/DESIGN_BASE.md, 10–16px geometry): sm 6px, md 8px, lg 10px (default),
+     controls 12px (`rounded-xl`), cards and tiles 16px (`rounded-2xl`), sheets and heroes 24px
+     (`rounded-3xl`), pills `rounded-full`. Nested elements step down one tier. */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
   --radius-lg: var(--radius);
-  /* Collapsed radius scale (docs/UI_REFINEMENT.md §1.3): controls 12px (`rounded-xl`),
-     cards and tiles 20px (`rounded-2xl`), sheets and heroes 28px (`rounded-3xl`), pills `rounded-full`. */
   --radius-xl: 0.75rem;
-  --radius-2xl: 1.25rem;
-  --radius-3xl: 1.75rem;
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+  --radius-4xl: 1.5rem;
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0.625rem;
 
-  --background: #f8f9f6;
+  /* Colours: docs/DESIGN_BASE.md. surface #F7F7F5, card #FFFFFF, surface-soft #F0F0ED,
+     muted text #6B6B6B (5.0:1 on surface, AA), hairlines #E7E7E3, input outline #D4D4CE. */
+  --background: #f7f7f5;
   --surface: #ffffff;
-  --foreground: #171914;
+  --foreground: #111111;
   --card: #ffffff;
-  --card-foreground: #171914;
+  --card-foreground: #111111;
   --popover: #ffffff;
-  --popover-foreground: #171914;
+  --popover-foreground: #111111;
   --primary: #111111;
   --primary-foreground: #ffffff;
-  --secondary: #f0f2ec;
-  --secondary-foreground: #171914;
-  --muted: #f0f2ec;
-  /* Spec asks #777C73, which fails WCAG AA (4.27:1 on white). #6B7066 passes on all surfaces. */
-  --muted-foreground: #6b7066;
+  --secondary: #f0f0ed;
+  --secondary-foreground: #111111;
+  --muted: #f0f0ed;
+  --muted-foreground: #6b6b6b;
   --accent: #c7f36b;
   --accent-foreground: #111111;
-  --destructive: #d92d20;
-  --success: #2f7d32;
-  --border: #e7e9e2;
-  --input: #e7e9e2;
+  --destructive: #dc2626;
+  --destructive-container: #fee2e2;
+  --success: #15803d;
+  --success-container: #dcfce7;
+  --warning: #b45309;
+  --warning-container: #fef3c7;
+  --border: #e7e7e3;
+  --input: #d4d4ce;
   --ring: #111111;
 
   --chart-1: #111111;
   --chart-2: #9fd13f;
-  --chart-3: #777c73;
+  --chart-3: #6b6b6b;
   --chart-4: #c7f36b;
   --chart-5: #b9bdb4;
 
   --sidebar: #ffffff;
-  --sidebar-foreground: #171914;
+  --sidebar-foreground: #111111;
   --sidebar-primary: #111111;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f1f4ea;
+  --sidebar-accent: #f0f0ed;
   --sidebar-accent-foreground: #111111;
-  --sidebar-border: #e7e9e2;
+  --sidebar-border: #e7e7e3;
   --sidebar-ring: #111111;
 
   color-scheme: light;
@@ -249,9 +265,10 @@
   }
 }
 
+/* 20px page margins (docs/DESIGN_BASE.md), or the safe area if larger. */
 @utility safe-px {
-  padding-left: max(1rem, env(safe-area-inset-left));
-  padding-right: max(1rem, env(safe-area-inset-right));
+  padding-left: max(1.25rem, env(safe-area-inset-left));
+  padding-right: max(1.25rem, env(safe-area-inset-right));
 }
 @utility safe-pb {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
@@ -455,14 +472,7 @@
     animation: none !important;
   }
 }
-/* Reduce transparency: frosted surfaces become solid (dimming scrims stay as they are). */
-@media (prefers-reduced-transparency: reduce) {
-  [class*="backdrop-blur"]:not([data-slot="sheet-overlay"]) {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-    background-color: var(--background) !important;
-  }
-}
+/* No frosted surfaces (docs/DESIGN_BASE.md: no backdrop-blur), so reduced transparency needs no override. */
 
 /* Smooth height animation for <details> accordions where supported. */
 @supports (interpolate-size: allow-keywords) {
@@ -513,9 +523,9 @@
    drifted under the finger. Instant dim on press, quick fade back on release. */
 @utility pressable {
   transition:
-    opacity 160ms ease,
-    background-color 160ms ease,
-    box-shadow 160ms ease;
+    opacity 120ms ease-out,
+    background-color 120ms ease-out,
+    box-shadow 120ms ease-out;
   &:active {
     opacity: 0.72;
     transition-duration: 0ms;

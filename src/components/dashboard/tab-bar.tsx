@@ -73,7 +73,7 @@ export function TabBar({
   return (
     <nav
       aria-label="Quick navigation"
-      className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t border-black/5 bg-white/80 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-xl backdrop-saturate-150 lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t border-border bg-white pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden"
     >
       <ul className="mx-auto flex max-w-[512px] items-stretch px-[8px]">
         {tabs.map(({ href, label, icon, active: activeGlyph, badge }) => {

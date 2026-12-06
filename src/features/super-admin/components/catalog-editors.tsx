@@ -59,7 +59,7 @@ export function CategoryList({ categories }: { categories: (Category & { id: str
   }
 
   return (
-    <ol aria-label="All categories" className="divide-y overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.06]">
+    <ol aria-label="All categories" className="divide-y overflow-hidden rounded-2xl bg-white border">
       {categories.map((c, i) => (
         <li key={c.id}>
           <CategoryListItem

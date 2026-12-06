@@ -51,7 +51,7 @@ const STATUS: Record<RestaurantStatus, { label: string; body: string }> = {
   archived: { label: "Archived", body: "This restaurant is archived." },
 }
 
-const SOFT_CARD = "rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]"
+const SOFT_CARD = "rounded-2xl bg-white border"
 
 async function Overview() {
   const access = await getRestaurantAccess()

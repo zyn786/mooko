@@ -7,7 +7,7 @@ import { CopyIconButton } from "./copy-icon-button"
 export function ViewPublicPage({ slug }: { slug: string }) {
   const url = `${appUrl}/b/${slug}`
   return (
-    <div className="inline-flex h-11 items-stretch overflow-hidden rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.08]">
+    <div className="inline-flex h-11 items-stretch overflow-hidden rounded-full bg-white border">
       <Link
         href={`/b/${slug}`}
         target="_blank"

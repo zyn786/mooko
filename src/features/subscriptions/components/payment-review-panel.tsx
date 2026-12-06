@@ -70,7 +70,7 @@ export function PaymentReviewPanel({ payment }: { payment: AdminPaymentRow }) {
 
   return (
     <div className="space-y-6">
-      <dl className="grid gap-4 rounded-2xl bg-white p-4 ring-1 ring-black/[0.05] sm:grid-cols-2">
+      <dl className="grid gap-4 rounded-2xl bg-white p-4 border sm:grid-cols-2">
         {rows.map(([k, v]) => (
           <div key={k} className="text-sm">
             <dt className="text-xs tracking-wide text-muted-foreground uppercase">{k}</dt>
@@ -92,7 +92,7 @@ export function PaymentReviewPanel({ payment }: { payment: AdminPaymentRow }) {
       <FormError message={error} />
 
       {reviewable ? (
-        <div className="space-y-4 rounded-2xl border bg-white p-4 ring-1 ring-black/[0.05]">
+        <div className="space-y-4 rounded-2xl border bg-white p-4 border">
           <h2 className="font-heading font-bold">Decision</h2>
           {payment.status === "pending" ? (
             <Button variant="outline" className="h-11 bg-white" onClick={startReview} disabled={pending}>
@@ -120,7 +120,7 @@ export function PaymentReviewPanel({ payment }: { payment: AdminPaymentRow }) {
         </p>
       )}
 
-      <div className="space-y-3 rounded-2xl border bg-white p-4 ring-1 ring-black/[0.05]">
+      <div className="space-y-3 rounded-2xl border bg-white p-4 border">
         <h2 className="font-heading font-bold">Internal note</h2>
         <Textarea
           rows={2}

@@ -66,7 +66,7 @@ export function MenuToolbar({
 
   return (
     // No bottom border: a full-width rule on a sticky bar draws a line across the page.
-    <div className="rise sticky top-14 z-20 -mx-4 space-y-2 bg-background/90 px-4 py-2 backdrop-blur-xl lg:top-0 lg:mx-0 lg:bg-background lg:px-0 lg:backdrop-blur-none [--i:2]">
+    <div className="rise sticky top-14 z-20 -mx-4 space-y-2 bg-background px-4 py-2 lg:top-0 lg:mx-0 lg:bg-background lg:px-0 [--i:2]">
       {itemCount > 0 ? (
         <div className="relative">
           <SearchIcon

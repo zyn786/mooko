@@ -67,7 +67,7 @@ export function PreviewFrame({ slug, version, page = "" }: { slug: string; versi
   }, [])
 
   return (
-    <div className="relative mx-auto w-fit rounded-[calc(64px*var(--preview-scale,0.75))] bg-brand-black p-2.5 shadow-[0_24px_60px_rgb(17_17_17/0.22)]">
+    <div className="relative mx-auto w-fit rounded-[calc(64px*var(--preview-scale,0.75))] bg-brand-black p-2.5">
       <div className="relative h-[calc(874px*var(--preview-scale,0.75))] w-[calc(402px*var(--preview-scale,0.75))] overflow-hidden rounded-[calc(54px*var(--preview-scale,0.75))] bg-background">
         <iframe
           ref={ref}

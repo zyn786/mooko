@@ -51,7 +51,7 @@ function SearchBox({ dark = false }: { dark?: boolean }) {
         className={
           dark
             ? "h-11 w-full rounded-xl bg-white/10 pr-3 pl-9 text-sm text-white placeholder:text-white/50 focus-visible:ring-2 focus-visible:ring-brand-lime focus-visible:outline-none"
-            : "h-11 w-full rounded-xl bg-white pr-3 pl-9 text-sm ring-1 ring-black/[0.06] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            : "h-11 w-full rounded-xl bg-white pr-3 pl-9 text-sm border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         }
       />
     </form>

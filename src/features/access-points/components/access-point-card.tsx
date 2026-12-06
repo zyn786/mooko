@@ -70,7 +70,7 @@ export function AccessPointCard({
   return (
     <article
       className={cn(
-        "flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05] transition-opacity",
+        "flex h-full flex-col overflow-hidden rounded-2xl bg-white border transition-opacity",
         !ap.isActive && "opacity-75",
       )}
     >
@@ -108,7 +108,7 @@ export function AccessPointCard({
             <span className="mt-3 text-xs font-medium text-muted-foreground">Write this link to an NFC sticker</span>
           </div>
         ) : (
-          <div className="mx-auto mt-1 w-fit rounded-2xl bg-white p-2.5 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.25)] ring-1 ring-black/[0.06]">
+          <div className="mx-auto mt-1 w-fit rounded-2xl bg-white p-2.5 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.25)] border">
             {/* eslint-disable-next-line @next/next/no-img-element -- server-generated SVG data URL */}
             <img src={ap.qrDataUrl} alt={`QR code for ${ap.label}`} width={136} height={136} className="size-28 sm:size-34" />
           </div>

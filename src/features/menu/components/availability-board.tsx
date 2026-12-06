@@ -83,7 +83,7 @@ export function AvailabilityBoard({ restaurantId, categories }: { restaurantId: 
         visible.map((category) => (
           <section key={category.id} aria-label={category.name} className="space-y-2">
             <h2 className="px-1 text-sm font-semibold text-muted-foreground">{category.name}</h2>
-            <ul className="divide-y overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]">
+            <ul className="divide-y overflow-hidden rounded-2xl bg-white border">
               {category.items.map((item) => {
                 const available = overrides[item.id] ?? item.isAvailable
                 const id = `avail-${item.id}`

@@ -46,10 +46,10 @@ export function BranchList({ restaurantId, branches }: { restaurantId: string; b
   return (
     // min-w-0: grid items default to min-width:auto, so a long (truncated) name would widen the page.
     // Phones: one inset grouped list (rows split by hairlines); cards from 640px.
-    <ul className="grid gap-3 md:grid-cols-2 [&>li]:min-w-0 max-sm:gap-0 max-sm:divide-y max-sm:overflow-hidden max-sm:rounded-2xl max-sm:bg-white max-sm:shadow-[0_1px_2px_rgb(0_0_0/0.04)] max-sm:ring-1 max-sm:ring-black/[0.05]">
+    <ul className="grid gap-3 md:grid-cols-2 [&>li]:min-w-0 max-sm:gap-0 max-sm:divide-y max-sm:overflow-hidden max-sm:rounded-2xl max-sm:bg-white max-sm:border">
       {branches.map((branch) => (
         <li key={branch.id}>
-          <Card className={cn("max-sm:rounded-none max-sm:bg-transparent max-sm:py-3.5 max-sm:shadow-none max-sm:ring-0", !branch.isActive && "opacity-70")}>
+          <Card className={cn("max-sm:rounded-none max-sm:bg-transparent max-sm:py-3.5 max-sm:border-0", !branch.isActive && "opacity-70")}>
             <CardContent className="space-y-3 max-sm:space-y-2">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">

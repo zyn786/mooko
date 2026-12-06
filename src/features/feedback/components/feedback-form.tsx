@@ -288,7 +288,7 @@ export function FeedbackForm({
                   aria-invalid={errors.contactName ? true : undefined}
                   aria-describedby={contactError ? "contact-error" : undefined}
                   onChange={() => clearError("contactName")}
-                  className={FIELD_INPUT}
+                  className={cn(FIELD_INPUT, "h-full")}
                 />
               </label>
               <label className={cn(FIELD_ROW, "h-12", errors.contactPhone && "bg-destructive/5")}>
@@ -304,7 +304,7 @@ export function FeedbackForm({
                   aria-invalid={errors.contactPhone ? true : undefined}
                   aria-describedby={contactError ? "contact-error" : undefined}
                   onChange={() => clearError("contactPhone")}
-                  className={FIELD_INPUT}
+                  className={cn(FIELD_INPUT, "h-full")}
                 />
               </label>
             </div>

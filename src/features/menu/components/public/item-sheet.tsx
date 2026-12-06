@@ -30,7 +30,7 @@ function Availability({ item, className }: { item: MenuItem; className?: string 
       className={cn(
         CHIP,
         "text-sm",
-        item.isAvailable ? "bg-white/95 text-foreground ring-1 ring-black/5" : "bg-brand-black text-white",
+        item.isAvailable ? "bg-white/95 text-foreground border" : "bg-brand-black text-white",
         className,
       )}
     >

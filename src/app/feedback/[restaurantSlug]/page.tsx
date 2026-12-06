@@ -33,7 +33,7 @@ async function Content({ params }: Pick<PageProps<"/feedback/[restaurantSlug]">,
   return (
     <article className="mx-auto min-h-dvh max-w-xl bg-background sm:min-h-0 sm:rounded-3xl sm:border">
       <Tracker restaurantId={r.id} />
-      <header className="safe-px safe-pt flex items-center justify-between gap-3 border-b border-black/5 py-3 sm:px-6">
+      <header className="safe-px safe-pt flex items-center justify-between gap-3 border-b border-border py-3 sm:px-6">
         <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full border bg-white px-3 py-1 text-xs font-semibold">
           <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-brand-lime-strong" />
           <span className="truncate">{r.name}</span>

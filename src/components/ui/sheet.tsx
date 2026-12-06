@@ -26,7 +26,7 @@ function SheetOverlay({ className, ...props }: React.ComponentProps<typeof Sheet
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/35 backdrop-blur-[3px] data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        "fixed inset-0 z-50 bg-black/35 data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         className,
       )}
       {...props}
@@ -50,7 +50,7 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "fixed z-50 flex flex-col gap-4 bg-background shadow-2xl ease-(--ease-ios) data-[state=closed]:animate-out data-[state=closed]:duration-250 data-[state=open]:animate-in data-[state=open]:duration-400",
+          "fixed z-50 flex flex-col gap-4 bg-background shadow-2xl data-[state=open]:ease-(--ease-enter) data-[state=closed]:ease-(--ease-exit) data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=open]:animate-in data-[state=open]:duration-220",
           side === "right" &&
             "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
           side === "left" &&
@@ -66,7 +66,7 @@ function SheetContent({
         {children}
         {showCloseButton && (
           <SheetPrimitive.Close className="pressable absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none">
-            <span className="grid size-8 place-items-center rounded-full bg-white/85 text-foreground/80 shadow-sm backdrop-blur hover:bg-white">
+            <span className="grid size-8 place-items-center rounded-full bg-white text-foreground/80 shadow-sm hover:bg-white">
               <XIcon className="size-4" />
             </span>
             <span className="sr-only">Close</span>

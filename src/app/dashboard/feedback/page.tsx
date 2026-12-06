@@ -83,7 +83,7 @@ function Segment({
       href={href}
       aria-current={active ? "true" : undefined}
       aria-label={label}
-      className={segmentClass(active, "px-1.5 min-[360px]:px-2.5 lg:flex-none")}
+      className={segmentClass(active, "gap-1 px-1 min-[360px]:gap-1.5 min-[360px]:px-2.5 lg:flex-none")}
     >
       {children}
     </Link>
@@ -195,8 +195,8 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
         </Card>
       </section>
 
-      <div className="rise mb-5 flex flex-wrap items-center gap-2 rounded-2xl bg-white p-2 ring-1 ring-black/[0.05] max-sm:gap-2.5 max-sm:p-2.5 [--i:2]">
-        <nav aria-label="Filter by status" className={cn(SEGMENTED_TRACK, "basis-full lg:basis-auto")}>
+      <div className="rise mb-5 flex flex-wrap items-center gap-2 rounded-2xl bg-white p-2 border max-sm:gap-2.5 max-sm:p-2.5 [--i:2]">
+        <nav aria-label="Filter by status" className={cn(SEGMENTED_TRACK, "basis-full gap-0.5 min-[360px]:gap-1 lg:basis-auto")}>
           <Segment href={hrefFor(filter, { status: "new" })} active={filter.status === "new"}>
             New
             {summary.unread ? (

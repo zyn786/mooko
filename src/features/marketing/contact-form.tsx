@@ -109,7 +109,7 @@ export function ContactForm() {
     return (
       <div
         role="status"
-        className="pop flex flex-col items-center rounded-3xl bg-background bg-dots px-6 py-10 text-center ring-1 ring-black/[0.05] sm:py-12"
+        className="pop flex flex-col items-center rounded-3xl bg-background bg-dots px-6 py-10 text-center border sm:py-12"
       >
         <SentIllustration />
         <p className="mt-6 font-heading text-2xl font-extrabold text-balance">Thanks, we got your message.</p>
@@ -139,7 +139,7 @@ export function ContactForm() {
       key={JSON.stringify(v)}
       action={action}
       noValidate
-      className="space-y-5 rounded-3xl bg-white p-6 shadow-[0_8px_30px_rgb(17_17_17/0.06)] ring-1 ring-black/[0.05] sm:p-8"
+      className="space-y-5 rounded-3xl bg-white p-6 shadow-[0_8px_30px_rgb(17_17_17/0.06)] border sm:p-8"
     >
       <div>
         <h3 className="font-heading text-xl font-extrabold">Send us a message</h3>

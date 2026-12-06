@@ -16,7 +16,7 @@ export const SITE_LINKS = [
 
 export function SiteHeader() {
   return (
-    <header className="safe-px safe-pt sticky top-0 z-40 border-b border-black/5 bg-background/80 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:backdrop-blur-xl before:backdrop-saturate-150 before:content-['']">
+    <header className="safe-px safe-pt sticky top-0 z-40 border-b border-black/5 bg-background before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:content-['']">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4">
         <Link href="/" aria-label="Mooko home" className="pressable relative hit-target">
           <Logo />

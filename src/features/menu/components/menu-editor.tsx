@@ -121,7 +121,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
       />
 
       {searching && categories.length === 0 ? (
-        <p className="rounded-2xl bg-white p-8 text-center text-sm text-muted-foreground ring-1 ring-black/[0.05]">
+        <p className="rounded-2xl bg-white p-8 text-center text-sm text-muted-foreground border">
           No items match &ldquo;{deferred.trim()}&rdquo;.
         </p>
       ) : null}

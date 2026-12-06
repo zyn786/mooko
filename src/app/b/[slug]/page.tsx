@@ -148,14 +148,14 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
         {/* Hero card: cover, logo overlapping it, rating + open status, name, description. */}
         <header
           id="profile-header"
-          className="rise overflow-hidden rounded-3xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.06]"
+          className="rise overflow-hidden rounded-3xl bg-white border"
         >
           <div className="relative">
             <Hero r={r} />
             <ShareButton
               title={r.name}
               url={`/b/${r.slug}`}
-              className="absolute top-3 right-3 grid size-11 place-items-center rounded-full bg-brand-black/85 text-brand-lime ring-1 ring-white/15 backdrop-blur-md transition-colors hover:bg-brand-black [&_svg]:size-[1.125rem]"
+              className="absolute top-3 right-3 grid size-11 place-items-center rounded-full bg-brand-black text-brand-lime ring-1 ring-white/15 transition-colors hover:bg-brand-black [&_svg]:size-[1.125rem]"
             >
               <Share2Icon aria-hidden />
               <span className="sr-only">Share {r.name}</span>
@@ -175,7 +175,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
               {s.hours || r.rating ? (
                 <div className="flex flex-wrap items-center justify-end gap-1.5 pb-1 max-sm:hidden">
                   {r.rating ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold tabular-nums ring-1 ring-black/[0.05] ring-inset">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold tabular-nums ring-1 ring-border ring-inset">
                       <StarIcon className="size-3.5 fill-amber-400 stroke-amber-500" aria-hidden />
                       {r.rating.average.toFixed(1)}
                       <span className="sr-only">
@@ -297,7 +297,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
           <section aria-label="Socials" className="reveal pt-2">
             <h2 className="mb-2.5 px-1 text-[0.8125rem] font-semibold text-muted-foreground">Socials</h2>
             {/* 3 columns on the narrowest phones so 13px labels ("Instagram") aren't cut off. */}
-            <ul className="grid grid-cols-3 gap-x-2 min-[360px]:grid-cols-4 gap-y-4 rounded-3xl bg-white px-3 py-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]">
+            <ul className="grid grid-cols-3 gap-x-2 min-[360px]:grid-cols-4 gap-y-4 rounded-3xl bg-white px-3 py-4 border">
               {socials.map((x, i) => (
                 <li key={x.platform}>
                   <SocialLink href={x.url} label={SOCIAL_LABELS[x.platform]} track="social_click" index={i}>
@@ -367,7 +367,7 @@ function InfoAccordion({
   children: React.ReactNode
 }) {
   return (
-    <details className="reveal group rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.04]">
+    <details className="reveal group rounded-2xl bg-white border">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="shrink-0 text-muted-foreground [&_svg]:size-5">
           {icon}

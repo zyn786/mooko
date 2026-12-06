@@ -332,7 +332,7 @@ export function BrandPageEditor({ initial }: { initial: BrandPage }) {
         </CardContent>
       </Card>
 
-      <div className="sticky bottom-0 z-10 -mx-1 flex items-center gap-3 border-t bg-background/95 px-1 py-3 backdrop-blur">
+      <div className="sticky bottom-0 z-10 -mx-1 flex items-center gap-3 border-t bg-background px-1 py-3">
         <Button type="submit" className="h-11" disabled={pending}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
           Save page

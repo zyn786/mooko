@@ -486,7 +486,7 @@ export function ItemDialog({
             </section>
           </div>
 
-          <DialogFooter className="sticky bottom-0 flex-row gap-2 border-t bg-background/95 px-5 py-4 backdrop-blur sm:px-6 max-sm:mx-0 max-sm:mb-0 [&>*]:flex-1 sm:[&>*]:flex-none">
+          <DialogFooter className="sticky bottom-0 flex-row gap-2 border-t bg-background px-5 py-4 sm:px-6 max-sm:mx-0 max-sm:mb-0 [&>*]:flex-1 sm:[&>*]:flex-none">
             {/* Phones: the page sheet's Cancel (top left) closes, so the row has room for the primary. */}
             <DialogCancel variant="outline" className="h-11 bg-white max-sm:hidden">
               Cancel

@@ -28,7 +28,7 @@ export function CompactTitleBar({ name, menuHref }: { name: string; menuHref: st
       aria-hidden={!show}
       inert={!show}
       className={cn(
-        "safe-pt fixed inset-x-0 top-0 z-40 border-b border-black/5 bg-background/75 backdrop-blur-xl backdrop-saturate-150 transition-[transform,opacity] duration-300 ease-(--ease-ios) motion-reduce:transition-opacity",
+        "safe-pt fixed inset-x-0 top-0 z-40 border-b border-border bg-background transition-[transform,opacity] duration-300 ease-(--ease-ios) motion-reduce:transition-opacity",
         show ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0",
       )}
     >

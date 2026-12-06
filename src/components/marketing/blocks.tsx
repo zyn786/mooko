@@ -164,7 +164,7 @@ export function PhoneIllustration() {
   return (
     <div aria-hidden className="relative mx-auto w-fit [perspective:1400px]">
       {/* Floating detail cards (arrive once, then rest) */}
-      <div className="pop absolute top-20 -left-24 z-20 hidden w-48 rounded-2xl bg-white/85 p-3.5 shadow-[0_20px_50px_rgb(17_17_17/0.15)] ring-1 ring-black/5 backdrop-blur-xl sm:block [--i:6]">
+      <div className="pop absolute top-20 -left-24 z-20 hidden w-48 rounded-2xl bg-white p-3.5 shadow-[0_20px_50px_rgb(17_17_17/0.15)] ring-1 ring-black/5 sm:block [--i:6]">
         <p className="text-[0.625rem] font-semibold tracking-wide text-muted-foreground uppercase">New private feedback</p>
         <p className="mt-1.5 flex gap-0.5">
           {[0, 1, 2, 3, 4].map((i) => (
@@ -258,7 +258,7 @@ export function PhoneIllustration() {
           </div>
 
           {/* A real moment: the Wi-Fi sheet sliding up over the page */}
-          <div className="rise absolute inset-x-2 bottom-2 z-10 rounded-[1.6rem] bg-white/80 p-3 shadow-[0_-10px_30px_rgb(17_17_17/0.12)] ring-1 ring-black/5 backdrop-blur-xl [--i:10]">
+          <div className="rise absolute inset-x-2 bottom-2 z-10 rounded-[1.6rem] bg-white p-3 shadow-[0_-10px_30px_rgb(17_17_17/0.12)] ring-1 ring-black/5 [--i:10]">
             <span className="mx-auto block h-1 w-8 rounded-full bg-black/15" />
             <div className="mt-2 flex items-center gap-2.5">
               <span className="grid size-8 place-items-center rounded-xl bg-white shadow-sm">

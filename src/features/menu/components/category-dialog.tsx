@@ -164,7 +164,7 @@ export function CategoryDialog({
             />
           </div>
 
-          <DialogFooter className="sticky bottom-0 border-t bg-background/95 px-5 py-4 backdrop-blur sm:px-6 max-sm:mx-0 max-sm:mb-0">
+          <DialogFooter className="sticky bottom-0 border-t bg-background px-5 py-4 sm:px-6 max-sm:mx-0 max-sm:mb-0">
             {/* Phones: the page sheet's Cancel (top left) closes, so the bar holds only the primary. */}
             <DialogCancel variant="outline" className="h-11 bg-white max-sm:hidden">
               Cancel

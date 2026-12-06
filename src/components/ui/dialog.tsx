@@ -51,7 +51,7 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
 
 /**
  * Phones (< 640px): an iOS page sheet. It slides up from the bottom, stops 12px below the
- * safe area so the screen behind stays visible, has 28px top corners, a grab handle and a
+ * safe area so the screen behind stays visible, has 24px top corners, a grab handle and a
  * Cancel button top-left (the title is centred by DialogHeader). From 640px: the centred dialog.
  *
  * `dirty`: when true, Cancel, Escape and tapping outside ask "Discard changes?" first.
@@ -97,9 +97,9 @@ function DialogContent({
         className={cn(
           "fixed z-50 grid w-full gap-4 border bg-background p-6 shadow-lg outline-none",
           // Phones: page sheet.
-          "inset-x-0 bottom-0 max-h-[calc(100dvh-0.75rem-env(safe-area-inset-top))] overflow-y-auto overscroll-contain rounded-t-[28px] border-x-0 border-b-0 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] ease-(--ease-ios) data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=closed]:duration-250 data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=open]:duration-400",
+          "inset-x-0 bottom-0 max-h-[calc(100dvh-0.75rem-env(safe-area-inset-top))] overflow-y-auto overscroll-contain rounded-t-3xl border-x-0 border-b-0 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] data-[state=open]:ease-(--ease-enter) data-[state=closed]:ease-(--ease-exit) data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=closed]:duration-150 data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=open]:duration-220",
           // 640px+: centred dialog.
-          "sm:inset-x-auto sm:top-[50%] sm:bottom-auto sm:left-[50%] sm:max-h-[90dvh] sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-2xl sm:border sm:pt-6 sm:pb-6 sm:duration-200 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=closed]:fade-out-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:fade-in-0 sm:data-[state=open]:zoom-in-95",
+          "sm:inset-x-auto sm:top-[50%] sm:bottom-auto sm:left-[50%] sm:max-h-[90dvh] sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-2xl sm:border sm:pt-6 sm:pb-6 sm:data-[state=open]:duration-220 sm:data-[state=closed]:duration-150 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=closed]:fade-out-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:fade-in-0 sm:data-[state=open]:zoom-in-95",
           className,
         )}
         {...props}
@@ -189,7 +189,7 @@ function DialogFooter({
       data-slot="dialog-footer"
       className={cn(
         "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-        "max-sm:sticky max-sm:bottom-0 max-sm:-mx-6 max-sm:-mb-[max(1.5rem,env(safe-area-inset-bottom))] max-sm:border-t max-sm:bg-background/90 max-sm:px-6 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:backdrop-blur-xl max-sm:[&>[data-slot=button]]:h-12 max-sm:[&>[data-slot=button]]:w-full",
+        "max-sm:sticky max-sm:bottom-0 max-sm:-mx-6 max-sm:-mb-[max(1.5rem,env(safe-area-inset-bottom))] max-sm:border-t max-sm:bg-background max-sm:px-6 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:[&>[data-slot=button]]:h-12 max-sm:[&>[data-slot=button]]:w-full",
         className,
       )}
       {...props}

@@ -48,14 +48,14 @@ export function TeamList({
 
   return (
     // Phones: one inset grouped list (rows split by hairlines); cards from 640px.
-    <ul className="space-y-3 max-sm:space-y-0 max-sm:divide-y max-sm:overflow-hidden max-sm:rounded-2xl max-sm:bg-white max-sm:shadow-[0_1px_2px_rgb(0_0_0/0.04)] max-sm:ring-1 max-sm:ring-black/[0.05]">
+    <ul className="space-y-3 max-sm:space-y-0 max-sm:divide-y max-sm:overflow-hidden max-sm:rounded-2xl max-sm:bg-white max-sm:border">
       {members.map((member) => {
         const isSelf = member.userId === currentUserId
         const editable = canManage && !isSelf
         const displayName = member.name || member.email || "Unknown"
         return (
           <li key={member.id}>
-            <Card className={cn("max-sm:rounded-none max-sm:bg-transparent max-sm:py-3.5 max-sm:shadow-none max-sm:ring-0", member.status === "deactivated" && "opacity-70")}>
+            <Card className={cn("max-sm:rounded-none max-sm:bg-transparent max-sm:py-3.5 max-sm:border-0", member.status === "deactivated" && "opacity-70")}>
               <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <div className="min-w-0">
                   <p className="text-[1.0625rem] font-semibold break-words sm:text-base sm:font-medium">

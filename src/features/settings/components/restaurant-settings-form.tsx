@@ -166,7 +166,7 @@ export function RestaurantSettingsForm({
               Email delivery isn&apos;t set up on this server yet, so nothing is sent for now. Your choices are still saved.
             </p>
           ) : null}
-          <div className="overflow-hidden rounded-xl ring-1 ring-black/[0.06]">
+          <div className="overflow-hidden rounded-xl border">
             <label className="flex min-h-16 cursor-pointer items-center gap-3 bg-white px-4 py-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted">
                 <MailIcon className="size-4" aria-hidden />
@@ -187,7 +187,7 @@ export function RestaurantSettingsForm({
                 prefs.feedbackEmail ? "cursor-pointer" : "opacity-60",
               )}
             >
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white ring-1 ring-black/[0.06] sm:hidden">
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white border sm:hidden">
                 <StarIcon className="size-4" aria-hidden />
               </span>
               <span className="min-w-0 flex-1">

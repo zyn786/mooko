@@ -32,7 +32,7 @@ export default function VerifyPage() {
         <div className="mt-6">
           <VerifyForm />
         </div>
-        <p className="mt-6 border-t border-black/5 pt-5 text-sm text-muted-foreground">
+        <p className="mt-6 border-t border-border pt-5 text-sm text-muted-foreground">
           Didn&apos;t get it? Check spam, or{" "}
           <Link
             href="/login"

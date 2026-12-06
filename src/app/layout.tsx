@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import { Inter, Plus_Jakarta_Sans } from "next/font/google"
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google"
 import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker"
 import { NavMarker } from "@/components/nav-marker"
 import { Toaster } from "@/components/ui/sonner"
@@ -7,6 +7,8 @@ import { appUrl } from "@/config/env"
 import "./globals.css"
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" })
+// Wi-Fi passwords, NFC tag IDs, codes (docs/DESIGN_BASE.md).
+const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], weight: ["500", "600"], display: "swap" })
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
   subsets: ["latin"],
@@ -36,7 +38,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${jakarta.variable} h-full`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${jakarta.variable} ${mono.variable} h-full`}>
       <body className="flex min-h-full flex-col">
         <NavMarker />
         {children}

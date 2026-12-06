@@ -179,7 +179,7 @@ async function Detail({ params, searchParams }: Pick<PageProps<"/super-admin/res
               "pressable inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold",
               tab === t.key
                 ? "bg-brand-black text-white"
-                : "bg-white text-muted-foreground ring-1 ring-black/[0.06] hover:text-foreground",
+                : "bg-white text-muted-foreground border hover:text-foreground",
             )}
           >
             {t.label}

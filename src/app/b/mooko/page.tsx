@@ -115,7 +115,7 @@ async function LinkPage() {
             {p.showEmail ? (
               <a
                 href={`mailto:${SUPPORT_EMAIL}`}
-                className="pressable flex min-h-24 min-w-0 flex-col justify-between rounded-2xl bg-white p-4 ring-1 ring-black/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="pressable flex min-h-24 min-w-0 flex-col justify-between rounded-2xl bg-white p-4 border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <MailIcon className="size-6" aria-hidden />
                 <span className="min-w-0">
@@ -129,7 +129,7 @@ async function LinkPage() {
 
         {p.links.length ? (
           <nav aria-label="Mooko links" className="safe-px mt-3 sm:px-6">
-            <ul className="divide-y overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.06]">
+            <ul className="divide-y overflow-hidden rounded-2xl bg-white border">
               {p.links.map((l, i) => {
                 const Icon = LINK_ICONS[l.icon].icon
                 const external = !l.href.startsWith("/")
@@ -180,7 +180,7 @@ async function LinkPage() {
               {p.features.map((f, i) => {
                 const Icon = FEATURE_ICONS[f.icon].icon
                 return (
-                  <li key={`${i}-${f.title}`} className="flex gap-3 rounded-2xl bg-white p-4 ring-1 ring-black/[0.06]">
+                  <li key={`${i}-${f.title}`} className="flex gap-3 rounded-2xl bg-white p-4 border">
                     <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-black text-brand-lime">
                       <Icon className="size-5" aria-hidden />
                     </span>

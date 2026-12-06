@@ -125,7 +125,7 @@ export function AuditTable({
   if (!rows.length) return <p className="text-sm text-muted-foreground">No audit events.</p>
 
   const list = (items: AuditRow[], showDate: boolean) => (
-    <ol className={cn("divide-y overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.06]")}>
+    <ol className={cn("divide-y overflow-hidden rounded-2xl bg-white border")}>
       {items.map((r) => (
         <Entry key={r.id} r={r} showRestaurant={showRestaurant} showDate={showDate} />
       ))}

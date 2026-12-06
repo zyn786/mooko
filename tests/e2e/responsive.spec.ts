@@ -163,7 +163,10 @@ async function touchTargetProblems(page: Page) {
         const gapX = Math.max(rb.left - ra.right, ra.left - rb.right)
         const gapY = Math.max(rb.top - ra.bottom, ra.top - rb.bottom)
         const gap = Math.max(gapX, gapY)
-        if (gap < 8 - 0.5) problems.push(`${describe(a)} ↔ ${describe(b)}: ${Math.round(gap)}px apart`)
+        // Full-size targets (both ≥44×44) may touch, as rows in an inset grouped list do
+        // (WCAG 2.5.8 asks spacing only for undersized targets); they must never overlap.
+        const fullSize = (r: DOMRect) => Math.round(r.width) >= 44 && Math.round(r.height) >= 44
+        if (fullSize(ra) && fullSize(rb) ? gap < -0.5 : gap < 8 - 0.5) problems.push(`${describe(a)} ↔ ${describe(b)}: ${Math.round(gap)}px apart`)
       }
     }
     return problems

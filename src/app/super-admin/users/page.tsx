@@ -79,7 +79,7 @@ async function Content() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-        <ul className="divide-y overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.06]">
+        <ul className="divide-y overflow-hidden rounded-2xl bg-white border">
           {admins.map((a) => {
             const you = a.userId === gate.user.id
             return (

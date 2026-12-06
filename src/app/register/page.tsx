@@ -29,7 +29,7 @@ export default function RegisterPage() {
         <div className="mt-6">
           <RegisterForm />
         </div>
-        <p className="mt-6 border-t border-black/5 pt-5 text-sm text-muted-foreground">
+        <p className="mt-6 border-t border-border pt-5 text-sm text-muted-foreground">
           Already have an account?{" "}
           <Link
             href="/login"
