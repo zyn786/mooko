@@ -2,11 +2,23 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
-import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, SearchIcon, SearchXIcon, UtensilsIcon, XIcon } from "lucide-react"
+import {
+  ArrowLeftIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  FlameIcon,
+  SearchIcon,
+  SearchXIcon,
+  TimerIcon,
+  UsersIcon,
+  UtensilsIcon,
+  XIcon,
+  type LucideIcon,
+} from "lucide-react"
 import { cn } from "cn"
 import { Input } from "@/components/ui/input"
 import { cldUrl } from "@/lib/cloudinary-url"
-import { itemMetaLine } from "../../format"
+import { servingLabel } from "../../format"
 import type { MenuCategory, MenuItem } from "../../queries"
 import { PricePill } from "../price-pill"
 import { ItemSheet } from "./item-sheet"
@@ -408,6 +420,23 @@ const ITEM =
  * Phones: text left (17px name, 15px description, 17px price), 88px photo right; no photo → no
  * thumb, the text takes the full width. From 640px: photo (or a plain tile) on top, price pill.
  */
+/** Serving, prep time and calories for the price line; only the ones that are set. `label` is
+ *  read by screen readers before the text ("Serves 2", "Ready in 15 min"). */
+type Meta = { key: string; icon: LucideIcon; label?: string; text: string }
+function itemMeta(item: MenuItem): Meta[] {
+  const serving = item.servingSize?.trim()
+  const numeric = serving && /^\d+$/.test(serving)
+  return [
+    serving
+      ? numeric
+        ? { key: "serving", icon: UsersIcon, label: "Serves", text: serving }
+        : { key: "serving", icon: UsersIcon, text: servingLabel(serving)! }
+      : null,
+    item.prepMinutes ? { key: "prep", icon: TimerIcon, label: "Ready in", text: `${item.prepMinutes} min` } : null,
+    item.caloriesKcal !== null ? { key: "kcal", icon: FlameIcon, text: `${item.caloriesKcal.toLocaleString("en")} kcal` } : null,
+  ].filter((m): m is Meta => m !== null)
+}
+
 function MenuCard({
   item,
   label,
@@ -419,7 +448,7 @@ function MenuCard({
   eager?: boolean
   onSelect: (item: MenuItem) => void
 }) {
-  const meta = itemMetaLine(item)
+  const meta = itemMeta(item)
   return (
     <li className={ROW_SEPARATOR}>
       <button type="button" onClick={() => onSelect(item)} className={ITEM}>
@@ -457,12 +486,19 @@ function MenuCard({
               {item.description}
             </span>
           ) : null}
-          {meta ? <span className="text-xs text-muted-foreground">{meta}</span> : null}
-          {/* Price: black pill, lime text (grey and struck through when sold out). Phones add a
-              "Sold out" label beside it; wider cards show it on the photo. */}
-          <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-2">
+          {/* One line: price pill (black, lime text; grey and struck through when sold out), then
+              serving / prep time / calories as small icon + text. Phones add "Sold out" here;
+              wider cards show it on the photo. */}
+          <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-2">
             <PricePill item={item} className="max-sm:px-3 max-sm:py-1" />
             {!item.isAvailable ? <SoldOut className="sm:hidden" /> : null}
+            {meta.map(({ key, icon: Icon, label, text }) => (
+              <span key={key} className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground tabular-nums">
+                <Icon className="size-3.5 shrink-0" aria-hidden />
+                {label ? <span className="sr-only">{label} </span> : null}
+                {text}
+              </span>
+            ))}
           </span>
         </span>
       </button>

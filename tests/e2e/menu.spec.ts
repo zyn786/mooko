@@ -86,7 +86,9 @@ test("owner builds a menu and guests see it with correct prices and availability
   const karahiRow = g.getByRole("listitem").filter({ hasText: karahi })
   await expect(karahiRow).toContainText(/PKR\s?1,200/)
   await expect(karahiRow).not.toContainText("from")
-  await expect(karahiRow).toContainText("Serves 2 · 25 min")
+  // Price line: serving and prep time as icon + text.
+  await expect(karahiRow).toContainText("Serves 2")
+  await expect(karahiRow).toContainText("25 min")
   await karahiRow.getByRole("button").click()
   await expect(g.getByRole("region", { name: "Sizes and prices" })).toHaveCount(0)
   await g.keyboard.press("Escape")

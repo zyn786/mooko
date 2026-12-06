@@ -6,12 +6,13 @@ import {
   ArmchairIcon,
   CameraIcon,
   CheckIcon,
+  CircleAlertIcon,
   ConciergeBellIcon,
   ExternalLinkIcon,
   ImagePlusIcon,
   Loader2Icon,
+  LockIcon,
   MusicIcon,
-  NotebookPenIcon,
   PhoneIcon,
   SendIcon,
   StarIcon,
@@ -46,7 +47,10 @@ const HIGHLIGHT_ICON: Record<FeedbackHighlight, LucideIcon> = {
 }
 
 const GROUP = "rounded-2xl border bg-muted/50"
-const FIELD_ROW = "flex min-w-0 items-center gap-2 px-3 transition-colors focus-within:bg-white"
+const FIELD_LABEL = "px-1 text-sm font-medium"
+/** White field box (base design: 1px #D4D4CE border, 12px radius, 48px tall on phones). */
+const FIELD_BOX =
+  "flex min-w-0 items-center gap-2 rounded-xl border border-input bg-white px-3 transition-[border-color,box-shadow] focus-within:border-foreground/40 focus-within:ring-3 focus-within:ring-ring/20"
 const FIELD_INPUT =
   "w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground aria-[invalid=true]:placeholder:text-destructive"
 const LIME_BUTTON =
@@ -275,26 +279,33 @@ export function FeedbackForm({
           </div>
         </section>
 
-        {/* Name + phone, note, photo */}
-        <div className="space-y-1.5">
-          <div className={cn(GROUP, "divide-y overflow-hidden")}>
-            <div className="grid grid-cols-2 divide-x">
-              <label className={cn(FIELD_ROW, "h-12", errors.contactName && "bg-destructive/5")}>
+        {/* Contact, note, photo: labelled white fields (base design forms), photo as a dashed tile. */}
+        <div className="space-y-4">
+          <div className="grid gap-3 min-[360px]:grid-cols-2">
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className={FIELD_LABEL}>
+                Your name <span aria-hidden className="text-destructive">*</span>
+              </span>
+              <span className={cn(FIELD_BOX, "h-12", errors.contactName && "border-destructive")}>
                 <UserIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 <input
                   id="contactName"
                   name="contactName"
                   autoComplete="name"
                   maxLength={80}
-                  aria-label="Your name (required)"
-                  placeholder="Name *"
+                  aria-required
                   aria-invalid={errors.contactName ? true : undefined}
                   aria-describedby={contactError ? "contact-error" : undefined}
                   onChange={() => clearError("contactName")}
                   className={cn(FIELD_INPUT, "h-full")}
                 />
-              </label>
-              <label className={cn(FIELD_ROW, "h-12", errors.contactPhone && "bg-destructive/5")}>
+              </span>
+            </label>
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className={FIELD_LABEL}>
+                Phone number <span aria-hidden className="text-destructive">*</span>
+              </span>
+              <span className={cn(FIELD_BOX, "h-12", errors.contactPhone && "border-destructive")}>
                 <PhoneIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 <input
                   id="contactPhone"
@@ -302,54 +313,83 @@ export function FeedbackForm({
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
-                  aria-label="Phone number (required)"
-                  placeholder="Phone *"
+                  placeholder="03xx xxxxxxx"
+                  aria-required
                   aria-invalid={errors.contactPhone ? true : undefined}
                   aria-describedby={contactError ? "contact-error" : undefined}
                   onChange={() => clearError("contactPhone")}
                   className={cn(FIELD_INPUT, "h-full")}
                 />
-              </label>
-            </div>
-            <label className={cn(FIELD_ROW, "items-start py-2.5")}>
-              <NotebookPenIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-              <textarea
-                id="message"
-                name="message"
-                rows={2}
-                maxLength={MESSAGE_MAX}
-                aria-label="Note for the team (optional)"
-                placeholder="Add a quick note for the team (optional)"
-                aria-invalid={errors.message ? true : undefined}
-                className={cn(FIELD_INPUT, "resize-none leading-snug")}
-              />
+              </span>
             </label>
-            {/* Photo: take one with the camera (touch devices) or pick from the library. */}
-            <input
-              ref={fileInput}
-              id="feedback-photo"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden
-              onChange={(e) => void onPhotoChosen(e.currentTarget)}
+          </div>
+          {contactError ? (
+            <p id="contact-error" role="alert" className="-mt-2 flex items-start gap-1.5 px-1 text-sm text-destructive">
+              <CircleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {errors.contactName && errors.contactPhone && errors.contactPhone === PHONE_REQUIRED_MESSAGE
+                ? "Please enter your name and phone number."
+                : contactError}
+            </p>
+          ) : null}
+
+          <label className="flex flex-col gap-1.5">
+            <span className={FIELD_LABEL}>
+              Note for the team <span className="font-normal text-muted-foreground">(optional)</span>
+            </span>
+            <textarea
+              id="message"
+              name="message"
+              rows={3}
+              maxLength={MESSAGE_MAX}
+              placeholder="What went well, what could be better…"
+              aria-invalid={errors.message ? true : undefined}
+              className={cn(
+                FIELD_INPUT,
+                FIELD_BOX,
+                "min-h-28 resize-none py-3 leading-snug",
+                errors.message && "border-destructive",
+              )}
             />
-            <input
-              ref={cameraInput}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              capture="environment"
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden
-              onChange={(e) => void onPhotoChosen(e.currentTarget)}
-            />
+          </label>
+          {errors.message ? (
+            <p role="alert" className="-mt-2 flex items-start gap-1.5 px-1 text-sm text-destructive">
+              <CircleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {errors.message}
+            </p>
+          ) : null}
+
+          {/* Photo: take one with the camera (touch devices) or pick from the library. */}
+          <input
+            ref={fileInput}
+            id="feedback-photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(e) => void onPhotoChosen(e.currentTarget)}
+          />
+          <input
+            ref={cameraInput}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            capture="environment"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(e) => void onPhotoChosen(e.currentTarget)}
+          />
+          <div className="flex flex-col gap-1.5">
+            <span className={FIELD_LABEL}>
+              Photo <span className="font-normal text-muted-foreground">(optional)</span>
+            </span>
             {photo ? (
-              <div className="flex items-center gap-3 px-3 py-2">
+              <div className="flex items-center gap-3 rounded-2xl border bg-white p-2 pr-3">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local preview (blob: URL) */}
-                <img src={photo.url} alt="" className="size-12 shrink-0 rounded-xl border object-cover" />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">Photo attached</span>
+                <img src={photo.url} alt="" className="size-14 shrink-0 rounded-xl object-cover" />
+                <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-medium">
+                  <CheckIcon className="size-4 shrink-0 text-success" aria-hidden /> Photo attached
+                </span>
                 <button
                   type="button"
                   onClick={() => setPhoto(null)}
@@ -359,19 +399,19 @@ export function FeedbackForm({
                 </button>
               </div>
             ) : (
-              <div className="flex flex-col gap-2 px-3 py-3">
-                <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-input bg-white/60 px-4 py-4 text-center">
+                <span className="flex items-center gap-2 text-sm text-muted-foreground">
                   {photoBusy ? (
                     <>
                       <Loader2Icon className="size-4 animate-spin" aria-hidden /> Preparing photo…
                     </>
                   ) : (
                     <>
-                      <ImagePlusIcon className="size-4" aria-hidden /> Add a photo (optional)
+                      <ImagePlusIcon className="size-4" aria-hidden /> Show us what you mean
                     </>
                   )}
                 </span>
-                <div className="flex gap-2">
+                <div className="flex w-full gap-2">
                   <button
                     type="button"
                     disabled={photoBusy}
@@ -391,26 +431,19 @@ export function FeedbackForm({
                 </div>
               </div>
             )}
+            {errors.photo ? (
+              <p role="alert" className="flex items-start gap-1.5 px-1 text-sm text-destructive">
+                <CircleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+                {errors.photo}
+              </p>
+            ) : null}
           </div>
-          {contactError ? (
-            <p id="contact-error" role="alert" className="px-1 text-sm text-destructive">
-              {errors.contactName && errors.contactPhone && errors.contactPhone === PHONE_REQUIRED_MESSAGE
-                ? "Please enter your name and phone number."
-                : contactError}
-            </p>
-          ) : null}
-          {errors.photo ? (
-            <p role="alert" className="px-1 text-sm text-destructive">
-              {errors.photo}
-            </p>
-          ) : null}
-          {errors.message ? (
-            <p role="alert" className="px-1 text-sm text-destructive">
-              {errors.message}
-            </p>
-          ) : null}
-          <p className="px-1 text-xs leading-snug text-muted-foreground">
-            Only {restaurantName} sees your note, name, phone and photo. Your star rating counts toward its average.
+
+          <p className="flex items-start gap-1.5 px-1 text-xs leading-snug text-muted-foreground">
+            <LockIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+            <span>
+              Only {restaurantName} sees your note, name, phone and photo. Your star rating counts toward its average.
+            </span>
           </p>
         </div>
 
