@@ -35,6 +35,18 @@ export async function getWeeklyScans(restaurantId: string, timeZone: string): Pr
   return new Map((data ?? []).map((r) => [r.access_point_id, Number(r.scans)]))
 }
 
+/** Number of active QR/NFC codes (Home quick action). Count only: no rows, no QR images. */
+export async function countActiveAccessPoints(restaurantId: string): Promise<number> {
+  const supabase = await createClient()
+  const { count, error } = await supabase
+    .from("access_points")
+    .select("id", { count: "exact", head: true })
+    .eq("restaurant_id", restaurantId)
+    .eq("is_active", true)
+  if (error) throw new Error(`Failed to count QR codes: ${error.message}`)
+  return count ?? 0
+}
+
 export async function getAccessPoints(restaurantId: string): Promise<AccessPoint[]> {
   const supabase = await createClient()
   const { data, error } = await supabase

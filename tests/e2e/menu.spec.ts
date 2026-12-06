@@ -53,7 +53,7 @@ test("owner builds a menu and guests see it with correct prices and availability
   await expect(itemDialog.getByRole("button", { name: "Sizes", exact: true })).toHaveCount(0)
   await fillStable(itemDialog.getByLabel(/^Price/), "1200")
   // Phones fold the optional details behind one button.
-  const moreDetails = itemDialog.getByRole("button", { name: "Serving size, prep time, calories" })
+  const moreDetails = itemDialog.getByRole("button", { name: "Serving, prep time, calories" })
   if (await moreDetails.isVisible()) await moreDetails.click()
   await fillStable(itemDialog.getByLabel("Serving size"), "Serves 2")
   await fillStable(itemDialog.getByLabel("Prep time (min)"), "25")

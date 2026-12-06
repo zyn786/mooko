@@ -356,7 +356,7 @@ export function ItemDialog({
                 <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
                   <FormField id="item-category" label="Category" error={errors.categoryId}>
                     <Select value={categoryId} onValueChange={setCategoryId}>
-                      <SelectTrigger id="item-category" className="w-full data-[size=default]:h-11">
+                      <SelectTrigger id="item-category" className="w-full data-[size=default]:h-12 sm:data-[size=default]:h-11">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -412,7 +412,7 @@ export function ItemDialog({
                 aria-expanded={false}
                 className="pressable flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed bg-white px-4 text-sm font-medium text-muted-foreground hover:border-brand-black/30 hover:text-foreground"
               >
-                <PlusIcon className="size-4" aria-hidden /> Serving size, prep time, calories
+                <PlusIcon className="size-4" aria-hidden /> Serving, prep time, calories
               </button>
             )}
 
@@ -486,7 +486,8 @@ export function ItemDialog({
             </section>
           </div>
 
-          <DialogFooter className="sticky bottom-0 flex-row gap-2 border-t bg-background px-5 py-4 sm:px-6 max-sm:mx-0 max-sm:mb-0 [&>*]:flex-1 sm:[&>*]:flex-none">
+          {/* Phones: full-width primary, "Add & add another" as a quiet text button under it. */}
+          <DialogFooter className="sticky bottom-0 gap-2 border-t bg-background px-5 py-4 max-sm:mx-0 max-sm:mb-0 max-sm:flex-col max-sm:gap-1 sm:flex-row sm:px-6 sm:[&>*]:flex-none">
             {/* Phones: the page sheet's Cancel (top left) closes, so the row has room for the primary. */}
             <DialogCancel variant="outline" className="h-11 bg-white max-sm:hidden">
               Cancel
@@ -496,7 +497,7 @@ export function ItemDialog({
               <Button
                 type="button"
                 variant="outline"
-                className="h-12 bg-white sm:h-11"
+                className="bg-white max-sm:order-last max-sm:h-11! max-sm:border-0 max-sm:bg-transparent max-sm:text-muted-foreground max-sm:shadow-none sm:h-11"
                 disabled={pending}
                 onClick={(e) => {
                   addAnother.current = true

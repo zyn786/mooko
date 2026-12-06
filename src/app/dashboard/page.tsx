@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { Suspense } from "react"
 import {
   ArrowRightIcon,
+  ArrowUpRightIcon,
   CheckCircle2Icon,
   ChevronDownIcon,
   CircleIcon,
@@ -25,6 +26,7 @@ import { METRICS } from "@/features/analytics/metrics"
 import { getAnalytics } from "@/features/analytics/queries"
 import { resolveRange } from "@/features/analytics/range"
 import { getBranches } from "@/features/branches/queries"
+import { countActiveAccessPoints } from "@/features/access-points/queries"
 import { getFeedbackPage, getFeedbackSummary } from "@/features/feedback/queries"
 import { getMenuForDashboard } from "@/features/menu/queries"
 import { hasAnyHours, parseOpeningHours } from "@/features/public-page/hours"
@@ -51,8 +53,6 @@ const STATUS: Record<RestaurantStatus, { label: string; body: string }> = {
   archived: { label: "Archived", body: "This restaurant is archived." },
 }
 
-const SOFT_CARD = "rounded-2xl bg-white border"
-
 async function Overview() {
   const access = await getRestaurantAccess()
   if (access.kind === "no-restaurant") {
@@ -75,7 +75,7 @@ async function Overview() {
   // Analytics only needs the restaurant's timezone: start it as soon as that row lands,
   // alongside everything else, instead of after the whole batch.
   const weekP = restaurantP.then((r) => (r ? getAnalytics(r.id, resolveRange({ range: "7" }, r.timezone)) : null))
-  const [restaurant, menu, branches, feedback, latest, entitlement, billing, week] = await Promise.all([
+  const [restaurant, menu, branches, feedback, latest, entitlement, billing, week, qrCodes] = await Promise.all([
     restaurantP,
     getMenuForDashboard(restaurantId),
     getBranches(restaurantId),
@@ -85,6 +85,7 @@ async function Overview() {
     // Billing rows are owner-only under RLS.
     isOwner ? getBillingData(restaurantId) : Promise.resolve(null),
     weekP,
+    countActiveAccessPoints(restaurantId),
   ])
   if (!restaurant || !week) return <ForbiddenState />
   const menuItems = menu.categories.reduce((sum, c) => sum + c.items.length, 0)
@@ -126,10 +127,31 @@ async function Overview() {
   const banner = billing ? planBanner(billing, entitled) : null
 
   const quickActions = [
-    { href: "/dashboard/menu", label: "Edit menu", icon: UtensilsIcon },
-    { href: "/dashboard/qr", label: "QR codes", icon: QrCodeIcon },
-    { href: "/dashboard/feedback", label: "Feedback", icon: MessageSquareHeartIcon, count: feedback.unread },
-    { href: "/dashboard/profile", label: "Edit profile", icon: StoreIcon },
+    {
+      href: "/dashboard/menu",
+      label: "Edit menu",
+      icon: UtensilsIcon,
+      status: menuItems ? `${menuItems} ${menuItems === 1 ? "item" : "items"}` : "Add your first dish",
+    },
+    {
+      href: "/dashboard/qr",
+      label: "QR codes",
+      icon: QrCodeIcon,
+      status: qrCodes ? `${qrCodes} active` : "Create your first code",
+    },
+    {
+      href: "/dashboard/feedback",
+      label: "Feedback",
+      icon: MessageSquareHeartIcon,
+      count: feedback.unread,
+      status: feedback.unread ? `${feedback.unread > 99 ? "99+" : feedback.unread} new` : "All caught up",
+    },
+    {
+      href: "/dashboard/profile",
+      label: "Edit profile",
+      icon: StoreIcon,
+      status: setupDone ? "Complete" : `${completed}/${steps.length} done`,
+    },
   ]
 
   return (
@@ -163,23 +185,36 @@ async function Overview() {
         {!banner && setupDone ? <InstallCard /> : null}
 
         <nav aria-label="Quick actions" className="rise grid grid-cols-2 gap-3 sm:grid-cols-4 [--i:1]">
-          {quickActions.map(({ href, label, icon: Icon, count }) => (
+          {/* Black badge with a lime icon, label, and a live status line. New feedback tints its tile. */}
+          {quickActions.map(({ href, label, icon: Icon, count, status }) => (
             <Link
               key={href}
               href={href}
               className={cn(
-                SOFT_CARD,
-                "pressable relative flex min-h-24 flex-col items-start justify-between gap-3 p-4 hover:bg-white/80",
+                "pressable group flex min-h-32 flex-col justify-between gap-4 rounded-2xl border p-4 transition-colors",
+                count ? "border-brand-lime bg-accent-tint hover:bg-accent-tint/70" : "bg-white hover:bg-muted/40",
               )}
             >
-              <Icon className="size-6 shrink-0 lg:size-5" aria-hidden />
-              <span className="min-w-0 text-base font-semibold break-words lg:text-sm">{label}</span>
-              {count ? (
-                <span className="absolute top-3 right-3 h-5 min-w-6 rounded-full bg-brand-black px-1.5 text-center text-[0.75rem] leading-5 font-bold text-white tabular-nums">
-                  {count > 99 ? "99+" : count}
-                  <span className="sr-only"> new</span>
+              <span className="flex items-start justify-between gap-2">
+                <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-black text-brand-lime">
+                  <Icon className="size-5" />
                 </span>
-              ) : null}
+                {count ? (
+                  // The status line says "N new"; the badge is visual only.
+                  <span aria-hidden className="h-6 min-w-7 rounded-full bg-brand-black px-2 text-center text-xs leading-6 font-bold text-white tabular-nums">
+                    {count > 99 ? "99+" : count}
+                  </span>
+                ) : (
+                  <ArrowUpRightIcon
+                    aria-hidden
+                    className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+                  />
+                )}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-base leading-tight font-semibold break-words lg:text-sm">{label}</span>
+                <span className="mt-1 block text-sm leading-snug text-muted-foreground tabular-nums lg:text-xs">{status}</span>
+              </span>
             </Link>
           ))}
         </nav>
