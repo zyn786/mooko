@@ -4,7 +4,7 @@ import { useState } from "react"
 import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon, KeyRoundIcon, Loader2Icon, LockIcon, RouterIcon, WifiIcon } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { ActionTile } from "./action-tile"
 
 type WifiInfo = { ssid: string; security: string; password: string | null }
@@ -74,9 +74,9 @@ export function WifiButton({
       <SheetTrigger asChild>
         <ActionTile icon={<WifiIcon aria-hidden />} label="Wi-Fi" hint={networkName ?? undefined} className={tileClassName} />
       </SheetTrigger>
-      <SheetContent side="bottom" showCloseButton={false} className="safe-pb mx-auto max-w-lg gap-0 rounded-t-3xl border-0">
+      <SheetContent side="bottom" className="safe-pb mx-auto max-w-lg gap-0 rounded-t-3xl border-0">
         <div aria-hidden className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-black/10" />
-        <SheetHeader className="flex-row items-center gap-3 px-6 pt-4 pb-3 text-left">
+        <SheetHeader className="flex-row items-center gap-3 pt-4 pr-14 pb-3 pl-6 text-left">
           <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-black text-brand-lime">
             <WifiIcon className="size-6" />
           </span>
@@ -176,11 +176,6 @@ export function WifiButton({
               ) : null}
             </>
           ) : null}
-          <SheetClose asChild>
-            <Button type="button" variant="ghost" className="h-11 w-full text-muted-foreground">
-              Done
-            </Button>
-          </SheetClose>
         </div>
       </SheetContent>
     </Sheet>

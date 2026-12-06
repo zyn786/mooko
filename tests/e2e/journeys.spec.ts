@@ -32,7 +32,7 @@ test("guest: scan a QR code → restaurant page → menu → item → private fe
   // Retries until hydrated: a tap before React attaches handlers does nothing.
   await openUntilVisible(page.getByRole("button", { name: /Fixture Kashmiri Chai/ }).first(), sheet)
   await expect(sheet).toContainText(/PKR\s?380\.50/)
-  await sheet.getByRole("button", { name: "Done" }).click()
+  await sheet.getByRole("button", { name: "Close" }).click()
 
   // Back to the page, then feedback
   await page.goBack()

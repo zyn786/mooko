@@ -215,6 +215,16 @@
     /* No sideways rubber-band/swipe-jank on mobile. */
     overscroll-behavior-x: none;
   }
+  /* Sheets and dialogs lock scrolling with `overflow: hidden` on <body> (react-remove-scroll).
+     Because <html> sets overflow-x above, that doesn't reach the viewport: <body> becomes its own
+     scroll box and every sticky header behind the sheet jumps out of place. Lock <html> instead
+     and leave <body> alone, so the page behind stays exactly where it was. */
+  html:has(> body[data-scroll-locked]) {
+    overflow: hidden;
+  }
+  html body[data-scroll-locked] {
+    overflow: visible !important;
+  }
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;

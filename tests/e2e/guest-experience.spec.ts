@@ -37,7 +37,7 @@ test.describe("restaurant page", () => {
     )
     await expect(sheet.getByRole("heading", { name: "Fixture Espresso" })).toBeVisible()
     await expect(sheet).toContainText(/PKR\s?450/)
-    await sheet.getByRole("button", { name: "Done" }).click()
+    await sheet.getByRole("button", { name: "Close" }).click()
     await expect(sheet).toBeHidden()
   })
 

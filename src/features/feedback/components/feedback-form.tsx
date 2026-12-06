@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import {
   ArmchairIcon,
+  CameraIcon,
   CheckIcon,
   ConciergeBellIcon,
   ExternalLinkIcon,
@@ -82,6 +83,7 @@ export function FeedbackForm({
   const [pending, startTransition] = useTransition()
   const request = useRequestId()
   const fileInput = useRef<HTMLInputElement>(null)
+  const cameraInput = useRef<HTMLInputElement>(null)
 
   // Free the preview URL when it's replaced or the form goes away.
   useEffect(() => () => (photo ? URL.revokeObjectURL(photo.url) : undefined), [photo])
@@ -90,8 +92,9 @@ export function FeedbackForm({
     setErrors((e) => (e[key] ? { ...e, [key]: "" } : e))
   }
 
-  async function onPhotoChosen(file: File | undefined) {
-    if (fileInput.current) fileInput.current.value = ""
+  async function onPhotoChosen(input: HTMLInputElement) {
+    const file = input.files?.[0]
+    input.value = "" // so picking the same photo again still fires onChange
     if (!file) return
     setPhotoBusy(true)
     clearError("photo")
@@ -321,32 +324,32 @@ export function FeedbackForm({
                 className={cn(FIELD_INPUT, "resize-none leading-snug")}
               />
             </label>
-            <div className="flex items-center gap-2 px-3 py-2">
-              {photo ? (
-                // eslint-disable-next-line @next/next/no-img-element -- local preview (blob: URL)
-                <img src={photo.url} alt="" className="size-9 shrink-0 rounded-lg border object-cover" />
-              ) : (
-                <span
-                  aria-hidden
-                  className="grid size-9 shrink-0 place-items-center rounded-lg border bg-white text-muted-foreground"
-                >
-                  {photoBusy ? <Loader2Icon className="size-4 animate-spin" /> : <ImagePlusIcon className="size-4" />}
-                </span>
-              )}
-              <span className={cn("min-w-0 flex-1 truncate text-sm", photo ? "font-medium" : "text-muted-foreground")}>
-                {photo ? "Photo attached" : photoBusy ? "Preparing photo…" : "Attach a photo (optional)"}
-              </span>
-              <input
-                ref={fileInput}
-                id="feedback-photo"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                tabIndex={-1}
-                aria-hidden
-                onChange={(e) => void onPhotoChosen(e.target.files?.[0])}
-              />
-              {photo ? (
+            {/* Photo: take one with the camera (touch devices) or pick from the library. */}
+            <input
+              ref={fileInput}
+              id="feedback-photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden
+              onChange={(e) => void onPhotoChosen(e.currentTarget)}
+            />
+            <input
+              ref={cameraInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              capture="environment"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden
+              onChange={(e) => void onPhotoChosen(e.currentTarget)}
+            />
+            {photo ? (
+              <div className="flex items-center gap-3 px-3 py-2">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local preview (blob: URL) */}
+                <img src={photo.url} alt="" className="size-12 shrink-0 rounded-xl border object-cover" />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">Photo attached</span>
                 <button
                   type="button"
                   onClick={() => setPhoto(null)}
@@ -354,17 +357,40 @@ export function FeedbackForm({
                 >
                   <XIcon className="size-3.5" aria-hidden /> Remove<span className="sr-only"> photo</span>
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={photoBusy}
-                  onClick={() => fileInput.current?.click()}
-                  className="pressable inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border bg-white px-3 text-xs font-semibold hover:bg-muted disabled:opacity-60"
-                >
-                  <UploadIcon className="size-3.5" aria-hidden /> Add<span className="sr-only"> photo</span>
-                </button>
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2 px-3 py-3">
+                <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                  {photoBusy ? (
+                    <>
+                      <Loader2Icon className="size-4 animate-spin" aria-hidden /> Preparing photo…
+                    </>
+                  ) : (
+                    <>
+                      <ImagePlusIcon className="size-4" aria-hidden /> Add a photo (optional)
+                    </>
+                  )}
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={photoBusy}
+                    onClick={() => cameraInput.current?.click()}
+                    className="pressable inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border bg-white px-3 text-sm font-semibold whitespace-nowrap hover:bg-muted disabled:opacity-60 [@media(pointer:fine)]:hidden"
+                  >
+                    <CameraIcon className="size-4" aria-hidden /> Camera<span className="sr-only"> (take a photo)</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={photoBusy}
+                    onClick={() => fileInput.current?.click()}
+                    className="pressable inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border bg-white px-3 text-sm font-semibold whitespace-nowrap hover:bg-muted disabled:opacity-60"
+                  >
+                    <UploadIcon className="size-4" aria-hidden /> Upload<span className="sr-only"> a photo</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
           {contactError ? (
             <p id="contact-error" role="alert" className="px-1 text-sm text-destructive">

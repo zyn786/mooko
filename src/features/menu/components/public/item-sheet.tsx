@@ -1,8 +1,7 @@
 "use client"
 
 import { cn } from "cn"
-import { Button } from "@/components/ui/button"
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { cldUrl } from "@/lib/cloudinary-url"
 import { FlameIcon, TimerIcon, UtensilsIcon, type LucideIcon } from "lucide-react"
 import { servingLabel } from "../../format"
@@ -47,7 +46,6 @@ export function ItemSheet({ item, onOpenChange }: { item: MenuItem | null; onOpe
     <Sheet open={item !== null} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        showCloseButton={false}
         className="safe-pb mx-auto max-h-[92dvh] max-w-xl gap-0 overflow-y-auto rounded-t-3xl p-0"
       >
         {item ? (
@@ -66,7 +64,9 @@ export function ItemSheet({ item, onOpenChange }: { item: MenuItem | null; onOpe
                 <Availability item={item} className="absolute bottom-3 left-3 shadow-sm" />
               </div>
             ) : null}
-            <SheetHeader className={"flex-row items-start justify-between gap-4 px-6 pt-6"}>
+            {/* Closes with the corner ✕, Esc or a tap outside (no Done button, owner 2026-12-06). Without a
+                photo the ✕ sits beside the title, so the header leaves room for it. */}
+            <SheetHeader className={cn("flex-row items-start justify-between gap-4 px-6 pt-6", !item.imageUrl && "pr-14")}>
               <SheetTitle className="text-xl leading-snug font-bold break-words">{item.name}</SheetTitle>
               <SheetDescription asChild>
                 <span className="shrink-0">
@@ -74,7 +74,7 @@ export function ItemSheet({ item, onOpenChange }: { item: MenuItem | null; onOpe
                 </span>
               </SheetDescription>
             </SheetHeader>
-            <div className="space-y-4 px-6 pb-2">
+            <div className="space-y-4 px-6 pt-3 pb-8">
               {item.description ? (
                 <p className="leading-relaxed whitespace-pre-line text-muted-foreground">{item.description}</p>
               ) : null}
@@ -96,13 +96,6 @@ export function ItemSheet({ item, onOpenChange }: { item: MenuItem | null; onOpe
                 </ul>
               ) : null}
             </div>
-            <SheetFooter className="px-6 pt-5 pb-6">
-              <SheetClose asChild>
-                <Button size="lg" className="h-12 w-full rounded-xl bg-brand-lime text-brand-black hover:bg-brand-lime-strong">
-                  Done
-                </Button>
-              </SheetClose>
-            </SheetFooter>
           </>
         ) : null}
       </SheetContent>
