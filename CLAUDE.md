@@ -59,5 +59,9 @@ scripts) — motion/material/typography guidance. Notable rules we follow: no sl
 loops, respect reduced motion AND reduced transparency, size-specific heading tracking.
 
 ## Brand
-Black #111111 · Lime #C7F36B · White #FFFFFF · Bg #F8F9F6 · Border #E8EAE5 ·
-Muted text #70756D · Headings Plus Jakarta Sans · Body Inter.
+Base design: `docs/DESIGN_BASE.md` (owner 2026-12-06; its loyalty parts are V2). Reference:
+`docs/DESIGN_SYSTEM.md`.
+Black #111111 · Lime #C7F36B · White #FFFFFF · Bg #F7F7F5 · Soft #F0F0ED · Border #E7E7E3 ·
+Input #D4D4CE · Muted text #6B6B6B · Headings Plus Jakarta Sans · Body Inter · Mono JetBrains Mono.
+Radii 12px controls / 16px cards / 24px sheets. No backdrop-blur; borders over shadows.
+Phones: `text-xs` 13px, `text-sm` 15px; controls 44px, fields and primary 48px.

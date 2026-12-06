@@ -1,6 +1,12 @@
 # Mooko — Project Status
 
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-06_
+
+> **UI (2026-12-06):** phone UI refinement (`docs/UI_REFINEMENT.md`) phases 1–6 done on
+> `production-readiness`, then aligned with the owner's base design `docs/DESIGN_BASE.md`
+> (no frosted glass, borders over shadows, new colours/radii/motion, JetBrains Mono).
+> Guest Wi-Fi tile shows the network name (RPC `restaurant_wifi_ssid`). Reference:
+> `docs/DESIGN_SYSTEM.md`; skipped items in its §19.
 
 ## Current phase
 

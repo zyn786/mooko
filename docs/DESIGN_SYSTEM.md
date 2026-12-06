@@ -4,8 +4,11 @@
 > components, page layouts, interaction patterns, states, accessibility, responsive and PWA
 > rules. Written from the code on `production-readiness` (2026-12-06).
 >
-> **Sources of truth, in order:** the code (`src/app/globals.css`, `src/components/**`) →
-> `docs/UI_UX_SPEC.md` (owner's spec) → this document (describes and explains both).
+> **Sources of truth, in order:** `docs/DESIGN_BASE.md` (owner's **base design**, decision
+> 2026-12-06) → the code (`src/app/globals.css`, `src/components/**`) → `docs/UI_UX_SPEC.md`
+> → `docs/UI_REFINEMENT.md` (phone refinement brief, phases 1–5 implemented) → this
+> document (describes and explains all of them). Updated after refinement phases 1–5 and the
+> base-design alignment (2026-12-06).
 > Product scope: `MOOKO_V1_MASTER_SPEC.md`. Loyalty, rewards, wallet, terminal, customer
 > accounts are **V2** — never design or show them in V1.
 
@@ -46,7 +49,8 @@
 | **Restaurant brand dominates, Mooko is quiet** | On guest pages the restaurant's cover, logo and name lead. Mooko appears only as "Powered by Mooko" in the footer. |
 | **Simple over complete** | Owners are busy restaurant people, not SaaS power users. 4 daily sections (Home, Menu, QR & NFC, Feedback); everything else lives under Settings. |
 | **Lime is a highlighter, not a paint** | Black/white/off-white carry the UI. Lime marks the one primary action, the active state, and brand moments. Never whole screens of lime (except the marketing CTA band). |
-| **iOS-native feel on the web** | Bottom sheets, bottom tab bar, frosted bars, press-dim feedback, iOS easing curve, safe areas, 44px targets. |
+| **iOS-native feel on the web** | Bottom sheets, page-sheet dialogs, bottom tab bar, press-dim feedback, safe areas, 44px targets. |
+| **High-contrast minimalism** | Solid surfaces and 1px hairlines instead of shadows; no frosted glass, no decorative gradients on app screens (base design). |
 | **Honest UI** | No mock data, no fake success toasts, no dead buttons, no invented metrics. Success shows only after the server confirms. Empty is shown as empty. |
 | **Calm motion** | Things arrive once and rest. No idle loops on app screens. Reduced motion and reduced transparency are always respected. |
 | **Light only** | V1 has no dark mode (`color-scheme: light`). Dark surfaces are used deliberately (Super Admin sidebar, dashboard hero strip, social circles). |
@@ -66,17 +70,19 @@ components** except the documented one-offs below.
 | Brand black | `#111111` | `bg-brand-black`, `bg-primary` | Primary buttons, icon circles, tab badges, admin sidebar, dashboard hero, focus ring |
 | Brand lime | `#C7F36B` | `bg-brand-lime`, `bg-accent` | Key CTA (View menu, Copy password, Next step), active tab pill, active category chip, "Live" badge, ADMIN tag |
 | Lime strong | `#B4E34F` | `bg-brand-lime-strong` | Hover on lime buttons; progress bar fill |
-| White | `#FFFFFF` | `bg-white`, `bg-card`, `bg-surface` | Cards, sheets content, inputs |
-| Background | `#F8F9F6` | `bg-background` | Page canvas (warm off-white) |
-| Secondary / muted bg | `#F0F2EC` | `bg-muted`, `bg-secondary` | Icon wells, skeletons, grouped field backgrounds, hover tints |
-| Border | `#E7E9E2` | `border`, `border-border` | Hairlines, dividers, inputs |
-| Foreground | `#171914` | `text-foreground` | Body text and headings |
-| Muted text | `#6B7066` | `text-muted-foreground` | Secondary text, hints, labels |
-| Destructive | `#D92D20` | `text-destructive`, `bg-destructive` | Errors, delete |
-| Success | `#2F7D32` | `text-success`, `bg-success/10` | Done ticks, "copied" notes |
+| White | `#FFFFFF` | `bg-white`, `bg-card`, `bg-surface` | Cards, sheets, inputs (`surface-card`) |
+| Background | `#F7F7F5` | `bg-background` | Page canvas (`surface`) |
+| Soft / muted bg | `#F0F0ED` | `bg-muted`, `bg-secondary`, `bg-surface-soft` | Icon wells, skeletons, input wells, segmented-control track |
+| Accent tint | `#FAFFE5` | `bg-accent-tint` | Soft lime surfaces |
+| Border | `#E7E7E3` | `border`, `border-border` | Hairlines, dividers, card edges (`outline-variant`) |
+| Input outline | `#D4D4CE` | `border-input` | Form controls (`outline`) |
+| Foreground | `#111111` | `text-foreground` | Body text and headings |
+| Muted text | `#6B6B6B` | `text-muted-foreground` | Secondary text, hints, labels (5.0:1 on background, AA) |
+| Error | `#DC2626` / container `#FEE2E2` | `text-destructive`, `bg-destructive-container` | Errors, delete |
+| Success | `#15803D` / container `#DCFCE7` | `text-success`, `bg-success-container` | Open status, done ticks, "copied" notes |
+| Warning | `#B45309` / container `#FEF3C7` | `text-warning`, `bg-warning-container` | Warnings |
 
-**Why `#6B7066` and not `#777C73`:** the spec's secondary grey fails WCAG AA (4.27:1 on
-white). `#6B7066` passes on white, background and muted (5.08 / 4.81 / 4.50).
+Values follow `docs/DESIGN_BASE.md`. Red, amber and green are for feedback only, never decoration.
 
 ### 2.2 Chart palette
 
@@ -99,8 +105,9 @@ use it for fills/bars and pair with black.
 
 - **On lime, text is always brand black** (`text-brand-black`, secondary `text-brand-black/70–75`). Grey on lime fails contrast (~4:1) — `Section onLime` handles this.
 - **On black, text is white**; secondary `text-white/60–80`; accents lime.
-- **Hairline rings over borders** for floating cards: `ring-1 ring-black/[0.05–0.06]` + `shadow-[0_1px_2px_rgb(0_0_0/0.04)]`.
-- **Frosted bars:** `bg-background/80` or `bg-white/80` + `backdrop-blur-xl backdrop-saturate-150`, with `border-black/5`.
+- **Borders, not shadows:** cards and tiles are `border bg-white` (1px `#E7E7E3`). Shadows only on floating overlays (sheets, dialogs, logo over the cover).
+- **No frosted glass:** sticky headers, the tab bar and sticky action bars are solid (`bg-background` or `bg-white`) with a `border-border` hairline. No `backdrop-blur` anywhere.
+- Never lime text on white, never white text on lime.
 - Never use opacity to dim *text* that must stay readable (see `reveal`, §6).
 
 ---
@@ -113,28 +120,36 @@ Fonts load via `next/font` in `src/app/layout.tsx`:
 |---|---|---|---|
 | Headings, numbers in stat tiles, card/tile labels | **Plus Jakarta Sans** | 600, 700, 800 | `font-heading` (auto on `h1–h4`) |
 | Body, UI, forms | **Inter** | variable | `font-sans` (default) |
-| Wi-Fi network / password | system mono | — | `font-mono` |
+| Wi-Fi network / password, codes | **JetBrains Mono** | 500, 600 | `font-mono` |
 
 All `h1–h4` get `font-heading tracking-tight` from the base layer.
 
-### 3.1 Type scale in use
+### 3.1 Phone type scale (< 640px)
 
-| Use | Classes | Tracking |
+`globals.css` redefines two tokens below 640px, so every existing class reads larger on phones
+without per-component changes: **`text-xs` = 13px / 18px** and **`text-sm` = 15px / 22px**.
+Nothing on phones is smaller than 13px except count badges (12px). From 640px the stock
+Tailwind sizes return (12px / 14px), matching the base design's desktop body and labels.
+
+| Use | Phone | ≥ 640 / 1024 |
 |---|---|---|
-| Marketing hero H1 | `text-5xl sm:text-7xl font-extrabold leading-[1.02]` | `-0.035em` |
-| Marketing page intro H1 | `text-4xl sm:text-6xl font-extrabold leading-[1.05]` | tight |
-| Marketing section H2 | `text-3xl sm:text-4xl font-extrabold` | tight |
-| Guest page restaurant name | `text-[1.75rem] sm:text-3xl font-extrabold leading-[1.1]` | `-0.025em` |
-| Dashboard / auth page H1 | `text-2xl sm:text-3xl font-bold` | tight |
-| Dashboard hero name | `text-xl sm:text-2xl font-bold` | tight |
+| Page title (`PAGE_TITLE`: dashboard, auth, admin) | 32px, 800, leading 1.1, tracking −0.03em | `lg:text-3xl` bold, tight |
+| Guest restaurant name | 28px extrabold, −0.025em | `sm:text-3xl` |
+| Section title (guest menu) | 20px | `sm:text-base` |
+| Card title (`CardTitle`, renders `h2`) | 17px semibold | `sm:text-base` |
+| List row / item name / accordion title | 17px / 16px semibold | `sm:text-base` / `sm:text-sm` |
+| Body (guest) | 16px; descriptions 15px `leading-relaxed` | — |
+| Secondary | `text-sm` (15px) muted | 14px |
+| Meta / hints / labels | `text-xs` (13px) muted | 12px |
+| Eyebrow / group label | 13px semibold, **sentence case** | `lg:` 12–14px uppercase `tracking-wide` |
+| Tab bar label | `text-[min(0.75rem,15px)]` semibold (12px) | — |
+| Count badges | 12px bold, `h-5` | — |
 | Stat values | `font-heading text-2xl font-extrabold tabular-nums` | — |
-| Card title (`CardTitle`, renders `h2`) | `text-base font-semibold leading-snug` | — |
-| Section head in menus | `font-heading text-base font-bold` | — |
-| Body | `text-base` / `text-[0.9375rem]` on guest pages, `leading-relaxed` for descriptions | — |
-| Secondary | `text-sm text-muted-foreground` | — |
-| Meta / hints | `text-xs text-muted-foreground` | — |
-| Eyebrow / group label | `text-xs–sm font-semibold uppercase tracking-wide(r) text-muted-foreground` | wide |
-| Tab bar label | `text-[min(0.6875rem,15px)] font-semibold` | — |
+| Marketing hero H1 | `text-5xl sm:text-7xl font-extrabold leading-[1.02]`, −0.035em | — |
+
+The base design's named styles (display-lg 40/46, headline-md 24/30, title-md 16/22,
+body-md 14/21, label-md 12/16, mono-md 14/20…) map to the desktop column; phones keep the
+larger scale above for legibility and 44px+ targets.
 
 **Rules**
 - Size-specific tracking: bigger heading → tighter tracking (Apple-design rule). Body is never negatively tracked.
@@ -149,31 +164,32 @@ All `h1–h4` get `font-heading tracking-tight` from the base layer.
 
 ### 4.1 Radius
 
-Base `--radius: 0.75rem` (12px). Scale: `sm` 7.2px · `md` 9.6px · `lg` 12px · `xl` 16.8px ·
-`2xl` 21.6px · `3xl` 26.4px · `4xl` 31.2px.
+Scale (base design, 10–16px geometry), defined in `@theme`:
+`sm` 6px · `md` 8px · `lg` 10px (`--radius`) · **`xl` 12px** · **`2xl` 16px** · **`3xl` 24px** · `full`.
 
 | Element | Radius |
 |---|---|
-| Buttons (default) | `rounded-xl` |
-| Marketing / pill CTAs, chips, badges, tab pill, URL pills | `rounded-full` |
-| Cards, tiles, accordions, empty states, menu cards | `rounded-2xl` |
-| Guest hero card, dashboard hero strip, social grid | `rounded-3xl` |
-| Bottom sheets | `rounded-t-3xl` / `rounded-t-[28px]` |
-| Marketing CTA band | `rounded-[2rem]` |
-| Logo badge (guest) | `rounded-2xl` with 3px white border |
+| Buttons, inputs, selects, textareas, segmented track | `rounded-xl` (12px); segments `rounded-lg` (10px) |
+| Chips, badges, pills, status pill, round icon buttons | `rounded-full` |
+| Cards, tiles, accordions, grouped lists, menu cards, empty states | `rounded-2xl` (16px) |
+| Guest hero card, dashboard hero strip, bottom sheets, phone dialogs | `rounded-3xl` / `rounded-t-3xl` (24px) |
+| Menu row thumbnails | `rounded-xl` |
 | Icon wells | `rounded-full` (guest tiles, socials) or `rounded-xl` (settings list, Wi-Fi rows) |
+
+Marketing illustrations keep their own larger radii (mockups, not UI).
 
 Nested radius: inner radius ≈ outer radius − padding. Don't put `rounded-2xl` inside `rounded-2xl` with 4px padding.
 
 ### 4.2 Elevation
 
-Mooko is mostly flat. Three levels only:
+Flat, by tonal contrast and 1px borders (base design). Two levels:
 
 | Level | Recipe | Use |
 |---|---|---|
-| 0 — flat | `border bg-white` | Lists, settings groups, menu cards, inputs |
-| 1 — soft card | `shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]` | `Card`, action tiles, accordions, soft dashboard cards |
-| 2 — floating | `shadow-2xl` (sheets) / `shadow-[0_6px_18px_rgb(17_17_17/0.16)]` (logo badge) / `shadow-[0_20px_50px_…]` (marketing floating cards) | Sheets, dialogs, logo over cover, marketing mockups |
+| 0 — surface | `border bg-white` on `bg-background` | `Card`, tiles, accordions, lists, menu cards, inputs, sticky bars (hairline on one side) |
+| 1 — floating | crisp shadow + 1px border: `shadow-2xl` (sheets), `shadow-lg` (dialogs), `shadow-[0_6px_18px_…]` (logo over cover) | Overlays only |
+
+No `backdrop-blur`, no multi-layer card shadows, no drop shadow on the live-preview phone.
 
 ### 4.3 Spacing
 
@@ -184,7 +200,7 @@ Tailwind 4px grid. Common rhythm:
 - Guest page stack: `space-y-4`, info list `space-y-2.5`.
 - Page header bottom margin: `mb-6 sm:mb-8`.
 - Marketing sections: `py-16 sm:py-24`, content `mt-10` after header.
-- Horizontal page padding: **always** `safe-px` (min 1rem + safe-area inset); dashboards add `lg:px-8`.
+- Horizontal page padding: **always** `safe-px` (20px page margin or the safe-area inset, whichever is larger); dashboards add `lg:px-8`.
 
 ### 4.4 Content widths
 
@@ -219,7 +235,9 @@ Tailwind 4px grid. Common rhythm:
 
 ## 6. Motion
 
-All keyframes and utilities are in `globals.css`. Curve: **`--ease-ios: cubic-bezier(0.32, 0.72, 0, 1)`** (use `ease-(--ease-ios)`).
+All keyframes and utilities are in `globals.css`. Curves (base design): **`--ease-enter`
+`cubic-bezier(0.2, 0, 0, 1)`** (surfaces arriving; `--ease-ios` is an alias kept for callers) and
+**`--ease-exit` `cubic-bezier(0.3, 0, 1, 1)`** (surfaces leaving). State changes: 120ms ease-out.
 
 | Utility | Effect | Duration | Use |
 |---|---|---|---|
@@ -232,8 +250,9 @@ All keyframes and utilities are in `globals.css`. Curve: **`--ease-ios: cubic-be
 | `draw` | SVG stroke draw | 520ms | Success check marks |
 | `ripple` | expanding ring | 1400ms | Behind success icons |
 | `float-slow`, `pulse-soft`, `signal` | ambient | 2.4–9s loops | **Marketing decoration only**; never on app screens |
-| `pressable` | dim to 0.72 on `:active`, instant; 160ms fade back | — | Every tappable tile/button |
-| Sheets | slide from edge, open 400ms / close 250ms, iOS curve | — | `SheetContent` |
+| `pressable` | dim to 0.72 on `:active`, instant; 120ms ease-out back | — | Every tappable tile/button |
+| Sheets & phone dialogs | slide from edge: enter 220ms `--ease-enter`, exit 150ms `--ease-exit` | — | `SheetContent`, `DialogContent` (< 640px) |
+| Dialogs ≥ 640px | fade + zoom 95%: 220ms in / 150ms out | — | `DialogContent` |
 | `<details>` | height auto animation | 320ms | Accordions (where `interpolate-size` is supported) |
 
 **Rules**
@@ -242,7 +261,7 @@ All keyframes and utilities are in `globals.css`. Curve: **`--ease-ios: cubic-be
 - Press feedback **dims, never shrinks** — scaling big tiles made them look like they drifted under the finger (commit `38f4796`).
 - No slow idle loops on app screens (vestibular trigger). Marketing mockup cards arrive once, then rest.
 - `prefers-reduced-motion: reduce` → every utility above is `animation: none`; smooth scroll off; `<details>` transition off; carousel uses `behavior: "auto"`.
-- `prefers-reduced-transparency: reduce` → all `backdrop-blur` surfaces become solid `--background` (sheet scrims excluded).
+- `prefers-reduced-transparency`: nothing to do — there are no translucent/blurred surfaces (only dimming scrims).
 
 ---
 
@@ -264,10 +283,21 @@ Every button includes `pressable relative hit-target` (dim on press + invisible 
 | `destructive` | red | Confirm delete |
 | `link` | underlined text | Inline links |
 
-Sizes: `default` h-9 · `sm` h-8 · `lg` h-11 · `icon` 36 · `icon-sm` 32 · `icon-lg` 40 · `xs` h-6.
+All variants are `rounded-xl` (12px). Sizes live in `globals.css` (`@layer components`, keyed
+on `data-slot`/`data-size`), so a caller's `h-*`/`size-*`/`text-*` utility still wins:
+
+| Size | Phones & tablets (< 1024px) | Desktop (≥ 1024px) |
+|---|---|---|
+| `default` | 44px, 16px text | 36px, 14px |
+| `sm`, `xs`, `icon-sm`, `icon-xs` | 40px, 15px | 32px / 24px |
+| `lg` | 48px | 44px |
+| `icon` / `icon-lg` | 44px / 44px | 36px / 40px |
+| Inputs (`ui/input`), selects | 48px, 16px | 36px, 14px |
+
+Primary actions in sheets and phone dialogs are full-width `h-12` (48px).
 
 **Product button recipes (outside the variant set):**
-- **Lime CTA (guest primary):** `h-[3.25rem]/h-13 w-full rounded-2xl bg-brand-lime text-brand-black ring-1 ring-black/10 ring-inset hover:bg-brand-lime-strong` — Copy password, Send feedback.
+- **Lime CTA (guest primary):** `h-[3.25rem] w-full rounded-xl bg-brand-lime text-brand-black ring-1 ring-black/10 ring-inset hover:bg-brand-lime-strong` — Copy password, Send feedback, item sheet Done.
 - **Marketing pill:** `size="lg" h-12 rounded-full px-7 text-base` (+ `ArrowRightIcon`).
 - **Banner pill:** `h-11 rounded-full bg-brand-black px-5 text-white` / lime variant on black.
 - **Floating "Add item":** above the tab bar on < 1024px (menu editor).
@@ -276,30 +306,31 @@ One primary action per view. On guest pages the primary is lime; in the dashboar
 
 ### 7.2 Cards & surfaces
 
-- **`Card`** (`ui/card.tsx`): `rounded-2xl` soft card; `CardTitle` renders a real `h2` (override with `as="h3"`).
+- **`Card`** (`ui/card.tsx`): `rounded-2xl border bg-card`; `CardTitle` renders a real `h2` (override with `as="h3"`), 17px on phones.
 - **Soft card** (`SOFT_CARD` in dashboard home): same recipe for link tiles.
-- **Grouped list** (settings, Wi-Fi rows): `divide-y overflow-hidden rounded-2xl border bg-white`, rows `min-h-16 px-4 py-3`, trailing `ChevronRightIcon`.
-- **Dark hero strip** (`HomeHero`): `rounded-3xl bg-brand-black text-white`, decorative lime blur glow, inner stat tiles `bg-white/[0.06] ring-white/10`.
+- **Inset grouped list** (settings hub, Wi-Fi rows; Branches and Team on phones): `divide-y overflow-hidden rounded-2xl border bg-white`, rows `min-h-14 px-4 py-3`, title 17px, subtitle 15px muted, trailing badge or `ChevronRightIcon`. Rows may touch (each is a full-size target).
+- **Dark hero strip** (`HomeHero`): `rounded-3xl bg-brand-black text-white`, decorative lime glow; on desktop it holds the 4 "Last 7 days" stat tiles (`bg-white/[0.06] ring-white/10`); on phones the stats move to `HomeStats` (white 2×2 tiles) further down.
+- **Segmented control** (`ui/segmented.tsx`: `SEGMENTED_TRACK`, `segmentClass`): track `rounded-xl bg-muted p-1`, selected segment white with a soft shadow, 15px semibold, 44px tall on touch screens / 40px from 1024px. For 2–4 exclusive options (analytics range, feedback status). Links use `aria-current`, buttons `aria-pressed`.
 - **Banners** (`BannerShell`): `rounded-2xl p-5`, `role="alert"` for danger, `role="status"` for info, one pill CTA.
 
 ### 7.3 Guest-page components (`features/public-page/components`)
 
 | Component | Description |
 |---|---|
-| `ActionTile` / `ActionLinkTile` | 2-up quick-action tile: `min-h-[7rem] rounded-2xl` white soft card; black icon circle top-left, arrow top-right, bold label + 1-line hint bottom. Button form opens sheets; link form opens new tab. |
-| `WifiButton` | Tile → bottom sheet: grab handle, black/lime icon, network + hidden password rows (Show/Hide), security type, lime **Copy password** (turns black/lime "Password copied" with `pop` tick), success hint, ghost **Done**. Password fetched on open via `POST /api/wifi`, never in the HTML. |
-| `DirectionsSheet` | Tile → sheet: address, Open in Google Maps, phone/email/website, hours. |
+| `ActionTile` / `ActionLinkTile` | 2-up quick-action tile: `min-h-[6rem] rounded-2xl border bg-white`; black icon circle top-left, arrow top-right, 16px semibold label + 1-line hint (only when informative). An odd last tile spans both columns. Button form opens sheets; link form opens new tab. |
+| `WifiButton` | Tile (hint = **network name**, public via `restaurant_wifi_ssid`) → bottom sheet: network + hidden password rows (17px mono on phones, Show/Hide), security type, lime **Copy password**, ghost **Done**. The password is fetched on open via `POST /api/wifi`, never in the HTML. |
+| `DirectionsSheet` | Tile → sheet: address (17px), Open in Google Maps, phone/email/website (16px labels), hours. |
 | `FeedbackSheet` → `FeedbackForm` | Tile → sheet with the private feedback form (same form as `/feedback/[slug]`). |
-| `OpenBadge`, `TodayHours`, `HoursList` | Open/closed status in restaurant time zone. |
-| `CompactTitleBar` | Sticky mini header that appears after scrolling past the hero. |
+| `OpenBadge`, `OpenStatusText`, `TodayHours`, `HoursList` | Open/closed status in the restaurant's time zone. `statusLine()` (`hours-core.ts`) gives "Open until 11 PM", "Closed · Opens tomorrow 9 AM"…; `OpenStatusText pill` renders it as a green/grey pill. Client-only (renders after hydration). |
+| `CompactTitleBar` | Sticky 44px mini header (17px name + Menu pill) that appears after scrolling past the hero. |
 | `ShareButton` | Web Share API, black/lime circle on the cover. |
 | `SwipeNav` | Swipe left from profile → menu. |
 | `InfoAccordion` (in page) | Native `<details>` row: icon, title, summary line, chevron rotates. Works before hydration. |
 
 ### 7.4 Menu components (`features/menu/components`)
 
-- **`MenuBrowser`** (guest): sticky header, search, category chips, featured carousel, 2/3-col grid, item sheet.
-- **`MenuCard`**: `rounded-2xl border bg-white`, 4:3 photo, category label (search only), 2-line name, 2-line description, meta line, `PricePill` bottom.
+- **`MenuBrowser`** (guest): one 52px sticky bar (back, logo, name, expanding search), sticky category chips, featured carousel, item list/grid, item sheet.
+- **`MenuCard`**: phones — a row in a grouped card (`min-h-24`, 17px name, 2-line description, bold 17px price, 88px `rounded-xl` thumbnail on the right **only when there is a photo**, inset hairline between rows); from 640px — a `rounded-2xl border bg-white` card with a 4:3 photo and `PricePill`. One markup, responsive classes.
 - **`FeaturedCarousel`**: scroll-snap cards 84% (60% ≥ sm) width; dots (visual) + ←/→ buttons (44px).
 - **`ItemSheet`**: large image, name, description, price, availability. **No ordering.**
 - **`PricePill`**: formatted PKR price from minor units.
@@ -315,7 +346,7 @@ One primary action per view. On guest pages the primary is lime; in the dashboar
 
 - **Toasts:** `sonner`, top-center, light theme, popover colours, lucide icons. Toasts only after the server confirms; errors also toast. Prefer inline confirmation for in-place actions (copy → button state change).
 - **Badges** (`ui/badge.tsx`): `rounded-full text-xs`. `default` (black) = Live/positive; `outline` = neutral status. Status dots: `size-1.5 rounded-full`.
-- **Count badges:** black pill, white `text-[10px]–xs font-bold tabular-nums`, caps at `99+`, `sr-only " new"`.
+- **Count badges:** black pill, white 12px `font-bold tabular-nums` (`h-5`), caps at `99+`, `sr-only " new"`.
 - **Progress:** `h-1.5–2 rounded-full` track `bg-muted`/`bg-white/15`, fill lime(-strong), `role="progressbar"` with values.
 
 ### 7.7 Page-state components (`dashboard/page-states.tsx`)
@@ -340,7 +371,7 @@ theme colour `#111111`.
 
 ```
 ┌──────────────────────────────────────────────┐
-│ SiteHeader (sticky, frosted, h-16)           │
+│ SiteHeader (sticky, solid, h-16)             │
 │ Logo · section links (lg) · Sign in · [Get   │
 │ started] · ☰ (mobile)                        │
 ├──────────────────────────────────────────────┤
@@ -358,7 +389,7 @@ One-page site: header links scroll to `#features`, `#how-it-works`, `#about`, `#
 ### 8.3 Guest shell (`/b/[slug]`, `/b/[slug]/menu`, `/feedback/[slug]`)
 
 No Mooko chrome. Full-bleed on phones; from `sm` a centred `max-w-xl` card with
-`rounded-3xl border` on the `#F8F9F6` canvas (`sm:py-6`). Footer "Powered by Mooko".
+`rounded-3xl border` on the `#F7F7F5` canvas (`sm:py-6`). Footer "Powered by Mooko".
 
 ### 8.4 Dashboard shell (`src/app/dashboard/layout.tsx` + `DashboardChrome`)
 
@@ -367,7 +398,7 @@ No Mooko chrome. Full-bleed on phones; from `sm` a centred `max-w-xl` card with
 ┌────────────┬─────────────────────────────────────┬──────────┐
 │ Sidebar    │ main (max-w-84rem, py-10, px-8)     │ Live     │
 │ w-64       │                                     │ preview  │
-│ frosted    │ PageHeader                          │ (≥1280px │
+│ white      │ PageHeader                          │ (≥1280px │
 │ Logo       │ content…                            │ on Home  │
 │ Switcher   │                                     │ & Menu)  │
 │ Nav (6)    │                                     │ sticky   │
@@ -381,18 +412,19 @@ No Mooko chrome. Full-bleed on phones; from `sm` a centred `max-w-xl` card with
 **Phone / tablet < 1024px**
 ```
 ┌──────────────────────────────┐
-│ Header h-14 (sticky,frosted) │  Logo ............ Restaurant name
+│ Header 52px (sticky, solid)  │  Restaurant name ⌄ (switcher)
 ├──────────────────────────────┤
 │ main  pt-6 pb-28  safe-px    │
 │                              │
 ├──────────────────────────────┤
-│ TabBar (fixed, frosted)      │  Home · Menu · QR & NFC · Feedback · More
+│ TabBar 49px + safe area      │  Home · Menu · QR & NFC · Feedback · More
 └──────────────────────────────┘
 ```
 
+- Header: the restaurant name is the bar title — a 44px `RestaurantSwitcher variant="bar"` (name + chevron) with several restaurants, plain 17px text with one. The Mooko logo lives in the More sheet and the desktop sidebar.
 - Nav items (role-filtered, `nav-config.ts`): **Home, Menu, QR & NFC, Feedback, Analytics, Settings**. Profile, Branches and Team live under Settings (`also` prefixes keep Settings active).
-- Tab bar shows only the 4 daily tabs the role can open + **More** (full nav sheet with switcher, footer).
-- Active tab: lime pill behind the icon (`h-28px w-48px`), `aria-current="page"`.
+- Tab bar: solid white with a top hairline; only the 4 daily tabs the role can open + **More** (full nav sheet with switcher, footer). 24px icons, 12px semibold labels.
+- Active tab: black label and a filled/heavier glyph (Lucide has no filled set: enclosed shapes get `fill-current`, Feedback swaps to a solid bubble, Menu gets a heavier stroke). No pill. `aria-current="page"`.
 - Feedback unread count badges on sidebar and tab.
 - `scroll-padding` clears the sticky header and tab bar for anchors/focus.
 - Staff role: no Home → redirected to `/dashboard/menu` (availability board).
@@ -437,24 +469,27 @@ decoration — the only place invented content is allowed, because it's clearly 
 ├─────────────────────────────┤
 │ ┌─ Hero card (rounded-3xl) ┐│
 │ │ Cover h-48   [Share ●]   ││
-│ │ [Logo]        ★4.7 Open  ││  logo overlaps cover (-mt-9)
-│ │ Restaurant Name (H1)     ││
-│ │ Category · City          ││
-│ │ Description              ││
+│ │ [Logo]  (● Open until 10)││  phones: status pill beside the logo
+│ │ Restaurant Name (H1)     ││  (≥640: ★ rating + open badges here)
+│ │ ★ 5.0 (9) · Café · City  ││  one 15px meta line (rating sm:hidden)
+│ │ Description (15px muted) ││
 │ └──────────────────────────┘│
 │ ┌ View menu ● ─── ◉◉◉  → ─┐ │  lime, dish thumbnails, category hint
 │ └──────────────────────────┘│
-│ ┌ Wi-Fi ──┐ ┌ Feedback ─┐   │  quick actions, 2-up grid
+│ ┌ Wi-Fi ──┐ ┌ Feedback ─┐   │  quick actions, 2-up grid, min-h 96px
+│ │Cafe-Net │ │Share priv.│   │  Wi-Fi hint = network name
 │ └─────────┘ └───────────┘   │  (Wi-Fi, Feedback, Google review,
-│ ┌ Review ─┐ ┌ Directions┐   │   Directions & contact — each only
-│ └─────────┘ └───────────┘   │   if configured & section enabled)
-│ ▸ Opening hours  Today 9–11 │  accordions
+│ ┌ Directions & contact ───┐ │   Directions — each only if configured;
+│ └──────────────────────────┘│   an odd last tile spans 2 columns)
+│ ▸ Opening hours  Today 9–11 │  accordions: 16px title, 15px summary
 │ ▸ Our branches   2 more     │
-│ SOCIALS                     │
-│ ● ● ● ●  (4-col grid)       │
+│ Socials                     │  13px sentence-case label
+│ ● ● ● (3 cols < 360, else 4)│
 │       Powered by Mooko      │
 └─────────────────────────────┘
 ```
+
+- The rating reads and copies as one line ("5.0 (9)"); its accessible name is "Rated 5.0 out of 5 from 9 guest ratings".
 
 - Sections are owner-toggleable (`r.sections`): menu, wifi, feedback, reviews, contact, hours, socials, branches. Hidden section = not rendered, never an empty block.
 - Swipe left → menu. Track events via `Tracker` + `data-track` attributes.
@@ -464,23 +499,23 @@ decoration — the only place invented content is allowed, because it's clearly 
 
 ```
 ┌─────────────────────────────┐
-│ ←  (logo) Restaurant Name   │  sticky header min-h-16
-│           Menu · 42 items   │
-├─────────────────────────────┤
-│ 🔍 Search the menu      ✕   │  h-12
-│ (All)(Starters)(Mains)(…) → │  chips, horizontal scroll, lime = active
+│ ←  (logo) Restaurant Name 🔍│  one 52px sticky bar; 🔍 is a 44px
+├─────────────────────────────┤  circle that widens over the name
+│ (All)(Starters)(Mains)(…) → │  sticky chips row (≈ 100px sticky total)
+│ Menu · 42 items             │
 │ Featured        ━ ─ ─  ‹ ›  │  snap carousel (All only)
-│ Starters            8 items │
-│ ┌────┐ ┌────┐               │  2 cols phone, 3 cols ≥768
-│ │img │ │img │               │
-│ │name│ │name│               │
-│ │PKR │ │PKR │               │
-│ └────┘ └────┘               │
+│ Starters (20px)     8 items │
+│ ┌──────────────────────────┐│  phones: grouped rows
+│ │ Name 17px          ┌───┐ ││  88px thumb only with a photo
+│ │ Description…       │img│ ││
+│ │ PKR 650            └───┘ ││  sold out: grey thumb, struck price
+│ ├──────────────────────────┤│  inset hairline
+│ └──────────────────────────┘│  ≥640: 2-col cards, 3-col ≥768
 │ Prices in PKR. Ask staff…   │
 └─────────────────────────────┘
 ```
 
-- Search: client-side, accent/case-insensitive, matches name + description + category; Esc clears; `aria-live` results. Hydration-safe (adopts text typed before JS).
+- Search: client-side, accent/case-insensitive, matches name + description + category; starting a search scrolls to the top; Esc clears (Esc again blurs); `aria-live` results. Hydration-safe (focus-within CSS; adopts text typed before JS).
 - Tap card → `ItemSheet`. No cart, no ordering.
 - States: empty menu ("Menu coming soon"), empty category, no results, sold out.
 
@@ -497,15 +532,15 @@ success. Google review link offered to **everyone**, before and after, regardles
 
 | Route | Layout |
 |---|---|
-| `/dashboard` (Home) | `flex gap-8`: left column — `HomeHero` (black strip: logo, name + status badge, address, page URL pill with copy / "Finish your profile", 4 stat tiles "Last 7 days" + Full analytics link) → `PlanBanner` (owner; trial ≤3 days, overdue, review, offline) → `SetupCard` (progress, lime "Next step", remaining steps, collapsed done list) → `InstallCard` → Quick actions (2 → 4 cols: Edit menu, QR codes, Feedback w/ count, Edit profile) → 2-col: Latest feedback card + At a glance card. Right: `LivePreview` (≥1280px). `AutoRefresh`. |
+| `/dashboard` (Home) | `flex gap-8`. **Phones:** `HomeHero` (logo, name + status, address, page URL; no stats) → **at most one card**: plan banner (owner) if any, else `SetupCard` → `InstallCard` only when nothing else needs attention → Quick actions 2×2 large tiles (24px icon, 16px label) → Latest feedback → `HomeStats` "Last 7 days" 2×2 white tiles (24px values) → At a glance. **Desktop:** stats inside the hero, plan banner and setup card together, quick actions 4 across, Latest feedback + At a glance side by side, `LivePreview` (≥1280px; plain phone frame, no notch, no shadow). `AutoRefresh`. |
 | `/dashboard/menu` | Owner/manager: menu editor (summary line, pinned search + category chips, stacked category cards with item rows, Available switches, ⋯ menus, floating Add item on mobile, live preview ≥1280px). Staff: availability board. Full detail: `docs/menu-dashboard.md`. |
 | `/dashboard/qr` | `grid lg:grid-cols-5` top area (QR preview + link actions), "Your codes" grid (1 → 2 → 3 cols) of access-point cards, numbered how-to steps (1 → 2 → 4 cols). Copy: "Your QR code always opens your restaurant's Mooko profile." |
 | `/dashboard/qr/print` | Table-stand cards (see §17). |
-| `/dashboard/feedback` | Inbox: search, status/rating filters, sort, pagination; `FeedbackCard` with ratings, highlights, message, photo, contact, date, mark reviewed. |
-| `/dashboard/analytics` | Range picker (7 / 30 / 90 / custom), metric tiles with definitions, charts. Only reliably tracked metrics; no revenue claims. |
-| `/dashboard/settings` | Hub: grouped lists "Restaurant" (Profile, Branches, Team, Notifications & region) and "Account" (Subscription & billing — owner only, Your account, Security). `max-w-2xl`. Sub-pages use `SettingsBack`. |
+| `/dashboard/feedback` | Inbox: segmented status filter (New / Reviewed / Archived / All), rating + sort menus, search, pagination; `FeedbackCard` with ratings, highlights, message, photo, contact, date, mark reviewed. |
+| `/dashboard/analytics` | Segmented range (7 / 30 / 90 days) + custom From/To, metric tiles with definitions, charts. Only reliably tracked metrics; no revenue claims. |
+| `/dashboard/settings` | Hub: `InstallCard` (hides itself when installed/dismissed), then grouped lists "Restaurant" (Profile, Branches, Team, Notifications & region) and "Account" (Subscription & billing — owner only, Your account, Security). `max-w-2xl`. Sub-pages use `SettingsBack`. |
 | `/dashboard/profile` | Tabbed/sectioned form: basics, photos, contact, location, hours, Wi-Fi, socials, page sections, Google review; publish. |
-| `/dashboard/branches`, `/dashboard/staff` | List + dialogs (add/edit, invite, assign branches); tables become cards on mobile. |
+| `/dashboard/branches`, `/dashboard/staff` | Phones: one inset grouped list (17px titles, 15px subtitles, inline actions); cards from 640px. Dialogs for add/edit, invite, assign branches. |
 | `/onboarding` | Auth-shell style steps: account → restaurant info → … → dashboard. |
 
 ### 9.6 Super Admin pages
@@ -521,8 +556,9 @@ Inbox; Audit logs. Standard pattern: `PageHeader` → filters row → table (car
 
 | Pattern | Where | Rules |
 |---|---|---|
-| **Bottom sheet** | Guest Wi-Fi, Directions, Feedback, Item details; mobile nav (More) | `side="bottom"`, `rounded-t-3xl`, grab handle `h-1.5 w-12 bg-black/10`, `max-w-lg`, `safe-pb`, one primary action + ghost **Done**. Close button `size-11` hit area. Scrim `bg-black/35 backdrop-blur-[3px]`. |
-| **Dialog** | Dashboard create/edit (category, item, branch, invite, access point) | Centred ≥640px; **full-screen sheet on phones** with 44px close. Focus first field on desktop; after failed save focus first invalid field. |
+| **Bottom sheet** | Guest Wi-Fi, Directions, Feedback, Item details; mobile nav (More) | `side="bottom"`, `rounded-t-3xl`, grab handle `h-1.5 w-12 bg-black/10`, `max-w-lg`, `safe-pb`, row text 16–17px, labels 13px, one primary action (h-12) + ghost **Done**. Close button `size-11` hit area. Scrim `bg-black/35`, no blur. |
+| **Dialog** | Dashboard create/edit (category, item, branch, invite, access point) | **Phones (< 640px): iOS page sheet** — slides up, stops 12px below the safe area, `rounded-t-3xl`, grab handle, scrim `bg-black/35`; header row **Cancel** (left) · title 17px semibold centred · empty; scrollable body; sticky bottom bar (solid, top hairline) with full-width 48px primary above the safe area. **≥ 640px:** centred dialog with ✕. `dirty` prop: Cancel / Esc / tap outside ask **"Discard changes?"** (Keep editing / Discard). `DialogCancel` honours that check. Focus first field on desktop; after failed save focus first invalid field. |
+| **Segmented control** | Analytics range, feedback status | `ui/segmented.tsx`; 2–4 exclusive options; chips stay for scrollable category lists and multi-select highlights. |
 | **Alert dialog** | Destructive confirms | Explicit verb on the button ("Delete category"), say what else is lost. |
 | **Accordion** | Guest hours/branches, setup "done" list, item "More details" | Native `<details>`, chevron rotates. |
 | **Chips** | Menu categories, feedback highlights, quick-pick category names | `min-h-11 rounded-full px-4`, lime when selected, `aria-pressed`. Horizontal scroll with `no-scrollbar` and edge-bleed (`-mx-4 px-4`). |
@@ -562,7 +598,8 @@ Every data view designs all of these. Spec §12.
 
 - **Server Actions + Zod** on the server (always), Zod in the browser only in dashboard/admin (`ZodJitless`); public pages stay Zod-free for bundle size.
 - `FormField` = Label + control + hint *or* error, wired with ids (`describedBy`).
-- Inputs: `h-9` default; guest/large inputs `h-12 rounded-xl bg-white`. Mobile font ≥16px.
+- Labels 15px medium (phones), hints 13px, errors 14px destructive **with an icon** (`FormField`).
+- Inputs: 48px / 16px on phones and tablets, 36px / 14px on desktop (`ui/input`); textareas `min-h-28` on phones; `rounded-xl`, `border-input` (#D4D4CE). Mobile font ≥16px.
 - **Grouped fields** (guest feedback): `rounded-2xl border bg-muted/50`, rows turn white on focus-within.
 - Character counter appears only from 80% of the limit; fields stop at the limit.
 - Optional fields say "(optional)"; required errors are specific ("Tap a star to rate your visit.").
@@ -594,7 +631,7 @@ Every data view designs all of these. Spec §12.
 Target: **WCAG 2.2 AA**.
 
 - **Contrast:** all text ≥ 4.5:1 (muted text token chosen for this); on lime use black; on black use white/60+.
-- **Touch targets ≥ 44×44:** `hit-target` utility on small controls; tiles/rows `min-h-11` – `min-h-16`.
+- **Touch targets ≥ 44×44:** `hit-target` utility on small controls; tiles/rows `min-h-11` – `min-h-16`. Smaller targets keep ≥ 8px spacing; full-size targets may touch (grouped rows), never overlap (WCAG 2.5.8; enforced in `responsive.spec.ts`).
 - **Focus:** visible on every interactive element — `focus-visible:ring-[3px] ring-ring/50` (buttons/inputs) or `outline-2 outline-offset-2 outline-ring` (tiles/links). Never remove without replacement.
 - **Semantics:** one `h1` per page; `CardTitle` is `h2`; landmarks (`nav aria-label="Quick actions"`, `"Quick navigation"`, `"Socials"`); `aria-current="page"` on active nav; `aria-pressed` on toggles/chips; `role="progressbar"` with values; `role="alert"`/`"status"` on banners.
 - **Screen-reader text:** counts ("3 new"), ratings ("4.7 out of 5, 128 guest ratings"), hidden passwords, external-link hints ("opens in a new tab").
@@ -615,7 +652,7 @@ Target: **WCAG 2.2 AA**.
 | Breakpoint | Change |
 |---|---|
 | < 360 | Hide decorative extras (e.g., dish thumbnails in View menu `max-[359px]:hidden`) |
-| `sm` 640 | Guest page becomes a framed card; dialogs stop being full-screen; type steps up |
+| `sm` 640 | Guest page becomes a framed card; dialogs stop being page sheets; phone type scale ends |
 | `md` 768 | Menu grid 2 → 3 cols; dashboard 2-col card rows |
 | `lg` 1024 | Dashboard/admin sidebar replaces header + tab bar; marketing hero 2-col; footer 4-col |
 | `xl` 1280 | Live preview panel appears |
@@ -663,7 +700,7 @@ Before shipping any UI change:
 - [ ] Loading, empty, error, success, disabled, forbidden states designed.
 - [ ] Success only after server confirmation.
 - [ ] Text contrast ≥ 4.5:1.
-- [ ] Reduced motion and reduced transparency checked; no idle loops on app screens.
+- [ ] Reduced motion checked; no idle loops on app screens; no `backdrop-blur`.
 - [ ] Press = dim, not scale.
 - [ ] Images sized (no layout shift); above-fold images prioritised.
 - [ ] Guest pages readable without JS and without login.
@@ -676,7 +713,9 @@ Before shipping any UI change:
 
 | Item | Status |
 |---|---|
-| `CLAUDE.md` lists muted text `#70756D` and border `#E8EAE5`; code uses `#6B7066` and `#E7E9E2`; `UI_UX_SPEC.md` says `#777C73` / `#E7E9E2`. | **Code is source of truth** (`#6B7066` passes AA). Consider aligning `CLAUDE.md`. |
+| Base design (`DESIGN_BASE.md`) vs `UI_REFINEMENT.md` | Base design wins (owner, 2026-12-06): no frosted glass (brief asked for frosted bars), 12/16/24px radii (brief: 12/20/28), 220/150ms sheet motion. `UI_UX_SPEC.md`'s older colours (`#777C73`, `#E7E9E2`) are superseded. `CLAUDE.md` brand line updated. |
+| Refinement brief items skipped | Large-title → inline header title on scroll (optional); swipe-down to dismiss dialogs; menu editor All / Available / Sold out filter (no such filter exists); grouped rows for the feedback inbox (being redesigned separately), QR/NFC cards (they show the QR) and admin lists; segmented controls are 44px on touch (brief 40px) for the hit-target rule; desktop count badges grew to 12px; marketing mockup illustrations keep 8–11px text. |
+| Base design items not adopted in V1 | Loyalty Wallet, stamps, staff terminal, stamp-pop motion (V2). Its HTML sticker sheets (`components/*.html`) aren't in the repo. Phone type stays larger than its desktop-sized scale (§3.1). |
 | Spec's desktop dashboard **top bar** (page title, branch selector, notifications, profile menu) | Not built; sidebar footer + feedback badges cover it in V1. |
 | Spec lists separate `/how-it-works`, `/features`, `/about`, `/contact` pages | Implemented as sections of the one-page home (`/#…`). |
 | Spec menu routes `/dashboard/menu/categories` and `/items` | Single editor at `/dashboard/menu` (redesign reverted → `backup/menu-builder-redesign`). |
@@ -705,6 +744,8 @@ Before shipping any UI change:
 | Guest menu | `src/app/b/[slug]/menu/page.tsx`, `src/features/menu/components/public/*` |
 | Feedback | `src/features/feedback/components/*` |
 | PWA | `src/components/pwa/*`, `public/sw.js`, `src/app/manifest.ts`, `docs/pwa.md` |
+| Base design (source of truth) | `docs/DESIGN_BASE.md` |
+| Phone refinement brief | `docs/UI_REFINEMENT.md` |
 | Owner UI spec / gap analysis | `docs/UI_UX_SPEC.md`, `docs/UI_UX_GAP_ANALYSIS.md` |
 | Menu dashboard detail | `docs/menu-dashboard.md` |
 | UX guidance skills | `.claude/skills/ui-ux-pro-max`, `.claude/skills/apple-design` |
