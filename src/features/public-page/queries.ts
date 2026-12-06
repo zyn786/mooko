@@ -26,6 +26,8 @@ export type PublicRestaurant = {
   googleReviewUrl: string | null
   sections: SectionVisibility
   hasWifi: boolean
+  /** Guest Wi-Fi network name (public on purpose; the password is only revealed by /api/wifi). */
+  wifiName: string | null
   /** Aggregate Mooko guest rating; null below 5 ratings or when the owner hides it. */
   rating: { average: number; total: number } | null
   socials: { platform: SocialPlatform; url: string }[]
@@ -63,7 +65,7 @@ export async function getPublicRestaurant(slug: string): Promise<PublicRestauran
   if ((await getEntitlement(data.id)) !== "active") return { kind: "expired" }
 
   const [wifi, rating] = await Promise.all([
-    supabase.rpc("restaurant_has_wifi", { p_restaurant: data.id }),
+    supabase.rpc("restaurant_wifi_ssid", { p_restaurant: data.id }),
     supabase.rpc("restaurant_public_rating", { p_restaurant: data.id }),
   ])
   if (wifi.error) throw new Error(`Failed to load Wi-Fi state: ${wifi.error.message}`)
@@ -90,7 +92,8 @@ export async function getPublicRestaurant(slug: string): Promise<PublicRestauran
       googleMapsUrl: data.google_maps_url,
       googleReviewUrl: data.google_review_url,
       sections: parseSections(data.section_visibility),
-      hasWifi: wifi.data === true,
+      hasWifi: Boolean(wifi.data),
+      wifiName: wifi.data || null,
       rating: ratingRow ? { average: Number(ratingRow.average), total: ratingRow.total } : null,
       socials: (data.socials ?? [])
         .sort((a, b) => a.sort_order - b.sort_order)

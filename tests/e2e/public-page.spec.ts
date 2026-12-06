@@ -124,6 +124,14 @@ test.describe("owner → visitor", () => {
         .first(),
     ).toBeVisible()
 
+    // The network name is public on the tile (owner decision 2026-12-06)…
+    await expect(page.getByRole("button", { name: /^Wi-Fi/ })).toContainText("E2E-Guest")
+    // …through an RPC that returns only the name, and nothing for unknown/non-public restaurants.
+    const { createClient } = await import("@supabase/supabase-js")
+    const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!)
+    const missing = await anon.rpc("restaurant_wifi_ssid", { p_restaurant: "00000000-0000-4000-8000-000000000000" })
+    expect(missing.error).toBeNull()
+    expect(missing.data).toBeNull()
     // Password is not in the page HTML…
     expect(await page.content()).not.toContain("coffee-1234")
     // …only revealed on request.

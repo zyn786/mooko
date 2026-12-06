@@ -1541,6 +1541,7 @@ export type Database = {
           scans: number
         }[]
       }
+      restaurant_wifi_ssid: { Args: { p_restaurant: string }; Returns: string }
       save_social_links: {
         Args: { p_links: Json; p_remove: string[]; p_restaurant: string }
         Returns: number

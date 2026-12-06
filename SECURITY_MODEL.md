@@ -135,7 +135,11 @@ Any **new** SECURITY DEFINER function in `public` must meet the same bar and get
 
 Lint `0028 anon_security_definer_function_executable`:
 - `public.restaurant_has_wifi` — returns only a boolean, and only `true` for restaurants
-  that are already public. The Wi-Fi SSID/password are never readable by anon.
+  that are already public.
+- `public.restaurant_wifi_ssid` — returns only the network name (SSID), only for public
+  restaurants whose restaurant-wide Wi-Fi is visible; `null` otherwise. Owner decision
+  2026-12-06: the guest page shows the SSID on its Wi-Fi tile (a network name is broadcast
+  to anyone in range anyway). The Wi-Fi **password** is never readable by anon (see §10b).
 - `public.restaurant_public_rating` — returns only `average` + `total` (no rows, no text,
   no contact data), only for public restaurants that haven't hidden the rating, and only
   from 5 ratings up. Individual feedback stays behind RLS.

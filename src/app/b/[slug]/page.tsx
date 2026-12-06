@@ -103,7 +103,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
     .join(", ")
 
   const tiles = [
-    s.wifi && r.hasWifi ? <WifiButton key="wifi" restaurantId={r.id} /> : null,
+    s.wifi && r.hasWifi ? <WifiButton key="wifi" restaurantId={r.id} networkName={r.wifiName} /> : null,
     s.feedback ? (
       <FeedbackSheet
         key="feedback"

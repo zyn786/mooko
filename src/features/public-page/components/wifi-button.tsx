@@ -15,7 +15,16 @@ const SECURITY_LABEL: Record<string, string> = {
   nopass: "Open network",
 }
 
-export function WifiButton({ restaurantId, tileClassName }: { restaurantId: string; tileClassName?: string }) {
+export function WifiButton({
+  restaurantId,
+  networkName,
+  tileClassName,
+}: {
+  restaurantId: string
+  /** Shown under "Wi-Fi" on the tile; the password is fetched only when the sheet opens. */
+  networkName?: string | null
+  tileClassName?: string
+}) {
   const [info, setInfo] = useState<WifiInfo | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -63,7 +72,7 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
       }}
     >
       <SheetTrigger asChild>
-        <ActionTile icon={<WifiIcon aria-hidden />} label="Wi-Fi" hint="Tap for password" className={tileClassName} />
+        <ActionTile icon={<WifiIcon aria-hidden />} label="Wi-Fi" hint={networkName ?? undefined} className={tileClassName} />
       </SheetTrigger>
       <SheetContent side="bottom" showCloseButton={false} className="safe-pb mx-auto max-w-lg gap-0 rounded-t-3xl border-0">
         <div aria-hidden className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-black/10" />
