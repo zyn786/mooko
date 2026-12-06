@@ -17,7 +17,7 @@ import { cn } from "cn"
 import { AutoRefresh } from "@/components/dashboard/auto-refresh"
 import { LivePreview } from "@/components/dashboard/live-preview"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
-import { HomeHero, HomeStats } from "@/components/dashboard/home-hero"
+import { HomeHero } from "@/components/dashboard/home-hero"
 import { InstallCard } from "@/components/pwa/install-card"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -241,9 +241,6 @@ async function Overview() {
               </Link>
             </CardContent>
           </Card>
-
-          {/* Phones: feedback → stats → at a glance. Tablet two-column grid: stats as a full row below. */}
-          <HomeStats stats={stats} className="md:order-last md:col-span-2" />
 
           <Card>
             <CardHeader>

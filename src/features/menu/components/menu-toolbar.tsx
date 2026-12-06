@@ -66,11 +66,11 @@ export function MenuToolbar({
 
   return (
     // No bottom border: a full-width rule on a sticky bar draws a line across the page.
-    <div className="rise sticky top-14 z-20 -mx-5 space-y-2 bg-background px-5 py-2 lg:top-0 lg:mx-0 lg:bg-background lg:px-0 [--i:2]">
+    <div className="rise sticky top-[calc(3.25rem+1px+env(safe-area-inset-top))] z-20 -mx-5 space-y-2 bg-background px-5 pt-3 pb-2 lg:top-0 lg:mx-0 lg:bg-background lg:px-0 [--i:2]">
       {itemCount > 0 ? (
         <div className="relative">
           <SearchIcon
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden
           />
           <Input
@@ -86,7 +86,7 @@ export function MenuToolbar({
             }}
             placeholder={`Search ${itemCount} items`}
             aria-label="Search menu items"
-            className="h-11 rounded-xl bg-white pr-11 pl-9 [&::-webkit-search-cancel-button]:appearance-none"
+            className="h-11 rounded-full bg-white pr-12 pl-10 [&::-webkit-search-cancel-button]:appearance-none"
           />
           {query ? (
             <button
@@ -96,7 +96,7 @@ export function MenuToolbar({
                 inputRef.current?.focus()
               }}
               aria-label="Clear search"
-              className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <XIcon className="size-4" aria-hidden />
             </button>

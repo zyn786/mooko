@@ -1,8 +1,7 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { createHash } from "node:crypto"
 import { Suspense } from "react"
-import { ExternalLinkIcon, PlusIcon } from "lucide-react"
+import { PlusIcon } from "lucide-react"
 import { LivePreview } from "@/components/dashboard/live-preview"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
@@ -62,13 +61,6 @@ async function MenuContent() {
           description="Categories and items guests see when they open your menu."
           actions={
             <>
-              {live && menu.categories.length ? (
-                <Button asChild variant="outline" className="h-11 bg-white">
-                  <Link href={`/b/${restaurant.slug}/menu`} target="_blank" rel="noopener">
-                    Preview <ExternalLinkIcon aria-hidden />
-                  </Link>
-                </Button>
-              ) : null}
               {menu.categories.length ? (
                 <CategoryDialog
                   restaurantId={restaurantId}

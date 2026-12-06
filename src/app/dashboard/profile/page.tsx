@@ -70,7 +70,7 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
           <>
             <nav
               aria-label="Profile sections"
-              className="rise no-scrollbar sticky top-14 z-20 -mx-5 mb-6 flex gap-1.5 overflow-x-auto bg-background px-5 py-2 lg:static lg:top-0 lg:mx-0 lg:bg-transparent lg:px-0 [--i:1]"
+              className="rise no-scrollbar sticky top-[calc(3.25rem+1px+env(safe-area-inset-top))] z-20 -mx-5 mb-6 flex gap-1.5 overflow-x-auto bg-background px-5 py-2 lg:static lg:top-0 lg:mx-0 lg:bg-transparent lg:px-0 [--i:1]"
             >
               {TABS.map(({ key, label, icon: Icon }) => (
                 <Link
