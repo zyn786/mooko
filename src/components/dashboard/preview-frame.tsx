@@ -78,11 +78,6 @@ export function PreviewFrame({ slug, version, page = "" }: { slug: string; versi
           loading="lazy"
           onLoad={(e) => prepare(e.currentTarget)}
         />
-        {/* Dynamic Island, to scale. */}
-        <span
-          aria-hidden
-          className="absolute top-[calc(11px*var(--preview-scale,0.75))] left-1/2 h-[calc(37px*var(--preview-scale,0.75))] w-[calc(126px*var(--preview-scale,0.75))] -translate-x-1/2 rounded-full bg-brand-black"
-        />
       </div>
     </div>
   )
