@@ -60,10 +60,11 @@ export function MenuBrowser({
 
   return (
     <>
-      {/* Centred title bar (docs/DESIGN_BASE.md): back · "Menu" + restaurant name · logo. 56px,
-          solid, no hairline. The title bar and search stay pinned together, then the category chips. */}
-      <header className="safe-px safe-pt sticky top-0 z-30 bg-background sm:px-6">
-        <div className="grid h-14 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3">
+      {/* Centred title bar (docs/DESIGN_BASE.md): back · "Menu" + restaurant name · logo, then
+          the search field: 8 · 44 · 8 · 44 · 12 = 116px. Solid, no hairline. Pinned together; the
+          category chips stick right under it. */}
+      <header className="safe-px sticky top-0 z-30 bg-background pt-[calc(0.5rem+env(safe-area-inset-top))] pb-3 sm:px-6">
+        <div className="grid h-11 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3">
           <Link
             href={`/b/${restaurantSlug}`}
             className="pressable grid size-11 place-items-center rounded-full border bg-white transition-colors hover:bg-muted"
@@ -95,7 +96,7 @@ export function MenuBrowser({
         {hasItems ? (
           // Full-width search, pinned with the title bar. Works before hydration (text typed early
           // is adopted, see the effect above).
-          <div className="pb-3">
+          <div className="mt-2">
             <div role="search" className="relative">
               <SearchIcon
                 className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
@@ -138,13 +139,7 @@ export function MenuBrowser({
       {!hasItems && categories.length === 0 ? (
         <EmptyMenu />
       ) : (
-        <div className="safe-px flex flex-col gap-4 pt-4 pb-10 sm:px-6">
-          {results === null ? (
-            <p className="-mb-1 text-sm text-muted-foreground tabular-nums">
-              Menu{hasItems ? ` · ${countLabel(allItems.length, "item", "items")}` : ""}
-            </p>
-          ) : null}
-
+        <div className="safe-px flex flex-col gap-4 pb-10 sm:px-6">
           {results !== null ? (
             <section aria-label="Search results" aria-live="polite" className="flex flex-col gap-3">
               {results.length === 0 ? (
@@ -167,11 +162,14 @@ export function MenuBrowser({
           ) : (
             <>
               {categories.length > 1 ? (
-                // Chips pin under the header (title 56px + search 56px + chips 48px).
+                // Chips pin right under the header (116px with search, 64px without) in a 56px row.
                 <div
                   role="group"
                   aria-label="Menu categories"
-                  className="sticky top-[calc(3.5rem+3.5rem+env(safe-area-inset-top))] z-20 -mx-5 flex min-h-12 items-center gap-2 no-scrollbar overflow-x-auto bg-background px-5 sm:-mx-6 sm:px-6"
+                  className={cn(
+                    "sticky z-20 -mx-5 flex min-h-14 items-center gap-2 no-scrollbar overflow-x-auto bg-background px-5 sm:-mx-6 sm:px-6",
+                    hasItems ? "top-[calc(7.25rem+env(safe-area-inset-top))]" : "top-[calc(4rem+env(safe-area-inset-top))]",
+                  )}
                 >
                   {[{ id: ALL, name: "All" }, ...categories].map((c) => (
                     <button
@@ -190,6 +188,12 @@ export function MenuBrowser({
                     </button>
                   ))}
                 </div>
+              ) : null}
+
+              {hasItems ? (
+                <p className="-mb-1 text-sm text-muted-foreground tabular-nums">
+                  Menu · {countLabel(allItems.length, "item", "items")}
+                </p>
               ) : null}
 
               {active === ALL && featured.length ? (
