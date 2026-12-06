@@ -59,19 +59,47 @@ export function OpenStatusText({
   hours,
   timeZone,
   separator,
+  dot = false,
+  pill = false,
 }: {
   hours: OpeningHours
   timeZone: string
   separator?: React.ReactNode
+  /** Leading status dot (green open, grey closed) when the status stands on its own line. */
+  dot?: boolean
+  /** A soft pill with a dot ("● Open until 10 PM"), e.g. beside the logo on phones. */
+  pill?: boolean
 }) {
   const now = useNow()
   if (!now) return null
   const status = statusLine(hours, timeZone, now)
   if (!status.known) return null
+  if (pill) {
+    return (
+      <span
+        className={cn(
+          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.8125rem] leading-5 font-semibold ring-1 ring-inset",
+          status.open ? "bg-success/10 text-success ring-success/20" : "bg-muted text-muted-foreground ring-black/[0.05]",
+        )}
+      >
+        <span aria-hidden className={cn("size-1.5 rounded-full", status.open ? "bg-success" : "bg-muted-foreground/60")} />
+        {status.text}
+      </span>
+    )
+  }
   return (
     <>
       {separator}
-      <span className={status.open ? "font-semibold text-success" : undefined}>{status.text}</span>
+      {dot ? (
+        <span
+          aria-hidden
+          className={cn(
+            "mr-1.5 inline-block size-2 rounded-full align-middle",
+            status.open ? "bg-success" : "bg-muted-foreground/50",
+          )}
+        />
+      ) : null}
+      <span className={status.open ? "font-semibold text-success" : "text-muted-foreground"}>{status.text}</span>
     </>
   )
 }

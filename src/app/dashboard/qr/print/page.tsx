@@ -1,11 +1,10 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { ArrowLeftIcon, QrCodeIcon, TriangleAlertIcon } from "lucide-react"
+import { ArrowLeftIcon, QrCodeIcon } from "lucide-react"
 import { EmptyState, ForbiddenState, NoRestaurantState, PAGE_TITLE, PageSkeleton } from "@/components/dashboard/page-states"
 import { PrintButton } from "@/components/dashboard/print-button"
 import { Button } from "@/components/ui/button"
-import { appUrl } from "@/config/env"
 import { getAccessPoints } from "@/features/access-points/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 
@@ -29,7 +28,6 @@ async function PrintSheet({ searchParams }: Pick<PageProps<"/dashboard/qr/print"
   const only = typeof id === "string" ? id : null
   // Active QR codes only (NFC tags aren't printed); optionally a single one.
   const points = (await getAccessPoints(restaurant.id)).filter((p) => p.kind === "qr" && p.isActive && (!only || p.id === only))
-  const devUrl = !appUrl.startsWith("https://")
 
   return (
     <>
@@ -47,13 +45,6 @@ async function PrintSheet({ searchParams }: Pick<PageProps<"/dashboard/qr/print"
         </div>
         {points.length ? <PrintButton label="Print cards" /> : null}
       </div>
-
-      {devUrl ? (
-        <p className="mb-6 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 print:hidden">
-          <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-          These codes point to {appUrl} (development). Don&apos;t print them for real tables yet.
-        </p>
-      ) : null}
 
       {points.length === 0 ? (
         <EmptyState

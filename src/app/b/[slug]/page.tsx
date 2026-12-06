@@ -164,7 +164,14 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
           <div className="relative px-4 pb-5">
             <div className="-mt-9 flex items-end justify-between gap-3">
               <LogoBadge r={r} />
-              {/* Badges on the cover edge from 640px; phones get the one meta line below the name. */}
+              {/* Phones: the open status sits in the space beside the logo (it appears after
+                  hydration, so nothing below it moves). */}
+              {s.hours && hasAnyHours(r.hours) ? (
+                <div className="pb-1 sm:hidden">
+                  <OpenStatusText hours={r.hours} timeZone={r.timezone} pill />
+                </div>
+              ) : null}
+              {/* Rating + status badges on the cover edge from 640px. */}
               {s.hours || r.rating ? (
                 <div className="flex flex-wrap items-center justify-end gap-1.5 pb-1 max-sm:hidden">
                   {r.rating ? (
@@ -184,9 +191,9 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
             <h1 className="mt-3 text-[1.75rem] leading-[1.1] font-extrabold tracking-[-0.025em] text-balance sm:text-3xl">
               {r.name}
             </h1>
-            <MetaLine r={r} showHours={s.hours} />
+            <MetaLine r={r} />
             {r.description ? (
-              <p className="mt-2 text-base leading-relaxed text-pretty whitespace-pre-line text-muted-foreground">
+              <p className="mt-3 text-[0.9375rem] leading-relaxed text-pretty whitespace-pre-line text-muted-foreground sm:text-base">
                 {r.description}
               </p>
             ) : null}
@@ -318,33 +325,31 @@ const DOT = <span className="text-muted-foreground"> · </span>
  * One line under the name. Phones: "★ 4.7 · Café · Lahore · Open until 11 PM" (rating and open
  * status replace the badges on the cover edge). From 640px: "Café · Lahore", badges stay.
  */
-function MetaLine({ r, showHours }: { r: PublicRestaurant; showHours: boolean }) {
+function MetaLine({ r }: { r: PublicRestaurant }) {
   const place = [r.category, r.city].filter(Boolean)
-  const hasHours = showHours && hasAnyHours(r.hours)
-  if (!r.rating && !place.length && !hasHours) return null
+  // Phones: "★ 5.0 (9) · Café · Islamabad" under the name; the open status is a pill beside the
+  // logo. From 640px the cover-edge badges carry rating and status.
+  if (!r.rating && !place.length) return null
   return (
-    <p className="mt-1 text-[0.9375rem] leading-snug text-pretty sm:text-sm">
+    <p className="mt-1.5 text-[0.9375rem] leading-snug text-pretty sm:text-sm">
       {r.rating ? (
         <span className="sm:hidden">
-          <span className="inline-flex items-center gap-0.5 font-semibold tabular-nums">
-            <StarIcon className="size-3.5 fill-amber-400 stroke-amber-500" aria-hidden />
-            {r.rating.average.toFixed(1)}
-            <span className="sr-only">
-              {" "}
-              out of 5, {r.rating.total} guest {r.rating.total === 1 ? "rating" : "ratings"}
-            </span>
+          {/* Plain inline text (no flex), so it reads and copies as one line: "5.0 (9)". */}
+          <span
+            role="img"
+            aria-label={`Rated ${r.rating.average.toFixed(1)} out of 5 from ${r.rating.total} guest ${r.rating.total === 1 ? "rating" : "ratings"}`}
+            className="whitespace-nowrap tabular-nums"
+          >
+            <StarIcon className="mr-1 inline-block size-4 fill-amber-400 stroke-amber-500 align-[-0.1875em]" aria-hidden />
+            <span className="font-semibold">{r.rating.average.toFixed(1)}</span>{" "}
+            <span className="text-muted-foreground">({r.rating.total})</span>
           </span>
           {place.length ? DOT : null}
         </span>
       ) : null}
-      {r.category ? <span className="font-semibold">{r.category}</span> : null}
+      {r.category ? <span className="font-medium">{r.category}</span> : null}
       {r.category && r.city ? DOT : null}
       {r.city ? <span className="text-muted-foreground">{r.city}</span> : null}
-      {hasHours ? (
-        <span className="sm:hidden">
-          <OpenStatusText hours={r.hours} timeZone={r.timezone} separator={r.rating || place.length ? DOT : null} />
-        </span>
-      ) : null}
     </p>
   )
 }

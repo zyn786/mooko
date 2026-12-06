@@ -18,7 +18,6 @@ import {
   QrCodeIcon,
   ScanLineIcon,
   SmartphoneIcon,
-  TriangleAlertIcon,
 } from "lucide-react"
 import { cn } from "cn"
 import { EmptyState, ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
@@ -68,7 +67,6 @@ async function QrContent() {
   const topWeek = ranked[0]?.week ?? 0
   const profileUrl = `${appUrl}/b/${restaurant.slug}`
   const live = restaurant.status === "active" && restaurant.isPublished
-  const printable = appUrl.startsWith("https://")
 
   return (
     <>
@@ -92,15 +90,6 @@ async function QrContent() {
       />
 
       <div className="space-y-6">
-        {!printable ? (
-          <p className="flex items-start gap-2.5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-950 ring-1 ring-amber-200">
-            <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
-            <span>
-              Codes currently point to <strong className="break-all">{appUrl}</strong> (development). Don&apos;t print them until
-              the app runs on https://mooko.app.
-            </span>
-          </p>
-        ) : null}
         {!live ? (
           <p className="flex items-start gap-2.5 rounded-2xl bg-white p-4 text-sm text-muted-foreground ring-1 ring-black/[0.05]">
             <EyeOffIcon className="mt-0.5 size-4 shrink-0" aria-hidden />

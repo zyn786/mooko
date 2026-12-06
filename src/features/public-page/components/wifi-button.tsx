@@ -63,7 +63,7 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
       }}
     >
       <SheetTrigger asChild>
-        <ActionTile icon={<WifiIcon aria-hidden />} label="Wi-Fi" className={tileClassName} />
+        <ActionTile icon={<WifiIcon aria-hidden />} label="Wi-Fi" hint="Tap for password" className={tileClassName} />
       </SheetTrigger>
       <SheetContent side="bottom" showCloseButton={false} className="safe-pb mx-auto max-w-lg gap-0 rounded-t-3xl border-0">
         <div aria-hidden className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-black/10" />
