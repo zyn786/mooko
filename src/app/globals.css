@@ -525,11 +525,11 @@
   padding-top: env(safe-area-inset-top);
 }
 
-/* Dashboard on phones/tablets: a sticky header (3.5rem) and a fixed tab bar sit over the content.
-   Keep focus/scroll-into-view targets clear of both (keyboard users, find-in-page, anchors). */
+/* Dashboard on phones/tablets: a sticky header (3.25rem) and a fixed tab bar (49px) sit over the
+   content. Keep focus/scroll-into-view targets clear of both (keyboard users, find-in-page, anchors). */
 @media (width < 64rem) {
   html:has(nav[aria-label="Quick navigation"]) {
-    scroll-padding-top: calc(3.5rem + env(safe-area-inset-top) + 0.75rem);
+    scroll-padding-top: calc(3.25rem + env(safe-area-inset-top) + 0.75rem);
     scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom) + 0.75rem);
   }
 }

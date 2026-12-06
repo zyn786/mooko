@@ -11,6 +11,37 @@ export type HeroStat = { label: string; value: number; definition: string }
 
 const fmt = new Intl.NumberFormat("en")
 
+/** Phones/tablets: last-7-days stats as 2×2 white tiles (24px value, 13px label), below the feedback. */
+export function HomeStats({ stats, className }: { stats: HeroStat[]; className?: string }) {
+  return (
+    <section aria-labelledby="home-stats" className={cn("lg:hidden", className)}>
+      <div className="mb-2 flex items-center justify-between gap-3 px-1">
+        <h2 id="home-stats" className="text-[1.0625rem] font-semibold">
+          Last 7 days
+        </h2>
+        <Link
+          href="/dashboard/analytics"
+          className="pressable inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-sm font-semibold underline-offset-4 hover:underline"
+        >
+          Full analytics <ArrowRightIcon className="size-4" aria-hidden />
+        </Link>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
+        {stats.map((s) => (
+          <div
+            key={s.label}
+            className="rounded-2xl bg-white px-4 py-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]"
+            title={s.definition}
+          >
+            <dt className="text-xs break-words text-muted-foreground">{s.label}</dt>
+            <dd className="mt-0.5 font-heading text-2xl leading-tight font-extrabold tabular-nums">{fmt.format(s.value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
 /**
  * Black strip at the top of the dashboard home: logo, name (opens the guest page when live),
  * page status, the page link, and the last 7 days at a glance.
@@ -141,7 +172,8 @@ export function HomeHero({
         )}
       </div>
 
-      <div className="relative mt-4 border-t border-white/10 pt-4">
+      {/* Desktop: the week at a glance inside the strip. Phones: <HomeStats> further down the page. */}
+      <div className="relative mt-4 border-t border-white/10 pt-4 max-lg:hidden">
         <div className="mb-2 flex items-center justify-between gap-3">
           <h2 className="text-[0.8125rem] font-semibold text-white/70 lg:text-xs lg:font-medium lg:tracking-wide lg:text-white/60 lg:uppercase">
             Last 7 days

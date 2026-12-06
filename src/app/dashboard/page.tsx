@@ -17,7 +17,7 @@ import { cn } from "cn"
 import { AutoRefresh } from "@/components/dashboard/auto-refresh"
 import { LivePreview } from "@/components/dashboard/live-preview"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
-import { HomeHero } from "@/components/dashboard/home-hero"
+import { HomeHero, HomeStats } from "@/components/dashboard/home-hero"
 import { InstallCard } from "@/components/pwa/install-card"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -117,6 +117,14 @@ async function Overview() {
     ? "Your trial or subscription has ended, so guests see a 'temporarily unavailable' page."
     : status.body
 
+  const stats = (["visitors", "scans", "menu_view", "feedback"] as const).map((key) => ({
+    label: key === "feedback" ? "Feedbacks" : METRICS[key].label,
+    value: week.totals[key],
+    definition: METRICS[key].definition,
+  }))
+  // One thing needs attention at a time on phones: a plan/payment banner first, else setup.
+  const banner = billing ? planBanner(billing, entitled) : null
+
   const quickActions = [
     { href: "/dashboard/menu", label: "Edit menu", icon: UtensilsIcon },
     { href: "/dashboard/qr", label: "QR codes", icon: QrCodeIcon },
@@ -136,33 +144,38 @@ async function Overview() {
           tone={live ? "live" : paused || restaurant.status === "suspended" ? "warn" : "off"}
           live={live}
           note={live ? undefined : description}
-          stats={(["visitors", "scans", "menu_view", "feedback"] as const).map((key) => ({
-            label: key === "feedback" ? "Feedbacks" : METRICS[key].label,
-            value: week.totals[key],
-            definition: METRICS[key].definition,
-          }))}
+          stats={stats}
         />
 
-        {billing ? <PlanBanner data={billing} entitled={entitled} /> : null}
+        {banner}
 
-        {setupDone ? null : <SetupCard steps={steps} completed={completed} nextStep={nextStep} className="rise [--i:1]" />}
+        {/* Desktop keeps the setup card under a plan banner; phones show only the first of the two. */}
+        {setupDone ? null : (
+          <SetupCard
+            steps={steps}
+            completed={completed}
+            nextStep={nextStep}
+            className={cn("rise [--i:1]", banner && "max-lg:hidden")}
+          />
+        )}
 
-        <InstallCard />
+        {/* Install prompt only when nothing else needs attention (it also lives in Settings and /install). */}
+        {!banner && setupDone ? <InstallCard /> : null}
 
-        <nav aria-label="Quick actions" className="rise grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 [--i:1]">
+        <nav aria-label="Quick actions" className="rise grid grid-cols-2 gap-3 sm:grid-cols-4 [--i:1]">
           {quickActions.map(({ href, label, icon: Icon, count }) => (
             <Link
               key={href}
               href={href}
               className={cn(
                 SOFT_CARD,
-                "pressable relative flex min-h-14 items-center gap-2.5 px-3 py-2 hover:bg-white/80 sm:min-h-24 sm:flex-col sm:items-start sm:justify-between sm:p-4",
+                "pressable relative flex min-h-24 flex-col items-start justify-between gap-3 p-4 hover:bg-white/80",
               )}
             >
-              <Icon className="size-5 shrink-0" aria-hidden />
-              <span className="min-w-0 text-sm font-semibold break-words max-sm:pr-6">{label}</span>
+              <Icon className="size-6 shrink-0 lg:size-5" aria-hidden />
+              <span className="min-w-0 text-base font-semibold break-words lg:text-sm">{label}</span>
               {count ? (
-                <span className="absolute top-1/2 right-2.5 min-w-6 -translate-y-1/2 sm:top-3 sm:right-3 sm:translate-y-0 h-5 rounded-full bg-brand-black px-1.5 text-center text-[0.75rem] leading-5 font-bold text-white tabular-nums">
+                <span className="absolute top-3 right-3 h-5 min-w-6 rounded-full bg-brand-black px-1.5 text-center text-[0.75rem] leading-5 font-bold text-white tabular-nums">
                   {count > 99 ? "99+" : count}
                   <span className="sr-only"> new</span>
                 </span>
@@ -228,6 +241,9 @@ async function Overview() {
               </Link>
             </CardContent>
           </Card>
+
+          {/* Phones: feedback → stats → at a glance. Tablet two-column grid: stats as a full row below. */}
+          <HomeStats stats={stats} className="md:order-last md:col-span-2" />
 
           <Card>
             <CardHeader>
@@ -300,8 +316,11 @@ function planLabel(data: BillingData) {
 
 const TRIAL_WARN_DAYS = 3
 
-/** Owner-only: where the subscription stands and the one thing to do about it. */
-function PlanBanner({ data, entitled }: { data: BillingData; entitled: boolean }) {
+/**
+ * Owner-only: where the subscription stands and the one thing to do about it, or null when
+ * there is nothing to say (a plain function so the page can tell, to show one card at a time).
+ */
+function planBanner(data: BillingData, entitled: boolean): React.ReactNode {
   const s = data.subscription
   const pending = data.payments.some((p) => p.status === "pending" || p.status === "under_review")
   const now = data.now

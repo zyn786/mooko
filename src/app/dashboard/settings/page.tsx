@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { InstallCard } from "@/components/pwa/install-card"
 import type { MemberRole } from "@/features/restaurants/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 
@@ -81,6 +82,8 @@ async function Hub() {
 
   return (
     <div className="max-w-2xl space-y-8">
+      {/* Hides itself when installed or dismissed. */}
+      <InstallCard />
       {GROUPS.map((group) => (
         <section key={group.label} aria-labelledby={`settings-${group.label}`}>
           <h2 id={`settings-${group.label}`} className="mb-2 px-1 text-[0.8125rem] font-semibold text-muted-foreground sm:text-sm">

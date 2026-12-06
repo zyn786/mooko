@@ -16,7 +16,7 @@ export function InstallCard() {
   if (state.standalone || state.dismissed) return null
 
   return (
-    <div className="mb-6 flex items-start gap-3 rounded-2xl border bg-white p-4">
+    <div className="flex items-start gap-3 rounded-2xl border bg-white p-4">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-black text-brand-lime">
         <SmartphoneIcon className="size-5" aria-hidden />
       </span>

@@ -49,15 +49,19 @@ export async function DashboardChrome() {
 
   return (
     <>
+      {/* Phones/tablets: iOS-style bar with the restaurant (switcher) on the left. The Mooko logo
+          lives in the More sheet and the desktop sidebar. */}
       <header className="safe-pt sticky top-0 z-30 border-b border-black/5 print:hidden bg-background/80 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
-        <div className="safe-px flex h-14 items-center justify-between gap-2">
-          <Link href="/dashboard" aria-label="Dashboard home" className="pressable relative hit-target">
-            <Logo />
-          </Link>
+        <div className="safe-px flex h-13 items-center justify-between gap-2">
           {active ? (
-            <span className="max-w-[55%] truncate text-sm font-semibold text-muted-foreground">{active.restaurant.name}</span>
+            <RestaurantSwitcher options={options} activeId={active.restaurant.id} variant="bar" />
           ) : (
-            <MobileNav groups={groups} badges={badges} header={navHeader} footer={footer} />
+            <>
+              <Link href="/dashboard" aria-label="Dashboard home" className="pressable relative hit-target">
+                <Logo />
+              </Link>
+              <MobileNav groups={groups} badges={badges} header={navHeader} footer={footer} />
+            </>
           )}
         </div>
       </header>
@@ -99,7 +103,7 @@ async function getNavBadges(restaurantId: string) {
 export function DashboardChromeSkeleton() {
   return (
     <>
-      <div className="h-14 border-b bg-white lg:hidden" />
+      <div className="h-13 border-b bg-white lg:hidden" />
       <div className="hidden h-dvh w-64 shrink-0 space-y-4 border-r bg-sidebar p-4 lg:block">
         <Skeleton className="h-7 w-24" />
         <Skeleton className="h-12 w-full" />
