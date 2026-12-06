@@ -5,6 +5,9 @@ import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { SiteFooter, SiteHeader } from "./site-header"
 
+/** Section eyebrow: 13px sentence case on phones, the uppercase label from 1024px. */
+export const EYEBROW = "text-[0.8125rem] font-semibold lg:text-sm lg:tracking-wide lg:uppercase"
+
 export function MarketingShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
@@ -19,7 +22,7 @@ export function PageIntro({ eyebrow, title, children }: { eyebrow: string; title
   return (
     <section className="safe-px">
       <div className="mx-auto max-w-3xl pt-14 pb-10 text-center sm:pt-20">
-        <p className="rise text-sm font-semibold tracking-wide text-muted-foreground uppercase">{eyebrow}</p>
+        <p className={cn("rise", EYEBROW, "text-muted-foreground")}>{eyebrow}</p>
         <h1 className="rise mt-3 text-4xl leading-[1.05] font-extrabold text-balance sm:text-6xl [--i:1]">{title}</h1>
         {children ? (
           <div className="rise mx-auto mt-5 max-w-2xl text-lg text-pretty text-muted-foreground [--i:2]">{children}</div>
@@ -61,10 +64,7 @@ export function Section({
         <div className="reveal max-w-2xl">
           {eyebrow ? (
             <p
-              className={cn(
-                "text-sm font-semibold tracking-wide uppercase",
-                onLime ? "text-brand-black/75" : "text-muted-foreground",
-              )}
+              className={cn(EYEBROW, onLime ? "text-brand-black/75" : "text-muted-foreground")}
             >
               {eyebrow}
             </p>
@@ -104,7 +104,7 @@ export function QrSvgMini({ className }: { className?: string }) {
 export function CtaBand() {
   return (
     <section className="safe-px pb-20">
-      <div className="reveal relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-brand-lime px-6 py-16 text-brand-black sm:px-12 lg:py-20">
+      <div className="reveal relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-brand-lime px-6 py-16 text-brand-black sm:px-12 lg:py-20">
         {/* Layered background: dot pattern, soft light glow, slow shapes, top hairline */}
         <span aria-hidden className="bg-dots absolute inset-0" />
         <span

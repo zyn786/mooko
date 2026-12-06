@@ -77,7 +77,7 @@ export function DirectionsSheet({
               {address ? (
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Address</p>
+                    <p className="text-[0.8125rem] font-semibold text-muted-foreground">Address</p>
                     <p className="mt-1 font-heading leading-snug font-semibold break-words">{address}</p>
                   </div>
                   <button
@@ -108,7 +108,7 @@ export function DirectionsSheet({
                   target="_blank"
                   rel="noopener noreferrer"
                   data-track="directions_click"
-                  className="pressable flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-lime font-semibold text-brand-black ring-1 ring-black/10 ring-inset hover:bg-brand-lime-strong"
+                  className="pressable flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-lime font-semibold text-brand-black ring-1 ring-black/10 ring-inset hover:bg-brand-lime-strong"
                 >
                   <NavigationIcon className="size-4" aria-hidden /> Open in Maps
                 </a>
@@ -118,7 +118,7 @@ export function DirectionsSheet({
 
           {contacts.length ? (
             <div>
-              <p className="mb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Contact</p>
+              <p className="mb-2 text-[0.8125rem] font-semibold text-muted-foreground">Contact</p>
               <ul className={cn("grid gap-2", contacts.length > 1 && "grid-cols-2")}>
                 {contacts.map((c, i) => (
                   // An odd last card spans the row.

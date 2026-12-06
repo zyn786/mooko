@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
 import { ArrowLeftIcon, QrCodeIcon, TriangleAlertIcon } from "lucide-react"
-import { EmptyState, ForbiddenState, NoRestaurantState, PageSkeleton } from "@/components/dashboard/page-states"
+import { EmptyState, ForbiddenState, NoRestaurantState, PAGE_TITLE, PageSkeleton } from "@/components/dashboard/page-states"
 import { PrintButton } from "@/components/dashboard/print-button"
 import { Button } from "@/components/ui/button"
 import { appUrl } from "@/config/env"
@@ -40,7 +40,7 @@ async function PrintSheet({ searchParams }: Pick<PageProps<"/dashboard/qr/print"
               <ArrowLeftIcon aria-hidden /> QR &amp; NFC
             </Link>
           </Button>
-          <h1 className="text-2xl font-bold">Print table cards</h1>
+          <h1 className={PAGE_TITLE}>Print table cards</h1>
           <p className="text-muted-foreground">
             {points.length} {points.length === 1 ? "card" : "cards"} · two per A4 row. Cut along the dashed lines.
           </p>
@@ -87,7 +87,7 @@ async function PrintSheet({ searchParams }: Pick<PageProps<"/dashboard/qr/print"
                 {p.label}
               </p>
               <p className="mt-3 text-xs break-all text-muted-foreground">{p.url.replace(/^https?:\/\//, "")}</p>
-              <p className="mt-4 text-[0.6875rem] text-muted-foreground">Powered by Mooko</p>
+              <p className="mt-4 text-xs text-muted-foreground">Powered by Mooko</p>
             </li>
           ))}
         </ul>

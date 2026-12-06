@@ -152,7 +152,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
                 restaurantId={restaurantId}
                 category={category}
                 trigger={
-                  <Button variant="ghost" size="sm" className="h-9" aria-label={`Edit ${category.name}`}>
+                  <Button variant="ghost" size="sm" className="h-10 lg:h-9" aria-label={`Edit ${category.name}`}>
                     <PencilIcon aria-hidden /> <span className="max-sm:sr-only">Edit</span>
                   </Button>
                 }
@@ -162,7 +162,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
                   <Button
                     variant="ghost"
                     size="icon-lg"
-                    className="size-9"
+                    className="size-10 lg:size-9"
                     aria-label={`More actions for ${category.name}`}
                     disabled={pending}
                   >
@@ -280,7 +280,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
                               item={item}
                               currency={currency}
                               trigger={
-                                <Button variant="ghost" size="sm" className="h-9" aria-label={`Edit ${item.name}`}>
+                                <Button variant="ghost" size="sm" className="h-10 lg:h-9" aria-label={`Edit ${item.name}`}>
                                   <PencilIcon aria-hidden /> <span className="max-sm:sr-only">Edit</span>
                                 </Button>
                               }
@@ -290,7 +290,7 @@ export function MenuEditor({ restaurantId, menu, currency }: { restaurantId: str
                                 <Button
                                   variant="ghost"
                                   size="icon-lg"
-                                  className="size-9"
+                                  className="size-10 lg:size-9"
                                   aria-label={`More actions for ${item.name}`}
                                   disabled={pending}
                                 >

@@ -66,7 +66,7 @@ function Shell({ children, nav = false }: { children: React.ReactNode; nav?: boo
           <div className="space-y-4 p-4">
             <Link href="/super-admin" className="relative hit-target flex items-center gap-2 px-1">
               <Logo inverted />
-              <span className="rounded-md bg-brand-lime px-2 py-0.5 text-[0.6875rem] font-bold text-brand-black">ADMIN</span>
+              <span className="rounded-md bg-brand-lime px-2 py-0.5 text-[0.75rem] font-bold text-brand-black">ADMIN</span>
             </Link>
             <SearchBox dark />
           </div>

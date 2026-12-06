@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { cn } from "cn"
 import { Logo } from "@/components/brand/logo"
+import { PAGE_TITLE } from "@/components/dashboard/page-states"
 import { RegisterForm } from "@/features/onboarding/components/register-form"
 
 export const metadata: Metadata = {
@@ -16,11 +18,11 @@ export default function RegisterPage() {
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_45%_at_50%_0%,rgb(255_255_255/0.4),transparent_60%)]"
       />
-      <div className="relative w-full max-w-[26rem] rounded-[1.5rem] bg-white p-6 shadow-[0_24px_60px_rgb(17_17_17/0.12)] sm:p-8">
+      <div className="relative w-full max-w-[26rem] rounded-2xl bg-white p-6 shadow-[0_24px_60px_rgb(17_17_17/0.12)] sm:p-8">
         <Link href="/" aria-label="Mooko home" className="pressable relative hit-target inline-flex">
           <Logo />
         </Link>
-        <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">Register your restaurant</h1>
+        <h1 className={cn("mt-6", PAGE_TITLE)}>Register your restaurant</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           Step 1 of 2 · Tell us who you are. Your page goes live instantly with a 30-day free trial.
         </p>

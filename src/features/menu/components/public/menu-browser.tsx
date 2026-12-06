@@ -210,8 +210,8 @@ export function MenuBrowser({
 function SectionHead({ title, count }: { title: string; count?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <h2 className="font-heading text-base font-bold">{title}</h2>
-      {count ? <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{count}</span> : null}
+      <h2 className="font-heading text-xl font-bold sm:text-base">{title}</h2>
+      {count ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums sm:text-sm">{count}</span> : null}
     </div>
   )
 }
@@ -275,7 +275,7 @@ function FeaturedCarousel({
   return (
     <section aria-label="Featured" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-heading text-base font-bold">Featured</h2>
+        <h2 className="font-heading text-xl font-bold sm:text-base">Featured</h2>
         {many ? (
           <div className="flex items-center gap-3">
             <span aria-hidden className="flex items-center gap-1.5">
@@ -340,7 +340,9 @@ function FeaturedCarousel({
               </span>
               <span className="flex flex-1 flex-col gap-3 p-4">
                 <span className="min-w-0">
-                  <span className="block font-heading leading-snug font-semibold break-words">{item.name}</span>
+                  <span className="block font-heading text-[1.0625rem] leading-snug font-semibold break-words sm:text-base">
+                    {item.name}
+                  </span>
                   {item.description ? (
                     <span className="mt-1 line-clamp-2 text-sm text-muted-foreground">{item.description}</span>
                   ) : null}

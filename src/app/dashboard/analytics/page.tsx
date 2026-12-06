@@ -141,7 +141,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
               key={name}
               className="flex h-14 min-w-0 cursor-text flex-col justify-center rounded-xl border bg-white px-3 transition-colors focus-within:border-brand-black focus-within:ring-2 focus-within:ring-ring/30 hover:border-brand-black/30"
             >
-              <span className="text-[0.6875rem] leading-none font-semibold tracking-wide text-muted-foreground uppercase">
+              <span className="text-xs leading-none font-semibold text-muted-foreground lg:text-[0.6875rem] lg:tracking-wide lg:uppercase">
                 {text}
               </span>
               <input
@@ -335,7 +335,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
                 <span className="block font-heading text-xl leading-none font-extrabold tabular-nums">
                   {t.ratingAverage.toFixed(1)}
                 </span>
-                <span className="text-[0.625rem] font-semibold text-brand-black/70">average</span>
+                <span className="text-xs font-semibold text-brand-black/75">average</span>
               </span>
             ) : null}
           </CardHeader>

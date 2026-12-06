@@ -162,7 +162,7 @@ async function Overview() {
               <Icon className="size-5 shrink-0" aria-hidden />
               <span className="min-w-0 text-sm font-semibold break-words max-sm:pr-6">{label}</span>
               {count ? (
-                <span className="absolute top-1/2 right-2.5 min-w-6 -translate-y-1/2 sm:top-3 sm:right-3 sm:translate-y-0 rounded-full bg-brand-black px-1.5 text-center text-xs font-bold text-white tabular-nums">
+                <span className="absolute top-1/2 right-2.5 min-w-6 -translate-y-1/2 sm:top-3 sm:right-3 sm:translate-y-0 h-5 rounded-full bg-brand-black px-1.5 text-center text-[0.75rem] leading-5 font-bold text-white tabular-nums">
                   {count > 99 ? "99+" : count}
                   <span className="sr-only"> new</span>
                 </span>

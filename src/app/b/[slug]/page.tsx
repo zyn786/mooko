@@ -191,7 +191,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
               </p>
             ) : null}
             {r.description ? (
-              <p className="mt-2 text-[0.9375rem] leading-relaxed text-pretty whitespace-pre-line text-muted-foreground">
+              <p className="mt-2 text-base leading-relaxed text-pretty whitespace-pre-line text-muted-foreground">
                 {r.description}
               </p>
             ) : null}
@@ -289,8 +289,9 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
         {/* Socials only: phone, email and website are in the Directions & contact sheet; Share is on the cover. */}
         {socials.length ? (
           <section aria-label="Socials" className="reveal pt-2">
-            <h2 className="mb-2.5 px-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Socials</h2>
-            <ul className="grid grid-cols-4 gap-x-2 gap-y-4 rounded-3xl bg-white px-3 py-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]">
+            <h2 className="mb-2.5 px-1 text-[0.8125rem] font-semibold text-muted-foreground">Socials</h2>
+            {/* 3 columns on the narrowest phones so 13px labels ("Instagram") aren't cut off. */}
+            <ul className="grid grid-cols-3 gap-x-2 min-[360px]:grid-cols-4 gap-y-4 rounded-3xl bg-white px-3 py-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.05]">
               {socials.map((x, i) => (
                 <li key={x.platform}>
                   <SocialLink href={x.url} label={SOCIAL_LABELS[x.platform]} track="social_click" index={i}>
@@ -378,7 +379,7 @@ const SOCIAL_ITEM =
 /** Brand: black circle, lime glyph; turns lime on hover. */
 const SOCIAL_CIRCLE =
   "grid size-12 place-items-center rounded-full bg-brand-black text-brand-lime transition-[background-color,color,transform] duration-200 group-hover:bg-brand-lime group-hover:text-brand-black"
-const SOCIAL_LABEL = "w-full truncate text-[0.6875rem] font-semibold text-foreground/80"
+const SOCIAL_LABEL = "w-full truncate text-[0.8125rem] font-semibold text-foreground/80"
 
 function Hero({ r }: { r: PublicRestaurant }) {
   return (

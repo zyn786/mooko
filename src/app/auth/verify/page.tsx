@@ -2,7 +2,9 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Suspense } from "react"
+import { cn } from "cn"
 import { Logo } from "@/components/brand/logo"
+import { PAGE_TITLE } from "@/components/dashboard/page-states"
 import { Skeleton } from "@/components/ui/skeleton"
 import { VerifyForm } from "@/features/auth/components/verify-form"
 import { readPendingLogin } from "@/features/auth/pending"
@@ -17,11 +19,11 @@ export default function VerifyPage() {
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_45%_at_50%_0%,rgb(255_255_255/0.4),transparent_60%)]"
       />
-      <div className="relative w-full max-w-[26rem] rounded-[1.5rem] bg-white p-6 shadow-[0_24px_60px_rgb(17_17_17/0.12)] sm:p-8">
+      <div className="relative w-full max-w-[26rem] rounded-2xl bg-white p-6 shadow-[0_24px_60px_rgb(17_17_17/0.12)] sm:p-8">
         <Link href="/" aria-label="Mooko home" className="pressable relative hit-target inline-flex">
           <Logo />
         </Link>
-        <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">Check your email</h1>
+        <h1 className={cn("mt-6", PAGE_TITLE)}>Check your email</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           <Suspense fallback={<Skeleton className="h-5 w-56" />}>
             <SentTo />

@@ -106,7 +106,7 @@ function RevenueTrend({ points }: { points: { label: string; rupees: number }[] 
           <span
             key={p.label + i}
             className={cn(
-              "flex-1 text-center text-[0.6875rem]",
+              "flex-1 text-center text-xs",
               i === points.length - 1 ? "font-semibold text-white" : "text-white/50",
             )}
           >

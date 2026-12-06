@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { Loader2Icon, ShieldCheckIcon } from "lucide-react"
+import { PAGE_TITLE } from "@/components/dashboard/page-states"
 import { FormError } from "@/components/ui/form-error"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -73,7 +74,7 @@ export function MfaGate() {
       <span className="grid size-12 place-items-center rounded-full bg-brand-black text-brand-lime">
         <ShieldCheckIcon className="size-6" aria-hidden />
       </span>
-      <h1 className="mt-4 text-2xl font-bold">Two-factor verification</h1>
+      <h1 className={`mt-4 ${PAGE_TITLE}`}>Two-factor verification</h1>
 
       {state.step === "loading" ? (
         <div className="mt-6 flex items-center gap-2 text-muted-foreground">

@@ -23,7 +23,7 @@ const TABS: { href: string; label: string; icon: LucideIcon; badge?: "feedback" 
 ]
 
 const TAB =
-  "pressable flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-center text-[min(0.6875rem,15px)] leading-tight font-semibold break-words"
+  "pressable flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-center text-[min(0.75rem,15px)] leading-tight font-semibold break-words"
 
 /**
  * iOS-style bottom tab bar for phones/tablets. Shows only the pages this role can
@@ -71,7 +71,7 @@ export function TabBar({
                     <Icon className="size-[20px]" aria-hidden />
                   </span>
                   {count > 0 ? (
-                    <span className="absolute -top-[4px] -right-[4px] min-w-[20px] rounded-full bg-brand-black px-[4px] text-center text-[10px] leading-[20px] font-bold text-white tabular-nums">
+                    <span className="absolute -top-[4px] -right-[4px] h-5 min-w-[1.25rem] rounded-full bg-brand-black px-[4px] text-center text-[0.75rem] leading-5 font-bold text-white tabular-nums">
                       {count > 99 ? "99+" : count}
                       <span className="sr-only"> new</span>
                     </span>

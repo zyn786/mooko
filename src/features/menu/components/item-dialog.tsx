@@ -91,11 +91,14 @@ function SwitchRow({
   )
 }
 
-/** Small uppercase divider heading inside the form. */
+/** Small divider heading inside the form (sentence case on phones, uppercase eyebrow on desktop). */
 function Divider({ id, children }: { id: string; children: ReactNode }) {
   return (
     <div className="flex items-center gap-3 pt-1">
-      <h3 id={id} className="shrink-0 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <h3
+        id={id}
+        className="shrink-0 text-[0.8125rem] font-semibold text-muted-foreground lg:text-xs lg:tracking-wide lg:uppercase"
+      >
         {children}
       </h3>
       <span aria-hidden className="h-px flex-1 bg-border" />

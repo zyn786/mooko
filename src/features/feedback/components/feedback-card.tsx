@@ -146,12 +146,12 @@ export function FeedbackCard({
           <div className="col-start-1 flex min-w-0 flex-wrap items-center gap-1.5">
             {entry.contactPhone ? (
               <>
-                <Button asChild size="sm" variant="outline" className="h-9 bg-white">
+                <Button asChild size="sm" variant="outline" className="h-10 bg-white lg:h-9">
                   <a href={whatsappUrl(entry.contactPhone)} target="_blank" rel="noopener noreferrer">
                     <MessageCircleIcon aria-hidden /> WhatsApp
                   </a>
                 </Button>
-                <Button asChild size="sm" variant="outline" className="h-9 bg-white">
+                <Button asChild size="sm" variant="outline" className="h-10 bg-white lg:h-9">
                   <a href={`tel:${entry.contactPhone}`} title={formatPhoneForDisplay(entry.contactPhone)}>
                     <PhoneIcon aria-hidden /> Call
                   </a>
@@ -159,7 +159,7 @@ export function FeedbackCard({
               </>
             ) : null}
             {entry.contactEmail ? (
-              <Button asChild size="sm" variant="outline" className="h-9 bg-white">
+              <Button asChild size="sm" variant="outline" className="h-10 bg-white lg:h-9">
                 <a href={`mailto:${entry.contactEmail}?subject=${subject}`} title={entry.contactEmail}>
                   <MailIcon aria-hidden /> Email
                 </a>
@@ -171,7 +171,7 @@ export function FeedbackCard({
         {readOnly ? null : (
           <div className="col-start-2 flex shrink-0 flex-wrap items-center justify-end gap-1.5 self-end sm:row-start-1 sm:self-start sm:pt-0.5">
             {entry.status === "new" ? (
-              <Button size="sm" className="h-9" disabled={pending} onClick={() => setStatus("reviewed")}>
+              <Button size="sm" className="h-10 lg:h-9" disabled={pending} onClick={() => setStatus("reviewed")}>
                 <CheckIcon aria-hidden /> Mark reviewed
               </Button>
             ) : null}
@@ -179,7 +179,7 @@ export function FeedbackCard({
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-9"
+                className="h-10 lg:h-9"
                 disabled={pending}
                 onClick={() => setStatus("archived")}
                 aria-label="Archive"
@@ -190,7 +190,7 @@ export function FeedbackCard({
               </Button>
             ) : null}
             {entry.status !== "new" ? (
-              <Button size="sm" variant="ghost" className="h-9" disabled={pending} onClick={() => setStatus("new")}>
+              <Button size="sm" variant="ghost" className="h-10 lg:h-9" disabled={pending} onClick={() => setStatus("new")}>
                 <RotateCcwIcon aria-hidden /> Mark as new
               </Button>
             ) : null}

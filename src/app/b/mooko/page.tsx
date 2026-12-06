@@ -74,7 +74,7 @@ async function LinkPage() {
           </h1>
           {p.subtitle ? <p className="rise mt-1 text-sm text-muted-foreground [--i:1]">{p.subtitle}</p> : null}
           {p.intro ? (
-            <p className="rise mt-3 max-w-sm text-[0.9375rem] leading-relaxed text-pretty whitespace-pre-line text-foreground/75 [--i:2]">
+            <p className="rise mt-3 max-w-sm text-base leading-relaxed text-pretty whitespace-pre-line text-foreground/75 [--i:2]">
               {p.intro}
             </p>
           ) : null}
@@ -269,7 +269,7 @@ function FounderCard({ founder }: { founder: BrandPage["founder"] }) {
           </div>
         </div>
         {founder.bio ? (
-          <p className="mt-4 text-[0.9375rem] leading-relaxed whitespace-pre-line text-pretty break-words text-white/85">
+          <p className="mt-4 text-base leading-relaxed whitespace-pre-line text-pretty break-words text-white/85">
             {founder.bio}
           </p>
         ) : null}

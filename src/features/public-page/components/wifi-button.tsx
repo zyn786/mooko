@@ -146,7 +146,7 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
                   type="button"
                   size="lg"
                   className={cn(
-                    "h-13 w-full rounded-2xl text-base",
+                    "h-13 w-full rounded-xl text-base",
                     copied
                       ? "bg-brand-black text-brand-lime hover:bg-brand-black"
                       : "bg-brand-lime text-brand-black ring-1 ring-black/10 ring-inset hover:bg-brand-lime-strong",

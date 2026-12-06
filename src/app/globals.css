@@ -52,9 +52,11 @@
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
+  /* Collapsed radius scale (docs/UI_REFINEMENT.md §1.3): controls 12px (`rounded-xl`),
+     cards and tiles 20px (`rounded-2xl`), sheets and heroes 28px (`rounded-3xl`), pills `rounded-full`. */
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
@@ -99,6 +101,85 @@
   --sidebar-ring: #111111;
 
   color-scheme: light;
+}
+
+/* Phone type scale (docs/UI_REFINEMENT.md §1.1): below 640px every `text-xs` is 13px and every
+   `text-sm` is 15px, so hints, meta and secondary text are readable without touching each
+   component. Tailwind's text tokens come from a plain (non-inline) @theme, so utilities read
+   these variables at runtime. Nothing under 12px; 12px only for count badges. */
+@media (width < 40rem) {
+  :root {
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.125rem;
+    --text-sm: 0.9375rem;
+    --text-sm--line-height: 1.375rem;
+  }
+}
+
+/* Control sizes (docs/UI_REFINEMENT.md §1.2). Kept in the components layer on purpose: a height,
+   size or text class passed by a caller (a utility) still wins at every width, exactly as before.
+   Phones and tablets (< 1024px): 44px buttons, 48px large/primary buttons and fields, 16px text.
+   Desktop keeps the compact sizes. */
+@layer components {
+  [data-slot="button"] {
+    height: var(--btn-h, 2.25rem);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  [data-slot="button"][data-size="xs"] {
+    --btn-h: 1.5rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+  [data-slot="button"][data-size="sm"] {
+    --btn-h: 2rem;
+  }
+  [data-slot="button"][data-size="lg"] {
+    --btn-h: 2.75rem;
+  }
+  [data-slot="button"][data-size^="icon"] {
+    width: var(--btn-h, 2.25rem);
+  }
+  [data-slot="button"][data-size="icon-xs"] {
+    --btn-h: 1.5rem;
+  }
+  [data-slot="button"][data-size="icon-sm"] {
+    --btn-h: 2rem;
+  }
+  [data-slot="button"][data-size="icon-lg"] {
+    --btn-h: 2.5rem;
+  }
+  [data-slot="input"] {
+    height: 2.25rem;
+    font-size: 0.875rem;
+  }
+
+  @media (width < 64rem) {
+    [data-slot="button"] {
+      --btn-h: 2.75rem;
+      font-size: 1rem;
+      line-height: 1.5rem;
+    }
+    /* sm/xs aren't meant for phones; if one appears it is still at least 40px. */
+    [data-slot="button"][data-size="sm"],
+    [data-slot="button"][data-size="xs"],
+    [data-slot="button"][data-size="icon-xs"],
+    [data-slot="button"][data-size="icon-sm"] {
+      --btn-h: 2.5rem;
+      font-size: 0.9375rem;
+      line-height: 1.375rem;
+    }
+    [data-slot="button"][data-size="lg"] {
+      --btn-h: 3rem;
+    }
+    [data-slot="button"][data-size="icon-lg"] {
+      --btn-h: 2.75rem;
+    }
+    [data-slot="input"] {
+      height: 3rem;
+      font-size: 1rem;
+    }
+  }
 }
 
 @layer base {

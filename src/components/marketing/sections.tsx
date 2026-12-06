@@ -40,7 +40,7 @@ import { SUPPORT_EMAIL, SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from "@
 import { ContactForm } from "@/features/marketing/contact-form"
 import { getPublicPlans, type PublicPlan } from "@/features/marketing/queries"
 import { formatMoney } from "@/lib/money"
-import { QrSvgMini, Section } from "./blocks"
+import { EYEBROW, QrSvgMini, Section } from "./blocks"
 
 /* One-page site: every section has an id the header links to (/#features …). */
 
@@ -499,7 +499,7 @@ function ShowcaseVisual({ kind }: { kind: ShowcaseVisual }) {
 function GroupHeader({ label, title, body, className }: { label: string; title: string; body: string; className?: string }) {
   return (
     <div className={cn("reveal max-w-2xl", className)}>
-      <p className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">{label}</p>
+      <p className={cn(EYEBROW, "text-muted-foreground")}>{label}</p>
       <h3 className="mt-2 text-2xl font-extrabold text-balance sm:text-3xl">{title}</h3>
       <p className="mt-2 text-base text-pretty text-muted-foreground sm:text-lg">{body}</p>
     </div>
@@ -554,7 +554,7 @@ function MenuShowcase({ className }: { className?: string }) {
         aria-hidden
         className="pointer-events-none absolute -inset-10 hidden bg-[radial-gradient(55%_65%_at_55%_45%,rgb(199_243_107/0.25),transparent_70%)] lg:block"
       />
-      <div className="reveal relative overflow-hidden rounded-[2rem] bg-brand-black p-6 text-white sm:p-10 lg:p-12">
+      <div className="reveal relative overflow-hidden rounded-3xl bg-brand-black p-6 text-white sm:p-10 lg:p-12">
         <span aria-hidden className="bg-dots-white absolute inset-0 hidden lg:block" />
         <span
           aria-hidden
@@ -644,7 +644,7 @@ function LivePreviewShowcase({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "reveal relative grid items-center gap-10 overflow-hidden rounded-[2rem] bg-white p-6 shadow-[0_20px_50px_rgb(17_17_17/0.06)] ring-1 ring-black/[0.06] sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:p-12",
+        "reveal relative grid items-center gap-10 overflow-hidden rounded-3xl bg-white p-6 shadow-[0_20px_50px_rgb(17_17_17/0.06)] ring-1 ring-black/[0.06] sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:p-12",
         className,
       )}
     >
@@ -789,7 +789,7 @@ export function FeaturesSection() {
       </ul>
 
       {/* Owner experience: lime-tinted panel with a subtle dashboard grid */}
-      <div className="relative mt-16 overflow-hidden rounded-[2.5rem] bg-[#F3F8E4] p-4 ring-1 ring-brand-lime/30 sm:p-8 lg:p-14">
+      <div className="relative mt-16 overflow-hidden rounded-3xl bg-[#F3F8E4] p-4 ring-1 ring-brand-lime/30 sm:p-8 lg:p-14">
         <span
           aria-hidden
           className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent_0_31px,rgb(17_17_17/0.035)_31px_32px),repeating-linear-gradient(90deg,transparent_0_31px,rgb(17_17_17/0.035)_31px_32px)]"
@@ -877,7 +877,7 @@ export function HowItWorksSection() {
           </ol>
         </div>
         <div>
-          <h3 className="mb-3 text-sm font-semibold tracking-wide text-brand-black/75 uppercase">Questions owners ask</h3>
+          <h3 className={cn("mb-3", EYEBROW, "text-brand-black/75")}>Questions owners ask</h3>
           <div className="space-y-2.5">
             {FAQ.map((f) => (
               <details key={f.q} className="group reveal relative overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.05]">
@@ -945,9 +945,9 @@ export function PlanCards() {
     <Suspense
       fallback={
         <div className="grid gap-5 lg:grid-cols-3" aria-busy="true" aria-label="Loading plans">
-          <Skeleton className="h-96 rounded-[2rem]" />
-          <Skeleton className="h-96 rounded-[2rem]" />
-          <Skeleton className="h-96 rounded-[2rem]" />
+          <Skeleton className="h-96 rounded-3xl" />
+          <Skeleton className="h-96 rounded-3xl" />
+          <Skeleton className="h-96 rounded-3xl" />
         </div>
       }
     >
@@ -1011,7 +1011,7 @@ function PlanCard({ plan, featured, className }: { plan: PublicPlan; featured: b
     <li
       aria-labelledby={headingId}
       className={cn(
-        "reveal relative flex overflow-hidden rounded-[2rem] transition-transform duration-300",
+        "reveal relative flex overflow-hidden rounded-3xl transition-transform duration-300",
         featured
           ? "bg-brand-black text-white ring-1 ring-brand-black"
           : // Solid white + visible border + shadow: an active card, not a disabled one.
@@ -1207,7 +1207,7 @@ export function AboutSection() {
       <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-2 lg:gap-16">
         {/* Left: white editorial column */}
         <div className="reveal flex max-w-md flex-col justify-center">
-          <p className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Why Mooko</p>
+          <p className={cn(EYEBROW, "text-muted-foreground")}>Why Mooko</p>
           <h2 id="about-title" className="mt-3 text-3xl font-extrabold text-balance sm:text-4xl">
             Hospitality, one tap away.
           </h2>
@@ -1217,7 +1217,7 @@ export function AboutSection() {
           </p>
         </div>
         {/* Right: lime-tinted panel with slow abstract shapes */}
-        <div className="relative overflow-hidden rounded-[2.5rem] bg-[#F3F8E4] p-8 ring-1 ring-brand-lime/30 sm:p-10 lg:p-12">
+        <div className="relative overflow-hidden rounded-3xl bg-[#F3F8E4] p-8 ring-1 ring-brand-lime/30 sm:p-10 lg:p-12">
           <span
             aria-hidden
             className="absolute inset-0 bg-[repeating-linear-gradient(115deg,transparent_0_23px,rgb(17_17_17/0.03)_23px_24px)]"

@@ -19,7 +19,7 @@ import {
 } from "lucide-react"
 import { z } from "zod"
 import { cn } from "cn"
-import { PageSkeleton } from "@/components/dashboard/page-states"
+import { PAGE_TITLE, PageSkeleton } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { StatTile } from "@/features/analytics/components/stat-tile"
@@ -121,7 +121,7 @@ async function Detail({ params, searchParams }: Pick<PageProps<"/super-admin/res
               </span>
             )}
             <div className="min-w-0">
-              <h1 className="font-heading text-2xl font-extrabold tracking-tight break-words sm:text-3xl">{r.name}</h1>
+              <h1 className={cn("break-words", PAGE_TITLE)}>{r.name}</h1>
               <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                 <span className={cn("rounded-full px-2.5 py-1 font-semibold capitalize", statusTone[r.status] ?? "bg-white/10")}>
                   {r.status}

@@ -99,7 +99,7 @@ function Entry({ r, showRestaurant, showDate }: { r: AuditRow; showRestaurant: b
             {r.actorEmail ?? <span title="Recorded by the system (database trigger or scheduled job)">Automatic</span>}
           </span>
           {r.actorRole === "super_admin" ? (
-            <span className="rounded-full bg-brand-black px-1.5 py-px text-[0.625rem] font-semibold text-brand-lime">Admin</span>
+            <span className="rounded-full bg-brand-black px-1.5 py-px text-[0.75rem] font-semibold text-brand-lime">Admin</span>
           ) : null}
           <span aria-hidden>·</span>
           <code className="font-mono">{r.action}</code>
@@ -144,7 +144,7 @@ export function AuditTable({
     <div className="space-y-6">
       {[...days.entries()].map(([key, items]) => (
         <section key={key} aria-label={dayLabel(key, now)}>
-          <h2 className="mb-2 flex items-center justify-between text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <h2 className="mb-2 flex items-center justify-between text-[0.8125rem] font-semibold text-muted-foreground lg:text-xs lg:tracking-wide lg:uppercase">
             <span>{dayLabel(key, now)}</span>
             <span className="font-medium normal-case tabular-nums">
               {items.length} {items.length === 1 ? "entry" : "entries"}

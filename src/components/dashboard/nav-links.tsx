@@ -46,7 +46,9 @@ export function NavLinks({
       {groups.map((group) => (
         <div key={group.label}>
           {group.label ? (
-            <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{group.label}</p>
+            <p className="px-3 pb-2 text-[0.8125rem] font-semibold text-muted-foreground lg:text-xs lg:tracking-wider lg:uppercase">
+              {group.label}
+            </p>
           ) : null}
           <ul className="space-y-0.5">
             {group.items.map((item) => {
@@ -69,7 +71,7 @@ export function NavLinks({
                     {count > 0 ? (
                       <span
                         className={cn(
-                          "min-w-6 rounded-full px-1.5 text-center text-xs font-bold tabular-nums",
+                          "h-5 min-w-[1.25rem] rounded-full px-1.5 text-center text-[0.75rem] leading-5 font-bold tabular-nums",
                           active ? "bg-brand-lime text-brand-black" : "bg-brand-black text-white",
                         )}
                       >

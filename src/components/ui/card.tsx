@@ -30,7 +30,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
 // Mooko: a real heading (h2 under the page h1) so card titles appear in
 // screen-reader heading navigation. Override with `as` where a different level fits.
 function CardTitle({ className, as: Tag = "h2", ...props }: React.ComponentProps<"h2"> & { as?: "h2" | "h3" }) {
-  return <Tag data-slot="card-title" className={cn("text-base leading-snug font-semibold", className)} {...props} />
+  return <Tag data-slot="card-title" className={cn("text-[1.0625rem] leading-snug font-semibold sm:text-base", className)} {...props} />
 }
 
 function CardDescription({ className, ...props }: React.ComponentProps<"div">) {

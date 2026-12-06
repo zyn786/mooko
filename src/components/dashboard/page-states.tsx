@@ -4,11 +4,15 @@ import { LockIcon, StoreIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 
+/** Large title: 32px extrabold below 1024px (iOS large-title feel), today's 30px bold on desktop. */
+export const PAGE_TITLE =
+  "text-[2rem] leading-[1.1] font-extrabold tracking-[-0.03em] text-balance lg:text-3xl lg:leading-tight lg:font-bold lg:tracking-tight"
+
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="rise mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
+        <h1 className={PAGE_TITLE}>{title}</h1>
         {description ? <p className="mt-1 text-muted-foreground">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}

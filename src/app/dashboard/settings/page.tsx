@@ -83,7 +83,7 @@ async function Hub() {
     <div className="max-w-2xl space-y-8">
       {GROUPS.map((group) => (
         <section key={group.label} aria-labelledby={`settings-${group.label}`}>
-          <h2 id={`settings-${group.label}`} className="mb-2 px-1 text-sm font-semibold text-muted-foreground">
+          <h2 id={`settings-${group.label}`} className="mb-2 px-1 text-[0.8125rem] font-semibold text-muted-foreground sm:text-sm">
             {group.label}
           </h2>
           <ul className="divide-y overflow-hidden rounded-2xl border bg-white">
@@ -91,7 +91,7 @@ async function Hub() {
               .filter((e) => !e.roles || e.roles.includes(role))
               .map(({ href, label, hint, icon: Icon }) => (
                 <li key={href}>
-                  <Link href={href} className="pressable flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-muted/50">
+                  <Link href={href} className="pressable flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-muted/50">
                     <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-lime text-brand-black">
                       <Icon className="size-5" aria-hidden />
                     </span>

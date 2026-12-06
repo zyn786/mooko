@@ -47,9 +47,9 @@ const HIGHLIGHT_ICON: Record<FeedbackHighlight, LucideIcon> = {
 const GROUP = "rounded-2xl border bg-muted/50"
 const FIELD_ROW = "flex min-w-0 items-center gap-2 px-3 transition-colors focus-within:bg-white"
 const FIELD_INPUT =
-  "w-full min-w-0 bg-transparent text-[0.9375rem] outline-none placeholder:text-muted-foreground aria-[invalid=true]:placeholder:text-destructive"
+  "w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground aria-[invalid=true]:placeholder:text-destructive"
 const LIME_BUTTON =
-  "pressable h-[3.25rem] w-full rounded-2xl bg-brand-lime text-base font-semibold text-brand-black ring-1 ring-black/10 ring-inset hover:bg-brand-lime-strong"
+  "pressable h-[3.25rem] w-full rounded-xl bg-brand-lime text-base font-semibold text-brand-black ring-1 ring-black/10 ring-inset hover:bg-brand-lime-strong"
 
 type Photo = { file: File; url: string }
 

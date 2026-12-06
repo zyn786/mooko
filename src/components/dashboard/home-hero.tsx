@@ -143,7 +143,9 @@ export function HomeHero({
 
       <div className="relative mt-4 border-t border-white/10 pt-4">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 className="text-xs font-medium tracking-wide text-white/60 uppercase">Last 7 days</h2>
+          <h2 className="text-[0.8125rem] font-semibold text-white/70 lg:text-xs lg:font-medium lg:tracking-wide lg:text-white/60 lg:uppercase">
+            Last 7 days
+          </h2>
           <Link
             href="/dashboard/analytics"
             className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 text-xs font-semibold text-brand-lime hover:bg-white/10"
