@@ -6,7 +6,7 @@ import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, SearchIcon, SearchXIc
 import { cn } from "cn"
 import { Input } from "@/components/ui/input"
 import { cldUrl } from "@/lib/cloudinary-url"
-import { itemMetaLine } from "../../format"
+import { itemMetaLine, itemPriceLabel } from "../../format"
 import type { MenuCategory, MenuItem } from "../../queries"
 import { PricePill } from "../price-pill"
 import { ItemSheet } from "./item-sheet"
@@ -53,37 +53,84 @@ export function MenuBrowser({
   const shown = active === ALL ? categories : categories.filter((c) => c.id === active)
   const hasItems = allItems.length > 0
 
+  function clearSearch() {
+    setQuery("")
+    searchRef.current?.focus()
+  }
+
   return (
     <>
-      <header className="safe-px safe-pt sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b bg-background sm:px-6">
-        <Link
-          href={`/b/${restaurantSlug}`}
-          className="grid size-11 shrink-0 place-items-center rounded-full border bg-white transition-colors hover:bg-muted"
-          aria-label={`Back to ${restaurantName}`}
-        >
-          <ArrowLeftIcon className="size-5" aria-hidden />
-        </Link>
-        {/* Restaurant first: logo (or initial) + name, with "Menu" as the page label under it. */}
-        {logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized logo
-          <img
-            src={cldUrl(logoUrl, { width: 80, height: 80 })}
-            alt=""
-            className="size-10 shrink-0 rounded-full bg-muted object-cover ring-1 ring-black/5"
-          />
-        ) : (
-          <span
-            aria-hidden
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-lime font-heading font-bold text-brand-black"
+      {/* One 52px bar: back, restaurant, search. The search icon IS the input (a 44px circle); it
+          widens over the name while focused or holding text. CSS-driven (focus-within), so it works
+          before hydration and text typed early is adopted (see the effect above). */}
+      <header className="safe-px safe-pt sticky top-0 z-30 border-b border-black/5 bg-background/90 backdrop-blur-xl backdrop-saturate-150 sm:px-6">
+        <div className="relative flex h-[3.25rem] items-center gap-2">
+          <Link
+            href={`/b/${restaurantSlug}`}
+            className="pressable grid size-11 shrink-0 place-items-center rounded-full border bg-white transition-colors hover:bg-muted"
+            aria-label={`Back to ${restaurantName}`}
           >
-            {restaurantName.trim().charAt(0).toUpperCase()}
-          </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate font-heading text-base leading-tight font-bold">{restaurantName}</h1>
-          <p className="truncate text-xs text-muted-foreground tabular-nums">
-            Menu{hasItems ? ` · ${countLabel(allItems.length, "item", "items")}` : ""}
-          </p>
+            <ArrowLeftIcon className="size-5" aria-hidden />
+          </Link>
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 pr-12">
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized logo
+              <img
+                src={cldUrl(logoUrl, { width: 64, height: 64 })}
+                alt=""
+                className="size-8 shrink-0 rounded-full bg-muted object-cover ring-1 ring-black/5"
+              />
+            ) : (
+              <span
+                aria-hidden
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-lime font-heading text-sm font-bold text-brand-black"
+              >
+                {restaurantName.trim().charAt(0).toUpperCase()}
+              </span>
+            )}
+            <h1 className="truncate font-heading text-[1.0625rem] leading-tight font-bold sm:text-base">{restaurantName}</h1>
+          </div>
+
+          {hasItems ? (
+            <div
+              data-active={query ? "true" : undefined}
+              className="group absolute top-1/2 right-0 h-11 w-11 -translate-y-1/2 transition-[width] duration-200 ease-(--ease-ios) focus-within:w-[calc(100%-3.25rem)] data-[active=true]:w-[calc(100%-3.25rem)] motion-reduce:transition-none"
+            >
+              <SearchIcon
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-foreground group-focus-within:text-muted-foreground group-data-[active=true]:text-muted-foreground"
+                aria-hidden
+              />
+              <Input
+                ref={searchRef}
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  // Starting a search from far down the menu: show the results from the top.
+                  if (!query && e.target.value) window.scrollTo({ top: 0 })
+                  setQuery(e.target.value)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key !== "Escape") return
+                  if (query) setQuery("")
+                  else e.currentTarget.blur()
+                }}
+                placeholder="Search the menu"
+                aria-label="Search the menu"
+                enterKeyHint="search"
+                className="h-11 cursor-pointer rounded-full bg-white pr-11 pl-10 text-base placeholder:text-transparent group-focus-within:cursor-text group-focus-within:placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+              />
+              {query ? (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  className="absolute top-1/2 right-0.5 grid size-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:text-foreground"
+                  aria-label="Clear search"
+                >
+                  <XIcon className="size-4" aria-hidden />
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </header>
 
@@ -91,34 +138,10 @@ export function MenuBrowser({
         <EmptyMenu />
       ) : (
         <div className="safe-px flex flex-col gap-4 pt-4 pb-10 sm:px-6">
-          {hasItems ? (
-            <div className="relative">
-              <SearchIcon
-                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
-              <Input
-                ref={searchRef}
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-                placeholder="Search the menu"
-                aria-label="Search the menu"
-                enterKeyHint="search"
-                className="h-12 rounded-xl bg-white pr-11 pl-10 [&::-webkit-search-cancel-button]:hidden"
-              />
-              {query ? (
-                <button
-                  type="button"
-                  onClick={() => setQuery("")}
-                  className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:text-foreground"
-                  aria-label="Clear search"
-                >
-                  <XIcon className="size-4" aria-hidden />
-                </button>
-              ) : null}
-            </div>
+          {results === null ? (
+            <p className="-mb-1 text-sm text-muted-foreground tabular-nums">
+              Menu{hasItems ? ` · ${countLabel(allItems.length, "item", "items")}` : ""}
+            </p>
           ) : null}
 
           {results !== null ? (
@@ -143,10 +166,11 @@ export function MenuBrowser({
           ) : (
             <>
               {categories.length > 1 ? (
+                // Only the chips stay pinned under the header (header 52px + chips 48px ≈ 100px).
                 <div
                   role="group"
                   aria-label="Menu categories"
-                  className="-mx-4 flex gap-2 no-scrollbar overflow-x-auto px-4 sm:-mx-6 sm:px-6"
+                  className="sticky top-[calc(3.25rem+1px+env(safe-area-inset-top))] z-20 -mx-4 flex min-h-12 items-center gap-2 no-scrollbar overflow-x-auto bg-background/90 px-4 backdrop-blur-xl backdrop-saturate-150 sm:-mx-6 sm:px-6"
                 >
                   {[{ id: ALL, name: "All" }, ...categories].map((c) => (
                     <button
@@ -360,10 +384,24 @@ function FeaturedCarousel({
   )
 }
 
-/** Two cards per row on phones, three from 768px. */
-const GRID = "grid grid-cols-2 gap-3 md:grid-cols-3"
+/**
+ * Phones: one white grouped card per category, items as rows with inset separators.
+ * From 640px: a grid of cards, 2 columns (3 from 768px). Same markup, restyled per breakpoint.
+ */
+const GRID =
+  "overflow-hidden rounded-2xl border bg-white sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent md:grid-cols-3"
 
-/** Grid card: photo (or a plain tile), name, description, details, price pill at the bottom. */
+/** Inset hairline between rows, starting at the text edge (phones only). */
+const ROW_SEPARATOR =
+  "relative not-first:before:absolute not-first:before:top-0 not-first:before:right-0 not-first:before:left-4 not-first:before:h-px not-first:before:bg-border sm:not-first:before:hidden"
+
+const ITEM =
+  "pressable flex min-h-24 w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-muted/60 sm:h-full sm:min-h-0 sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-hidden sm:rounded-2xl sm:border sm:bg-white sm:p-0 sm:focus-visible:outline-offset-2"
+
+/**
+ * Phones: text left (17px name, 15px description, 17px price), 88px photo right; no photo → no
+ * thumb, the text takes the full width. From 640px: photo (or a plain tile) on top, price pill.
+ */
 function MenuCard({
   item,
   label,
@@ -377,41 +415,56 @@ function MenuCard({
 }) {
   const meta = itemMetaLine(item)
   return (
-    <li>
-      <button type="button" onClick={() => onSelect(item)} className={CARD}>
-        <span className="relative block aspect-[4/3] w-full shrink-0 bg-muted">
-          {item.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- Cloudinary resizes and picks the format
+    <li className={ROW_SEPARATOR}>
+      <button type="button" onClick={() => onSelect(item)} className={ITEM}>
+        {item.imageUrl ? (
+          <span className="relative order-last block size-[88px] shrink-0 overflow-hidden rounded-xl bg-muted sm:order-none sm:aspect-[4/3] sm:size-auto sm:w-full sm:rounded-none">
+            {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary resizes and picks the format */}
             <img
               src={cldUrl(item.imageUrl, { width: 320, height: 240 })}
               srcSet={`${cldUrl(item.imageUrl, { width: 320, height: 240 })} 1x, ${cldUrl(item.imageUrl, { width: 640, height: 480 })} 2x`}
               alt=""
               loading={eager ? "eager" : "lazy"}
               decoding="async"
-              className={cn("size-full object-cover", !item.isAvailable && "opacity-60 grayscale")}
+              className={cn("size-full object-cover", !item.isAvailable && "grayscale sm:opacity-60")}
             />
-          ) : (
-            <span className="grid size-full place-items-center">
-              <UtensilsIcon className="size-6 text-muted-foreground/50" aria-hidden />
-            </span>
-          )}
-          {!item.isAvailable ? <SoldOut className="absolute top-2 left-2" /> : null}
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-1 p-3">
+            {!item.isAvailable ? <SoldOut className="absolute top-2 left-2 max-sm:hidden" /> : null}
+          </span>
+        ) : (
+          <span className="relative hidden aspect-[4/3] w-full shrink-0 place-items-center bg-muted sm:grid">
+            <UtensilsIcon className="size-6 text-muted-foreground/50" aria-hidden />
+            {!item.isAvailable ? <SoldOut className="absolute top-2 left-2" /> : null}
+          </span>
+        )}
+        <span className="flex min-w-0 flex-1 flex-col gap-1 self-stretch sm:p-3">
           {label ? <span className="truncate text-xs text-muted-foreground">{label}</span> : null}
           <span
             className={cn(
-              "line-clamp-2 font-heading text-sm leading-snug font-semibold break-words",
-              !item.isAvailable && "text-muted-foreground",
+              "line-clamp-2 font-heading text-[1.0625rem] leading-snug font-semibold break-words sm:text-sm",
+              !item.isAvailable && "sm:text-muted-foreground",
             )}
           >
             {item.name}
           </span>
           {item.description ? (
-            <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{item.description}</span>
+            <span className="line-clamp-2 text-sm leading-snug text-muted-foreground sm:text-xs sm:leading-relaxed">
+              {item.description}
+            </span>
           ) : null}
           {meta ? <span className="text-xs text-muted-foreground">{meta}</span> : null}
-          <span className="mt-auto pt-2">
+          {/* Phones: plain bold price, "Sold out" as a text label beside it. */}
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 sm:hidden">
+            <span
+              className={cn(
+                "font-heading text-[1.0625rem] font-bold tabular-nums",
+                !item.isAvailable && "text-muted-foreground line-through",
+              )}
+            >
+              {itemPriceLabel(item)}
+            </span>
+            {!item.isAvailable ? <SoldOut /> : null}
+          </span>
+          <span className="mt-auto hidden pt-2 sm:block">
             <PricePill item={item} />
           </span>
         </span>
