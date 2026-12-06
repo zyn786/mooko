@@ -100,6 +100,11 @@ node --env-file=.env.production.local scripts/check-env.mjs --production
    - Turn on leaked-password protection (Authentication → Password security).
 5. **Vercel:** set the env vars (section 2), add domains `mooko.app` and `www.mooko.app`
    (www → apex redirect), deploy.
+   **Serve directly from Vercel; no proxy (e.g. Cloudflare orange cloud) in front.** Per-IP rate
+   limits read the first `x-forwarded-for` entry (`src/lib/security/request.ts`), which Vercel
+   sets itself. Behind another proxy a client can forge it and skip every per-IP limit; with no
+   header at all, every visitor shares one "unknown" bucket. Adding a proxy means changing
+   `getClientIp` to that proxy's trusted header first.
 6. **First Super Admin:**
    `node --env-file=.env.production.local scripts/grant-super-admin.mjs you@example.com`,
    then sign in at `/login` and enrol an authenticator app (MFA).
@@ -189,6 +194,8 @@ so rotating needs a re-encryption step first.
 - [ ] Auth Site URL + redirect URL; OTP templates use `{{ .Token }}`
 - [ ] Leaked-password protection on
 - [ ] Migrations applied; `app-cron-secret` set in Vault = `CRON_SECRET`
+- [ ] Cron jobs present: `subscriptions-maintenance`, `subscriptions-emails`, `rate-limits-purge`
+- [ ] No proxy in front of Vercel (per-IP rate limits trust `x-forwarded-for`)
 - [ ] `check-env.mjs --production` passes
 - [ ] Domain + HTTPS; `www` → apex
 - [ ] Super Admin created and MFA enrolled

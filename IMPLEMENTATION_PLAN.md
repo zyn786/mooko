@@ -29,7 +29,7 @@ Owner moved loyalty to V2. The active V1 sequence is:
 | 8 | Super Admin | ✅ |
 | 9 | PWA & mobile optimisation | ✅ |
 | 9b | UI/UX spec alignment (customer → dashboard → admin → auth → marketing) | see `docs/UI_UX_GAP_ANALYSIS.md` |
-| 10 | Security, integration, E2E | 🟡 2026-12-03 — subscription hardening, RLS tenant matrix, advisors, billing E2E done; V1 journey E2E open (see `PROJECT_STATUS.md`) |
+| 10 | Security, integration, E2E | ✅ 2026-12-07 — subscription hardening, RLS tenant matrix, advisors, billing E2E, chained V1 journey E2E, rate-limit review (see `PROJECT_STATUS.md`) |
 | 11 | Performance & production | |
 | 12 | **Subscriptions: 30-day trial + manual payments** | ✅ 2026-12-03 — see `docs/SUBSCRIPTION_SYSTEM_AUDIT_AND_PLAN.md` + `docs/WORKLOG_2026-12-02_to_03.md` |
 

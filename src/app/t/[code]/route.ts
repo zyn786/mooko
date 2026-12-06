@@ -29,7 +29,8 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/t/[co
   // Rate limit and lookup run in parallel (one database round trip instead of two); the
   // limit is still enforced before anything is recorded or revealed.
   const [allowed, { data: ap }] = await Promise.all([
-    rateLimit(`scan:${hashIdentifier(await getClientIp())}`, 120, 60),
+    // failOpen: a limiter error must not take every printed QR code offline.
+    rateLimit(`scan:${hashIdentifier(await getClientIp())}`, 120, 60, { failOpen: true }),
     admin
       .from("access_points")
       .select("id, destination, is_active, restaurant:restaurants!inner(slug, id, status, is_published)")

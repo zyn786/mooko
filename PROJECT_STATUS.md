@@ -15,7 +15,7 @@ _Last updated: 2026-12-07_
 
 ## Current phase
 
-**Phase 10 — Security, integration, E2E: in progress** (Phase 1 still awaits owner config; see phase log).
+**Phase 11 — Performance & production: next** (Phase 10 done 2026-12-07; Phase 1 still awaits owner config; see phase log).
 
 > Scope change 2026-12-01: loyalty, rewards, terminal, customer accounts/wallet moved
 > to V2. DoD items below for those areas are V2 and not tracked for V1.
@@ -92,12 +92,12 @@ _Last updated: 2026-12-07_
 | 9 PWA | ✅ Done | 2026-12-01 | See Phase 9 report + `docs/pwa.md` |
 | UI/UX spec | 🟡 Received | 2026-12-01 | `docs/UI_UX_SPEC.md`, gaps in `docs/UI_UX_GAP_ANALYSIS.md` |
 | 12 Subscriptions | ✅ Done | 2026-12-03 | Trial + manual payments; hardened in Phase 10 |
-| 10 Security / E2E | 🟡 In progress | 2026-12-03 | See Phase 10 report below |
+| 10 Security / E2E | ✅ Done | 2026-12-07 | See Phase 10 report below |
 | 11 Production | Not started | | Mumbai project, cron secrets, domain |
 | Readiness 8 Speed | ✅ Done | 2026-12-05 | Branch `production-readiness`; `docs/audit/performance.md` |
 | Readiness 9 Testing | ✅ Done | 2026-12-05 | Cross-browser, responsive, journeys, stress; `docs/audit/testing.md` |
 
-## Phase 10 report (2026-12-03) — in progress
+## Phase 10 report (2026-12-03, completed 2026-12-07)
 
 **Subscription audit fixes (owner: "A–D, strict amount, leave password off")**
 - Migration `20261203132124_subscription_hardening`: strict amount per plan + interval
@@ -152,7 +152,18 @@ Wi-Fi → menu → QR → guest scans → menu → Wi-Fi reveal → Google revie
 owner marks reviewed → analytics show scan, visitors, menu view, Wi-Fi, review tap, 4.0
 rating. Fresh restaurant per run, deleted afterwards (verified no leftovers). Passed 3/3.
 
-**Open:** rate-limit review, production deploy (Phase 11).
+**Rate-limit review (2026-12-07):**
+- `app.rate_limits` was never purged (1,906 rows since 11-30; scans add one per IP per minute).
+  Migration `20261206210043_rate_limits_purge`: `app.purge_rate_limits()` + window index +
+  hourly pg_cron job `rate-limits-purge` (keeps 1 day). Applied to staging; 1,512 rows purged.
+- QR scans (`/t/[code]`) now fail open if the limiter itself errors (`rateLimit(..., { failOpen })`);
+  writes (OTP, feedback, contact, uploads) still fail closed. Unit-tested.
+- Feedback per-IP cap is per restaurant (30/h) + 100/h across restaurants: guests on a
+  restaurant's Wi-Fi or carrier NAT share one IP.
+- `docs/deployment.md`: no proxy in front of Vercel (`getClientIp` trusts `x-forwarded-for`).
+- Advisors: no new findings.
+
+**Phase 10 done.** Next: Phase 11 (performance & production deploy).
 
 ## Phase 9 report (2026-12-01)
 

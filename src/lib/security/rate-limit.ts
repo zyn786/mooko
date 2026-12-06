@@ -7,9 +7,16 @@ let warned = false
 /**
  * Fixed-window rate limit backed by Postgres (`public.rate_limit_hit`, service role).
  * Returns true when the action is allowed. Fails closed in production if the
- * limiter is unavailable.
+ * limiter is unavailable, unless `failOpen` is set: use that only for read-only
+ * paths where blocking is worse than skipping the limit (QR scans must keep working
+ * even if the limiter's table or function breaks).
  */
-export async function rateLimit(bucket: string, limit: number, windowSeconds: number) {
+export async function rateLimit(
+  bucket: string,
+  limit: number,
+  windowSeconds: number,
+  { failOpen = false }: { failOpen?: boolean } = {},
+) {
   const admin = createAdminClient()
   if (!admin) {
     if (isProduction) return false
@@ -26,7 +33,7 @@ export async function rateLimit(bucket: string, limit: number, windowSeconds: nu
   })
   if (error) {
     console.error("[rate-limit] check failed", error.message)
-    return !isProduction
+    return failOpen || !isProduction
   }
   return data === true
 }
