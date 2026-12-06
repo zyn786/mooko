@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   ChartLineIcon,
+  ChevronRightIcon,
   LayoutDashboardIcon,
   MapPinIcon,
   MessageSquareHeartIcon,
@@ -35,12 +36,54 @@ export function NavLinks({
   groups,
   badges = {},
   onNavigate,
+  exclude,
+  variant = "sidebar",
 }: {
   groups: NavGroup[]
   badges?: NavBadges
   onNavigate?: () => void
+  /** Pages to leave out (the phone "More" sheet skips what the tab bar already shows). */
+  exclude?: readonly string[]
+  /** "list": iOS inset grouped rows for the phone "More" sheet. */
+  variant?: "sidebar" | "list"
 }) {
   const pathname = usePathname()
+  if (variant === "list") {
+    const items = groups.flatMap((g) => g.items).filter((item) => !exclude?.includes(item.href))
+    if (!items.length) return null
+    return (
+      <nav aria-label="More pages">
+        <ul className="divide-y overflow-hidden rounded-2xl border bg-white">
+          {items.map((item) => {
+            const Icon = ICONS[item.icon]
+            const active = isNavActive(item, pathname)
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className="pressable flex min-h-14 items-center gap-3 px-4 text-base font-medium hover:bg-muted/40"
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "grid size-9 shrink-0 place-items-center rounded-xl",
+                      active ? "bg-brand-black text-brand-lime" : "bg-muted text-foreground",
+                    )}
+                  >
+                    <Icon className="size-5" />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+    )
+  }
   return (
     <nav aria-label="Dashboard" className="space-y-6">
       {groups.map((group) => (

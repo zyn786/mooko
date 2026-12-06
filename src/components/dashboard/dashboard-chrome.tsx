@@ -69,7 +69,16 @@ export async function DashboardChrome() {
         <TabBar
           groups={groups}
           badges={badges}
-          more={<MobileNav groups={groups} badges={badges} header={navHeader} footer={footer} trigger={<MoreTabButton />} />}
+          more={
+            <MobileNav
+              variant="sheet"
+              groups={groups}
+              badges={badges}
+              header={switcher}
+              footer={footer}
+              trigger={<MoreTabButton />}
+            />
+          }
         />
       ) : null}
 

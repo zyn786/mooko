@@ -26,7 +26,8 @@ test.describe("owner", () => {
 
     // Main nav is 5 items; Team lives under the Settings hub.
     await openNav(page)
-    await page.getByRole("navigation", { name: "Dashboard" }).getByRole("link", { name: "Settings" }).last().click()
+    // Sidebar ("Dashboard") on wide screens; the "More" sheet ("More pages") on phones/tablets.
+    await page.getByRole("navigation", { name: /^(Dashboard|More pages)$/ }).getByRole("link", { name: "Settings" }).last().click()
     await expect(page).toHaveURL(/\/dashboard\/settings$/)
     await page.getByRole("link", { name: /^Team/ }).click()
     await expect(page).toHaveURL(/\/dashboard\/staff$/)

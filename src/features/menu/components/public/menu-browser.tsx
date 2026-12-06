@@ -33,12 +33,10 @@ export function MenuBrowser({
   categories,
   restaurantName,
   restaurantSlug,
-  logoUrl,
 }: {
   categories: MenuCategory[]
   restaurantName: string
   restaurantSlug: string
-  logoUrl: string | null
 }) {
   const [query, setQuery] = useState("")
   const [active, setActive] = useState<string>(ALL)
@@ -72,11 +70,11 @@ export function MenuBrowser({
 
   return (
     <>
-      {/* Centred title bar (docs/DESIGN_BASE.md): back · "Menu" + restaurant name · logo, then
-          the search field, then the category chips (8 · 44 · 8 · 44 · 12 · 44 · 12). Solid, no
-          hairline. One sticky block. */}
-      <header className="safe-px sticky top-0 z-30 bg-background pt-[calc(0.5rem+env(safe-area-inset-top))] pb-3 sm:px-6">
-        <div className="grid h-11 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3">
+      {/* Bar (owner design 2026-12-06): back · restaurant name + "Menu · N items" · search button.
+          Solid (base design: no blur). Its hairline and the search button fade in on scroll via a
+          scroll-driven animation (globals.css .menu-bar), so no scroll listener. */}
+      <header className="menu-bar safe-px safe-pt sticky top-0 z-30 border-b bg-background sm:px-6">
+        <div className="grid h-14 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3">
           <Link
             href={`/b/${restaurantSlug}`}
             className="pressable grid size-11 place-items-center rounded-full border bg-white transition-colors hover:bg-muted"
@@ -85,102 +83,86 @@ export function MenuBrowser({
             <ArrowLeftIcon className="size-5" aria-hidden />
           </Link>
           <h1 className="flex min-w-0 flex-col items-center text-center">
-            <span className="font-heading text-lg leading-6 font-semibold tracking-[-0.01em]">Menu</span>
-            <span className="sr-only"> · </span>
-            <span className="max-w-full truncate text-xs leading-4 font-normal text-muted-foreground">{restaurantName}</span>
-          </h1>
-          {logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized logo
-            <img
-              src={cldUrl(logoUrl, { width: 88, height: 88 })}
-              alt=""
-              className="size-11 rounded-full border bg-white object-cover"
-            />
-          ) : (
-            <span
-              aria-hidden
-              className="grid size-11 place-items-center rounded-full bg-brand-lime font-heading text-base font-bold text-brand-black"
-            >
-              {restaurantName.trim().charAt(0).toUpperCase()}
+            <span className="max-w-full truncate font-heading text-[1.0625rem] leading-5 font-semibold tracking-[-0.01em]">
+              {restaurantName}
             </span>
+            <span className="sr-only"> · </span>
+            <span className="text-xs leading-4 font-normal text-muted-foreground tabular-nums">
+              Menu{hasItems ? ` · ${countLabel(allItems.length, "item", "items")}` : ""}
+            </span>
+          </h1>
+          {hasItems ? (
+            <button
+              type="button"
+              aria-label="Search the menu"
+              onClick={() => searchRef.current?.focus()}
+              className="menu-bar-search pressable grid size-11 place-items-center rounded-full hover:bg-muted"
+            >
+              <SearchIcon className="size-5" aria-hidden />
+            </button>
+          ) : (
+            <span aria-hidden />
           )}
         </div>
-        {hasItems ? (
-          // Full-width search, pinned with the title bar. Works before hydration (text typed early
-          // is adopted, see the effect above).
-          <div className="mt-2">
-            <div role="search" className="relative">
-              <SearchIcon
-                className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
-              <Input
-                ref={searchRef}
-                type="search"
-                value={query}
-                onChange={(e) => {
-                  // Starting a search from far down the menu: show the results from the top.
-                  if (!query && e.target.value) window.scrollTo({ top: 0 })
-                  setQuery(e.target.value)
-                }}
-                onKeyDown={(e) => {
-                  if (e.key !== "Escape") return
-                  if (query) setQuery("")
-                  else e.currentTarget.blur()
-                }}
-                placeholder="Search the menu"
-                aria-label="Search the menu"
-                enterKeyHint="search"
-                className="h-11 rounded-full bg-white pr-12 pl-11 text-base [&::-webkit-search-cancel-button]:hidden"
-              />
-              {query ? (
-                <button
-                  type="button"
-                  onClick={clearSearch}
-                  className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-                  aria-label="Clear search"
-                >
-                  <XIcon className="size-4" aria-hidden />
-                </button>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-        {results === null && categories.length > 1 ? (
-          // Chips live inside the header: one sticky block, so nothing can drift or shake against
-          // it during momentum scrolling (two stacked sticky layers did on iOS).
-          <div
-            role="group"
-            aria-label="Menu categories"
-            className="-mx-5 mt-3 -mb-1 flex gap-2 no-scrollbar overflow-x-auto px-5 py-1 sm:-mx-6 sm:px-6"
-          >
-            {[{ id: ALL, name: "All" }, ...categories].map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                aria-pressed={active === c.id}
-                onClick={() => {
-                  setActive(c.id)
-                  window.scrollTo({ top: 0 })
-                }}
-                className={cn(
-                  "min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
-                  active === c.id
-                    ? "border-brand-lime bg-brand-lime text-brand-black"
-                    : "bg-white text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {c.name}
-              </button>
-            ))}
-          </div>
-        ) : null}
       </header>
 
+      {hasItems ? (
+        // Not sticky: scrolls away with the page; the bar's search button brings it back. Works
+        // before hydration (text typed early is adopted, see the effect above).
+        <form
+          role="search"
+          className="safe-px pt-1 pb-3 sm:px-6"
+          onSubmit={(e) => {
+            e.preventDefault()
+            searchRef.current?.blur()
+          }}
+        >
+          <div className="relative">
+            <SearchIcon
+              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              ref={searchRef}
+              type="search"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={query}
+              onChange={(e) => {
+                // Starting a search from far down the menu: show the results from the top.
+                if (!query && e.target.value) window.scrollTo({ top: 0 })
+                setQuery(e.target.value)
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return
+                if (query) setQuery("")
+                else e.currentTarget.blur()
+              }}
+              placeholder="Search dishes and drinks"
+              aria-label="Search the menu"
+              className="h-11 scroll-mt-[calc(4.5rem+env(safe-area-inset-top))] rounded-full bg-white pr-12 pl-11 text-base [&::-webkit-search-cancel-button]:hidden"
+            />
+            {query ? (
+              <button
+                type="button"
+                onClick={clearSearch}
+                className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label="Clear search"
+              >
+                <XIcon className="size-4" aria-hidden />
+              </button>
+            ) : null}
+          </div>
+        </form>
+      ) : null}
       {!hasItems && categories.length === 0 ? (
         <EmptyMenu />
       ) : (
-        <div className="safe-px flex flex-col gap-4 pt-2 pb-10 sm:px-6">
+        <div className="safe-px flex flex-col gap-4 pb-10 sm:px-6">
           {results !== null ? (
             <section aria-label="Search results" aria-live="polite" className="flex flex-col gap-3">
               {results.length === 0 ? (
@@ -202,12 +184,30 @@ export function MenuBrowser({
             </section>
           ) : (
             <>
-              {hasItems ? (
-                <p className="-mb-1 text-sm text-muted-foreground tabular-nums">
-                  Menu · {countLabel(allItems.length, "item", "items")}
-                </p>
+              {categories.length > 1 ? (
+                <div
+                  role="group"
+                  aria-label="Menu categories"
+                  className="sticky top-[calc(3.5rem+1px+env(safe-area-inset-top))] z-20 -mx-5 flex min-h-14 items-center gap-2 no-scrollbar overflow-x-auto bg-background px-5 sm:-mx-6 sm:px-6"
+                >
+                  {[{ id: ALL, name: "All" }, ...categories].map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      aria-pressed={active === c.id}
+                      onClick={() => setActive(c.id)}
+                      className={cn(
+                        "min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
+                        active === c.id
+                          ? "border-brand-lime bg-brand-lime text-brand-black"
+                          : "bg-white text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
               ) : null}
-
               {active === ALL && featured.length ? (
                 <FeaturedCarousel items={featured} categoryOf={categoryOf} onSelect={setSelected} />
               ) : null}

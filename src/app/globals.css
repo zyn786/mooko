@@ -225,6 +225,38 @@
   html body[data-scroll-locked] {
     overflow: visible !important;
   }
+
+  /* Guest menu bar: hairline appears after 24px of scroll; the search button fades in while the
+     search field scrolls away (56–104px). Scroll-driven, no JS; without support, both show. */
+  .menu-bar {
+    border-bottom-color: transparent;
+  }
+  @supports (animation-timeline: scroll()) {
+    .menu-bar {
+      animation: menu-bar-line linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 24px;
+    }
+    .menu-bar-search {
+      animation: menu-bar-search-in linear both;
+      animation-timeline: scroll(root);
+      animation-range: 56px 104px;
+    }
+  }
+  @supports not (animation-timeline: scroll()) {
+    .menu-bar {
+      border-bottom-color: var(--color-border);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .menu-bar {
+      animation: none;
+      border-bottom-color: var(--color-border);
+    }
+    .menu-bar-search {
+      animation: none;
+    }
+  }
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;
@@ -315,6 +347,16 @@
   }
   100% {
     transform: none;
+  }
+}
+@keyframes menu-bar-line {
+  to {
+    border-bottom-color: var(--color-border);
+  }
+}
+@keyframes menu-bar-search-in {
+  from {
+    opacity: 0;
   }
 }
 @keyframes push-in {

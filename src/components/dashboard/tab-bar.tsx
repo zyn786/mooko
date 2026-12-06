@@ -46,6 +46,9 @@ const TABS: Tab[] = [
   },
 ]
 
+/** Pages the tab bar shows itself; the "More" sheet leaves them out. */
+export const TAB_HREFS = TABS.map((t) => t.href)
+
 /** 49px row (iOS tab bar height) + safe area; 24px icons, 12px semibold labels. */
 const TAB =
   "pressable flex min-h-[49px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 pt-1 text-center text-[min(0.75rem,15px)] leading-tight font-semibold break-words"
