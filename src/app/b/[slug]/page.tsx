@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tracker } from "@/features/engagement/components/tracker"
 import { FeedbackSheet } from "@/features/feedback/components/feedback-sheet"
 import { getPublicMenu } from "@/features/menu/queries"
-import { HoursList, OpenBadge, TodayHours } from "@/features/public-page/components/open-status"
+import { HoursList, OpenBadge, OpenStatusText, TodayHours } from "@/features/public-page/components/open-status"
 import { ActionLinkTile } from "@/features/public-page/components/action-tile"
 import { CompactTitleBar } from "@/features/public-page/components/compact-title-bar"
 import { DirectionsSheet } from "@/features/public-page/components/directions-sheet"
@@ -120,7 +120,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
         data-track="review_click"
         icon={<StarIcon />}
         label="Google review"
-        hint={r.rating ? `${r.rating.average.toFixed(1)} ★ from guests` : "Rate us on Google"}
+        hint={r.rating ? `${r.rating.average.toFixed(1)} ★ from guests` : undefined}
       />
     ) : null,
     showLocation ? (
@@ -164,8 +164,9 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
           <div className="relative px-4 pb-5">
             <div className="-mt-9 flex items-end justify-between gap-3">
               <LogoBadge r={r} />
+              {/* Badges on the cover edge from 640px; phones get the one meta line below the name. */}
               {s.hours || r.rating ? (
-                <div className="flex flex-wrap items-center justify-end gap-1.5 pb-1">
+                <div className="flex flex-wrap items-center justify-end gap-1.5 pb-1 max-sm:hidden">
                   {r.rating ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold tabular-nums ring-1 ring-black/[0.05] ring-inset">
                       <StarIcon className="size-3.5 fill-amber-400 stroke-amber-500" aria-hidden />
@@ -183,13 +184,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
             <h1 className="mt-3 text-[1.75rem] leading-[1.1] font-extrabold tracking-[-0.025em] text-balance sm:text-3xl">
               {r.name}
             </h1>
-            {r.category || r.city ? (
-              <p className="mt-1 text-sm">
-                {r.category ? <span className="font-semibold">{r.category}</span> : null}
-                {r.category && r.city ? <span className="text-muted-foreground"> · </span> : null}
-                {r.city ? <span className="text-muted-foreground">{r.city}</span> : null}
-              </p>
-            ) : null}
+            <MetaLine r={r} showHours={s.hours} />
             {r.description ? (
               <p className="mt-2 text-base leading-relaxed text-pretty whitespace-pre-line text-muted-foreground">
                 {r.description}
@@ -240,7 +235,11 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
         ) : null}
 
         {tiles.length ? (
-          <nav aria-label="Quick actions" className={cn("rise [--i:2] grid gap-3", tiles.length > 1 && "grid-cols-2")}>
+          // 2-up; an odd last tile spans both columns.
+          <nav
+            aria-label="Quick actions"
+            className={cn("rise [--i:2] grid gap-3", tiles.length > 1 && "grid-cols-2 [&>*:last-child:nth-child(odd)]:col-span-2")}
+          >
             {tiles}
           </nav>
         ) : null}
@@ -313,6 +312,43 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
   )
 }
 
+const DOT = <span className="text-muted-foreground"> · </span>
+
+/**
+ * One line under the name. Phones: "★ 4.7 · Café · Lahore · Open until 11 PM" (rating and open
+ * status replace the badges on the cover edge). From 640px: "Café · Lahore", badges stay.
+ */
+function MetaLine({ r, showHours }: { r: PublicRestaurant; showHours: boolean }) {
+  const place = [r.category, r.city].filter(Boolean)
+  const hasHours = showHours && hasAnyHours(r.hours)
+  if (!r.rating && !place.length && !hasHours) return null
+  return (
+    <p className="mt-1 text-[0.9375rem] leading-snug text-pretty sm:text-sm">
+      {r.rating ? (
+        <span className="sm:hidden">
+          <span className="inline-flex items-center gap-0.5 font-semibold tabular-nums">
+            <StarIcon className="size-3.5 fill-amber-400 stroke-amber-500" aria-hidden />
+            {r.rating.average.toFixed(1)}
+            <span className="sr-only">
+              {" "}
+              out of 5, {r.rating.total} guest {r.rating.total === 1 ? "rating" : "ratings"}
+            </span>
+          </span>
+          {place.length ? DOT : null}
+        </span>
+      ) : null}
+      {r.category ? <span className="font-semibold">{r.category}</span> : null}
+      {r.category && r.city ? DOT : null}
+      {r.city ? <span className="text-muted-foreground">{r.city}</span> : null}
+      {hasHours ? (
+        <span className="sm:hidden">
+          <OpenStatusText hours={r.hours} timeZone={r.timezone} separator={r.rating || place.length ? DOT : null} />
+        </span>
+      ) : null}
+    </p>
+  )
+}
+
 /** Native <details>: keyboard and screen-reader friendly, works before hydration. */
 function InfoAccordion({
   icon,
@@ -332,8 +368,8 @@ function InfoAccordion({
           {icon}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold">{title}</h2>
-          <p className="truncate text-xs text-muted-foreground">{summary}</p>
+          <h2 className="truncate text-base font-semibold sm:text-sm">{title}</h2>
+          <p className="truncate text-sm text-muted-foreground sm:text-xs">{summary}</p>
         </div>
         <ChevronDownIcon
           className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"

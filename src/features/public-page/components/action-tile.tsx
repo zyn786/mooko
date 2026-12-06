@@ -3,7 +3,7 @@ import { ArrowRightIcon } from "lucide-react"
 import { cn } from "cn"
 
 const tileClass =
-  "group pressable flex min-h-[7rem] w-full flex-col justify-between gap-3 rounded-2xl bg-white p-3.5 text-left text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.06] transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+  "group pressable flex min-h-[6rem] w-full flex-col justify-between gap-3 rounded-2xl bg-white p-3.5 text-left text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/[0.06] transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 
 function TileBody({ icon, label, hint }: { icon: ReactNode; label: string; hint?: string }) {
   return (
@@ -19,7 +19,8 @@ function TileBody({ icon, label, hint }: { icon: ReactNode; label: string; hint?
         />
       </span>
       <span className="block min-w-0">
-        <span className="block font-heading text-[0.9375rem] leading-tight font-bold">{label}</span>
+        {/* 16px semibold label; a 13px hint only when it says something (area, rating). */}
+        <span className="block font-heading text-base leading-tight font-semibold">{label}</span>
         {hint ? <span className="mt-0.5 block truncate text-xs text-muted-foreground">{hint}</span> : null}
       </span>
     </>

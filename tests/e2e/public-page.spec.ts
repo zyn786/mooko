@@ -116,7 +116,13 @@ test.describe("owner → visitor", () => {
     const page = await visitor.newPage()
     await page.goto(`/b/${E2E.restaurantSlug}`)
     await expect(page.getByRole("heading", { name: "Opening hours" })).toBeVisible()
-    await expect(page.getByText(/Open now|Closed now/)).toBeVisible()
+    // Badge on the cover from 640px; on phones the meta line under the name says it.
+    await expect(
+      page
+        .getByText(/Open now|Closed now|Open until|Closed · Opens/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible()
 
     // Password is not in the page HTML…
     expect(await page.content()).not.toContain("coffee-1234")

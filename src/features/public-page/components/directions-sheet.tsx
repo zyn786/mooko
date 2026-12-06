@@ -78,7 +78,7 @@ export function DirectionsSheet({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-[0.8125rem] font-semibold text-muted-foreground">Address</p>
-                    <p className="mt-1 font-heading leading-snug font-semibold break-words">{address}</p>
+                    <p className="mt-1 font-heading text-[1.0625rem] leading-snug font-semibold break-words sm:text-base">{address}</p>
                   </div>
                   <button
                     type="button"
@@ -133,7 +133,7 @@ export function DirectionsSheet({
                         {CONTACT_ICON[c.kind]}
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-sm font-semibold">{c.label}</span>
+                        <span className="block text-base font-semibold sm:text-sm">{c.label}</span>
                         <span className="block truncate text-xs text-muted-foreground">{c.value}</span>
                       </span>
                     </a>

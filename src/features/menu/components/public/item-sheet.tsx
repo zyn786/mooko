@@ -98,7 +98,7 @@ export function ItemSheet({ item, onOpenChange }: { item: MenuItem | null; onOpe
             </div>
             <SheetFooter className="px-6 pt-5 pb-6">
               <SheetClose asChild>
-                <Button size="lg" className="h-12 w-full rounded-full bg-brand-lime text-brand-black hover:bg-brand-lime-strong">
+                <Button size="lg" className="h-12 w-full rounded-xl bg-brand-lime text-brand-black hover:bg-brand-lime-strong">
                   Done
                 </Button>
               </SheetClose>

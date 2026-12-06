@@ -2,7 +2,16 @@
 
 import { useSyncExternalStore } from "react"
 import { cn } from "cn"
-import { DAYS, DAY_LABELS, formatDay, localClock, openState, type DayKey, type OpeningHours } from "../hours-core"
+import {
+  DAYS,
+  DAY_LABELS,
+  formatDay,
+  localClock,
+  openState,
+  statusLine,
+  type DayKey,
+  type OpeningHours,
+} from "../hours-core"
 
 const subscribe = (onChange: () => void) => {
   const id = setInterval(onChange, 30_000)
@@ -41,6 +50,32 @@ export function OpenBadge({ hours, timeZone }: { hours: OpeningHours; timeZone: 
   )
 }
 
+/**
+ * "Open until 11 PM" / "Closed · Opens 6 PM" for the meta line under the restaurant name
+ * (client-only; renders nothing until the time is known, or when no hours are set).
+ * `separator` is shown before the text, so a missing status leaves no dangling "·".
+ */
+export function OpenStatusText({
+  hours,
+  timeZone,
+  separator,
+}: {
+  hours: OpeningHours
+  timeZone: string
+  separator?: React.ReactNode
+}) {
+  const now = useNow()
+  if (!now) return null
+  const status = statusLine(hours, timeZone, now)
+  if (!status.known) return null
+  return (
+    <>
+      {separator}
+      <span className={status.open ? "font-semibold text-success" : undefined}>{status.text}</span>
+    </>
+  )
+}
+
 /** "Today: 9:00 AM – 11:00 PM" in the restaurant's time zone (client-only). */
 export function TodayHours({ hours, timeZone }: { hours: OpeningHours; timeZone: string }) {
   const now = useNow()
@@ -55,7 +90,7 @@ export function HoursList({ hours, timeZone }: { hours: OpeningHours; timeZone: 
   return (
     <dl className="divide-y">
       {DAYS.map((day) => (
-        <div key={day} className={cn("flex justify-between gap-4 py-2.5 text-sm", day === today && "font-semibold")}>
+        <div key={day} className={cn("flex justify-between gap-4 py-2.5 text-base sm:text-sm", day === today && "font-semibold")}>
           <dt>
             {DAY_LABELS[day]}
             {day === today ? <span className="sr-only"> (today)</span> : null}

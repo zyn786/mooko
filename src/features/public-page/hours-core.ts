@@ -66,6 +66,50 @@ export function formatTime(hhmm: string): string {
   return `${h12}:${m} ${suffix}`
 }
 
+/** "21:00" → "9 PM", "21:30" → "9:30 PM" (for one-line status text). */
+export function formatShortTime(hhmm: string): string {
+  return formatTime(hhmm).replace(":00 ", " ")
+}
+
+export type StatusLine = { known: false } | { known: true; open: boolean; text: string }
+
+/**
+ * One-line status for the guest page meta line: "Open until 11 PM", "Closed · Opens 6 PM",
+ * "Closed · Opens tomorrow 9 AM", "Closed · Opens Monday 9 AM".
+ */
+export function statusLine(hours: OpeningHours, timeZone: string, now: Date): StatusLine {
+  const state = openState(hours, timeZone, now)
+  if (!state.known) return state
+  const { day, minutes } = localClock(now, timeZone)
+  const index = DAYS.indexOf(day)
+
+  if (state.open) {
+    const yesterday = hours[DAYS[(index + 6) % 7]!] ?? []
+    const spill = yesterday.find(([o, c]) => toMinutes(c) < toMinutes(o) && minutes < toMinutes(c))
+    const current =
+      spill ??
+      (hours[day] ?? []).find(([o, c]) => {
+        const open = toMinutes(o)
+        const close = toMinutes(c)
+        return close > open ? minutes >= open && minutes < close : minutes >= open
+      })
+    return { known: true, open: true, text: current ? `Open until ${formatShortTime(current[1])}` : "Open now" }
+  }
+
+  for (let offset = 0; offset < 7; offset++) {
+    const key = DAYS[(index + offset) % 7]!
+    const next = (hours[key] ?? [])
+      .map(([o]) => o)
+      .filter((o) => offset > 0 || toMinutes(o) > minutes)
+      .sort()[0]
+    if (next) {
+      const when = offset === 0 ? "" : offset === 1 ? "tomorrow " : `${DAY_LABELS[key]} `
+      return { known: true, open: false, text: `Closed · Opens ${when}${formatShortTime(next)}` }
+    }
+  }
+  return { known: true, open: false, text: "Closed now" }
+}
+
 export function formatDay(intervals: [string, string][] | undefined): string {
   if (intervals === undefined) return "—"
   if (intervals.length === 0) return "Closed"

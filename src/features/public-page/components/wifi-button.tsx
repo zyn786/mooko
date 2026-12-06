@@ -63,7 +63,7 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
       }}
     >
       <SheetTrigger asChild>
-        <ActionTile icon={<WifiIcon aria-hidden />} label="Wi-Fi" hint="Tap for password" className={tileClassName} />
+        <ActionTile icon={<WifiIcon aria-hidden />} label="Wi-Fi" className={tileClassName} />
       </SheetTrigger>
       <SheetContent side="bottom" showCloseButton={false} className="safe-pb mx-auto max-w-lg gap-0 rounded-t-3xl border-0">
         <div aria-hidden className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-black/10" />
@@ -100,7 +100,7 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
                   </span>
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-muted-foreground">Network name</p>
-                    <p className="font-mono text-[0.9375rem] font-semibold break-all">{info.ssid}</p>
+                    <p className="font-mono text-[1.0625rem] font-semibold break-all sm:text-[0.9375rem]">{info.ssid}</p>
                   </div>
                 </div>
                 {info.password ? (
@@ -115,7 +115,7 @@ export function WifiButton({ restaurantId, tileClassName }: { restaurantId: stri
                       <p className="text-xs font-semibold text-muted-foreground">Password</p>
                       <p
                         className={cn(
-                          "font-mono text-[0.9375rem] font-semibold tracking-wider break-all",
+                          "font-mono text-[1.0625rem] font-semibold tracking-wider break-all sm:text-[0.9375rem]",
                           revealed && "select-all",
                         )}
                       >

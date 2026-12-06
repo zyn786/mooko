@@ -16,7 +16,7 @@ export function CompactTitleBar({ name, menuHref }: { name: string; menuHref: st
     const target = document.getElementById("profile-header")
     if (!target) return
     const observer = new IntersectionObserver(([entry]) => setShow(!entry!.isIntersecting), {
-      rootMargin: "-56px 0px 0px 0px",
+      rootMargin: "-44px 0px 0px 0px",
     })
     observer.observe(target)
     return () => observer.disconnect()
@@ -32,12 +32,13 @@ export function CompactTitleBar({ name, menuHref }: { name: string; menuHref: st
         show ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0",
       )}
     >
-      <div className="safe-px mx-auto flex h-14 max-w-xl items-center justify-between gap-3">
-        <p className="min-w-0 truncate font-heading text-base font-bold tracking-[-0.01em]">{name}</p>
+      {/* 44px tall at most so it never crowds the page; the Menu pill keeps a 44px hit area. */}
+      <div className="safe-px mx-auto flex h-11 max-w-xl items-center justify-between gap-3">
+        <p className="min-w-0 truncate font-heading text-[1.0625rem] font-bold tracking-[-0.01em]">{name}</p>
         {menuHref ? (
           <Link
             href={menuHref}
-            className="pressable relative hit-target inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-brand-black px-3.5 text-sm font-semibold text-white"
+            className="pressable relative hit-target inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-brand-black px-3.5 text-sm font-semibold text-white"
             tabIndex={show ? 0 : -1}
           >
             <UtensilsIcon className="size-4" aria-hidden /> Menu
