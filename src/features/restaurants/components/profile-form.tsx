@@ -276,7 +276,7 @@ export function ProfileForm({
       <div
         className={cn(
           // Below lg, sit just above the fixed tab bar (3.5rem + its safe-area padding + border).
-          "sticky bottom-[calc(3.5rem+max(0.25rem,env(safe-area-inset-bottom))+1px)] z-10 -mx-4 flex items-center gap-3 border-t border-brand-lime-strong/40 bg-brand-lime px-4 py-3 text-brand-black",
+          "sticky bottom-[calc(49px+max(0.25rem,env(safe-area-inset-bottom))+1px)] z-10 -mx-5 flex items-center gap-3 border-t border-brand-lime-strong/40 bg-brand-lime px-5 py-3 text-brand-black",
           "lg:bottom-4 lg:mx-0 lg:rounded-2xl lg:border-0 lg:px-6 lg:shadow-[0_8px_30px_rgb(0_0_0/0.12)] lg:ring-1 lg:ring-brand-lime-strong/40",
         )}
       >

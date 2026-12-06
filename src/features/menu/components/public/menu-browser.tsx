@@ -60,44 +60,45 @@ export function MenuBrowser({
 
   return (
     <>
-      {/* One 52px bar: back, restaurant, search. The search icon IS the input (a 44px circle); it
-          widens over the name while focused or holding text. CSS-driven (focus-within), so it works
-          before hydration and text typed early is adopted (see the effect above). */}
-      <header className="safe-px safe-pt sticky top-0 z-30 border-b border-border bg-background sm:px-6">
-        <div className="relative flex h-[3.25rem] items-center gap-2">
+      {/* Centred title bar (docs/DESIGN_BASE.md): back · "Menu" + restaurant name · logo. 56px,
+          solid, no hairline. The title bar and search stay pinned together, then the category chips. */}
+      <header className="safe-px safe-pt sticky top-0 z-30 bg-background sm:px-6">
+        <div className="grid h-14 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3">
           <Link
             href={`/b/${restaurantSlug}`}
-            className="pressable grid size-11 shrink-0 place-items-center rounded-full border bg-white transition-colors hover:bg-muted"
+            className="pressable grid size-11 place-items-center rounded-full border bg-white transition-colors hover:bg-muted"
             aria-label={`Back to ${restaurantName}`}
           >
             <ArrowLeftIcon className="size-5" aria-hidden />
           </Link>
-          <div className="flex min-w-0 flex-1 items-center gap-2.5 pr-12">
-            {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized logo
-              <img
-                src={cldUrl(logoUrl, { width: 64, height: 64 })}
-                alt=""
-                className="size-8 shrink-0 rounded-full bg-muted object-cover border"
-              />
-            ) : (
-              <span
-                aria-hidden
-                className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-lime font-heading text-sm font-bold text-brand-black"
-              >
-                {restaurantName.trim().charAt(0).toUpperCase()}
-              </span>
-            )}
-            <h1 className="truncate font-heading text-[1.0625rem] leading-tight font-bold sm:text-base">{restaurantName}</h1>
-          </div>
-
-          {hasItems ? (
-            <div
-              data-active={query ? "true" : undefined}
-              className="group absolute top-1/2 right-0 h-11 w-11 -translate-y-1/2 transition-[width] duration-200 ease-(--ease-ios) focus-within:w-[calc(100%-3.25rem)] data-[active=true]:w-[calc(100%-3.25rem)] motion-reduce:transition-none"
+          <h1 className="flex min-w-0 flex-col items-center text-center">
+            <span className="font-heading text-lg leading-6 font-semibold tracking-[-0.01em]">Menu</span>
+            <span className="sr-only"> · </span>
+            <span className="max-w-full truncate text-xs leading-4 font-normal text-muted-foreground">{restaurantName}</span>
+          </h1>
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized logo
+            <img
+              src={cldUrl(logoUrl, { width: 88, height: 88 })}
+              alt=""
+              className="size-11 rounded-full border bg-white object-cover"
+            />
+          ) : (
+            <span
+              aria-hidden
+              className="grid size-11 place-items-center rounded-full bg-brand-lime font-heading text-base font-bold text-brand-black"
             >
+              {restaurantName.trim().charAt(0).toUpperCase()}
+            </span>
+          )}
+        </div>
+        {hasItems ? (
+          // Full-width search, pinned with the title bar. Works before hydration (text typed early
+          // is adopted, see the effect above).
+          <div className="pb-3">
+            <div role="search" className="relative">
               <SearchIcon
-                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-foreground group-focus-within:text-muted-foreground group-data-[active=true]:text-muted-foreground"
+                className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
                 aria-hidden
               />
               <Input
@@ -114,24 +115,24 @@ export function MenuBrowser({
                   if (query) setQuery("")
                   else e.currentTarget.blur()
                 }}
-                placeholder="Search the menu"
+                placeholder="Search dishes and drinks"
                 aria-label="Search the menu"
                 enterKeyHint="search"
-                className="h-11 cursor-pointer rounded-full bg-white px-0 group-focus-within:pr-11 group-focus-within:pl-10 group-data-[active=true]:pr-11 group-data-[active=true]:pl-10 text-base placeholder:text-transparent group-focus-within:cursor-text group-focus-within:placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+                className="h-11 rounded-full bg-white pr-12 pl-11 text-base [&::-webkit-search-cancel-button]:hidden"
               />
               {query ? (
                 <button
                   type="button"
                   onClick={clearSearch}
-                  className="absolute top-1/2 right-0.5 grid size-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:text-foreground"
+                  className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
                   aria-label="Clear search"
                 >
                   <XIcon className="size-4" aria-hidden />
                 </button>
               ) : null}
             </div>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </header>
 
       {!hasItems && categories.length === 0 ? (
@@ -166,11 +167,11 @@ export function MenuBrowser({
           ) : (
             <>
               {categories.length > 1 ? (
-                // Only the chips stay pinned under the header (header 52px + chips 48px ≈ 100px).
+                // Chips pin under the header (title 56px + search 56px + chips 48px).
                 <div
                   role="group"
                   aria-label="Menu categories"
-                  className="sticky top-[calc(3.25rem+1px+env(safe-area-inset-top))] z-20 -mx-4 flex min-h-12 items-center gap-2 no-scrollbar overflow-x-auto bg-background px-4 sm:-mx-6 sm:px-6"
+                  className="sticky top-[calc(3.5rem+3.5rem+env(safe-area-inset-top))] z-20 -mx-5 flex min-h-12 items-center gap-2 no-scrollbar overflow-x-auto bg-background px-5 sm:-mx-6 sm:px-6"
                 >
                   {[{ id: ALL, name: "All" }, ...categories].map((c) => (
                     <button
@@ -338,7 +339,7 @@ function FeaturedCarousel({
         onScroll={many ? onScroll : undefined}
         className={cn(
           "flex gap-3",
-          many && "-mx-4 snap-x snap-mandatory scroll-px-4 no-scrollbar overflow-x-auto px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6",
+          many && "-mx-5 snap-x snap-mandatory scroll-px-5 no-scrollbar overflow-x-auto px-5 sm:-mx-6 sm:scroll-px-6 sm:px-6",
         )}
       >
         {items.map((item, i) => (

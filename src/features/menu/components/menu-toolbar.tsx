@@ -66,7 +66,7 @@ export function MenuToolbar({
 
   return (
     // No bottom border: a full-width rule on a sticky bar draws a line across the page.
-    <div className="rise sticky top-14 z-20 -mx-4 space-y-2 bg-background px-4 py-2 lg:top-0 lg:mx-0 lg:bg-background lg:px-0 [--i:2]">
+    <div className="rise sticky top-14 z-20 -mx-5 space-y-2 bg-background px-5 py-2 lg:top-0 lg:mx-0 lg:bg-background lg:px-0 [--i:2]">
       {itemCount > 0 ? (
         <div className="relative">
           <SearchIcon
@@ -108,7 +108,7 @@ export function MenuToolbar({
         <nav
           ref={navRef}
           aria-label="Jump to category"
-          className="no-scrollbar relative -mx-4 overflow-x-auto px-4 py-0.5 lg:mx-0 lg:px-0"
+          className="no-scrollbar relative -mx-5 overflow-x-auto px-5 py-0.5 lg:mx-0 lg:px-0"
         >
           <ul className="flex w-max gap-2">
             {categories.map((c) => {
