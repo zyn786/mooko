@@ -146,8 +146,13 @@ _Last updated: 2026-12-07_
   (`guest-experience`, `feedback`), owner triage + analytics (`feedback`,
   `analytics-settings`), billing (`billing`), all on 4 viewports incl. 320px.
 
-**Open:** single chained "journey" spec (currently covered across specs), rate-limit
-review, production deploy (Phase 11).
+**2026-12-07:** V1 critical journey now one chained spec (`tests/e2e/journeys.spec.ts`,
+"V1 journey…", desktop): admin creates + approves → owner signs in → profile, publish,
+Wi-Fi → menu → QR → guest scans → menu → Wi-Fi reveal → Google review → feedback sheet →
+owner marks reviewed → analytics show scan, visitors, menu view, Wi-Fi, review tap, 4.0
+rating. Fresh restaurant per run, deleted afterwards (verified no leftovers). Passed 3/3.
+
+**Open:** rate-limit review, production deploy (Phase 11).
 
 ## Phase 9 report (2026-12-01)
 
