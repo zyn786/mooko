@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition, type ReactNode } from "react"
-import { EyeIcon, Loader2Icon, XIcon } from "lucide-react"
+import { EyeIcon, Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { describedBy, FormField } from "@/components/form-field"
@@ -9,7 +9,7 @@ import { useRequestId } from "@/lib/use-request-id"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogClose,
+  DialogCancel,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -54,6 +54,10 @@ export function CategoryDialog({
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [pending, startTransition] = useTransition()
   const request = useRequestId()
+  const dirty =
+    name !== (category?.name ?? "") ||
+    description !== (category?.description ?? "") ||
+    visible !== (category?.isVisible ?? true)
 
   function onSubmit() {
     startTransition(async () => {
@@ -85,25 +89,14 @@ export function CategoryDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent
-        showCloseButton={false}
-        className={cn(
-          "max-h-[92dvh] gap-0 overflow-y-auto overscroll-contain p-0 sm:max-w-lg",
-          // Phones: a full-screen sheet instead of a floating card (steady when the keyboard opens).
-          "max-sm:inset-0 max-sm:flex max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:flex-col max-sm:rounded-none max-sm:border-0",
-        )}
-      >
-        <DialogHeader className="border-b px-5 pt-5 pr-14 pb-4 text-left max-sm:pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6">
-          <DialogTitle className="font-heading text-xl">{category ? "Edit category" : "Add category"}</DialogTitle>
+      {/* Sections pad themselves; the footer carries the bottom safe area on phones. */}
+      <DialogContent dirty={dirty} className="gap-0 p-0 sm:max-h-[92dvh] sm:max-w-lg sm:p-0">
+        <DialogHeader className="border-b px-5 pt-6 pb-4 sm:px-6 sm:pt-5 sm:pr-14">
+          <DialogTitle className="sm:font-heading sm:text-xl">{category ? "Edit category" : "Add category"}</DialogTitle>
           <DialogDescription>Categories group your menu, like sections in a printed menu.</DialogDescription>
         </DialogHeader>
-        {/* 44px target on phones; the usual small close from 640px. */}
-        <DialogClose className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-2 grid size-11 place-items-center rounded-full text-foreground/80 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring sm:top-4 sm:right-4 sm:size-auto sm:rounded-xs sm:opacity-70 sm:hover:bg-transparent sm:hover:opacity-100">
-          <XIcon className="size-5 sm:size-4" aria-hidden />
-          <span className="sr-only">Close</span>
-        </DialogClose>
-        <form action={onSubmit} noValidate className="max-sm:flex max-sm:flex-1 max-sm:flex-col">
-          <div className="space-y-5 px-5 py-5 max-sm:flex-1 sm:px-6">
+        <form action={onSubmit} noValidate>
+          <div className="space-y-5 px-5 py-5 sm:px-6">
             <FormField id="category-name" label="Name" error={errors.name}>
               <Input
                 id="category-name"
@@ -113,7 +106,7 @@ export function CategoryDialog({
                 placeholder="e.g. Hot drinks"
                 maxLength={NAME_MAX}
                 required
-                className="h-11"
+                className="h-12 sm:h-11"
                 aria-invalid={errors.name ? true : undefined}
                 aria-describedby={describedBy("category-name", errors.name)}
               />
@@ -171,13 +164,12 @@ export function CategoryDialog({
             />
           </div>
 
-          <DialogFooter className="sticky bottom-0 flex-row gap-2 border-t bg-background/95 px-5 py-4 backdrop-blur max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 [&>*]:flex-1 sm:[&>*]:flex-none">
-            <DialogClose asChild>
-              <Button type="button" variant="outline" className="h-11 w-full bg-white sm:w-auto">
-                Cancel
-              </Button>
-            </DialogClose>
-            <Button type="submit" className="h-11 w-full sm:w-auto" disabled={pending}>
+          <DialogFooter className="sticky bottom-0 border-t bg-background/95 px-5 py-4 backdrop-blur sm:px-6 max-sm:mx-0 max-sm:mb-0">
+            {/* Phones: the page sheet's Cancel (top left) closes, so the bar holds only the primary. */}
+            <DialogCancel variant="outline" className="h-11 bg-white max-sm:hidden">
+              Cancel
+            </DialogCancel>
+            <Button type="submit" className="h-12 w-full sm:h-11 sm:w-auto" disabled={pending}>
               {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
               {category ? "Save category" : "Add category"}
             </Button>

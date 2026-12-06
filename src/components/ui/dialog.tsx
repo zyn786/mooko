@@ -6,6 +6,19 @@ import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+
+/** Lets Cancel buttons inside a dialog go through the "Discard changes?" check. */
+const CloseContext = React.createContext<(() => void) | null>(null)
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -28,7 +41,7 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        "fixed inset-0 z-50 bg-black/35 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 sm:bg-black/50",
         className,
       )}
       {...props}
@@ -36,44 +49,133 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
   )
 }
 
+/**
+ * Phones (< 640px): an iOS page sheet. It slides up from the bottom, stops 12px below the
+ * safe area so the screen behind stays visible, has 28px top corners, a grab handle and a
+ * Cancel button top-left (the title is centred by DialogHeader). From 640px: the centred dialog.
+ *
+ * `dirty`: when true, Cancel, Escape and tapping outside ask "Discard changes?" first.
+ */
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  dirty = false,
+  onEscapeKeyDown,
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  dirty?: boolean
 }) {
+  const closeRef = React.useRef<HTMLButtonElement>(null)
+  const [confirming, setConfirming] = React.useState(false)
+  const requestClose = React.useCallback(() => {
+    if (dirty) setConfirming(true)
+    else closeRef.current?.click()
+  }, [dirty])
+
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        onEscapeKeyDown={(e) => {
+          onEscapeKeyDown?.(e)
+          if (!e.defaultPrevented && dirty) {
+            e.preventDefault()
+            setConfirming(true)
+          }
+        }}
+        onInteractOutside={(e) => {
+          onInteractOutside?.(e)
+          if (!e.defaultPrevented && dirty) {
+            e.preventDefault()
+            setConfirming(true)
+          }
+        }}
         className={cn(
-          "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+          "fixed z-50 grid w-full gap-4 border bg-background p-6 shadow-lg outline-none",
+          // Phones: page sheet.
+          "inset-x-0 bottom-0 max-h-[calc(100dvh-0.75rem-env(safe-area-inset-top))] overflow-y-auto overscroll-contain rounded-t-[28px] border-x-0 border-b-0 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] ease-(--ease-ios) data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=closed]:duration-250 data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=open]:duration-400",
+          // 640px+: centred dialog.
+          "sm:inset-x-auto sm:top-[50%] sm:bottom-auto sm:left-[50%] sm:max-h-[90dvh] sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-2xl sm:border sm:pt-6 sm:pb-6 sm:duration-200 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=closed]:fade-out-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:fade-in-0 sm:data-[state=open]:zoom-in-95",
           className,
         )}
         {...props}
       >
-        {children}
+        <span aria-hidden className="absolute top-2 left-1/2 h-1.5 w-9 -translate-x-1/2 rounded-full bg-black/15 sm:hidden" />
+        <CloseContext.Provider value={requestClose}>{children}</CloseContext.Provider>
+        {/* Programmatic close target (after "Discard"). */}
+        <DialogPrimitive.Close ref={closeRef} tabIndex={-1} aria-hidden className="hidden" />
         {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-          >
-            <XIcon />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
+          <>
+            <button
+              type="button"
+              onClick={requestClose}
+              className="pressable absolute top-3 left-2 inline-flex h-11 items-center rounded-xl px-3 text-base font-medium text-foreground focus-visible:outline-2 focus-visible:outline-ring sm:hidden"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={requestClose}
+              className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none max-sm:hidden [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            >
+              <XIcon />
+              <span className="sr-only">Close</span>
+            </button>
+          </>
         )}
+        <AlertDialog open={confirming} onOpenChange={setConfirming}>
+          <AlertDialogContent size="sm">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Discard changes?</AlertDialogTitle>
+              <AlertDialogDescription>What you typed here won&apos;t be saved.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep editing</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                onClick={() => {
+                  setConfirming(false)
+                  closeRef.current?.click()
+                }}
+              >
+                Discard
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DialogPrimitive.Content>
     </DialogPortal>
   )
 }
 
+/** A Cancel/close button that honours the dialog's "Discard changes?" check. */
+function DialogCancel({ onClick, ...props }: React.ComponentProps<typeof Button>) {
+  const requestClose = React.useContext(CloseContext)
+  return (
+    <Button
+      type="button"
+      onClick={(e) => {
+        onClick?.(e)
+        if (!e.defaultPrevented) requestClose?.()
+      }}
+      {...props}
+    />
+  )
+}
+
+/** Phones: title centred between Cancel and an empty right slot. 640px+: left-aligned. */
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="dialog-header" className={cn("flex flex-col gap-2 text-center sm:text-left", className)} {...props} />
 }
 
+/**
+ * Phones: a sticky, frosted bottom bar (hairline on top) with full-width 48px buttons above the
+ * safe area. 640px+: right-aligned buttons.
+ */
 function DialogFooter({
   className,
   showCloseButton = false,
@@ -83,12 +185,20 @@ function DialogFooter({
   showCloseButton?: boolean
 }) {
   return (
-    <div data-slot="dialog-footer" className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)} {...props}>
+    <div
+      data-slot="dialog-footer"
+      className={cn(
+        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        "max-sm:sticky max-sm:bottom-0 max-sm:-mx-6 max-sm:-mb-[max(1.5rem,env(safe-area-inset-bottom))] max-sm:border-t max-sm:bg-background/90 max-sm:px-6 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:backdrop-blur-xl max-sm:[&>[data-slot=button]]:h-12 max-sm:[&>[data-slot=button]]:w-full",
+        className,
+      )}
+      {...props}
+    >
       {children}
       {showCloseButton && (
-        <DialogPrimitive.Close asChild>
-          <Button variant="outline">Close</Button>
-        </DialogPrimitive.Close>
+        <DialogCancel variant="outline" className="max-sm:hidden">
+          Close
+        </DialogCancel>
       )}
     </div>
   )
@@ -96,7 +206,11 @@ function DialogFooter({
 
 function DialogTitle({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
   return (
-    <DialogPrimitive.Title data-slot="dialog-title" className={cn("text-lg leading-none font-semibold", className)} {...props} />
+    <DialogPrimitive.Title
+      data-slot="dialog-title"
+      className={cn("text-[1.0625rem] leading-snug font-semibold max-sm:px-20 max-sm:text-balance sm:text-lg sm:leading-none", className)}
+      {...props}
+    />
   )
 }
 
@@ -112,6 +226,7 @@ function DialogDescription({ className, ...props }: React.ComponentProps<typeof 
 
 export {
   Dialog,
+  DialogCancel,
   DialogClose,
   DialogContent,
   DialogDescription,

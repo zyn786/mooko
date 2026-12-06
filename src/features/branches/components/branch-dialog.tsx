@@ -53,7 +53,7 @@ export function BranchDialog({ restaurantId, branch, trigger }: { restaurantId: 
       <Input
         id={`branch-${name}`}
         name={name}
-        className="h-11"
+        className="h-12 sm:h-11"
         aria-invalid={errors[name] ? true : undefined}
         aria-describedby={describedBy(`branch-${name}`, errors[name])}
         {...props}
@@ -64,7 +64,7 @@ export function BranchDialog({ restaurantId, branch, trigger }: { restaurantId: 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{branch ? "Edit branch" : "Add branch"}</DialogTitle>
           <DialogDescription>Address and contact details for this location.</DialogDescription>

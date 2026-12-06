@@ -19,6 +19,7 @@ import { EmptyState, ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { SEGMENTED_TRACK, segmentClass } from "@/components/ui/segmented"
 import { FeedbackCard } from "@/features/feedback/components/feedback-card"
 import { FilterMenu } from "@/features/feedback/components/filter-menu"
 import { FEEDBACK_PAGE_SIZE, getFeedbackPage, getFeedbackSummary } from "@/features/feedback/queries"
@@ -82,11 +83,7 @@ function Segment({
       href={href}
       aria-current={active ? "true" : undefined}
       aria-label={label}
-      className={cn(
-        "inline-flex min-h-12 flex-1 items-center justify-center gap-1 rounded-lg px-1.5 text-sm font-semibold min-[360px]:px-2.5 sm:gap-1.5 sm:min-h-11 whitespace-nowrap transition-colors lg:flex-none",
-        "lg:px-4",
-        active ? "bg-brand-black text-white shadow-sm" : "text-muted-foreground hover:bg-white hover:text-foreground",
-      )}
+      className={segmentClass(active, "px-1.5 min-[360px]:px-2.5 lg:flex-none")}
     >
       {children}
     </Link>
@@ -199,16 +196,11 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
       </section>
 
       <div className="rise mb-5 flex flex-wrap items-center gap-2 rounded-2xl bg-white p-2 ring-1 ring-black/[0.05] max-sm:gap-2.5 max-sm:p-2.5 [--i:2]">
-        <nav aria-label="Filter by status" className="flex basis-full flex-wrap gap-1 rounded-xl bg-muted p-1 lg:basis-auto">
+        <nav aria-label="Filter by status" className={cn(SEGMENTED_TRACK, "basis-full lg:basis-auto")}>
           <Segment href={hrefFor(filter, { status: "new" })} active={filter.status === "new"}>
             New
             {summary.unread ? (
-              <span
-                className={cn(
-                  "rounded-full px-1.5 text-xs font-bold tabular-nums",
-                  filter.status === "new" ? "bg-brand-lime text-brand-black" : "bg-brand-black text-white",
-                )}
-              >
+              <span className="rounded-full bg-brand-black px-1.5 text-xs font-bold text-white tabular-nums">
                 {summary.unread}
               </span>
             ) : null}

@@ -65,12 +65,12 @@ export function InviteDialog({ restaurantId }: { restaurantId: string }) {
   return (
     <Dialog open={open} onOpenChange={reset}>
       <DialogTrigger asChild>
-        <Button className="h-11">
+        <Button className="h-12 sm:h-11">
           <UserPlusIcon aria-hidden />
           Invite
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Invite a team member</DialogTitle>
           <DialogDescription>
@@ -85,11 +85,11 @@ export function InviteDialog({ restaurantId }: { restaurantId: string }) {
               email address:
             </p>
             <div className="flex gap-2">
-              <Input readOnly value={shareLink} className="h-11" aria-label="Sign-in link" />
+              <Input readOnly value={shareLink} className="h-12 sm:h-11" aria-label="Sign-in link" />
               <Button
                 type="button"
                 variant="outline"
-                className="h-11"
+                className="h-12 sm:h-11"
                 onClick={async () => {
                   await navigator.clipboard.writeText(shareLink)
                   setCopied(true)
@@ -100,7 +100,7 @@ export function InviteDialog({ restaurantId }: { restaurantId: string }) {
               </Button>
             </div>
             <DialogFooter>
-              <Button type="button" className="h-11" onClick={() => reset(false)}>
+              <Button type="button" className="h-12 sm:h-11" onClick={() => reset(false)}>
                 Done
               </Button>
             </DialogFooter>
@@ -115,17 +115,17 @@ export function InviteDialog({ restaurantId }: { restaurantId: string }) {
                 inputMode="email"
                 autoComplete="off"
                 required
-                className="h-11"
+                className="h-12 sm:h-11"
                 aria-invalid={errors.email ? true : undefined}
                 aria-describedby={describedBy("invite-email", errors.email)}
               />
             </FormField>
             <FormField id="invite-name" label="Name (optional)" error={errors.fullName}>
-              <Input id="invite-name" name="fullName" autoComplete="off" className="h-11" />
+              <Input id="invite-name" name="fullName" autoComplete="off" className="h-12 sm:h-11" />
             </FormField>
             <FormField id="invite-role" label="Role" hint={ROLE_HINT[role]}>
               <Select value={role} onValueChange={(v) => setRole(v as TeamRole)}>
-                <SelectTrigger id="invite-role" className="h-11 w-full">
+                <SelectTrigger id="invite-role" className="h-12 w-full sm:h-11">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

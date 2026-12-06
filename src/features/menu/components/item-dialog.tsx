@@ -10,7 +10,7 @@ import { useRequestId } from "@/lib/use-request-id"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogClose,
+  DialogCancel,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -225,6 +225,17 @@ export function ItemDialog({
   const [pending, startTransition] = useTransition()
   const request = useRequestId()
   const nameRef = useRef<HTMLInputElement>(null)
+  const dirty =
+    imageUrl !== (item?.imageUrl ?? null) ||
+    name !== (item?.name ?? "") ||
+    price !== (item ? minorToMajorInput(item.priceMinor) : "") ||
+    description !== (item?.description ?? "") ||
+    isAvailable !== (item?.isAvailable ?? true) ||
+    isVisible !== (item?.isVisible ?? true) ||
+    isFeatured !== (item?.isFeatured ?? false) ||
+    servingSize !== (item?.servingSize ?? "") ||
+    prepMinutes !== (item?.prepMinutes?.toString() ?? "") ||
+    calories !== (item?.caloriesKcal?.toString() ?? "")
   /** Set by "Add & add another": keep the pop-up open for the next item after saving. */
   const addAnother = useRef(false)
 
@@ -302,31 +313,23 @@ export function ItemDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent
-        showCloseButton={false}
         // Tablet and desktop: start in Name. Phones keep the default, so the keyboard doesn't cover the form.
         onOpenAutoFocus={(e) => {
           if (!window.matchMedia("(min-width: 640px)").matches) return
           e.preventDefault()
           nameRef.current?.focus()
         }}
-        className={cn(
-          "max-h-[94dvh] gap-0 overflow-y-auto overscroll-contain p-0 sm:max-w-xl",
-          // Phones: a full-screen sheet instead of a floating card (steady when the keyboard opens).
-          "max-sm:inset-0 max-sm:flex max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:flex-col max-sm:rounded-none max-sm:border-0",
-        )}
+        dirty={dirty}
+        // Sections pad themselves; the footer carries the bottom safe area on phones.
+        className="gap-0 p-0 sm:max-h-[94dvh] sm:max-w-xl sm:p-0"
       >
-        <DialogHeader className="px-5 pt-5 pr-14 pb-1 text-left max-sm:pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6">
-          <DialogTitle className="font-heading text-xl">{item ? "Edit item" : "Add item"}</DialogTitle>
+        <DialogHeader className="px-5 pt-6 pb-1 sm:px-6 sm:pt-5 sm:pr-14">
+          <DialogTitle className="sm:font-heading sm:text-xl">{item ? "Edit item" : "Add item"}</DialogTitle>
           <DialogDescription>Only a name and price are needed. Everything else is optional.</DialogDescription>
         </DialogHeader>
-        {/* 44px target on phones; the usual small close from 640px. */}
-        <DialogClose className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-2 grid size-11 place-items-center rounded-full text-foreground/80 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring sm:top-4 sm:right-4 sm:size-auto sm:rounded-xs sm:opacity-70 sm:hover:bg-transparent sm:hover:opacity-100">
-          <XIcon className="size-5 sm:size-4" aria-hidden />
-          <span className="sr-only">Close</span>
-        </DialogClose>
 
-        <form action={onSubmit} noValidate className="max-sm:flex max-sm:flex-1 max-sm:flex-col">
-          <div className="space-y-4 px-5 pt-4 pb-5 max-sm:flex-1 sm:px-6">
+        <form action={onSubmit} noValidate>
+          <div className="space-y-4 px-5 pt-4 pb-5 sm:px-6">
             {/* Photo beside name / category / price */}
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3">
               <div className="sm:row-span-2">
@@ -343,7 +346,7 @@ export function ItemDialog({
                     placeholder="e.g. Chicken Karahi"
                     maxLength={NAME_MAX}
                     required
-                    className="h-11"
+                    className="h-12 sm:h-11"
                     aria-invalid={errors.name ? true : undefined}
                     aria-describedby={describedBy("item-name", errors.name)}
                   />
@@ -375,7 +378,7 @@ export function ItemDialog({
                         value={price}
                         onChange={(e) => setPrice(e.target.value)}
                         required
-                        className="h-11 pl-12 tabular-nums"
+                        className="h-12 sm:h-11 pl-12 tabular-nums"
                         aria-invalid={errors.price ? true : undefined}
                         aria-describedby={describedBy("item-price", errors.price)}
                       />
@@ -425,7 +428,7 @@ export function ItemDialog({
                         onChange={(e) => setServingSize(e.target.value)}
                         placeholder="Serves 2"
                         maxLength={40}
-                        className="h-11 pl-9"
+                        className="h-12 sm:h-11 pl-9"
                         aria-invalid={errors.servingSize ? true : undefined}
                         aria-describedby={describedBy("item-serving", errors.servingSize)}
                       />
@@ -440,7 +443,7 @@ export function ItemDialog({
                       onChange={(e) => setPrepMinutes(e.target.value.replace(/\D/g, "").slice(0, 3))}
                       inputMode="numeric"
                       placeholder="15"
-                      className="h-11 pl-9 tabular-nums"
+                      className="h-12 sm:h-11 pl-9 tabular-nums"
                       aria-invalid={errors.prepMinutes ? true : undefined}
                       aria-describedby={describedBy("item-prep", errors.prepMinutes)}
                     />
@@ -454,7 +457,7 @@ export function ItemDialog({
                       onChange={(e) => setCalories(e.target.value.replace(/\D/g, "").slice(0, 5))}
                       inputMode="numeric"
                       placeholder="450"
-                      className="h-11 pl-9 tabular-nums"
+                      className="h-12 sm:h-11 pl-9 tabular-nums"
                       aria-invalid={errors.calories ? true : undefined}
                       aria-describedby={describedBy("item-calories", errors.calories)}
                     />
@@ -483,19 +486,17 @@ export function ItemDialog({
             </section>
           </div>
 
-          <DialogFooter className="sticky bottom-0 flex-row gap-2 border-t bg-background/95 px-5 py-4 backdrop-blur max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 [&>*]:flex-1 sm:[&>*]:flex-none">
-            <DialogClose asChild>
-              {/* Phones adding an item: ✕ closes, so the row has room for "Add & add another". */}
-              <Button type="button" variant="outline" className={cn("h-11 bg-white", !item && "max-sm:hidden")}>
-                Cancel
-              </Button>
-            </DialogClose>
+          <DialogFooter className="sticky bottom-0 flex-row gap-2 border-t bg-background/95 px-5 py-4 backdrop-blur sm:px-6 max-sm:mx-0 max-sm:mb-0 [&>*]:flex-1 sm:[&>*]:flex-none">
+            {/* Phones: the page sheet's Cancel (top left) closes, so the row has room for the primary. */}
+            <DialogCancel variant="outline" className="h-11 bg-white max-sm:hidden">
+              Cancel
+            </DialogCancel>
             {item ? null : (
               // type="button" so Enter in a field still means "Add item" (the form's default button).
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 bg-white"
+                className="h-12 bg-white sm:h-11"
                 disabled={pending}
                 onClick={(e) => {
                   addAnother.current = true
@@ -507,7 +508,7 @@ export function ItemDialog({
             )}
             <Button
               type="submit"
-              className="h-11"
+              className="h-12 sm:h-11"
               disabled={pending}
               onClick={() => {
                 addAnother.current = false

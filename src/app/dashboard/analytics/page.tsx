@@ -21,6 +21,7 @@ import {
 import { cn } from "cn"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
+import { SEGMENTED_TRACK, segmentClass } from "@/components/ui/segmented"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { LineChart } from "@/features/analytics/components/line-chart"
 import { RatingBars } from "@/features/analytics/components/rating-bars"
@@ -109,18 +110,13 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
 
       {/* Filters: segmented presets + custom dates, one bar. */}
       <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-2 ring-1 ring-black/[0.05] lg:flex-row lg:items-center lg:justify-between lg:pr-3">
-        <nav aria-label="Date range" className="flex flex-wrap gap-1 rounded-xl bg-muted p-1">
+        <nav aria-label="Date range" className={SEGMENTED_TRACK}>
           {PRESETS.map((preset) => (
             <Link
               key={preset}
               href={`/dashboard/analytics?range=${preset}`}
               aria-current={range.preset === preset ? "true" : undefined}
-              className={cn(
-                "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-4 text-sm font-semibold whitespace-nowrap transition-colors lg:flex-none",
-                range.preset === preset
-                  ? "bg-brand-black text-white shadow-sm"
-                  : "text-muted-foreground hover:bg-white hover:text-foreground",
-              )}
+              className={segmentClass(range.preset === preset, "lg:flex-none")}
             >
               {preset} days
             </Link>

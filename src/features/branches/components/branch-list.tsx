@@ -3,6 +3,7 @@
 import { useTransition } from "react"
 import { MapPinIcon, PencilIcon, PhoneIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
+import { cn } from "cn"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,14 +45,15 @@ export function BranchList({ restaurantId, branches }: { restaurantId: string; b
 
   return (
     // min-w-0: grid items default to min-width:auto, so a long (truncated) name would widen the page.
-    <ul className="grid gap-3 md:grid-cols-2 [&>li]:min-w-0">
+    // Phones: one inset grouped list (rows split by hairlines); cards from 640px.
+    <ul className="grid gap-3 md:grid-cols-2 [&>li]:min-w-0 max-sm:gap-0 max-sm:divide-y max-sm:overflow-hidden max-sm:rounded-2xl max-sm:bg-white max-sm:shadow-[0_1px_2px_rgb(0_0_0/0.04)] max-sm:ring-1 max-sm:ring-black/[0.05]">
       {branches.map((branch) => (
         <li key={branch.id}>
-          <Card className={branch.isActive ? "" : "opacity-70"}>
-            <CardContent className="space-y-3">
+          <Card className={cn("max-sm:rounded-none max-sm:bg-transparent max-sm:py-3.5 max-sm:shadow-none max-sm:ring-0", !branch.isActive && "opacity-70")}>
+            <CardContent className="space-y-3 max-sm:space-y-2">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="font-heading font-semibold break-words">{branch.name}</p>
+                  <p className="font-heading text-[1.0625rem] font-semibold break-words sm:text-base">{branch.name}</p>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {branch.isDefault ? <Badge>Main</Badge> : null}
                     {!branch.isActive ? <Badge variant="outline">Inactive</Badge> : null}
@@ -67,7 +69,7 @@ export function BranchList({ restaurantId, branches }: { restaurantId: string; b
                   }
                 />
               </div>
-              <div className="space-y-1 text-sm text-muted-foreground">
+              <div className="space-y-1 text-[0.9375rem] text-muted-foreground sm:text-sm">
                 {branch.address || branch.city ? (
                   <p className="flex items-start gap-2">
                     <MapPinIcon className="mt-0.5 size-4 shrink-0" aria-hidden />

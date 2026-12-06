@@ -63,12 +63,12 @@ export function CreateAccessPointDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {trigger ?? (
-          <Button className="h-11">
+          <Button className="h-12 sm:h-11">
             <PlusIcon aria-hidden /> {triggerLabel}
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>New QR code or NFC tag</DialogTitle>
           <DialogDescription>Make one per table stand, counter or tag to see where guests scan from.</DialogDescription>
@@ -80,14 +80,14 @@ export function CreateAccessPointDialog({
               name="label"
               defaultValue={defaultLabel}
               required
-              className="h-11"
+              className="h-12 sm:h-11"
               aria-invalid={errors.label ? true : undefined}
               aria-describedby={describedBy("ap-label", errors.label)}
             />
           </FormField>
           <FormField id="ap-kind" label="Type">
             <Select value={kind} onValueChange={(v) => setKind(v as "qr" | "nfc")}>
-              <SelectTrigger id="ap-kind" className="h-11 w-full">
+              <SelectTrigger id="ap-kind" className="h-12 w-full sm:h-11">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -98,7 +98,7 @@ export function CreateAccessPointDialog({
           </FormField>
           <FormField id="ap-destination" label="Opens">
             <Select value={destination} onValueChange={(v) => setDestination(v as "profile" | "menu")}>
-              <SelectTrigger id="ap-destination" className="h-11 w-full">
+              <SelectTrigger id="ap-destination" className="h-12 w-full sm:h-11">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
