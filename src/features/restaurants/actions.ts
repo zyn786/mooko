@@ -77,7 +77,7 @@ export async function updateRestaurantProfile(input: unknown): Promise<ActionRes
       google_review_url: data.googleReviewUrl,
       logo_url: data.logoUrl,
       cover_url: data.coverUrl,
-      is_published: data.isPublished,
+      ...(data.isPublished === undefined ? {} : { is_published: data.isPublished }),
     })
     .eq("id", data.restaurantId)
     .select("id")
@@ -96,6 +96,31 @@ export async function updateRestaurantProfile(input: unknown): Promise<ActionRes
   invalidatePublicRestaurant(data.restaurantId, [access.membership.restaurant.slug, data.slug])
   refresh()
   return { ok: true, message: "Profile saved." }
+}
+
+const publishSchema = z.object({ restaurantId: z.uuid(), published: z.boolean() })
+
+/** The Publish switch on the profile page: saves on its own, right away. */
+export async function setRestaurantPublished(input: unknown): Promise<ActionResult> {
+  const parsed = publishSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Invalid request." }
+  const { restaurantId, published } = parsed.data
+  const access = await requireManagerOf(restaurantId)
+  if (!access) return { ok: false, error: "You don't have permission to edit this restaurant." }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("restaurants")
+    .update({ is_published: published })
+    .eq("id", restaurantId)
+    .select("id")
+    .maybeSingle()
+  if (error) return { ok: false, error: friendlyDbError(error, "restaurant.update") }
+  if (!data) return { ok: false, error: "This restaurant can't be edited right now (it may be suspended)." }
+
+  invalidatePublicRestaurant(restaurantId, [access.membership.restaurant.slug])
+  refresh()
+  return { ok: true, message: published ? "Profile published." : "Profile hidden from guests." }
 }
 
 export async function saveBranch(input: unknown): Promise<ActionResult> {

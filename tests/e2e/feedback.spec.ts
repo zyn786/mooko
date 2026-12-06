@@ -54,7 +54,8 @@ test("guest sends private feedback; owner triages it; other owners can't see it"
   await o.goto("/dashboard/feedback")
   const card = o.getByRole("listitem").filter({ hasText: message })
   await expect(card).toBeVisible()
-  await expect(card).toContainText("2/5")
+  // Score header: big number, stars, "out of 5".
+  await expect(card).toContainText(/2\s*out of 5/)
   await expect(card).toContainText("E2E Guest")
   await expect(card.getByRole("list", { name: "What stood out" })).toHaveText("Food")
   // Owner sees the guest's photo through a signed URL that actually loads.

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 146" width="512" height="146" preserveAspectRatio="xMidYMid meet" fill="none" role="img" aria-label="MOOKO">
+  <defs>
+    <mask id="mooko-mask-left-s" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="146">
+      <rect width="512" height="146" fill="white"/>
+      <circle cx="238" cy="73" r="46" stroke="black" stroke-width="30" stroke-dasharray="64 226" stroke-dashoffset="-65.5"/>
+    </mask>
+    <mask id="mooko-mask-right-s" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="146">
+      <rect width="512" height="146" fill="white"/>
+      <circle cx="190" cy="73" r="46" stroke="black" stroke-width="30" stroke-dasharray="64 226" stroke-dashoffset="-210"/>
+    </mask>
+  </defs>
+
+  <path fill="#231F20" d="M13 16H35.5L69.5 63.5L103.5 16H126V130H104V55.5L69.5 101.5L35 55.5V130H13V16Z"/>
+
+  <g mask="url(#mooko-mask-left-s)">
+    <circle cx="190" cy="73" r="46" stroke="#C7F36B" stroke-width="22" stroke-linecap="round" transform="rotate(58.55 190 73)"/>
+  </g>
+  <g mask="url(#mooko-mask-right-s)">
+    <circle cx="238" cy="73" r="46" stroke="#C7F36B" stroke-width="22" stroke-linecap="round" transform="rotate(238.55 238 73)"/>
+  </g>
+
+  <path fill="#231F20" d="M302 16H325V61L361 16H390.5L352.5 61.5L391.5 130H364.5L337.5 80L325 94.5V130H302V16Z"/>
+  <circle cx="437.5" cy="73" r="46.5" stroke="#231F20" stroke-width="22.5"/>
+</svg>

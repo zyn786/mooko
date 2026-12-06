@@ -49,16 +49,21 @@ export async function DashboardChrome() {
 
   return (
     <>
-      {/* Phones/tablets: iOS-style bar with the restaurant (switcher) on the left. The Mooko logo
-          lives in the More sheet and the desktop sidebar. */}
+      {/* Phones/tablets: iOS-style bar with the restaurant (switcher) on the left and a static
+          Mooko logo on the right. */}
       <header className="safe-pt sticky top-0 z-30 border-b border-border print:hidden bg-background lg:hidden">
         <div className="safe-px flex h-13 items-center justify-between gap-2">
           {active ? (
-            <RestaurantSwitcher options={options} activeId={active.restaurant.id} variant="bar" />
+            <>
+              <RestaurantSwitcher options={options} activeId={active.restaurant.id} variant="bar" />
+              <Link href="/dashboard" aria-label="Dashboard home" className="pressable relative hit-target shrink-0">
+                <Logo still className="text-lg" />
+              </Link>
+            </>
           ) : (
             <>
               <Link href="/dashboard" aria-label="Dashboard home" className="pressable relative hit-target">
-                <Logo />
+                <Logo still />
               </Link>
               <MobileNav groups={groups} badges={badges} header={navHeader} footer={footer} />
             </>

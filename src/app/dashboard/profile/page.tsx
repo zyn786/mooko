@@ -1,35 +1,27 @@
 import { createHash } from "node:crypto"
 import type { Metadata } from "next"
-import Link from "next/link"
 import { Suspense } from "react"
-import { ClockIcon, LayoutListIcon, Share2Icon, StoreIcon, WifiIcon, type LucideIcon } from "lucide-react"
 import { z } from "zod"
-import { cn } from "cn"
 import { LivePreview } from "@/components/dashboard/live-preview"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { SettingsBack } from "@/components/dashboard/settings-back"
-import { ViewPublicPage } from "@/components/dashboard/view-public-page"
 import { HoursForm } from "@/features/public-page/components/hours-form"
 import { SectionsForm } from "@/features/public-page/components/sections-form"
 import { SocialsForm } from "@/features/public-page/components/socials-form"
 import { WifiForm } from "@/features/public-page/components/wifi-form"
 import { getPageExtras } from "@/features/public-page/dashboard-queries"
-import { parseOpeningHours } from "@/features/public-page/hours"
-import { parseSections } from "@/features/public-page/schemas"
+import { DAYS, parseOpeningHours } from "@/features/public-page/hours"
+import { parseSections, SECTION_KEYS } from "@/features/public-page/schemas"
 import { ProfileForm } from "@/features/restaurants/components/profile-form"
+import { ProfileSections } from "@/features/restaurants/components/profile-sections"
+import { PublishCard } from "@/features/restaurants/components/publish-card"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getBusinessCategories, getRestaurant } from "@/features/restaurants/queries"
+import { PROFILE_SECTIONS } from "@/features/restaurants/schemas"
 
 export const metadata: Metadata = { title: "Restaurant profile" }
 
-const TABS: { key: string; label: string; hint: string; icon: LucideIcon }[] = [
-  { key: "details", label: "Details", hint: "Name, photos, contact and publishing", icon: StoreIcon },
-  { key: "hours", label: "Hours", hint: "When you're open", icon: ClockIcon },
-  { key: "wifi", label: "Wi-Fi", hint: "Guest network and password", icon: WifiIcon },
-  { key: "social", label: "Social", hint: "Instagram, Facebook and more", icon: Share2Icon },
-  { key: "sections", label: "Page sections", hint: "What guests see on your page", icon: LayoutListIcon },
-]
-const tabSchema = z.enum(["details", "hours", "wifi", "social", "sections"]).catch("details")
+const tabSchema = z.enum(PROFILE_SECTIONS)
 
 export default function ProfilePage({ searchParams }: PageProps<"/dashboard/profile">) {
   return (
@@ -44,7 +36,8 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
   if (access.kind === "no-restaurant") return <NoRestaurantState isAdmin={access.ctx.isAdmin} />
   if (access.kind === "forbidden") return <ForbiddenState />
 
-  const tab = tabSchema.parse((await searchParams).tab)
+  // ?tab= opens that section (phones: that row; wide screens: that tab).
+  const picked = tabSchema.safeParse((await searchParams).tab)
   const [restaurant, categories, extras] = await Promise.all([
     getRestaurant(access.active.restaurant.id),
     getBusinessCategories(),
@@ -54,81 +47,67 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
 
   const editable = restaurant.status === "pending" || restaurant.status === "active"
   const live = restaurant.status === "active" && restaurant.is_published
-  const current = TABS.find((t) => t.key === tab)!
+
+  const hours = parseOpeningHours(restaurant.opening_hours)
+  const openDays = DAYS.filter((d) => hours[d]?.length).length
+  const sections = parseSections(restaurant.section_visibility)
+  const shown = SECTION_KEYS.filter((k) => sections[k]).length
+  const socials = Object.values(extras.socials).filter(Boolean).length
+  const missing = [restaurant.logo_url, restaurant.cover_url, restaurant.phone, restaurant.address, restaurant.description]
+    .filter((v) => !v).length
 
   return (
     <div className="flex gap-8">
       <div className="min-w-0 flex-1">
         <SettingsBack />
-        <PageHeader
-          title="Restaurant profile"
-          description="What guests see when they scan your QR code."
-          actions={live ? <ViewPublicPage slug={restaurant.slug} /> : null}
-        />
+        <PageHeader title="Restaurant profile" description="What guests see when they scan your QR code." />
 
         {editable ? (
           <>
-            <nav
-              aria-label="Profile sections"
-              className="rise no-scrollbar sticky top-[calc(3.25rem+1px+env(safe-area-inset-top))] z-20 -mx-5 mb-6 flex gap-1.5 overflow-x-auto bg-background px-5 py-2 lg:static lg:top-0 lg:mx-0 lg:bg-transparent lg:px-0 [--i:1]"
-            >
-              {TABS.map(({ key, label, icon: Icon }) => (
-                <Link
-                  key={key}
-                  href={key === "details" ? "/dashboard/profile" : `/dashboard/profile?tab=${key}`}
-                  scroll={false}
-                  aria-current={tab === key ? "page" : undefined}
-                  className={cn(
-                    "pressable inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold",
-                    tab === key
-                      ? "bg-brand-black text-white shadow-sm"
-                      : "bg-white text-muted-foreground border hover:text-foreground",
-                  )}
-                >
-                  <Icon className="size-4" aria-hidden />
-                  {label}
-                </Link>
-              ))}
-            </nav>
-
-            <p className="sr-only" aria-live="polite">
-              {current.label}: {current.hint}
-            </p>
-
-            {/* key: replay the entrance when switching tabs */}
-            <div key={tab} className="rise max-w-3xl">
-              {tab === "details" ? (
-                <ProfileForm
-                  canPublishNow={restaurant.status === "active"}
-                  categories={categories}
-                  defaults={{
-                    restaurantId: restaurant.id,
-                    name: restaurant.name,
-                    slug: restaurant.slug,
-                    description: restaurant.description ?? "",
-                    categoryId: restaurant.category_id ?? "",
-                    phone: restaurant.phone ?? "",
-                    email: restaurant.email ?? "",
-                    website: restaurant.website ?? "",
-                    address: restaurant.address ?? "",
-                    city: restaurant.city ?? "",
-                    googleMapsUrl: restaurant.google_maps_url ?? "",
-                    googleReviewUrl: restaurant.google_review_url ?? "",
-                    logoUrl: restaurant.logo_url ?? "",
-                    coverUrl: restaurant.cover_url ?? "",
-                    isPublished: restaurant.is_published,
-                  }}
-                />
-              ) : null}
-              {tab === "hours" ? (
-                <HoursForm restaurantId={restaurant.id} initial={parseOpeningHours(restaurant.opening_hours)} />
-              ) : null}
-              {tab === "wifi" ? <WifiForm restaurantId={restaurant.id} initial={extras.wifi} /> : null}
-              {tab === "social" ? <SocialsForm restaurantId={restaurant.id} initial={extras.socials} /> : null}
-              {tab === "sections" ? (
-                <SectionsForm restaurantId={restaurant.id} initial={parseSections(restaurant.section_visibility)} />
-              ) : null}
-            </div>
+            <PublishCard
+              restaurantId={restaurant.id}
+              slug={restaurant.slug}
+              published={restaurant.is_published}
+              canPublishNow={restaurant.status === "active"}
+            />
+            <ProfileSections
+              initial={picked.success ? picked.data : "details"}
+              opened={picked.success}
+              status={{
+                details: missing ? `${missing} ${missing === 1 ? "field" : "fields"} to fill in` : "All filled in",
+                hours: openDays === 0 ? "Not set" : openDays === 7 ? "Open every day" : `Open ${openDays} days a week`,
+                wifi: extras.wifi ? `${extras.wifi.ssid}${extras.wifi.isVisible ? "" : " · hidden"}` : "Not set",
+                social: socials ? `${socials} ${socials === 1 ? "link" : "links"}` : "None yet",
+                sections: `${shown} of ${SECTION_KEYS.length} shown`,
+              }}
+              panels={{
+                details: (
+                  <ProfileForm
+                    categories={categories}
+                    defaults={{
+                      restaurantId: restaurant.id,
+                      name: restaurant.name,
+                      slug: restaurant.slug,
+                      description: restaurant.description ?? "",
+                      categoryId: restaurant.category_id ?? "",
+                      phone: restaurant.phone ?? "",
+                      email: restaurant.email ?? "",
+                      website: restaurant.website ?? "",
+                      address: restaurant.address ?? "",
+                      city: restaurant.city ?? "",
+                      googleMapsUrl: restaurant.google_maps_url ?? "",
+                      googleReviewUrl: restaurant.google_review_url ?? "",
+                      logoUrl: restaurant.logo_url ?? "",
+                      coverUrl: restaurant.cover_url ?? "",
+                    }}
+                  />
+                ),
+                hours: <HoursForm restaurantId={restaurant.id} initial={hours} />,
+                wifi: <WifiForm restaurantId={restaurant.id} initial={extras.wifi} />,
+                social: <SocialsForm restaurantId={restaurant.id} initial={extras.socials} />,
+                sections: <SectionsForm restaurantId={restaurant.id} initial={sections} />,
+              }}
+            />
           </>
         ) : (
           <p className="rounded-xl border bg-white p-6 text-muted-foreground">

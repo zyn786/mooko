@@ -77,25 +77,35 @@ export function FeedbackCard({
         entry.status === "archived" && "opacity-75",
       )}
     >
-      <CardContent className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 px-4 py-3.5 sm:gap-x-4">
-        <div className="col-span-2 min-w-0 sm:col-span-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <Stars value={entry.overall} label="Overall" />
-            <span className="text-sm font-semibold tabular-nums">{entry.overall}/5</span>
-            {entry.status === "new" ? <Badge>New</Badge> : null}
-            {low && entry.status !== "archived" ? (
-              <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">
-                Needs attention
-              </Badge>
-            ) : null}
-            {entry.status === "archived" ? <Badge variant="outline">Archived</Badge> : null}
-            <time className="ml-auto text-xs text-muted-foreground tabular-nums" dateTime={entry.createdAt}>
-              {dateFormat.format(new Date(entry.createdAt))}
-            </time>
+      <CardContent className="flex flex-col p-0">
+        <div className="min-w-0 px-4 pt-3.5 pb-3">
+          {/* Score left, status + time right: the two things an owner scans first. */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="font-heading text-2xl leading-none font-bold tabular-nums">{entry.overall}</span>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <Stars value={entry.overall} label="Overall" />
+                <span className="text-xs text-muted-foreground">out of 5</span>
+              </div>
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-1">
+              <time className="text-xs text-muted-foreground tabular-nums" dateTime={entry.createdAt}>
+                {dateFormat.format(new Date(entry.createdAt))}
+              </time>
+              <div className="flex flex-wrap justify-end gap-1">
+                {entry.status === "new" ? <Badge>New</Badge> : null}
+                {low && entry.status !== "archived" ? (
+                  <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">
+                    Needs attention
+                  </Badge>
+                ) : null}
+                {entry.status === "archived" ? <Badge variant="outline">Archived</Badge> : null}
+              </div>
+            </div>
           </div>
 
           {sub.length ? (
-            <dl className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+            <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
               {sub.map(([label, value]) => (
                 <div key={label} className="flex items-center gap-1.5">
                   <dt className="text-muted-foreground">{label}</dt>
@@ -132,68 +142,72 @@ export function FeedbackCard({
             </a>
           ) : null}
 
-          {contact ? (
-            <p className="mt-2 text-xs break-all text-muted-foreground">
-              {[entry.contactName, entry.contactEmail, entry.contactPhone ? formatPhoneForDisplay(entry.contactPhone) : null]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          ) : null}
         </div>
 
-        {/* Phones: reply buttons and status actions share one row. */}
-        {contact ? (
-          <div className="col-start-1 flex min-w-0 flex-wrap items-center gap-1.5">
-            {entry.contactPhone ? (
-              <>
-                <Button asChild size="sm" variant="outline" className="h-10 bg-white lg:h-9">
-                  <a href={whatsappUrl(entry.contactPhone)} target="_blank" rel="noopener noreferrer">
-                    <MessageCircleIcon aria-hidden /> WhatsApp
-                  </a>
-                </Button>
-                <Button asChild size="sm" variant="outline" className="h-10 bg-white lg:h-9">
-                  <a href={`tel:${entry.contactPhone}`} title={formatPhoneForDisplay(entry.contactPhone)}>
-                    <PhoneIcon aria-hidden /> Call
-                  </a>
-                </Button>
-              </>
-            ) : null}
-            {entry.contactEmail ? (
-              <Button asChild size="sm" variant="outline" className="h-10 bg-white lg:h-9">
-                <a href={`mailto:${entry.contactEmail}?subject=${subject}`} title={entry.contactEmail}>
-                  <MailIcon aria-hidden /> Email
-                </a>
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-
+        {/* Footer: who left it, how to reply, and triage — one band so contact and actions read together. */}
         {readOnly ? null : (
-          <div className="col-start-2 flex shrink-0 flex-wrap items-center justify-end gap-1.5 self-end sm:row-start-1 sm:self-start sm:pt-0.5">
-            {entry.status === "new" ? (
-              <Button size="sm" className="h-10 lg:h-9" disabled={pending} onClick={() => setStatus("reviewed")}>
-                <CheckIcon aria-hidden /> Mark reviewed
-              </Button>
+          <div className="flex flex-col gap-2.5 border-t bg-muted/40 px-4 py-3">
+            {contact ? (
+              <div className="min-w-0 text-sm">
+                {entry.contactName ? <p className="truncate font-semibold">{entry.contactName}</p> : null}
+                <p className="text-xs break-all text-muted-foreground">
+                  {[entry.contactPhone ? formatPhoneForDisplay(entry.contactPhone) : null, entry.contactEmail]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
             ) : null}
-            {entry.status !== "archived" ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-10 lg:h-9"
-                disabled={pending}
-                onClick={() => setStatus("archived")}
-                aria-label="Archive"
-                title="Archive"
-              >
-                <ArchiveIcon aria-hidden />
-                <span className="sr-only">Archive</span>
-              </Button>
-            ) : null}
-            {entry.status !== "new" ? (
-              <Button size="sm" variant="ghost" className="h-10 lg:h-9" disabled={pending} onClick={() => setStatus("new")}>
-                <RotateCcwIcon aria-hidden /> Mark as new
-              </Button>
-            ) : null}
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {contact && entry.contactPhone ? (
+                <>
+                  <Button asChild size="sm" variant="outline" className="h-10 bg-white lg:h-9">
+                    <a href={whatsappUrl(entry.contactPhone)} target="_blank" rel="noopener noreferrer">
+                      <MessageCircleIcon aria-hidden /> WhatsApp
+                    </a>
+                  </Button>
+                  <Button asChild size="sm" variant="outline" className="h-10 bg-white lg:h-9">
+                    <a href={`tel:${entry.contactPhone}`} title={formatPhoneForDisplay(entry.contactPhone)}>
+                      <PhoneIcon aria-hidden /> Call
+                    </a>
+                  </Button>
+                </>
+              ) : null}
+              {contact && entry.contactEmail ? (
+                <Button asChild size="sm" variant="outline" className="h-10 bg-white lg:h-9">
+                  <a href={`mailto:${entry.contactEmail}?subject=${subject}`} title={entry.contactEmail}>
+                    <MailIcon aria-hidden /> Email
+                  </a>
+                </Button>
+              ) : null}
+
+              {/* Triage sits at the far end so replying and status changes stay visually apart. */}
+              <div className="ml-auto flex items-center gap-1.5">
+                {entry.status === "new" ? (
+                  <Button size="sm" className="h-10 lg:h-9" disabled={pending} onClick={() => setStatus("reviewed")}>
+                    <CheckIcon aria-hidden /> Mark reviewed
+                  </Button>
+                ) : null}
+                {entry.status !== "new" ? (
+                  <Button size="sm" variant="ghost" className="h-10 lg:h-9" disabled={pending} onClick={() => setStatus("new")}>
+                    <RotateCcwIcon aria-hidden /> Mark as new
+                  </Button>
+                ) : null}
+                {entry.status !== "archived" ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="size-10 p-0 lg:size-9"
+                    disabled={pending}
+                    onClick={() => setStatus("archived")}
+                    aria-label="Archive"
+                    title="Archive"
+                  >
+                    <ArchiveIcon aria-hidden />
+                  </Button>
+                ) : null}
+              </div>
+            </div>
           </div>
         )}
       </CardContent>

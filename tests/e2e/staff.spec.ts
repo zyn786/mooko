@@ -20,9 +20,10 @@ test("staff land on the availability board and only see Menu and Feedback", asyn
   await expect(page.getByRole("button", { name: /Add category|Add item|Edit/ })).toHaveCount(0)
   await noHorizontalOverflow(page)
 
-  const more = page.getByRole("navigation", { name: "Quick navigation" }).getByRole("button", { name: "More" })
-  if (await more.isVisible()) await more.click()
-  const nav = page.getByRole("navigation", { name: "Dashboard" }).first()
+  // Phones/tablets: the tab bar (its "More" sheet lists only pages the tabs don't show: none for
+  // staff). Wide screens: the sidebar.
+  const tabs = page.getByRole("navigation", { name: "Quick navigation" })
+  const nav = (await tabs.isVisible()) ? tabs : page.getByRole("navigation", { name: "Dashboard" }).first()
   await expect(nav.getByRole("link")).toHaveText([/Menu/, /Feedback/])
 })
 

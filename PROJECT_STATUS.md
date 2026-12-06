@@ -1,6 +1,11 @@
 # Mooko — Project Status
 
-_Last updated: 2026-12-06_
+_Last updated: 2026-12-07_
+
+> **Profile page (2026-12-07):** Publish switch moved out of the Details form into its own
+> card (saves at once via `setRestaurantPublished`, shows View/copy link when live). Sections:
+> tabs on wide screens, collapsible rows with status on phones; `?tab=` opens one. Feedback
+> card reworked (score header, contact + actions footer). Static logo in phone header.
 
 > **UI (2026-12-06):** phone UI refinement (`docs/UI_REFINEMENT.md`) phases 1–6 done on
 > `production-readiness`, then aligned with the owner's base design `docs/DESIGN_BASE.md`

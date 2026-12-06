@@ -90,7 +90,8 @@ test.describe("owner", () => {
 
   test("edits the profile and the change persists", async ({ page }) => {
     const description = `Fresh coffee, test run ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
-    await page.goto("/dashboard/profile")
+    // Phones open the section list at /dashboard/profile; Details is its own screen.
+    await page.goto("/dashboard/profile?tab=details")
     const save = page.getByRole("button", { name: "Save changes" })
     await fillStable(page.getByLabel("Description"), description, save)
     await save.click()
@@ -101,7 +102,8 @@ test.describe("owner", () => {
   })
 
   test("rejects an invalid slug with a field error", async ({ page }) => {
-    await page.goto("/dashboard/profile")
+    // Phones open the section list at /dashboard/profile; Details is its own screen.
+    await page.goto("/dashboard/profile?tab=details")
     const save = page.getByRole("button", { name: "Save changes" })
     await fillStable(page.getByLabel("Web address"), "Not Valid!", save)
     await save.click()

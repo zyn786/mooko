@@ -6,11 +6,20 @@ import { cn } from "cn"
  * Height 1em so it scales with surrounding text ("Powered by", headers…).
  * `inverted` for dark backgrounds: invert swaps black→white, hue-rotate(180°)
  * puts the lime back on the wheel after the invert.
+ * `still` uses /logo/logo-static.svg (rings fully drawn, no animation) for always-visible chrome.
  */
-export function Logo({ className, inverted = false }: { className?: string; inverted?: boolean }) {
+export function Logo({
+  className,
+  inverted = false,
+  still = false,
+}: {
+  className?: string
+  inverted?: boolean
+  still?: boolean
+}) {
   return (
     <Image
-      src="/logo/logo.svg"
+      src={still ? "/logo/logo-static.svg" : "/logo/logo.svg"}
       alt="Mooko"
       width={512}
       height={146}

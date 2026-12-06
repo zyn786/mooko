@@ -52,7 +52,7 @@ Authentication → Emails → SMTP settings:
 | Port          | `465`                                  |
 | Username      | `resend`                               |
 | Password      | a Resend API key (sending access only) |
-| Sender email  | `hello@mooko.app`                      |
+| Sender email  | `support@mooko.app`                    |
 | Sender name   | `Mooko`                                |
 
 Without custom SMTP, Supabase's built-in mailer only delivers to project team members and is

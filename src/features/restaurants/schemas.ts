@@ -3,6 +3,13 @@ import { requestIdSchema } from "@/lib/idempotency"
 import { optionalEmail, optionalHttpsUrl, optionalPhone, optionalText } from "@/lib/validation"
 import { isValidSlug, SLUG_PATTERN, RESERVED_SLUGS } from "./slug"
 
+/**
+ * Profile page sections (?tab=). Lives here, not in the "use client" profile-sections module:
+ * a server component importing a value from a client module gets a client reference, not the array.
+ */
+export const PROFILE_SECTIONS = ["details", "hours", "wifi", "social", "sections"] as const
+export type ProfileSectionKey = (typeof PROFILE_SECTIONS)[number]
+
 export const slugSchema = z
   .string()
   .trim()
@@ -32,7 +39,8 @@ export const restaurantProfileSchema = z.object({
   googleReviewUrl: optionalHttpsUrl("Google review link"),
   logoUrl: optionalHttpsUrl("Logo"),
   coverUrl: optionalHttpsUrl("Cover image"),
-  isPublished: z.boolean(),
+  /** Not sent by the profile form: publishing saves on its own (setRestaurantPublished). */
+  isPublished: z.boolean().optional(),
 })
 
 export type RestaurantProfileInput = z.input<typeof restaurantProfileSchema>

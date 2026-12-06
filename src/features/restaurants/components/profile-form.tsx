@@ -3,7 +3,7 @@
 import { useTransition } from "react"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { EyeOffIcon, GlobeIcon, Loader2Icon, StarIcon } from "lucide-react"
+import { Loader2Icon, StarIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { describedBy, FormField } from "@/components/form-field"
@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import type { z } from "zod"
 import { updateRestaurantProfile } from "../actions"
@@ -23,12 +22,9 @@ type Output = z.output<typeof restaurantProfileSchema>
 export function ProfileForm({
   defaults,
   categories,
-  canPublishNow,
 }: {
   defaults: RestaurantProfileInput
   categories: { id: string; name: string }[]
-  /** Approved restaurants go live as soon as they are published. */
-  canPublishNow: boolean
 }) {
   const [pending, startTransition] = useTransition()
   const form = useForm<RestaurantProfileInput, unknown, Output>({
@@ -80,7 +76,6 @@ export function ProfileForm({
     </FormField>
   )
 
-  const published = useWatch({ control, name: "isPublished" })
   const [name, logoUrl, coverUrl] = useWatch({ control, name: ["name", "logoUrl", "coverUrl"] })
   const description = useWatch({ control, name: "description" }) ?? ""
   const slugHint =
@@ -88,40 +83,6 @@ export function ProfileForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
-      <Controller
-        control={control}
-        name="isPublished"
-        render={({ field }) => (
-          <label
-            className={cn(
-              "rise flex cursor-pointer items-center gap-4 rounded-2xl px-4 py-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 transition-colors sm:px-6 sm:py-5 [--i:1]",
-              field.value ? "bg-brand-lime/35 ring-brand-lime-strong/40" : "bg-white ring-black/[0.05]",
-            )}
-          >
-            <span
-              aria-hidden
-              className={cn(
-                "grid size-11 shrink-0 place-items-center rounded-xl",
-                field.value ? "bg-brand-black text-brand-lime" : "bg-muted text-muted-foreground",
-              )}
-            >
-              {field.value ? <GlobeIcon className="size-5" /> : <EyeOffIcon className="size-5" />}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">Publish profile</span>
-              <span className="block text-sm text-muted-foreground">
-                {!canPublishNow
-                  ? "Your page goes live once Mooko approves your restaurant."
-                  : field.value
-                    ? "On: anyone with your QR code or link can see your page."
-                    : "Off: guests can't see your page. Turn on and save to go live."}
-              </span>
-            </span>
-            <Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Publish profile" />
-          </label>
-        )}
-      />
-
       <Card className="rise [--i:2]">
         <CardHeader>
           <CardTitle>Brand</CardTitle>
@@ -286,7 +247,6 @@ export function ProfileForm({
           ) : (
             <span className="text-brand-black/70">
               All changes saved
-              {published && canPublishNow ? " · your page is live" : ""}
             </span>
           )}
         </p>

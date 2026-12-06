@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { adminClient, AUTH_FILES, E2E, fillStable } from "./support/fixtures"
+import { adminClient, AUTH_FILES, E2E, fillStable, openUntilVisible } from "./support/fixtures"
 
 test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
 
@@ -94,8 +94,13 @@ test.describe("owner → visitor", () => {
     const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
     const ownerPage = await owner.newPage()
     await ownerPage.goto("/dashboard/profile")
-    // Tabs: Wi-Fi lives on its own tab now.
-    await ownerPage.getByRole("navigation", { name: "Profile sections" }).getByRole("link", { name: "Wi-Fi" }).click()
+    // Wi-Fi: a tab on wide screens (lg, 1024px+), a collapsible row ("Wi-Fi" + status) on
+    // phones/tablets. Pick by viewport: the content streams in, so isVisible() can race it.
+    const wide = (ownerPage.viewportSize()?.width ?? 0) >= 1024
+    await openUntilVisible(
+      wide ? ownerPage.getByRole("tab", { name: "Wi-Fi" }) : ownerPage.getByRole("button", { name: /^Wi-Fi/ }),
+      ownerPage.getByLabel("Network name (SSID)"),
+    )
     await expect(ownerPage).toHaveURL(/tab=wifi/)
 
     await fillStable(ownerPage.getByLabel("Network name (SSID)"), "E2E-Guest")
