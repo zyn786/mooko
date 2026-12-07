@@ -93,7 +93,7 @@ _Last updated: 2026-12-07_
 | UI/UX spec | 🟡 Received | 2026-12-01 | `docs/UI_UX_SPEC.md`, gaps in `docs/UI_UX_GAP_ANALYSIS.md` |
 | 12 Subscriptions | ✅ Done | 2026-12-03 | Trial + manual payments; hardened in Phase 10 |
 | 10 Security / E2E | ✅ Done | 2026-12-07 | See Phase 10 report below |
-| 11 Production | 🟡 Perf re-check done, deploy awaits owner | 2026-12-07 | Lighthouse gate 13/13 pass incl. dashboard profile/feedback (`docs/audit/performance.md`); needs Mumbai project, cron secrets, domain |
+| 11 Production | 🟡 Pre-deploy checks done, deploy awaits owner | 2026-12-07 | Lighthouse gate 13/13 pass incl. dashboard profile/feedback (`docs/audit/performance.md`); `pnpm smoke` staging 20/20; advisors: no new findings (SECURITY DEFINER warnings accepted D30/D32, 19 "unused index" INFO kept — staging traffic too low to judge, FK indexes on purpose; leaked-password protection = prod checklist). Needs Mumbai project, cron secrets, domain |
 | Readiness 8 Speed | ✅ Done | 2026-12-05 | Branch `production-readiness`; `docs/audit/performance.md` |
 | Readiness 9 Testing | ✅ Done | 2026-12-05 | Cross-browser, responsive, journeys, stress; `docs/audit/testing.md` |
 
