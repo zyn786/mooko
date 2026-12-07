@@ -202,7 +202,7 @@ Insert via RPC `submit_feedback` (rate-limited by `ip_hash` + restaurant).
 **access_points** — `id`, `restaurant_id`, `branch_id`, `code text unique`
 (10 chars, random), `kind access_point_kind`, `label`, `destination text default
 'profile'` (`profile|menu|loyalty|feedback`), `is_active`, `scan_count bigint`,
-`last_scanned_at`, timestamps. Public URL: `https://mooko.app/t/{code}`.
+`last_scanned_at`, timestamps. Public URL: `https://mooko.app/b/{slug}/{code}` (D38; older `https://mooko.app/t/{code}` links keep working).
 
 ### Platform
 

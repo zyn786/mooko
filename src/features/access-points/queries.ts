@@ -4,7 +4,8 @@ import { resolveRange } from "@/features/analytics/range"
 import { qrSvgDataUrl } from "@/lib/qr"
 import { createClient } from "@/lib/supabase/server"
 
-export const accessPointUrl = (code: string) => `${appUrl}/t/${code}`
+/** Link printed in QR codes and written to NFC tags. Old `/t/<code>` links keep working too. */
+export const accessPointUrl = (slug: string, code: string) => `${appUrl}/b/${slug}/${code}`
 
 export type AccessPoint = {
   id: string
@@ -47,7 +48,7 @@ export async function countActiveAccessPoints(restaurantId: string): Promise<num
   return count ?? 0
 }
 
-export async function getAccessPoints(restaurantId: string): Promise<AccessPoint[]> {
+export async function getAccessPoints(restaurantId: string, slug: string): Promise<AccessPoint[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("access_points")
@@ -60,14 +61,14 @@ export async function getAccessPoints(restaurantId: string): Promise<AccessPoint
     (data ?? []).map(async (ap) => ({
       id: ap.id,
       code: ap.code,
-      url: accessPointUrl(ap.code),
+      url: accessPointUrl(slug, ap.code),
       label: ap.label,
       kind: ap.kind as "qr" | "nfc",
       destination: ap.destination as "profile" | "menu",
       isActive: ap.is_active,
       scanCount: ap.scan_count,
       lastScannedAt: ap.last_scanned_at,
-      qrDataUrl: await qrSvgDataUrl(accessPointUrl(ap.code)),
+      qrDataUrl: await qrSvgDataUrl(accessPointUrl(slug, ap.code)),
     })),
   )
 }

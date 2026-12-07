@@ -24,7 +24,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/q
     .maybeSingle()
   if (!ap) return new NextResponse("Not found", { status: 404 })
 
-  const url = accessPointUrl(ap.code)
+  const url = accessPointUrl(ap.restaurant.slug, ap.code)
   const filename = `mooko-${ap.restaurant.slug}-${slugify(ap.label) || ap.code}.${format}`
   const headers = {
     "Content-Disposition": `attachment; filename="${filename}"`,

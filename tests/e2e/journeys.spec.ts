@@ -101,7 +101,9 @@ test("owner: sign up → set up restaurant → first menu item → QR code → p
     await dialog.getByRole("button", { name: "Create" }).click()
     const card = page.getByRole("list", { name: "Your codes" }).getByRole("listitem").filter({ hasText: "Table 1" })
     await expect(card).toBeVisible({ timeout: 15_000 })
-    const code = (await card.locator("code").textContent())!.trim().split("/t/")[1]!
+    // Printed link: /b/<slug>/<code>; scan it exactly as printed.
+    const scanPath = new URL((await card.locator("code").textContent())!.trim()).pathname
+    expect(scanPath).toMatch(new RegExp(`^/b/${slug}/[a-hj-km-np-z2-9]{10}$`))
 
     // Download the card image
     const pngHref = await card.getByRole("link", { name: "PNG" }).getAttribute("href")
@@ -116,7 +118,7 @@ test("owner: sign up → set up restaurant → first menu item → QR code → p
     // A guest scanning it lands on the live menu-ready page
     const guest = await browser.newContext()
     const g = await guest.newPage()
-    await g.goto(`/t/${code}`)
+    await g.goto(scanPath)
     await expect(g).toHaveURL(new RegExp(`/b/${slug}$`))
     await g.getByRole("link", { name: "View menu" }).click()
     await expect(g.getByText("Doodh Patti")).toBeVisible()
@@ -227,7 +229,7 @@ test("V1 journey: admin creates → owner sets up → guest scans and gives feed
     await dialog.getByRole("button", { name: "Create" }).click()
     const qr = o.getByRole("list", { name: "Your codes" }).getByRole("listitem").filter({ hasText: "Table 1" })
     await expect(qr).toBeVisible({ timeout: 15_000 })
-    const code = (await qr.locator("code").textContent())!.trim().split("/t/")[1]!
+    const scanPath = new URL((await qr.locator("code").textContent())!.trim()).pathname
     const png = await o.request.get((await qr.getByRole("link", { name: "PNG" }).getAttribute("href"))!)
     expect(png.status()).toBe(200)
 
@@ -236,7 +238,7 @@ test("V1 journey: admin creates → owner sets up → guest scans and gives feed
     // Google is outside the test: answer the review link locally.
     await guest.route(/^https:\/\/g\.page\//, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "ok" }))
     const g = await guest.newPage()
-    await g.goto(`/t/${code}`)
+    await g.goto(scanPath)
     await expect(g).toHaveURL(new RegExp(`/b/${slug}$`))
     await expect(g.getByRole("heading", { level: 1 })).toContainText(name)
 

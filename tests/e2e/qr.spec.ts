@@ -19,7 +19,8 @@ test("QR code lifecycle: create, download, scan, retarget, deactivate", async ({
   await expect(card).toBeVisible({ timeout: 15_000 })
   await expect(card).toContainText("0 scans")
   const url = (await card.locator("code").textContent())!.trim()
-  const code = url.split("/t/")[1]!
+  // Printed link carries the restaurant's web address: /b/<slug>/<code>
+  const code = url.split(`/b/${E2E.restaurantSlug}/`)[1]!
   expect(code).toMatch(/^[a-hj-km-np-z2-9]{10}$/)
 
   // Downloads (authenticated)
@@ -39,22 +40,27 @@ test("QR code lifecycle: create, download, scan, retarget, deactivate", async ({
   // Guest scans → restaurant page, scan counted
   const guest = await browser.newContext()
   const g = await guest.newPage()
-  await g.goto(`/t/${code}`)
+  await g.goto(`/b/${E2E.restaurantSlug}/${code}`)
   await expect(g).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}$`))
   await o.reload()
   await expect(o.getByRole("list", { name: "Your codes" }).getByRole("listitem").filter({ hasText: label })).toContainText("1 scan")
+  // Older prints (/t/<code>) and a stale web address in the link still reach this restaurant.
+  await g.goto(`/t/${code}`)
+  await expect(g).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}$`))
+  await g.goto(`/b/old-name-${Date.now().toString(36)}/${code}`)
+  await expect(g).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}$`))
 
   // Retarget to the menu
   await o.getByRole("combobox", { name: `${label} opens` }).click()
   await o.getByRole("option", { name: "Opens menu" }).click()
   await expect(o.getByText("Saved.").first()).toBeVisible({ timeout: 15_000 })
-  await g.goto(`/t/${code}`)
+  await g.goto(`/b/${E2E.restaurantSlug}/${code}`)
   await expect(g).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}/menu$`))
 
   // Deactivate → "code not active"
   await o.getByRole("switch", { name: `${label} active` }).click()
   await expect(o.getByText(/Deactivated/)).toBeVisible({ timeout: 15_000 })
-  await g.goto(`/t/${code}`)
+  await g.goto(`/b/${E2E.restaurantSlug}/${code}`)
   await expect(g.getByRole("heading", { name: /isn.t active/ })).toBeVisible()
 
   // Remove for good (confirmed): the card disappears and the link stays dead.
@@ -75,6 +81,13 @@ test("unknown and malformed codes show 'code not active'", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /isn.t active/ })).toBeVisible()
   await page.goto("/t/..%2F..%2Fetc")
   await expect(page.getByRole("heading", { name: /isn.t active/ })).toBeVisible()
+  await page.goto(`/b/${E2E.restaurantSlug}/zzzzzzzzzz`)
+  await expect(page.getByRole("heading", { name: /isn.t active/ })).toBeVisible()
+  await page.goto(`/b/${E2E.restaurantSlug}/not-a-code`)
+  await expect(page.getByRole("heading", { name: /isn.t active/ })).toBeVisible()
+  // The menu page is not mistaken for a code.
+  await page.goto(`/b/${E2E.restaurantSlug}/menu`)
+  await expect(page).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}/menu$`))
 })
 
 test("visiting the public page records an anonymous profile view", async ({ page }) => {

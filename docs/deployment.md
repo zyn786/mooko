@@ -179,7 +179,7 @@ can't open pages, or error rates jump, roll back first and debug afterwards.
   Restoring rolls back *everything* written after that point (new feedback, scans, sign-ups),
   so note the time and tell affected customers.
 
-**What never changes in a rollback:** QR/NFC URLs (`/t/<code>`) and guest page URLs
+**What never changes in a rollback:** QR/NFC URLs (`/b/<slug>/<code>` and older `/t/<code>`) and guest page URLs
 (`/b/<slug>`) are permanent; printed codes must keep working on every version.
 
 **Secrets leaked:** rotate in this order: Supabase service role key, `CRON_SECRET` (and the

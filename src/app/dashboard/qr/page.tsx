@@ -49,7 +49,7 @@ async function QrContent() {
   const { restaurant } = access.active
   // The membership row carries the time zone, so weekly scans load alongside the codes.
   const [points, weekly, usage] = await Promise.all([
-    getAccessPoints(restaurant.id),
+    getAccessPoints(restaurant.id, restaurant.slug),
     getWeeklyScans(restaurant.id, restaurant.timezone),
     getPlanUsage(restaurant.id),
   ])

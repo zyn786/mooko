@@ -27,7 +27,7 @@ async function PrintSheet({ searchParams }: Pick<PageProps<"/dashboard/qr/print"
   const { id } = await searchParams
   const only = typeof id === "string" ? id : null
   // Active QR codes only (NFC tags aren't printed); optionally a single one.
-  const points = (await getAccessPoints(restaurant.id)).filter((p) => p.kind === "qr" && p.isActive && (!only || p.id === only))
+  const points = (await getAccessPoints(restaurant.id, restaurant.slug)).filter((p) => p.kind === "qr" && p.isActive && (!only || p.id === only))
 
   return (
     <>
