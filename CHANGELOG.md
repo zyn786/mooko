@@ -22,6 +22,13 @@ All notable changes to Mooko. Format: [Keep a Changelog](https://keepachangelog.
   deferred to V2 (owner decision 2026-12-01).
 
 ### Added
+- 2026-12-08: QR/NFC links now print as `/b/<slug>/<code>` (D38); `/t/<code>` keeps working.
+  Desktop dashboard top bar (new-feedback bell, account menu). Home: 30-day feedback bars.
+  Settings → Privacy & data. Staff count per branch. Super Admin: active branches, 6-month
+  new-restaurants chart, create restaurant with phone/city/address/approve-now, audit log
+  request reference ("ref", one per app request). Migration `20261207165428`.
+- 2026-12-07: dashboard overview/analytics/QR start analytics queries without waiting for the
+  restaurant row (one DB trip fewer, 140–190 ms on staging).
 - Public website as one page (/#features, /#how-it-works, /#pricing, /#about, /#contact) with
   scroll-spy header, mobile menu, old URLs redirected; pricing from active plans (anon
   read of active plans); contact form stored in `contact_requests` (validation, honeypot,

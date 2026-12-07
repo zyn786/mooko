@@ -1,6 +1,11 @@
 # Mooko — Project Status
 
-_Last updated: 2026-12-07_
+_Last updated: 2026-12-08_
+
+> **2026-12-08:** UI/UX gaps 1–7 closed (`docs/UI_UX_GAP_ANALYSIS.md`): desktop top bar, Home
+> feedback bars, Settings → Privacy & data, staff per branch, admin sign-up chart + branches,
+> admin create-restaurant contact/approve, audit request reference (migration
+> `20261207165428`). QR links now `/b/<slug>/<code>` (D38). Site stays one-page (no `/features`).
 
 > **Profile page (2026-12-07):** Publish switch moved out of the Details form into its own
 > card (saves at once via `setRestaurantPublished`, shows View/copy link when live). Sections:
