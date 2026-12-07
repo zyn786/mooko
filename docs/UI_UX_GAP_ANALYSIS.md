@@ -1,70 +1,78 @@
-# UI/UX spec — gap analysis (2026-12-01)
+# UI/UX spec — gap analysis
 
-Compares `docs/UI_UX_SPEC.md` with the app after Phase 9. ✅ done · 🟡 partly · ❌ missing.
-Proposed delivery follows the spec's own order (§13).
+Compares `docs/UI_UX_SPEC.md` with the app. ✅ done · 🟡 partly · ❌ missing · ⏭ deliberately
+omitted. First written 2026-12-01 (after Phase 9); **re-audited 2026-12-07** against the code
+on `production-readiness` (`9cb71d7`) and full-page screenshots at 320/375/768/1440.
+
+## Summary (2026-12-07)
+
+Steps A (guest), D (auth/onboarding) and most of B/C/E are done. Remaining V1 gaps, all small
+or optional:
+
+| # | Gap | Area | Size |
+|---|---|---|---|
+| 1 | Dashboard top bar: branch selector, notifications, profile menu | B | M |
+| 2 | Overview: feedback trend chart + recent activity | B | S–M |
+| 3 | Branches: staff count per branch | B | S |
+| 4 | Settings: Privacy section (analytics disclosure) | B | S |
+| 5 | Admin overview: total branches + registrations chart | C | S–M |
+| 6 | Admin create restaurant: phone, city, initial branch, initial status | C | M |
+| 7 | Audit log "request reference" (`audit_logs.request_id` exists, never written) | C | S |
+| 8 | Marketing: `/features`, `/about` pages (home sections cover how-it-works + FAQ) | E | M |
+
+Owner decisions that changed the spec: menu stays one editor (menu-builder redesign reverted,
+see `backup/menu-builder-redesign`); analytics "popular categories" omitted (no reliable
+category-view events); Customers hidden until V2 (D20).
 
 ## Already aligned
-No loyalty anywhere ✅ · brand palette/typography ✅ (secondary text adjusted for WCAG) ·
-installable PWA, offline, update prompt, install guide ✅ · responsive 320–1440 with
-overflow tests ✅ · QR/NFC stable destinations ✅ · private feedback separate from Google ✅ ·
-no fake analytics ✅ · Super Admin MFA ✅.
+No loyalty anywhere ✅ · brand palette/typography ✅ (`docs/DESIGN_BASE.md`) · installable
+PWA, offline, update prompt, install guide ✅ · responsive 320–1440, no horizontal overflow on
+any page (screenshot audit 2026-12-07) ✅ · QR/NFC stable destinations ✅ · private feedback
+separate from Google ✅ · no fake analytics ✅ · Super Admin MFA ✅.
 
-## Step A — Customer experience (spec Phase 2, "most important")
-| Spec | Status | Work |
+## Step A — Customer experience
+| Spec | Status | Notes |
 |---|---|---|
-| Profile: header logo/name/location/open status | ✅ | — |
-| Hero **View Menu** button | ❌ | add |
-| Quick actions exactly **Menu · Wi-Fi · Location · Feedback** | 🟡 (6 tiles) | restructure; Call/WhatsApp/Website move to Contact section |
-| Featured menu items section | ❌ | `menu_items.is_featured` + section |
-| Google Reviews section | 🟡 (tile) | dedicated section |
-| Location (address, map preview, Open in Google Maps) | 🟡 | location sheet/section; static map preview only if a keyless option exists, otherwise address card + button |
-| Wi-Fi sheet: security type, instructions, Copy Password primary, Done | 🟡 | adjust |
-| Menu: **search**, item details, featured, empty category, search/no-results states | ❌ search/details/featured | add (client-side search over cached menu) |
-| Menu item details (large image) | ❌ | sheet / page |
-| Feedback copy: "How was your visit?", "Send Feedback", privacy sentence | 🟡 | copy update |
+| Profile header: logo/name/location/open status | ✅ | |
+| Hero **View Menu** button | ✅ | lime primary card |
+| Quick actions Menu · Wi-Fi · Location · Feedback | ✅ | Wi-Fi, Feedback, Google review, Directions & contact tiles |
+| Featured menu items | ✅ | `FeaturedCarousel` in menu browser |
+| Google Reviews section | 🟡 | tile with rating, not a full section — accepted |
+| Location: address + Open in Google Maps | ✅ | Directions & contact tile → maps link (no map preview: needs a key) |
+| Wi-Fi sheet: security type, Copy password | ✅ | |
+| Menu search, item details, featured, empty/no-results | ✅ | `menu-browser.tsx`, `item-sheet.tsx` |
+| Feedback copy ("How was your visit?", private note) | ✅ | |
 
-## Step B — Restaurant dashboard (Phase 3)
-| Spec | Status | Work |
+## Step B — Restaurant dashboard
+| Spec | Status | Notes |
 |---|---|---|
-| Top bar: title, branch selector, notifications, profile menu | ❌ | add (notifications = new feedback for V1) |
-| Overview: menu-item count, active branches, feedback trend chart, recent activity, quick actions | 🟡 | add |
-| Profile: grouped sections, country, **public preview** | 🟡 | regroup + preview panel |
-| Branches: staff count | ❌ | needs branch assignment (see decision 2) |
-| Menu overview + `/menu/categories` (with image) + `/menu/items` searchable table + **duplicate** | 🟡 (single editor) | split into three routes |
-| Feedback search | ❌ | add |
-| QR: logo/name, **Print** table-stand layout | ❌ print | printable card page |
-| Analytics: popular categories "where reliably tracked" | ❌ | needs category-view events; otherwise omit |
-| Staff: **STAFF role + branch assignment** | ❌ (V1 hid staff) | decision 2 |
-| Settings: Privacy section | ❌ | add (analytics disclosure, data export later) |
+| Top bar: title, branch selector, notifications, profile menu | ❌ | restaurant switcher + sign-out in sidebar; feedback count badge in nav. Gap #1 |
+| Overview: menu-item count, branches, quick actions | ✅ | |
+| Overview: feedback trend chart, recent activity | ❌ | shows latest 3 feedback instead. Gap #2 |
+| Profile: grouped sections, public preview | ✅ | tabs/collapsible sections, `LivePreview` |
+| Branches: staff count | ❌ | branch assignment exists (`set_member_branches`). Gap #3 |
+| Menu: categories/items/duplicate | ✅ / ⏭ | duplicate ✅; split into 3 routes ⏭ (owner kept single editor) |
+| Feedback search | ✅ | |
+| QR: print table-stand layout | ✅ | `/dashboard/qr/print` |
+| Analytics: popular categories | ⏭ | no reliable category-view events |
+| Staff role + branch assignment | ✅ | D19 |
+| Settings: Privacy section | ❌ | Gap #4 |
 
-## Step C — Super Admin (Phase 4)
-Sidebar layout, search, notifications ❌ · overview total branches + registration charts ❌ ·
-create restaurant: phone, country, city, initial branch, initial status ❌ · detail page tabs
-🟡 · subscriptions page ❌ · activity page ❌ · audit "request reference" (column exists,
-not populated) ❌ · settings ❌ · **customers** — see decision 3.
+## Step C — Super Admin
+Sidebar + search ✅ · inbox (notifications) ✅ · subscriptions ✅ · payments + payment settings
+✅ · plans ✅ · audit log (activity) ✅ · detail page ✅ · Customers ⏭ (D20) ·
+overview total branches + registrations chart ❌ (gap #5) · create restaurant extra fields ❌
+(form is name + category + owner; gap #6) · audit request reference ❌ (gap #7).
 
-## Step D — Auth & onboarding (Phase 5)
-`/register` + 8-step restaurant onboarding ❌ — conflicts with decision D4 (admin-created
-restaurants only). Email verification screen ✅ (code entry). See decision 1.
+## Step D — Auth & onboarding
+`/register` self-signup with trial ✅ (D18, D26) · email code verification ✅ · forgot
+password ✅ · onboarding ✅.
 
-## Step E — Marketing site (Phase 6)
-Home sections (demo phone mockup, how it works, showcases, benefits, FAQ, CTA) 🟡 ·
-new hero copy ❌ · `/how-it-works`, `/features`, `/pricing` (render from `plans` table),
-`/about` ❌ · `/contact` form (store + email) 🟡 (mailto only) · `/privacy`, `/terms` ❌
-(privacy page also needed for the analytics disclosure).
+## Step E — Marketing site
+Home with how-it-works, FAQ, demo, contact form (stored + emailed) ✅ · `/pricing` from the
+`plans` table ✅ · `/privacy`, `/terms` ✅ · Mooko brand page `/b/mooko` ✅ ·
+separate `/features`, `/about` ❌ (gap #8).
 
 ## Decisions taken (2026-12-01)
-1 → **self-signup, admin approves** (D18) · 2 → **staff: menu availability + feedback for
-assigned branches** (D19) · 3 → **hide Customers until V2** (D20).
-
-## Product decisions (as asked)
-1. **Self-service signup.** Spec adds `/register` + onboarding wizard; V1 currently lets
-   only Super Admin create restaurants (D4). Options: (a) self-signup → restaurant starts
-   *pending*, admin approves before it goes live; (b) keep admin-only, `/register` becomes a
-   "request access" form.
-2. **STAFF role in V1.** Spec lists OWNER/MANAGER/STAFF with branch assignment. What can
-   staff do without loyalty? Proposed: mark menu items available/unavailable and view
-   feedback for their branch; no profile/team/settings.
-3. **Super Admin "Customers".** V1 has no customer accounts (browsing is anonymous), so
-   there are no customer records. Proposed: omit the page and "Total customers" metric until
-   V2, rather than show empty or invented numbers.
+1 → **self-signup, admin approves** (D18; later auto-publish with trial, D26) · 2 → **staff:
+menu availability + feedback for assigned branches** (D19) · 3 → **hide Customers until V2** (D20).
