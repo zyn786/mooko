@@ -30,6 +30,8 @@ const filterSchema = z.object({
   page: z.coerce.number().int().min(1).max(1000).catch(1),
   /** Optional: one restaurant's trail (linked from its Activity tab). */
   restaurant: z.uuid().optional().catch(undefined),
+  /** Optional: every entry written by one app request (the "ref" on each entry). */
+  request: z.uuid().optional().catch(undefined),
 })
 
 export default function AuditLogPage({ searchParams }: PageProps<"/super-admin/audit-logs">) {
@@ -48,6 +50,7 @@ async function Content({ searchParams }: Pick<PageProps<"/super-admin/audit-logs
     page: filter.page,
     action: filter.action || undefined,
     restaurantId: filter.restaurant,
+    requestId: filter.request,
   })
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const href = (action: string, page = 1) => {
@@ -55,6 +58,7 @@ async function Content({ searchParams }: Pick<PageProps<"/super-admin/audit-logs
     if (action) p.set("action", action)
     if (page > 1) p.set("page", String(page))
     if (filter.restaurant) p.set("restaurant", filter.restaurant)
+    if (filter.request) p.set("request", filter.request)
     return `/super-admin/audit-logs${p.size ? `?${p}` : ""}`
   }
 
@@ -68,6 +72,16 @@ async function Content({ searchParams }: Pick<PageProps<"/super-admin/audit-logs
           </span>
           <Link href="/super-admin/audit-logs" className="min-h-11 content-center font-medium underline-offset-4 hover:underline">
             Show all restaurants
+          </Link>
+        </p>
+      ) : null}
+      {filter.request ? (
+        <p className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+          <span className="rounded-full bg-brand-lime px-3 py-1 font-semibold text-brand-black">
+            One request: <span className="font-mono">{filter.request.slice(0, 8)}</span>
+          </span>
+          <Link href="/super-admin/audit-logs" className="min-h-11 content-center font-medium underline-offset-4 hover:underline">
+            Show all entries
           </Link>
         </p>
       ) : null}

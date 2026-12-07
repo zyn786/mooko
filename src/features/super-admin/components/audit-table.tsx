@@ -103,6 +103,18 @@ function Entry({ r, showRestaurant, showDate }: { r: AuditRow; showRestaurant: b
           ) : null}
           <span aria-hidden>·</span>
           <code className="font-mono">{r.action}</code>
+          {r.requestId ? (
+            <>
+              <span aria-hidden>·</span>
+              <Link
+                href={`/super-admin/audit-logs?request=${r.requestId}`}
+                title={`Request ${r.requestId}: show every entry from this action`}
+                className="relative hit-target font-mono underline-offset-4 hover:underline"
+              >
+                <span className="sr-only">Request reference </span>ref {r.requestId.slice(0, 8)}
+              </Link>
+            </>
+          ) : null}
         </p>
       </div>
     </li>

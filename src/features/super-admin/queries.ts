@@ -226,15 +226,19 @@ export type AuditRow = {
   restaurantName: string | null
   metadata: Json
   createdAt: string
+  /** Same for every row written during one app request (null for older rows and cron jobs). */
+  requestId: string | null
 }
 
-export async function getAuditLog(opts: { page?: number; pageSize?: number; action?: string; restaurantId?: string } = {}) {
+export async function getAuditLog(
+  opts: { page?: number; pageSize?: number; action?: string; restaurantId?: string; requestId?: string } = {},
+) {
   const supabase = await createClient()
   const size = opts.pageSize ?? 50
   const page = Math.max(1, opts.page ?? 1)
   let query = supabase
     .from("audit_logs")
-    .select("id, action, actor_id, actor_role, target_type, target_id, restaurant_id, metadata, created_at", {
+    .select("id, action, actor_id, actor_role, target_type, target_id, restaurant_id, metadata, created_at, request_id", {
       count: "exact",
     })
     .order("created_at", { ascending: false })
@@ -242,6 +246,7 @@ export async function getAuditLog(opts: { page?: number; pageSize?: number; acti
   // turned "business_category." into "businesscategory." and matched nothing.
   if (opts.action) query = query.like("action", `${opts.action.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
   if (opts.restaurantId) query = query.eq("restaurant_id", opts.restaurantId)
+  if (opts.requestId) query = query.eq("request_id", opts.requestId)
   const from = (page - 1) * size
   const { data, error, count } = await query.range(from, from + size - 1)
   if (error) throw new Error(`Failed to load audit log: ${error.message}`)
@@ -269,6 +274,7 @@ export async function getAuditLog(opts: { page?: number; pageSize?: number; acti
     restaurantName: r.restaurant_id ? (restaurantMap.get(r.restaurant_id) ?? "deleted restaurant") : null,
     metadata: r.metadata,
     createdAt: r.created_at,
+    requestId: r.request_id,
   }))
   return { rows, total: count ?? 0, pageSize: size }
 }

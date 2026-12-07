@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 import { slugify } from "@/features/restaurants/slug"
 import { createRestaurant } from "../actions"
 
@@ -18,6 +19,7 @@ export function CreateRestaurantForm({ categories }: { categories: { id: string;
   const [slug, setSlug] = useState("")
   const [slugEdited, setSlugEdited] = useState(false)
   const [categoryId, setCategoryId] = useState("")
+  const [approve, setApprove] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [done, setDone] = useState<{ name: string; emailed: boolean; loginUrl: string } | null>(null)
   const [copied, setCopied] = useState(false)
@@ -30,6 +32,10 @@ export function CreateRestaurantForm({ categories }: { categories: { id: string;
         categoryId,
         ownerEmail: String(formData.get("ownerEmail") ?? ""),
         ownerName: String(formData.get("ownerName") ?? ""),
+        phone: String(formData.get("phone") ?? ""),
+        city: String(formData.get("city") ?? ""),
+        address: String(formData.get("address") ?? ""),
+        approve,
       })
       if (!result.ok) {
         setErrors(result.fieldErrors ?? {})
@@ -125,6 +131,41 @@ export function CreateRestaurantForm({ categories }: { categories: { id: string;
               </SelectContent>
             </Select>
           </FormField>
+          <fieldset className="grid gap-5 border-t pt-5 sm:grid-cols-2">
+            <legend className="mb-1 text-sm font-semibold">
+              Contact & location <span className="font-normal text-muted-foreground">(optional, also set on the main branch)</span>
+            </legend>
+            <FormField id="phone" label="Phone" error={errors.phone}>
+              <Input
+                id="phone"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="off"
+                placeholder="0300 1234567"
+                className="h-11"
+                aria-invalid={errors.phone ? true : undefined}
+                aria-describedby={describedBy("phone", errors.phone)}
+              />
+            </FormField>
+            <FormField id="city" label="City" error={errors.city}>
+              <Input id="city" name="city" autoComplete="off" placeholder="Lahore" className="h-11" />
+            </FormField>
+            <FormField id="address" label="Address" error={errors.address} className="sm:col-span-2">
+              <Input id="address" name="address" autoComplete="off" className="h-11" />
+            </FormField>
+          </fieldset>
+          <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-4 py-3">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">Approve now</span>
+              <span className="block text-xs text-muted-foreground">
+                {approve
+                  ? "Starts approved. Its page goes live once the owner publishes it."
+                  : "Starts pending. Approve it later from its page."}
+              </span>
+            </span>
+            <Switch checked={approve} onCheckedChange={setApprove} aria-label="Approve now" />
+          </label>
           <div className="grid gap-5 border-t pt-5 sm:grid-cols-2">
             <FormField id="ownerEmail" label="Owner email" error={errors.ownerEmail}>
               <Input

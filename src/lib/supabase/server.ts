@@ -4,6 +4,7 @@ import { cookies } from "next/headers"
 import { publicEnv } from "@/config/env"
 import type { Database } from "@/types/database"
 import { sessionCookieOptions, timedFetch } from "./options"
+import { requestId } from "./request-id"
 
 /**
  * Request-scoped Supabase client acting as the signed-in user (RLS applies).
@@ -14,7 +15,7 @@ export async function createClient() {
 
   return createServerClient<Database>(publicEnv.NEXT_PUBLIC_SUPABASE_URL, publicEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
     cookieOptions: sessionCookieOptions,
-    global: { fetch: timedFetch },
+    global: { fetch: timedFetch, headers: { "x-request-id": requestId() } },
     cookies: {
       getAll() {
         return cookieStore.getAll()

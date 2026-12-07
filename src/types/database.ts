@@ -1397,9 +1397,13 @@ export type Database = {
       }
       admin_create_restaurant: {
         Args: {
+          p_address?: string
+          p_approve?: boolean
           p_category: string
+          p_city?: string
           p_name: string
           p_owner: string
+          p_phone?: string
           p_slug: string
         }
         Returns: string

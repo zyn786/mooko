@@ -256,7 +256,7 @@ export async function createRestaurant(input: unknown): Promise<CreateRestaurant
   }
   const admin = await requireAdminAal2()
   if (!admin) return { ok: false, error: "Admin verification required." }
-  const { name, slug, categoryId, ownerEmail, ownerName } = parsed.data
+  const { name, slug, categoryId, ownerEmail, ownerName, phone, city, address, approve } = parsed.data
 
   const supabase = await createClient()
   const { data: taken } = await supabase.from("restaurants").select("id").eq("slug", slug).maybeSingle()
@@ -270,6 +270,10 @@ export async function createRestaurant(input: unknown): Promise<CreateRestaurant
     p_slug: slug,
     p_category: categoryId,
     p_owner: account.userId,
+    p_phone: phone ?? undefined,
+    p_city: city ?? undefined,
+    p_address: address ?? undefined,
+    p_approve: approve,
   })
   if (error || !restaurantId) {
     return {

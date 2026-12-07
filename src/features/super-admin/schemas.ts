@@ -2,6 +2,7 @@ import { z } from "zod"
 import { emailSchema } from "@/features/auth/schemas"
 import { slugSchema } from "@/features/restaurants/schemas"
 import { parseMajorToMinor } from "@/lib/money"
+import { optionalPhone, optionalText } from "@/lib/validation"
 
 export const createRestaurantSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters.").max(80),
@@ -14,6 +15,11 @@ export const createRestaurantSchema = z.object({
     .max(120)
     .optional()
     .transform((v) => (v ? v : undefined)),
+  phone: optionalPhone.prefault(""),
+  city: optionalText(80, "City").prefault(""),
+  address: optionalText(300, "Address").prefault(""),
+  /** true = starts approved (active); false = pending, approve later from its page. */
+  approve: z.boolean().prefault(false),
 })
 
 export type CreateRestaurantInput = z.input<typeof createRestaurantSchema>
