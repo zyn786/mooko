@@ -1,0 +1,97 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { Suspense } from "react"
+import { BarChart3Icon, FileDownIcon, MessageSquareHeartIcon, WifiIcon, type LucideIcon } from "lucide-react"
+import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { SettingsBack } from "@/components/dashboard/settings-back"
+import { Card, CardHeader, CardTitle } from "@/components/ui/card"
+import { SUPPORT_EMAIL } from "@/config/site"
+import { EVENT_METRICS, METRICS } from "@/features/analytics/metrics"
+import { getRestaurantAccess } from "@/features/restaurants/context"
+
+export const metadata: Metadata = { title: "Privacy & data" }
+
+export default function PrivacySettingsPage() {
+  return (
+    <>
+      <SettingsBack />
+      <PageHeader title="Privacy & data" description="What Mooko records about your guests, and how to get your data." />
+      <Suspense fallback={<PageSkeleton />}>
+        <Content />
+      </Suspense>
+    </>
+  )
+}
+
+function Row({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: React.ReactNode }) {
+  return (
+    <Card className="gap-0">
+      <CardHeader className="flex flex-row items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-black text-brand-lime">
+          <Icon className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <CardTitle>{title}</CardTitle>
+          <div className="mt-1.5 space-y-2 text-sm text-muted-foreground">{children}</div>
+        </div>
+      </CardHeader>
+    </Card>
+  )
+}
+
+async function Content() {
+  const access = await getRestaurantAccess()
+  if (access.kind === "no-restaurant") return <NoRestaurantState isAdmin={access.ctx.isAdmin} />
+  if (access.kind === "forbidden") return <ForbiddenState />
+  const name = access.active.restaurant.name
+
+  return (
+    <div className="rise max-w-2xl space-y-4 [--i:1]">
+      <Row icon={BarChart3Icon} title="Visit analytics">
+        <p>
+          Guests never need an account, and Mooko sets no advertising or tracking cookies. For your analytics we record only
+          what happened and when:
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>{METRICS.scans.label}</li>
+          {EVENT_METRICS.map((m) => (
+            <li key={m}>{METRICS[m].label}</li>
+          ))}
+        </ul>
+        <p>
+          To count visitors once per day, each event carries an anonymous daily code made from the guest&apos;s network address
+          and browser, scrambled with a secret key. It can&apos;t be turned back into an address and changes every day. No names,
+          phone numbers or locations are stored.
+        </p>
+      </Row>
+
+      <Row icon={MessageSquareHeartIcon} title="Private feedback">
+        <p>
+          Feedback goes only to {name}&apos;s team, never to a public page. Guests choose whether to add their name, email or
+          phone. Star ratings may count toward the average rating on your public page; comments are never shown there.
+        </p>
+      </Row>
+
+      <Row icon={WifiIcon} title="Wi-Fi password">
+        <p>Stored encrypted and sent to a guest&apos;s phone only when they tap Wi-Fi. It is never saved for offline use.</p>
+      </Row>
+
+      <Row icon={FileDownIcon} title="Get or delete your data">
+        <p>
+          For a copy of your restaurant&apos;s data, or to delete it, email{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-foreground underline underline-offset-2">
+            {SUPPORT_EMAIL}
+          </a>{" "}
+          from your account email. Guests who ask you about their feedback can be pointed to the same address.
+        </p>
+        <p>
+          Full details:{" "}
+          <Link href="/privacy" className="font-medium text-foreground underline underline-offset-2">
+            Mooko privacy policy
+          </Link>
+          .
+        </p>
+      </Row>
+    </div>
+  )
+}

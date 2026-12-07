@@ -1,7 +1,8 @@
 "use client"
 
 import { useTransition } from "react"
-import { MapPinIcon, PencilIcon, PhoneIcon, Trash2Icon } from "lucide-react"
+import Link from "next/link"
+import { MapPinIcon, PencilIcon, PhoneIcon, Trash2Icon, UsersIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import {
@@ -24,7 +25,14 @@ import { formatPhoneForDisplay } from "@/lib/phone"
 import type { Branch } from "../queries"
 import { BranchDialog } from "./branch-dialog"
 
-export function BranchList({ restaurantId, branches }: { restaurantId: string; branches: Branch[] }) {
+export function BranchList({
+  restaurantId,
+  branches,
+}: {
+  restaurantId: string
+  /** staffCount: active staff assigned to the branch (owners/managers see every branch). */
+  branches: (Branch & { staffCount: number })[]
+}) {
   const [pending, startTransition] = useTransition()
 
   function toggle(branch: Branch, active: boolean) {
@@ -84,6 +92,12 @@ export function BranchList({ restaurantId, branches }: { restaurantId: string; b
                     {formatPhoneForDisplay(branch.phone)}
                   </p>
                 ) : null}
+                <p className="flex items-center gap-2">
+                  <UsersIcon className="size-4 shrink-0" aria-hidden />
+                  <Link href="/dashboard/staff" className="relative hit-target underline-offset-4 hover:underline">
+                    {branch.staffCount ? `${branch.staffCount} staff assigned` : "No staff assigned"}
+                  </Link>
+                </p>
               </div>
               {!branch.isDefault ? (
                 <div className="flex min-h-11 flex-wrap items-center justify-between gap-3 border-t pt-3 text-sm">

@@ -118,7 +118,60 @@ function RevenueTrend({ points }: { points: { label: string; rupees: number }[] 
   )
 }
 
-type MixSegment = { key: string; label: string; value: number; className: string; hint: string }
+/** New restaurants per month (self sign-up + admin-created), light card version of the revenue bars. */
+function SignupTrend({ points }: { points: { label: string; count: number }[] }) {
+  const max = Math.max(1, ...points.map((p) => p.count))
+  const total = points.reduce((s, p) => s + p.count, 0)
+  const current = points[points.length - 1]
+  return (
+    <Card className="mt-3 gap-0 py-5">
+      <CardContent className="grid gap-5 px-5 sm:grid-cols-[1fr_auto] sm:items-end">
+        <div>
+          <p className="text-sm text-muted-foreground">New restaurants this month</p>
+          <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{(current?.count ?? 0).toLocaleString("en-PK")}</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            <span className="font-semibold text-foreground tabular-nums">{total.toLocaleString("en-PK")}</span> in the last 6
+            months · sign-ups and admin-created
+          </p>
+        </div>
+        <figure className="w-full sm:w-64">
+          <figcaption className="sr-only">
+            New restaurants by month: {points.map((p) => `${p.label} ${p.count}`).join(", ")}
+          </figcaption>
+          <div aria-hidden className="flex h-20 items-end gap-2">
+            {points.map((p, i) => (
+              <div key={p.label + i} className="flex h-full flex-1 flex-col justify-end">
+                <div
+                  title={`${p.label}: ${p.count}`}
+                  style={{ height: `${Math.max(4, (p.count / max) * 100)}%` }}
+                  className={cn(
+                    "w-full rounded-t-md",
+                    i === points.length - 1 ? "bg-brand-lime" : p.count > 0 ? "bg-brand-black/70" : "bg-muted",
+                  )}
+                />
+              </div>
+            ))}
+          </div>
+          <div aria-hidden className="mt-1.5 flex gap-2">
+            {points.map((p, i) => (
+              <span
+                key={p.label + i}
+                className={cn(
+                  "flex-1 text-center text-xs",
+                  i === points.length - 1 ? "font-semibold text-foreground" : "text-muted-foreground",
+                )}
+              >
+                {p.label}
+              </span>
+            ))}
+          </div>
+        </figure>
+      </CardContent>
+    </Card>
+  )
+}
+
+type MixSegment ={ key: string; label: string; value: number; className: string; hint: string }
 
 /** Where every restaurant stands, as one stacked bar plus a legend with counts and shares. */
 function SubscriptionMix({ segments, footer }: { segments: MixSegment[]; footer: ReactNode }) {
@@ -280,6 +333,7 @@ async function Overview() {
             {o.pending > 0 ? <span>{o.pending.toLocaleString("en-PK")} pending</span> : null}
             <span>{o.suspended.toLocaleString("en-PK")} suspended</span>
             <span>{o.archived.toLocaleString("en-PK")} archived</span>
+            <span>{o.branches.toLocaleString("en-PK")} active branches</span>
             <Link
               href="/super-admin/restaurants"
               className="relative hit-target ml-auto font-medium text-foreground underline-offset-4 hover:underline"
@@ -289,6 +343,7 @@ async function Overview() {
           </>
         }
       />
+      <SignupTrend points={o.signupTrend} />
 
       <SectionTitle>Last 30 days</SectionTitle>
       <section aria-label="Platform activity" className="grid grid-cols-2 gap-3 md:grid-cols-4">

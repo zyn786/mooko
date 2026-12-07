@@ -6,7 +6,7 @@ import { SettingsBack } from "@/components/dashboard/settings-back"
 import { Button } from "@/components/ui/button"
 import { BranchDialog } from "@/features/branches/components/branch-dialog"
 import { BranchList } from "@/features/branches/components/branch-list"
-import { getBranches } from "@/features/branches/queries"
+import { getBranchStaffCounts, getBranches } from "@/features/branches/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { PlanLimitNotice } from "@/features/subscriptions/components/plan-limit-notice"
 import { getPlanUsage } from "@/features/subscriptions/queries"
@@ -27,7 +27,11 @@ async function Branches() {
   if (access.kind === "forbidden") return <ForbiddenState />
 
   const restaurantId = access.active.restaurant.id
-  const [branches, usage] = await Promise.all([getBranches(restaurantId), getPlanUsage(restaurantId)])
+  const [branches, usage, staff] = await Promise.all([
+    getBranches(restaurantId),
+    getPlanUsage(restaurantId),
+    getBranchStaffCounts(restaurantId),
+  ])
 
   return (
     <>
@@ -48,7 +52,10 @@ async function Branches() {
         }
       />
       <PlanLimitNotice kind="branches" usage={usage?.branches} canUpgrade={access.active.role === "owner"} className="mb-6" />
-      <BranchList restaurantId={restaurantId} branches={branches} />
+      <BranchList
+        restaurantId={restaurantId}
+        branches={branches.map((b) => ({ ...b, staffCount: staff.get(b.id) ?? 0 }))}
+      />
     </>
   )
 }

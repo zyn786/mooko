@@ -60,6 +60,24 @@ export function monthlyRevenuePkr(rows: RevenueRow[], now: Date, months = 6) {
   return buckets.map((b) => ({ label: b.label, rupees: Math.round(b.minor / 100) }))
 }
 
+/** How many timestamps fall in each Pakistan calendar month, oldest first, ending with the current month. */
+export function monthlyCounts(timestamps: string[], now: Date, months = 6) {
+  const buckets = Array.from({ length: months }, (_, i) => {
+    const start = pktMonthStart(now, months - 1 - i)
+    return { start, label: MONTHS[new Date(start.getTime() + PKT_MS).getUTCMonth()], count: 0 }
+  })
+  for (const ts of timestamps) {
+    const at = new Date(ts).getTime()
+    for (let i = buckets.length - 1; i >= 0; i--) {
+      if (at >= buckets[i].start.getTime()) {
+        buckets[i].count += 1
+        break
+      }
+    }
+  }
+  return buckets.map((b) => ({ label: b.label, count: b.count }))
+}
+
 /** Percent change, or null when there's no baseline to compare against. */
 export function percentChange(current: number, previous: number) {
   if (previous <= 0) return null

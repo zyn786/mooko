@@ -1,7 +1,7 @@
 import "server-only"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
-import { monthlyRevenuePkr, percentChange, pktMonthStart, revenuePeriodStarts, sumRevenuePkr } from "./revenue"
+import { monthlyCounts, monthlyRevenuePkr, percentChange, pktMonthStart, revenuePeriodStarts, sumRevenuePkr } from "./revenue"
 import type { Database, Json } from "@/types/database"
 
 /* All queries rely on RLS: only super admins with an AAL2 session get rows. */
@@ -163,7 +163,7 @@ export async function getPlatformOverview() {
   const { monthStart, yearStart } = revenuePeriodStarts(now)
   const trendStart = pktMonthStart(now, 5)
   const windowStart = trendStart < yearStart ? trendStart : yearStart
-  const [revenueRows, paidActive, prevViews, prevScans, prevFeedback] = await Promise.all([
+  const [revenueRows, paidActive, prevViews, prevScans, prevFeedback, branches, signups] = await Promise.all([
     supabase
       .from("subscription_payments")
       .select("amount_minor, currency, reviewed_at")
@@ -173,8 +173,11 @@ export async function getPlatformOverview() {
     n(prevEvents().eq("type", "profile_view")),
     n(prevEvents().eq("type", "scan")),
     n(supabase.from("feedback").select("id", head).gte("created_at", prevSince).lt("created_at", since)),
+    n(supabase.from("restaurant_branches").select("id", head).eq("is_active", true)),
+    supabase.from("restaurants").select("created_at").gte("created_at", trendStart.toISOString()),
   ])
   if (revenueRows.error) throw new Error(`Failed to load revenue: ${revenueRows.error.message}`)
+  if (signups.error) throw new Error(`Failed to load registrations: ${signups.error.message}`)
   const rows = revenueRows.data ?? []
   const { month: revenueMonth, year: revenueYear } = sumRevenuePkr(rows, monthStart, yearStart)
   return {
@@ -193,6 +196,8 @@ export async function getPlatformOverview() {
       feedback: percentChange(feedback30, prevFeedback),
     },
     revenueTrend: monthlyRevenuePkr(rows, now, 6),
+    branches,
+    signupTrend: monthlyCounts((signups.data ?? []).map((r) => r.created_at), now, 6),
     trialing,
     subActive,
     pastDue,

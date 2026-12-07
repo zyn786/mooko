@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { paymentSchema } from "@/features/subscriptions/schemas"
 import { billingEmailHtml, billingEmailSubject } from "@/features/subscriptions/email-templates"
 import { priceOptions } from "@/features/subscriptions/pricing"
-import { monthlyRevenuePkr, percentChange, revenuePeriodStarts, sumRevenuePkr } from "@/features/super-admin/revenue"
+import { monthlyCounts, monthlyRevenuePkr, percentChange, revenuePeriodStarts, sumRevenuePkr } from "@/features/super-admin/revenue"
 import { auditActionLabel, auditArea, auditFieldNames } from "@/features/super-admin/audit-labels"
 import { planSchema } from "@/features/super-admin/schemas"
 
@@ -109,6 +109,17 @@ describe("revenue stats", () => {
     const trend = monthlyRevenuePkr(rows, new Date("2026-12-03T10:00:00Z"), 6)
     expect(trend.map((p) => p.label)).toEqual(["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
     expect(trend.map((p) => p.rupees)).toEqual([500, 0, 0, 0, 0, 3500])
+  })
+
+  it("counts sign-ups per Pakistan-time month", () => {
+    const trend = monthlyCounts(
+      ["2026-12-02T10:00:00Z", "2026-11-30T20:00:00Z", "2026-11-15T10:00:00Z", "2026-07-01T00:00:00Z", "2026-05-10T10:00:00Z"],
+      new Date("2026-12-03T10:00:00Z"),
+      6,
+    )
+    expect(trend.map((p) => p.label)).toEqual(["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
+    // 30 Nov 20:00 UTC is 1 Dec in Karachi; May is outside the window.
+    expect(trend.map((p) => p.count)).toEqual([1, 0, 0, 0, 1, 2])
   })
 
   it("percent change needs a baseline", () => {
