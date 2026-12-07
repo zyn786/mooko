@@ -35,6 +35,25 @@ test.describe("owner", () => {
     await noHorizontalOverflow(page)
   })
 
+  test("desktop top bar: new-feedback bell and account menu", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "top bar is desktop-only (≥1024px)")
+    await page.goto("/dashboard")
+    const bell = page.getByRole("button", { name: /new feedback$/ })
+    await bell.click()
+    const menu = page.getByRole("menu")
+    await expect(menu.getByText("New feedback")).toBeVisible()
+    await menu.getByRole("menuitem", { name: "Open inbox" }).click()
+    await expect(page).toHaveURL(/\/dashboard\/feedback/)
+
+    await page.getByRole("button", { name: "Account menu" }).click()
+    await expect(page.getByRole("menu").getByText("e2e-owner@test.mooko.app")).toBeVisible()
+    await page.getByRole("menuitem", { name: "Security" }).click()
+    await expect(page).toHaveURL(/\/dashboard\/settings\/security$/)
+    // Sign-out is reachable from the menu (not clicked: it would end the shared session).
+    await page.getByRole("button", { name: "Account menu" }).click()
+    await expect(page.getByRole("menu").getByRole("button", { name: "Sign out" })).toBeVisible()
+  })
+
   test("overview quick actions; tab bar on small screens, live preview on wide ones", async ({ page }, info) => {
     await page.goto("/dashboard")
     const quick = page.getByRole("navigation", { name: "Quick actions" })

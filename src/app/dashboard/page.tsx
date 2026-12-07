@@ -72,7 +72,7 @@ async function Overview() {
   const restaurantId = access.active.restaurant.id
   const isOwner = access.active.role === "owner"
   // The membership row carries the time zone, so analytics runs in the same batch as everything else.
-  const [restaurant, menu, branches, feedback, latest, entitlement, billing, week, qrCodes] = await Promise.all([
+  const [restaurant, menu, branches, feedback, latest, entitlement, billing, month, qrCodes] = await Promise.all([
     getRestaurant(restaurantId),
     getMenuForDashboard(restaurantId),
     getBranches(restaurantId),
@@ -81,7 +81,8 @@ async function Overview() {
     getEntitlement(restaurantId),
     // Billing rows are owner-only under RLS.
     isOwner ? getBillingData(restaurantId) : Promise.resolve(null),
-    getAnalytics(restaurantId, resolveRange({ range: "7" }, access.active.restaurant.timezone)),
+    // One 30-day fetch: the hero uses its last 7 days, the feedback card all 30.
+    getAnalytics(restaurantId, resolveRange({ range: "30" }, access.active.restaurant.timezone)),
     countActiveAccessPoints(restaurantId),
   ])
   if (!restaurant) return <ForbiddenState />
@@ -115,9 +116,11 @@ async function Overview() {
     ? "Your trial or subscription has ended, so guests see a 'temporarily unavailable' page."
     : status.body
 
+  // Visitors are counted per day, so summing daily rows equals the 7-day analytics total.
+  const lastWeek = month.series.slice(-7)
   const stats = (["visitors", "scans", "menu_view", "feedback"] as const).map((key) => ({
     label: key === "feedback" ? "Feedbacks" : METRICS[key].label,
-    value: week.totals[key],
+    value: lastWeek.reduce((sum, d) => sum + d[key], 0),
     definition: METRICS[key].definition,
   }))
   // One thing needs attention at a time on phones: a plan/payment banner first, else setup.
@@ -231,6 +234,7 @@ async function Overview() {
               </CardTitle>
             </CardHeader>
             <CardContent>
+              <FeedbackBars days={month.series.map((d) => ({ day: d.day, count: d.feedback }))} />
               {recent.length ? (
                 <ul className="divide-y">
                   {recent.map((f) => (
@@ -563,6 +567,41 @@ function StepList({ steps }: { steps: Step[] }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+const barDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
+const fmtDay = (day: string) => barDay.format(new Date(`${day}T00:00:00Z`))
+
+/** Feedback received per day (restaurant's calendar), last 30 days. Text summary for screen readers. */
+function FeedbackBars({ days }: { days: { day: string; count: number }[] }) {
+  if (!days.length) return null
+  const max = Math.max(1, ...days.map((d) => d.count))
+  const total = days.reduce((s, d) => s + d.count, 0)
+  return (
+    <figure className="mb-4 border-b pb-4">
+      <figcaption className="sr-only">
+        {total} feedback in the last {days.length} days
+      </figcaption>
+      <div aria-hidden className="flex h-14 items-end gap-[2px]">
+        {days.map((d, i) => (
+          <div
+            key={d.day}
+            title={`${fmtDay(d.day)}: ${d.count}`}
+            style={{ height: `${d.count ? Math.max(10, (d.count / max) * 100) : 4}%` }}
+            className={cn(
+              "flex-1 rounded-t-[3px]",
+              i === days.length - 1 ? "bg-brand-lime-strong" : d.count ? "bg-brand-black/70" : "bg-muted",
+            )}
+          />
+        ))}
+      </div>
+      <div aria-hidden className="mt-1.5 flex justify-between text-xs text-muted-foreground">
+        <span>{fmtDay(days[0]!.day)}</span>
+        <span className="tabular-nums">{total} in 30 days</span>
+        <span>{fmtDay(days[days.length - 1]!.day)}</span>
+      </div>
+    </figure>
   )
 }
 

@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { SignOutButton } from "@/components/pwa/sign-out-button"
 import { getDashboardContext } from "@/features/restaurants/context"
-import { createClient } from "@/lib/supabase/server"
 import { MobileNav } from "./mobile-nav"
+import { getUnreadFeedbackCount } from "./nav-badges"
 import { navForRole } from "./nav-config"
 import { NavLinks } from "./nav-links"
 import { RestaurantSwitcher } from "./restaurant-switcher"
@@ -16,20 +16,22 @@ import { MoreTabButton, TabBar } from "./tab-bar"
 export async function DashboardChrome() {
   const { user, isAdmin, restaurants, active } = await getDashboardContext()
   const groups = navForRole(active?.role ?? null)
-  const badges = active ? await getNavBadges(active.restaurant.id) : {}
+  const badges = active ? { feedback: await getUnreadFeedbackCount(active.restaurant.id) } : {}
   const options = restaurants.map((r) => ({ id: r.restaurant.id, name: r.restaurant.name, role: r.role }))
 
   const switcher = active ? <RestaurantSwitcher options={options} activeId={active.restaurant.id} /> : null
+  const adminLink = isAdmin ? (
+    <Button asChild variant="ghost" className="h-11 w-full justify-start">
+      <Link href="/super-admin">
+        <ShieldCheckIcon aria-hidden />
+        Super Admin
+      </Link>
+    </Button>
+  ) : null
+  // Phones/tablets: account + sign-out live in the menu sheet. Desktop: in the top-bar account menu.
   const footer = (
     <div className="space-y-1">
-      {isAdmin ? (
-        <Button asChild variant="ghost" className="h-11 w-full justify-start">
-          <Link href="/super-admin">
-            <ShieldCheckIcon aria-hidden />
-            Super Admin
-          </Link>
-        </Button>
-      ) : null}
+      {adminLink}
       <p className="truncate px-3 py-1 text-xs text-muted-foreground" title={user.email ?? undefined}>
         {user.email}
       </p>
@@ -97,21 +99,10 @@ export async function DashboardChrome() {
         <div className="flex-1 overflow-y-auto px-3 pb-4">
           <NavLinks groups={groups} badges={badges} />
         </div>
-        <div className="border-t p-3">{footer}</div>
+        {adminLink ? <div className="border-t p-3">{adminLink}</div> : null}
       </aside>
     </>
   )
-}
-
-/** Unread counts for the sidebar (RLS-scoped). */
-async function getNavBadges(restaurantId: string) {
-  const supabase = await createClient()
-  const { count } = await supabase
-    .from("feedback")
-    .select("id", { count: "exact", head: true })
-    .eq("restaurant_id", restaurantId)
-    .eq("status", "new")
-  return { feedback: count ?? 0 }
 }
 
 export function DashboardChromeSkeleton() {

@@ -6,6 +6,11 @@ on `production-readiness` (`9cb71d7`) and full-page screenshots at 320/375/768/1
 
 ## Summary (2026-12-07)
 
+**Update 2026-12-08:** gaps 1–7 built (top bar = bell + account menu, no branch selector per
+owner; feedback bars inside the Home "Latest feedback" card; Settings → Privacy & data; staff
+count per branch; admin branches + sign-up chart; admin create phone/city/address/approve; audit
+request reference). Gap 8 was not a gap: the one-page site is a recorded decision.
+
 Steps A (guest), D (auth/onboarding) and most of B/C/E are done. Remaining V1 gaps, all small
 or optional:
 
@@ -18,7 +23,7 @@ or optional:
 | 5 | Admin overview: total branches + registrations chart | C | S–M |
 | 6 | Admin create restaurant: phone, city, initial branch, initial status | C | M |
 | 7 | Audit log "request reference" (`audit_logs.request_id` exists, never written) | C | S |
-| 8 | Marketing: `/features`, `/about` pages (home sections cover how-it-works + FAQ) | E | M |
+| 8 | ~~Marketing: `/features`, `/about` pages~~ ⏭ one-page site by design (`docs/DESIGN_SYSTEM.md` §19); those URLs 308 to home sections | E | — |
 
 Owner decisions that changed the spec: menu stays one editor (menu-builder redesign reverted,
 see `backup/menu-builder-redesign`); analytics "popular categories" omitted (no reliable
@@ -71,7 +76,7 @@ password ✅ · onboarding ✅.
 ## Step E — Marketing site
 Home with how-it-works, FAQ, demo, contact form (stored + emailed) ✅ · `/pricing` from the
 `plans` table ✅ · `/privacy`, `/terms` ✅ · Mooko brand page `/b/mooko` ✅ ·
-separate `/features`, `/about` ❌ (gap #8).
+separate `/features`, `/about` ⏭ — one-page site by design (`docs/DESIGN_SYSTEM.md` §19, `next.config.ts` redirects to `/#features`, `/#about`).
 
 ## Decisions taken (2026-12-01)
 1 → **self-signup, admin approves** (D18; later auto-publish with trial, D26) · 2 → **staff:
