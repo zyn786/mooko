@@ -15,6 +15,8 @@ export type MyRestaurant = {
     status: RestaurantStatus
     isPublished: boolean
     logoUrl: string | null
+    /** IANA zone; carried here so analytics queries can start without waiting for the full row. */
+    timezone: string
   }
 }
 
@@ -23,7 +25,7 @@ export async function getMyRestaurants(userId: string): Promise<MyRestaurant[]> 
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("restaurant_members")
-    .select("id, role, restaurants!inner(id, name, slug, status, is_published, logo_url)")
+    .select("id, role, restaurants!inner(id, name, slug, status, is_published, logo_url, timezone)")
     .eq("user_id", userId)
     .eq("status", "active")
     .order("created_at", { ascending: true })
@@ -40,6 +42,7 @@ export async function getMyRestaurants(userId: string): Promise<MyRestaurant[]> 
       status: row.restaurants.status,
       isPublished: row.restaurants.is_published,
       logoUrl: row.restaurants.logo_url,
+      timezone: row.restaurants.timezone,
     },
   }))
 }

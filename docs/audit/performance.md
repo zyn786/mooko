@@ -78,9 +78,20 @@ covers `/dashboard/profile` and `/dashboard/feedback`. Local production build, s
 Dashboard LCP rose from 0.95–0.99 s to 1.12 s (`/dashboard`) — still under 1.5 s; most of it is
 the ~250 ms-per-trip distance to the Tokyo staging DB (see Open).
 
+### One trip fewer on overview, analytics and QR (2026-12-07)
+
+Auth was already local: `getSessionUser` uses `getClaims()` and the project signs with ES256
+(JWKS), so the token is verified without an Auth round trip. The real third trip was the
+restaurant row, fetched only for its time zone before analytics/weekly-scan queries could start.
+`getMyRestaurants` now selects `timezone` with the membership (same RLS-scoped row), so those
+queries run in the first data batch. Full response, local build → Tokyo staging, median of 7:
+
+| Page | Before | After |
+| --- | --- | --- |
+| `/dashboard` | 907 ms | 766 ms |
+| `/dashboard/analytics` | 898 ms | 709 ms |
+| `/dashboard/qr` | 689 ms | 498 ms |
+
 ## Open
 
-- Dashboard server time is 3 sequential trips (auth → membership → data). Switching
-  `auth.getUser()` to `getClaims()` would save one trip but changes the auth model — not done
-  without a security review.
 - Re-measure API p95 and page switches on the production region after deploy (`pnpm smoke`).

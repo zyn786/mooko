@@ -30,7 +30,6 @@ import { getAccessPoints, getWeeklyScans } from "@/features/access-points/querie
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { PlanLimitNotice } from "@/features/subscriptions/components/plan-limit-notice"
 import { getPlanUsage } from "@/features/subscriptions/queries"
-import { getRestaurant } from "@/features/restaurants/queries"
 
 export const metadata: Metadata = { title: "QR & NFC" }
 
@@ -48,14 +47,12 @@ async function QrContent() {
   if (access.kind === "forbidden") return <ForbiddenState />
 
   const { restaurant } = access.active
-  // Codes load in parallel with the restaurant row; weekly scans start as soon as the time zone is known.
-  const fullP = getRestaurant(restaurant.id)
+  // The membership row carries the time zone, so weekly scans load alongside the codes.
   const [points, weekly, usage] = await Promise.all([
     getAccessPoints(restaurant.id),
-    fullP.then((r) => (r ? getWeeklyScans(restaurant.id, r.timezone) : null)),
+    getWeeklyScans(restaurant.id, restaurant.timezone),
     getPlanUsage(restaurant.id),
   ])
-  if (!weekly) return <ForbiddenState />
   // The RPC returns the top 20 codes; past that, a missing code means "not in the top 20", not zero.
   const weekKnown = (id: string) => weekly.has(id) || weekly.size < 20
   const weekTotal = [...weekly.values()].reduce((a, b) => a + b, 0)

@@ -59,12 +59,16 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
   if (access.kind === "no-restaurant") return <NoRestaurantState isAdmin={access.ctx.isAdmin} />
   if (access.kind === "forbidden") return <ForbiddenState />
 
-  const [restaurant, params] = await Promise.all([getRestaurant(access.active.restaurant.id), searchParams])
-  if (!restaurant) return <ForbiddenState />
-  const range = resolveRange(params, restaurant.timezone)
+  const { id, timezone } = access.active.restaurant
+  const range = resolveRange(await searchParams, timezone)
   const prevRange = previousRange(range)
-  // Current and previous period in parallel; the previous one only feeds the "vs" badges.
-  const [data, prev] = await Promise.all([getAnalytics(restaurant.id, range), getAnalytics(restaurant.id, prevRange)])
+  // Restaurant row, current and previous period in one batch; the previous one only feeds the "vs" badges.
+  const [restaurant, data, prev] = await Promise.all([
+    getRestaurant(id),
+    getAnalytics(id, range),
+    getAnalytics(id, prevRange),
+  ])
+  if (!restaurant) return <ForbiddenState />
   const t = data.totals
   const p = prev.totals
   const today = todayIn(restaurant.timezone)

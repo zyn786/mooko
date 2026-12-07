@@ -71,12 +71,9 @@ async function Overview() {
 
   const restaurantId = access.active.restaurant.id
   const isOwner = access.active.role === "owner"
-  const restaurantP = getRestaurant(restaurantId)
-  // Analytics only needs the restaurant's timezone: start it as soon as that row lands,
-  // alongside everything else, instead of after the whole batch.
-  const weekP = restaurantP.then((r) => (r ? getAnalytics(r.id, resolveRange({ range: "7" }, r.timezone)) : null))
+  // The membership row carries the time zone, so analytics runs in the same batch as everything else.
   const [restaurant, menu, branches, feedback, latest, entitlement, billing, week, qrCodes] = await Promise.all([
-    restaurantP,
+    getRestaurant(restaurantId),
     getMenuForDashboard(restaurantId),
     getBranches(restaurantId),
     getFeedbackSummary(restaurantId),
@@ -84,10 +81,10 @@ async function Overview() {
     getEntitlement(restaurantId),
     // Billing rows are owner-only under RLS.
     isOwner ? getBillingData(restaurantId) : Promise.resolve(null),
-    weekP,
+    getAnalytics(restaurantId, resolveRange({ range: "7" }, access.active.restaurant.timezone)),
     countActiveAccessPoints(restaurantId),
   ])
-  if (!restaurant || !week) return <ForbiddenState />
+  if (!restaurant) return <ForbiddenState />
   const menuItems = menu.categories.reduce((sum, c) => sum + c.items.length, 0)
   const recent = latest.entries.slice(0, 3)
 
