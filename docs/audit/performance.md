@@ -58,6 +58,26 @@ subscription) and errors delete the saved copy. Logout clears the page cache.
   ~4 times (style tag + RSC payload) — guest HTML 85 → 694 KB raw, 122 KB transferred (was ~46 KB
   HTML + CSS), repeated on every visit and navigation. Not worth it on metered mobile data.
 
+## Re-run 2026-12-07 (Phase 11)
+
+After the dashboard profile/feedback rework the gate (`scripts/perf/lighthouse.mjs`) now also
+covers `/dashboard/profile` and `/dashboard/feedback`. Local production build, staging DB,
+3 runs, median. **All 13 within targets.**
+
+| Page | Profile | LCP | CLS | TBT |
+| --- | --- | --- | --- | --- |
+| `/b/e2e-cafe` | mobile / desktop | 606 / 787 ms | 0 | 0 ms |
+| `/b/e2e-cafe/menu` | mobile / desktop | 473 / 723 ms | 0 | 2 / 0 ms |
+| `/pricing` | mobile / desktop | 512 / 782 ms | 0 | 15 / 0 ms |
+| `/` | mobile / desktop | 829 / 788 ms | 0 | 0 ms |
+| `/dashboard` | desktop | 1120 ms | 0.011 | 7 ms |
+| `/dashboard/menu` | desktop | 934 ms | 0.004 | 0 ms |
+| `/dashboard/profile` | desktop | 1138 ms | 0.009 | 0 ms |
+| `/dashboard/feedback` | desktop | 921 ms | 0 | 0 ms |
+
+Dashboard LCP rose from 0.95–0.99 s to 1.12 s (`/dashboard`) — still under 1.5 s; most of it is
+the ~250 ms-per-trip distance to the Tokyo staging DB (see Open).
+
 ## Open
 
 - Dashboard server time is 3 sequential trips (auth → membership → data). Switching

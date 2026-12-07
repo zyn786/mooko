@@ -50,6 +50,8 @@ const pages = [
     ? [
         { path: "/dashboard", profiles: ["desktop"], auth: true },
         { path: "/dashboard/menu", profiles: ["desktop"], auth: true },
+        { path: "/dashboard/profile", profiles: ["desktop"], auth: true },
+        { path: "/dashboard/feedback", profiles: ["desktop"], auth: true },
       ]
     : []),
 ]
