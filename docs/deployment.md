@@ -11,6 +11,11 @@
 Production uses its own Supabase project. Never point production at the staging database
 (`pnpm check:env --production` refuses it).
 
+**Function region must sit next to the database.** `vercel.json` pins functions to `hnd1`
+(Tokyo) to match the staging DB; Vercel's default `iad1` (US East) added ~170 ms per DB trip
+(~2 s before guest page content appeared, measured 2026-12-08). When production moves to the
+Mumbai DB, change `regions` to `["bom1"]`.
+
 ## 1. Email: Resend + DNS (SPF, DKIM, DMARC)
 
 Two things send mail from `mooko.app`, and both go through Resend:
