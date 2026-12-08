@@ -58,6 +58,9 @@
   --ease-ios: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.2, 0, 0, 1);
   --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  /* Bottom sheets: one soft, long-tailed curve both ways (iOS sheet feel), 420ms in / 300ms out.
+     Also used for the snap-back after a swipe that didn't dismiss. */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* Radius scale (docs/DESIGN_BASE.md, 10–16px geometry): sm 6px, md 8px, lg 10px (default),
      controls 12px (`rounded-xl`), cards and tiles 16px (`rounded-2xl`), sheets and heroes 24px
@@ -522,6 +525,15 @@
   .grow-line,
   .signal {
     animation: none !important;
+  }
+  /* Sheets fade instead of sliding. */
+  [data-slot="sheet-content"] {
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-enter-opacity: 0 !important;
+    --tw-exit-opacity: 0 !important;
   }
 }
 /* No frosted surfaces (docs/DESIGN_BASE.md: no backdrop-blur), so reduced transparency needs no override. */
