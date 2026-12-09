@@ -72,7 +72,7 @@ export function WifiButton({
       }}
     >
       <SheetTrigger asChild>
-        <ActionTile icon={<WifiIcon aria-hidden />} label="Wi-Fi" hint={networkName ?? undefined} className={tileClassName} />
+        <ActionTile icon={<WifiIcon aria-hidden />} label="Wi-Fi" hint={networkName ?? "Free"} className={tileClassName} />
       </SheetTrigger>
       <SheetContent side="bottom" className="safe-pb mx-auto max-w-lg gap-0 rounded-t-3xl border-0">
         <div aria-hidden className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-black/10" />

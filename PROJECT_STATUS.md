@@ -1,6 +1,20 @@
 # Mooko — Project Status
 
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-10_
+
+> **2026-12-10: public profile redesign (`/b/[slug]`)**, see `docs/restaurant-profile-page.md`.
+> - Dark identity card: the cover fades into the card, with a small status pill and a Share button.
+>   The socials row has WhatsApp first.
+> - Lime "Explore the menu" card (whole card tappable, real dish/category count) replaces the
+>   welcome block and the View menu button.
+> - 4-slot Quick actions: Wi-Fi, Map, Feedback, Reviews.
+> - Featured menu: max 6 items, optional Signature / Chef's pick / Popular badge, migration
+>   `20261209164409` applied to staging only. Its cards are the menu page's cards.
+> - New Contact accordion (phone/email/website) under Opening hours; contacts are no longer in
+>   the Map sheet or the socials row.
+> - The service worker no longer caches non-immutable static files (stale dev CSS bug).
+> - Gates: typecheck, lint and 225 tests are green. `pnpm build` has not been re-run since the
+>   final edits (the dev server was running). Production DB still needs the migration (Phase 14).
 
 > **2026-12-08:** UI/UX gaps 1–7 closed (`docs/UI_UX_GAP_ANALYSIS.md`): desktop top bar, Home
 > feedback bars, Settings → Privacy & data, staff per branch, admin sign-up chart + branches,

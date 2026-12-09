@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { CheckIcon, CopyIcon, GlobeIcon, MailIcon, MapPinIcon, NavigationIcon, PhoneIcon } from "lucide-react"
+import { CheckIcon, CopyIcon, MapPinIcon, NavigationIcon } from "lucide-react"
+
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -9,27 +10,17 @@ import type { OpeningHours } from "../hours-core"
 import { ActionTile } from "./action-tile"
 import { TodayHours } from "./open-status"
 
-type Contact = { kind: "phone" | "email" | "website"; href: string; label: string; value: string }
-
-const CONTACT_ICON = {
-  phone: <PhoneIcon className="size-4" aria-hidden />,
-  email: <MailIcon className="size-4" aria-hidden />,
-  website: <GlobeIcon className="size-4" aria-hidden />,
-}
-
-/** Directions tile + bottom sheet: address (copy), Open in Maps, phone / email / website. */
+/** Map tile + bottom sheet: address (copy) and Open in Maps. Phone/email/website: Contact card on the page. */
 export function DirectionsSheet({
   address,
   hint,
   mapsUrl,
-  contacts,
   hours,
   timeZone,
 }: {
   address: string | null
   hint: string
   mapsUrl: string | null
-  contacts: Contact[]
   hours: OpeningHours | null
   timeZone: string
 }) {
@@ -64,9 +55,9 @@ export function DirectionsSheet({
             <MapPinIcon className="size-5" />
           </span>
           <div className="min-w-0">
-            <SheetTitle className="text-lg font-bold">Directions &amp; contact</SheetTitle>
+            <SheetTitle className="text-lg font-bold">Directions</SheetTitle>
             <SheetDescription className="truncate">
-              {hours ? <TodayHours hours={hours} timeZone={timeZone} /> : "How to find and reach us"}
+              {hours ? <TodayHours hours={hours} timeZone={timeZone} /> : "How to find us"}
             </SheetDescription>
           </div>
         </SheetHeader>
@@ -113,33 +104,6 @@ export function DirectionsSheet({
                   <NavigationIcon className="size-4" aria-hidden /> Open in Maps
                 </a>
               ) : null}
-            </div>
-          ) : null}
-
-          {contacts.length ? (
-            <div>
-              <p className="mb-2 text-[0.8125rem] font-semibold text-muted-foreground">Contact</p>
-              <ul className={cn("grid gap-2", contacts.length > 1 && "grid-cols-2")}>
-                {contacts.map((c, i) => (
-                  // An odd last card spans the row.
-                  <li key={c.kind} className={cn(contacts.length % 2 === 1 && i === contacts.length - 1 && "col-span-2")}>
-                    <a
-                      href={c.href}
-                      data-track="contact_click"
-                      {...(c.href.startsWith("https://") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                      className="pressable flex min-h-14 items-center gap-2.5 rounded-2xl border bg-muted/50 p-2.5 hover:bg-muted"
-                    >
-                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-black text-brand-lime">
-                        {CONTACT_ICON[c.kind]}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-base font-semibold sm:text-sm">{c.label}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{c.value}</span>
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
             </div>
           ) : null}
 

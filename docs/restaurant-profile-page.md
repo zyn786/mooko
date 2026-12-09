@@ -14,14 +14,14 @@ not found: `src/app/b/[slug]/not-found.tsx` · Mooko's own demo: `src/app/b/mook
 
 | Field | Source column | Used for |
 |---|---|---|
-| `name`, `description`, `category`, `city` | `restaurants`, `business_categories` | Hero card, meta line, SEO |
+| `name`, `description`, `category`, `city` | `restaurants`, `business_categories` | Identity card, meta line, SEO |
 | `logoUrl`, `coverUrl` | `logo_url`, `cover_url` (Cloudinary) | Logo badge, hero image, Open Graph image |
-| `timezone` | `timezone` (default `Asia/Karachi`, validated by trigger) | Open status, welcome block |
-| `hours` | `opening_hours` jsonb, parsed by `parseOpeningHours` | Open status, hours accordion, welcome block |
+| `timezone` | `timezone` (default `Asia/Karachi`, validated by trigger) | Open status, menu card greeting |
+| `hours` | `opening_hours` jsonb, parsed by `parseOpeningHours` | Open status pill, hours accordion |
 | `sections` | `section_visibility` | Owner toggles per section (menu, wifi, feedback, reviews, contact, hours, socials, branches) |
 | `rating` | guest feedback aggregate | Rating badge / meta line, review tile hint |
 | `branches`, `socials` | `restaurant_branches`, `restaurant_social_links` | Branches accordion, socials row |
-| `phone`, `email`, `website`, `address`, `googleMapsUrl`, `googleReviewUrl`, `hasWifi`, `wifiName` | `restaurants` | Quick-action tiles |
+| `phone`, `email`, `website`, `address`, `googleMapsUrl`, `googleReviewUrl`, `hasWifi`, `wifiName` | `restaurants` | Quick actions, Contact accordion |
 
 The menu comes from `getPublicMenu(restaurantId)` only when the menu section is on.
 
@@ -40,27 +40,39 @@ type OpeningHours = { mon?: [string, string][]; tue?: …; …; sun?: … }
 
 ## Layout, top to bottom
 
+Page background: `bg-surface` (#F6F6F2). No drop shadows below the hero; cards use borders.
+
 1. **Scan intro** (first visit in a tab only; see below).
 2. **Compact title bar** (`CompactTitleBar`): slides in once the hero scrolls away; name and a
    menu shortcut.
-3. **Hero card** (`<header id="profile-header">`)
+3. **Identity card** (`<header id="profile-header">`, dark)
    - Cover photo (Cloudinary `srcset`, `fetchPriority="high"`), or a branded lime/black gradient.
-   - Share button (top right, Web Share with copy fallback).
-   - Logo badge overlapping the cover (logo or initials on lime).
-   - Phones: open-status pill beside the logo. From 640px: rating badge + open badge.
-   - Name (`h1`), meta line ("★ 4.7 (12) · Café · Lahore"), description.
-4. **Welcome block** (`TimeWelcome`, see below).
-5. **View menu** button (lime, full width): category hint and up to 3 dish thumbnails. Swiping
-   left also opens the menu (`SwipeNav`).
-6. **Quick actions** (2-up grid; an odd last tile spans both columns), each only when enabled
-   and filled in:
-   - Wi-Fi (`WifiButton`): network name and password reveal / copy.
-   - Feedback (`FeedbackSheet`): rating + comment sheet; high ratings are offered the Google review link.
-   - Google review (`ActionLinkTile`).
-   - Directions & contact (`DirectionsSheet`): address, maps, phone, email, website, today's hours.
+     The photo fades out through a CSS mask into the card's #111, so cover and card have no seam.
+   - Top row over a dark top scrim: open-status pill (`CoverStatusPill`, 28px, blurred black) and
+     the round 44px Share button (Web Share with copy fallback).
+   - 64px logo overlapping the cover (logo or initials on lime), name (`h1`, 2 lines max), meta
+     line ("★ 4.7 (12) · Café · Lahore"), description (4 lines max).
+   - Socials row: equal 44px icon buttons on one line, WhatsApp first; scrolls sideways only when
+     there are more than fit. Phone/email/website are not here (see Contact).
+4. **Menu card** (`MenuHero`, `src/components/menu-hero.tsx`): lime card, the whole card links to
+   the menu. Greeting for the restaurant's local time, "Explore the menu", a real count line
+   ("106 dishes · 17 categories"), up to 3 dish thumbnails + "+N" chip (hidden below 420px).
+   A sheen sweeps once (not with reduced motion). Swiping left also opens the menu (`SwipeNav`).
+5. **Quick actions** dock: 4 slots in this order, each only when enabled and filled in; black
+   icon tile, lime on hover; label plus a hint line.
+   - Wi-Fi (`WifiButton`): hint = network name; sheet with password reveal / copy.
+   - Map (`DirectionsSheet`): hint = city; sheet with address (copy), Open in Maps, today's hours.
+   - Feedback (`FeedbackSheet`): hint "Private"; rating + comment sheet; high ratings are offered
+     the Google review link.
+   - Reviews (`ActionLinkTile`): Google review link; hint = rating or "Google".
+6. **Featured menu**: up to 6 items the owner marked featured (`is_featured`, limit enforced by
+   the `enforce_featured_limit` trigger and the save action), same card as the menu page's
+   Featured carousel; optional label Signature / Chef's pick / Popular (`featured_badge`).
+   Cards and "See all" link to the menu.
 7. **Opening hours** accordion (native `<details>`): today's hours as summary, full week inside.
-8. **Our branches** accordion: other locations with address and phone.
-9. **Socials**: black circles with lime icons, 3 columns below 360px, 4 above.
+8. **Contact** accordion: phone, email, website cards (`ContactList`; one per row on phones,
+   2-up from 640px). Only when the contact section is on and at least one is set.
+9. **Our branches** accordion: other locations with address and phone.
 10. **Footer**: "Powered by Mooko".
 
 While the restaurant loads, `ProfileSkeleton` is shown (Suspense fallback).
@@ -83,22 +95,6 @@ the article (fixed overlay). Styles: `.scan-intro` / `.si-*` in `src/app/globals
   server-rendered underneath, so SEO and screen readers are unaffected.
 - Only on this page: not on the menu, dashboard or any other route. Going to the menu and back
   in the same tab does not replay it.
-
-## Welcome block (`src/components/time-welcome.tsx`)
-
-Client-only (time dependent); reserves its height so nothing moves when it fills in.
-
-- Uses the **restaurant's** time zone, not the guest's phone clock; refreshes every 60s.
-- Greeting by local hour: 5–11 "Good morning", 11–16 "Good afternoon", 16–22 "Good evening",
-  22–5 "Late night", each with a short line ("Dinner time", "Still hungry?" …).
-- Status pill (only when hours are set):
-  - Open: lime dot, "Open now · Open until 11 PM".
-  - Closing within 45 min: amber dot, "Open now · Closes in 38 min".
-  - Closed: red dot, "Closed · Opens today at 6 PM" / "Opens tomorrow at 8 AM" / "Opens Mon at 9 AM".
-- Black chips (only when there is a menu) link to `/b/[slug]/menu#menu-<category id>`, picked by
-  category name for the time of day (breakfast/coffee in the morning, mains/grill at dinner …);
-  falls back to the first 3 categories.
-- Fades in after the intro on a first visit (2s CSS delay), instantly on repeat visits.
 
 ## SEO and sharing
 

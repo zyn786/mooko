@@ -104,8 +104,8 @@ export function MenuHero({
             </span>
           </span>
           <span className="flex shrink-0 items-center gap-2" aria-hidden="true">
-            {shown.length ? (
-              <span className="flex -space-x-2.5 max-[359px]:hidden">
+            {shown.length || more ? (
+              <span className="flex -space-x-2.5 max-[419px]:hidden">
                 {shown.map((src) => (
                   // eslint-disable-next-line @next/next/no-img-element -- Cloudinary thumbnail, already sized
                   <img
@@ -119,7 +119,7 @@ export function MenuHero({
                 ))}
                 {more > 0 ? (
                   <span className="grid h-8 min-w-8 place-items-center rounded-full border-2 border-brand-lime bg-brand-black px-1.5 text-[0.6875rem] leading-none font-bold text-brand-lime tabular-nums">
-                    +{more > 99 ? "99" : more}
+                    {more > 99 ? "99+" : `+${more}`}
                   </span>
                 ) : null}
               </span>

@@ -9,10 +9,12 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tracker } from "@/features/engagement/components/tracker"
 import { FeedbackSheet } from "@/features/feedback/components/feedback-sheet"
 import { FEATURED_BADGE_LABELS, MAX_FEATURED } from "@/features/menu/featured"
+import { Price, SoldOut } from "@/features/menu/components/public/menu-browser"
 import { getPublicMenu, type MenuItem } from "@/features/menu/queries"
 import { CoverStatusPill, HoursList, TodayHours } from "@/features/public-page/components/open-status"
 import { ActionLinkTile } from "@/features/public-page/components/action-tile"
 import { CompactTitleBar } from "@/features/public-page/components/compact-title-bar"
+import { ContactList, type Contact } from "@/features/public-page/components/contact-list"
 import { DirectionsSheet } from "@/features/public-page/components/directions-sheet"
 import { ShareButton } from "@/features/public-page/components/share-button"
 import { SocialIcon } from "@/features/public-page/components/social-icon"
@@ -22,7 +24,6 @@ import { hasAnyHours } from "@/features/public-page/hours"
 import { getPublicRestaurant, requirePublicRestaurant, type PublicRestaurant } from "@/features/public-page/queries"
 import { SOCIAL_LABELS } from "@/features/public-page/schemas"
 import { cldSrcSet, cldUrl } from "@/lib/cloudinary-url"
-import { formatMoney } from "@/lib/money"
 import { formatPhoneForDisplay } from "@/lib/phone"
 
 export async function generateMetadata({ params }: PageProps<"/b/[slug]">): Promise<Metadata> {
@@ -74,8 +75,8 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
       ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([r.name, r.address, r.city].filter(Boolean).join(", "))}`
       : null)
 
-  // Directions & contact sheet: address, maps, phone / WhatsApp / email.
-  const contacts = s.contact
+  // Contact card (accordion under Opening hours): phone, email, website.
+  const contacts: Contact[] = s.contact
     ? [
         r.phone
           ? { kind: "phone" as const, href: `tel:${r.phone}`, label: "Phone", value: formatPhoneForDisplay(r.phone) }
@@ -92,12 +93,12 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
       ].filter((x): x is NonNullable<typeof x> => x !== null)
     : []
   const location = [r.address, r.city].filter(Boolean).join(", ")
-  const showLocation = Boolean(s.contact && (location || mapsUrl || contacts.length))
+  const showLocation = Boolean(s.contact && (location || mapsUrl))
 
   // Up to 3 real dish photos for the menu card: featured first, then any item with a photo.
   const thumbs = [...new Set([...featured, ...items].map((i) => i.imageUrl).filter((u): u is string => Boolean(u)))]
     .slice(0, 3)
-    .map((url) => cldUrl(url, { width: 56, height: 56 }))
+    .map((url) => cldUrl(url, { width: 64, height: 64 }))
 
   // Dock: always this order (Wi-Fi, Map, Feedback, Reviews); a missing one is left out.
   const dock = [
@@ -106,9 +107,8 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
       <DirectionsSheet
         key="directions"
         address={location || null}
-        hint={r.address ?? r.city ?? "Call or message us"}
+        hint={r.city ?? "Directions"}
         mapsUrl={mapsUrl}
-        contacts={contacts}
         hours={s.hours && hasAnyHours(r.hours) ? r.hours : null}
         timeZone={r.timezone}
       />
@@ -129,7 +129,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
         data-track="review_click"
         icon={<StarIcon aria-hidden />}
         label="Reviews"
-        hint={r.rating ? `${r.rating.average.toFixed(1)} ★ from guests` : "Google review"}
+        hint={r.rating ? `${r.rating.average.toFixed(1)} ★` : "Google"}
       />
     ) : null,
   ].filter(Boolean)
@@ -154,7 +154,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
             <Cover r={r} />
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-brand-black via-brand-black/70 to-transparent"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-[linear-gradient(to_top,rgb(17_17_17/0.55)_0%,rgb(17_17_17/0.2)_55%,transparent_100%)]"
             />
             {/* Top scrim: keeps the pill and share button readable on bright cover photos. */}
             <div
@@ -195,7 +195,13 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
 
         {hasMenu ? (
           <>
-            <MenuHero timezone={r.timezone} menuHref={menuHref} thumbs={thumbs} />
+            <MenuHero
+              timezone={r.timezone}
+              menuHref={menuHref}
+              thumbs={thumbs}
+              dishCount={items.length}
+              categoryCount={(menu?.categories ?? []).filter((c) => c.items.length > 0).length}
+            />
             <SwipeNav left={menuHref} />
           </>
         ) : null}
@@ -209,7 +215,11 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
           </nav>
         ) : null}
 
-        {hasMenu && featured.length ? <FeaturedMenu items={featured} menuHref={menuHref} /> : null}
+        {hasMenu && featured.length ? <FeaturedMenu
+            items={featured}
+            menuHref={menuHref}
+            categoryOf={new Map((menu?.categories ?? []).flatMap((c) => c.items.map((i) => [i.id, c.name] as const)))}
+          /> : null}
       </div>
 
       <div className="safe-px mt-6 space-y-2.5 sm:px-6">
@@ -220,6 +230,16 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
             summary={<TodayHours hours={r.hours} timeZone={r.timezone} />}
           >
             <HoursList hours={r.hours} timeZone={r.timezone} />
+          </InfoAccordion>
+        ) : null}
+
+        {contacts.length ? (
+          <InfoAccordion
+            icon={<PhoneIcon />}
+            title="Contact"
+            summary={contacts.map((c) => c.label).join(" · ")}
+          >
+            <ContactList contacts={contacts} />
           </InfoAccordion>
         ) : null}
 
@@ -292,43 +312,44 @@ const SOCIAL_BUTTON =
   "pressable grid h-11 min-w-11 flex-1 snap-start place-items-center overflow-hidden rounded-xl bg-white/[0.07] text-white/85 ring-1 ring-white/[0.12] transition-colors hover:bg-brand-lime hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-lime"
 
 /**
- * All socials + Call as equal 44px icon buttons on one line (5 fit at 320px, 6 at 390px);
- * scrolls sideways with snap only when there are more.
+ * All socials as equal 44px icon buttons on one line (5 fit at 320px, 6 at 390px); scrolls
+ * sideways with snap only when there are more. Phone/email/website: the Contact card below.
  */
 function SocialRow({ r }: { r: PublicRestaurant }) {
   const socials = r.sections.socials ? r.socials : []
-  const phone = r.sections.contact ? r.phone : null
-  if (!socials.length && !phone) return null
+  if (!socials.length) return null
   return (
-    <div
-      role="group"
-      aria-label="Socials and contact"
-      className="no-scrollbar flex snap-x gap-1.5 overflow-x-auto border-t border-white/10 pt-3.5"
-    >
-      {socials.map((x) => (
-        <a
-          key={x.platform}
-          href={x.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={SOCIAL_LABELS[x.platform]}
-          data-track="social_click"
-          className={SOCIAL_BUTTON}
-        >
-          <SocialIcon platform={x.platform} size={18} className="size-[1.125rem] shrink-0" />
-        </a>
-      ))}
-      {phone ? (
-        <a href={`tel:${phone}`} aria-label="Call" data-track="contact_click" className={SOCIAL_BUTTON}>
-          <PhoneIcon width={18} height={18} className="size-[1.125rem] shrink-0" aria-hidden />
-        </a>
-      ) : null}
+    <div role="group" aria-label="Socials" className="no-scrollbar flex snap-x gap-1.5 overflow-x-auto border-t border-white/10 pt-3.5">
+      {/* WhatsApp first: the one guests use most. */}
+      {[...socials]
+        .sort((a, b) => Number(b.platform === "whatsapp") - Number(a.platform === "whatsapp"))
+        .map((x) => (
+          <a
+            key={x.platform}
+            href={x.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={SOCIAL_LABELS[x.platform]}
+            data-track="social_click"
+            className={SOCIAL_BUTTON}
+          >
+            <SocialIcon platform={x.platform} size={18} className="size-[1.125rem] shrink-0" />
+          </a>
+        ))}
     </div>
   )
 }
 
 /** Items the owner marked Featured (up to 6), as a snap-scroll row of cards. */
-function FeaturedMenu({ items, menuHref }: { items: MenuItem[]; menuHref: string }) {
+function FeaturedMenu({
+  items,
+  menuHref,
+  categoryOf,
+}: {
+  items: MenuItem[]
+  menuHref: string
+  categoryOf: Map<string, string>
+}) {
   return (
     <section aria-labelledby="featured-heading" className="rise [--i:3] space-y-2.5">
       <div className="flex items-center justify-between gap-2">
@@ -343,48 +364,64 @@ function FeaturedMenu({ items, menuHref }: { items: MenuItem[]; menuHref: string
           <ArrowRightIcon className="size-4" aria-hidden />
         </Link>
       </div>
-      <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-2 overflow-x-auto scroll-smooth px-5 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6">
+      {/* Same card as the menu page's Featured carousel (menu-browser.tsx), as links to the menu. */}
+      <ul className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 no-scrollbar overflow-x-auto overscroll-x-contain px-5 sm:-mx-6 sm:scroll-px-6 sm:px-6">
         {items.map((item) => (
-          <Link
-            key={item.id}
-            href={menuHref}
-            className="group pressable w-[72%] max-w-[16rem] shrink-0 snap-start overflow-hidden rounded-2xl border bg-white"
-          >
-            <div className="relative aspect-[16/10] overflow-hidden bg-muted">
-              {item.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- Cloudinary does resizing/format
-                <img
-                  src={cldUrl(item.imageUrl, { width: 480, height: 300 })}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="size-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
-                />
-              ) : (
-                <span aria-hidden className="grid size-full place-items-center text-muted-foreground">
-                  <UtensilsIcon className="size-7" />
-                </span>
-              )}
-              {item.featuredBadge ? (
-                <span className="absolute top-2.5 left-2.5 rounded-full bg-brand-lime px-2.5 py-1 text-[0.6875rem] leading-none font-bold text-brand-black shadow-sm">
-                  {FEATURED_BADGE_LABELS[item.featuredBadge]}
-                </span>
-              ) : null}
-            </div>
-            <div className="flex flex-col gap-2 p-3.5">
-              <div className="min-w-0">
-                <p className="truncate font-heading text-[1.0625rem] leading-snug font-semibold">{item.name}</p>
-                {item.description ? (
-                  <p className="truncate text-[13px] text-muted-foreground">{item.description}</p>
+          <li key={item.id} className="w-[78%] shrink-0 snap-start sm:w-[60%]">
+            <Link
+              href={menuHref}
+              className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-white text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-muted/60"
+            >
+              <span className="relative block h-32 w-full shrink-0 bg-muted">
+                {item.imageUrl ? (
+                  <picture className="contents">
+                    <source
+                      media="(max-width:639px)"
+                      sizes="calc((100vw - 2.5rem) * .78)"
+                      srcSet={[320, 480, 640, 960].map(
+                        (w) => `${cldUrl(item.imageUrl!, { width: w, height: Math.round(w / 2.1) })} ${w}w`,
+                      ).join(", ")}
+                    />
+                    <img
+                      src={cldUrl(item.imageUrl, { width: 600, height: 320 })}
+                      srcSet={`${cldUrl(item.imageUrl, { width: 600, height: 320 })} 1x, ${cldUrl(item.imageUrl, { width: 1200, height: 640 })} 2x`}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className={`size-full object-cover ${item.isAvailable ? "" : "grayscale"}`}
+                    />
+                  </picture>
+                ) : (
+                  <span className="grid size-full place-items-center">
+                    <UtensilsIcon className="size-6 text-muted-foreground/60" aria-hidden />
+                  </span>
+                )}
+                {!item.isAvailable ? (
+                  <SoldOut className="absolute top-2 left-2" />
+                ) : item.featuredBadge ? (
+                  <span className="absolute top-2 left-2 rounded-full bg-brand-lime px-2.5 py-0.5 text-xs font-semibold text-brand-black">
+                    {FEATURED_BADGE_LABELS[item.featuredBadge]}
+                  </span>
                 ) : null}
-              </div>
-              <span className="w-fit rounded-full bg-brand-black px-2.5 py-1 font-heading text-xs leading-none font-bold text-brand-lime tabular-nums">
-                {formatMoney(item.priceMinor, item.currency)}
               </span>
-            </div>
-          </Link>
+              <span className="flex flex-1 flex-col gap-2 p-3.5">
+                <span className="min-w-0">
+                  <span className="block truncate font-heading text-[1.0625rem] leading-snug font-semibold sm:text-base">
+                    {item.name}
+                  </span>
+                  {item.description ? (
+                    <span className="mt-1 line-clamp-1 text-[13px] text-muted-foreground sm:line-clamp-2">{item.description}</span>
+                  ) : null}
+                </span>
+                <span className="mt-auto flex items-center justify-between gap-3 border-t pt-2.5">
+                  <Price item={item} tag />
+                  <span className="truncate text-xs text-muted-foreground">{categoryOf.get(item.id)}</span>
+                </span>
+              </span>
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   )
 }
@@ -421,6 +458,13 @@ function InfoAccordion({
   )
 }
 
+/**
+ * The photo itself fades out (eased mask) into the card's #111 behind it, so cover and card read
+ * as one surface with no visible edge.
+ */
+const COVER_FADE =
+  "[mask-image:linear-gradient(to_bottom,#000_0%,#000_45%,rgb(0_0_0/0.75)_62%,rgb(0_0_0/0.35)_80%,transparent_100%)]"
+
 function Cover({ r }: { r: PublicRestaurant }) {
   return r.coverUrl ? (
     // eslint-disable-next-line @next/next/no-img-element -- Cloudinary does resizing/format; responsive srcset below
@@ -430,18 +474,20 @@ function Cover({ r }: { r: PublicRestaurant }) {
       sizes="(min-width: 640px) 576px, 100vw"
       alt=""
       fetchPriority="high"
-      className="settle size-full object-cover brightness-110 contrast-[1.04]"
+      className={`settle size-full object-cover contrast-[1.04] saturate-[1.05] ${COVER_FADE}`}
     />
   ) : (
     // No cover photo yet: a branded backdrop instead of an empty block.
-    <div className="size-full bg-[radial-gradient(circle_at_15%_85%,#c7f36b_0,transparent_45%),radial-gradient(circle_at_88%_15%,#9fd13f_0,transparent_40%),linear-gradient(140deg,#3a3d36,#111)]" />
+    <div
+      className={`size-full bg-[radial-gradient(circle_at_15%_85%,#c7f36b_0,transparent_45%),radial-gradient(circle_at_88%_15%,#9fd13f_0,transparent_40%),linear-gradient(140deg,#3a3d36,#111)] ${COVER_FADE}`}
+    />
   )
 }
 
-/** 64px logo overlapping the cover, lime glow ring. */
+/** 64px logo overlapping the cover. */
 function LogoBadge({ r }: { r: PublicRestaurant }) {
   return (
-    <div className="pop size-16 shrink-0 overflow-hidden rounded-2xl bg-brand-lime shadow-[0_0_0_7px_rgb(199_243_107/0.14)] ring-[3px] ring-brand-black">
+    <div className="pop size-16 shrink-0 overflow-hidden rounded-2xl bg-brand-lime ring-[3px] ring-brand-black">
       {r.logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-optimised logo
         <img

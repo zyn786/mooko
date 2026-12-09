@@ -417,7 +417,7 @@ function SectionHead({ title, count }: { title: string; count?: string }) {
   )
 }
 
-function SoldOut({ className }: { className?: string }) {
+export function SoldOut({ className }: { className?: string }) {
   return (
     <span className={cn("rounded-full bg-brand-black px-2.5 py-0.5 text-xs font-semibold text-white", className)}>Sold out</span>
   )
@@ -445,7 +445,7 @@ function splitMoney(label: string): [string, string] {
  * Price as plain text (small muted currency code), the struck regular price after it, and, when
  * discounts differ per item, a lime "−20%" tag. Sold out: muted and struck through.
  */
-function Price({ item, tag }: { item: MenuItem; tag: boolean }) {
+export function Price({ item, tag }: { item: MenuItem; tag: boolean }) {
   const [currency, amount] = splitMoney(itemPriceLabel(item))
   const percent = percentOff(item)
   return (

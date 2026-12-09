@@ -29,7 +29,7 @@ export function FeedbackSheet(props: {
       }}
     >
       <SheetTrigger asChild>
-        <ActionTile icon={<MessageSquareHeartIcon aria-hidden />} label="Feedback" hint="Share privately" />
+        <ActionTile icon={<MessageSquareHeartIcon aria-hidden />} label="Feedback" hint="Private" />
       </SheetTrigger>
       <SheetContent
         side="bottom"

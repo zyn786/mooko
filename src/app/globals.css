@@ -677,9 +677,10 @@
 @media (prefers-reduced-motion: reduce) { .scan-intro { display: none; } }
 
 /* ===== Profile page menu card (components/menu-hero.tsx) ===== */
-/* Lime card sheen: one sweep, then a long rest; off with reduced motion. */
-@keyframes sheenSweep { 0% { transform: translateX(-140%) skewX(-18deg) } 35%, 100% { transform: translateX(240%) skewX(-18deg) } }
-.anim-sheen { animation: sheenSweep 5.5s ease-in-out infinite; }
+/* Lime card sheen: one sweep after the scan intro (no idle loop); off with reduced motion. */
+@keyframes sheenSweep { 0% { transform: translateX(-140%) skewX(-18deg) } 100% { transform: translateX(340%) skewX(-18deg) } }
+.anim-sheen { animation: sheenSweep 1.4s ease-in-out 2.6s 1 both; }
+[data-intro="seen"] .anim-sheen { animation-delay: .5s; }
 @media (prefers-reduced-motion: reduce) { .anim-sheen { animation: none !important; } }
 /* Greeting appears after the scan intro on the first visit, instantly on repeat visits. */
 .mh-late { animation: mh-in .5s cubic-bezier(.22,1,.36,1) 2.1s both; }
