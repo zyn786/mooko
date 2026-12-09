@@ -12,7 +12,7 @@
  */
 // Bump on any change, including CSP header changes: browsers only re-install the worker (and pick up
 // its new CSP) when this file's bytes change.
-const VERSION = "v3"
+const VERSION = "v4"
 const STATIC_CACHE = `mooko-static-${VERSION}`
 const IMAGE_CACHE = `mooko-images-${VERSION}`
 const PAGE_CACHE = `mooko-pages-${VERSION}`
@@ -60,11 +60,18 @@ async function trimImages() {
   for (let i = 0; i < keys.length - MAX_IMAGES; i++) await cache.delete(keys[i])
 }
 
+function isIconRequest(request) {
+  return new URL(request.url).pathname.startsWith("/icons/")
+}
+
 async function cacheFirst(request) {
   const cached = await caches.match(request)
   if (cached) return cached
   const response = await fetch(request)
-  if (response.ok) {
+  // Only content-hashed build files (served "immutable") are safe to keep forever. Dev servers
+  // reuse chunk names across rebuilds, so caching those would pin old CSS/JS.
+  const immutable = (response.headers.get("Cache-Control") || "").includes("immutable")
+  if (response.ok && (immutable || isIconRequest(request))) {
     const cache = await caches.open(STATIC_CACHE)
     cache.put(request, response.clone())
   }

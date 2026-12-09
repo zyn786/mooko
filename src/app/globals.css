@@ -82,7 +82,8 @@
   /* Colours: docs/DESIGN_BASE.md. surface #F7F7F5, card #FFFFFF, surface-soft #F0F0ED,
      muted text #6B6B6B (5.0:1 on surface, AA), hairlines #E7E7E3, input outline #D4D4CE. */
   --background: #f7f7f5;
-  --surface: #ffffff;
+  /* Warm off-white page behind white cards (guest profile page). */
+  --surface: #f6f6f2;
   --foreground: #111111;
   --card: #ffffff;
   --card-foreground: #111111;
@@ -624,3 +625,64 @@
     scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom) + 0.75rem);
   }
 }
+
+/* ===== Scan intro v4: "Welcome to <Name>" then iris reveal. Guest page /b/[slug] only (components/scan-intro.tsx). ===== */
+@property --scan-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+.scan-intro {
+  --scan-r: -8px;                                              /* negative = no lime dot at the centre before the reveal */
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; color: #fff;
+  background: radial-gradient(circle at 50% 50%,
+    transparent var(--scan-r), var(--color-brand-lime, #C6F432) var(--scan-r),
+    var(--color-brand-lime, #C6F432) calc(var(--scan-r) + 6px), var(--color-brand-black, #0B0B0B) calc(var(--scan-r) + 6px));
+  animation: scan-failsafe .01s linear 7s forwards;            /* if JS never runs */
+}
+[data-intro="seen"] .scan-intro { display: none; }
+.scan-intro[data-phase="exit"] { animation: scan-iris .75s cubic-bezier(.65,0,.25,1) forwards, scan-gone .01s linear .75s forwards; }
+.scan-intro__inner { display: grid; justify-items: center; gap: .9rem; padding: 0 1.5rem; text-align: center; max-width: 100%; }
+.scan-intro[data-phase="exit"] .scan-intro__inner { animation: scan-leave .3s ease-in forwards; }
+
+.si-welcome { font: 500 1rem/1 var(--font-heading, system-ui); letter-spacing: .02em; color: rgb(255 255 255 / .7);
+  opacity: 0; animation: si-up .6s cubic-bezier(.22,1,.36,1) .15s forwards; }
+
+/* name: big, letters rise out of a mask one by one */
+.si-name { display: flex; flex-wrap: wrap; justify-content: center; column-gap: .3em;
+  font: 600 clamp(2.25rem, 12vw, 3.5rem)/1.08 var(--font-heading, system-ui); letter-spacing: -.03em; text-wrap: balance; }
+.si-word { display: inline-flex; overflow: hidden; padding-bottom: .12em; }
+.si-word > span { display: inline-block; transform: translateY(115%);
+  animation: si-letter .65s cubic-bezier(.22,1,.36,1) calc(.45s + var(--i) * 45ms) forwards; }
+
+/* lime line draws under the name */
+.si-line { width: 4.5rem; height: 4px; border-radius: 4px; background: var(--color-brand-lime, #C6F432); transform: scaleX(0);
+  animation: si-draw .7s cubic-bezier(.65,0,.25,1) 1.15s forwards; }
+
+/* bottom progress + skip */
+.si-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #313030; }
+.si-progress span { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: var(--color-brand-lime, #C6F432);
+  animation: si-bar 2s cubic-bezier(.3,.6,.3,1) .1s forwards; }
+.scan-intro[data-phase="exit"] .si-progress span { animation: si-bar-done .25s ease-out forwards; }
+.scan-intro__skip { position: absolute; right: 1rem; top: max(1rem, env(safe-area-inset-top)); min-height: 44px; padding: 0 .75rem;
+  font-size: .8125rem; color: rgb(255 255 255 / .55); opacity: 0; animation: si-fade .4s ease 1s forwards; }
+
+@keyframes si-fade     { to { opacity: 1 } }
+@keyframes si-up       { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+@keyframes si-letter   { to { transform: none } }
+@keyframes si-draw     { to { transform: scaleX(1) } }
+@keyframes si-bar      { to { transform: scaleX(.9) } }       /* holds at 90% until the page is ready */
+@keyframes si-bar-done { to { transform: scaleX(1) } }
+@keyframes scan-leave  { to { opacity: 0; transform: scale(.94) } }
+@keyframes scan-iris   { to { --scan-r: 160vmax } }
+@keyframes scan-gone   { to { visibility: hidden; pointer-events: none } }
+@keyframes scan-failsafe { to { visibility: hidden; pointer-events: none } }
+@media (prefers-reduced-motion: reduce) { .scan-intro { display: none; } }
+
+/* ===== Profile page menu card (components/menu-hero.tsx) ===== */
+/* Lime card sheen: one sweep, then a long rest; off with reduced motion. */
+@keyframes sheenSweep { 0% { transform: translateX(-140%) skewX(-18deg) } 35%, 100% { transform: translateX(240%) skewX(-18deg) } }
+.anim-sheen { animation: sheenSweep 5.5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .anim-sheen { animation: none !important; } }
+/* Greeting appears after the scan intro on the first visit, instantly on repeat visits. */
+.mh-late { animation: mh-in .5s cubic-bezier(.22,1,.36,1) 2.1s both; }
+[data-intro="seen"] .mh-late { animation-delay: 0s; }
+@keyframes mh-in { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { .mh-late { animation: none } }

@@ -1,14 +1,16 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { ArrowRightIcon, ChevronDownIcon, ClockIcon, Share2Icon, StarIcon, StoreIcon, UtensilsIcon } from "lucide-react"
-import { cn } from "cn"
+import { ArrowRightIcon, ChevronDownIcon, ClockIcon, PhoneIcon, Share2Icon, StarIcon, StoreIcon, UtensilsIcon } from "lucide-react"
 import { Logo } from "@/components/brand/logo"
+import { MenuHero } from "@/components/menu-hero"
+import { ScanIntro, ScanIntroGate } from "@/components/scan-intro"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tracker } from "@/features/engagement/components/tracker"
 import { FeedbackSheet } from "@/features/feedback/components/feedback-sheet"
-import { getPublicMenu } from "@/features/menu/queries"
-import { HoursList, OpenBadge, OpenStatusText, TodayHours } from "@/features/public-page/components/open-status"
+import { FEATURED_BADGE_LABELS, MAX_FEATURED } from "@/features/menu/featured"
+import { getPublicMenu, type MenuItem } from "@/features/menu/queries"
+import { CoverStatusPill, HoursList, TodayHours } from "@/features/public-page/components/open-status"
 import { ActionLinkTile } from "@/features/public-page/components/action-tile"
 import { CompactTitleBar } from "@/features/public-page/components/compact-title-bar"
 import { DirectionsSheet } from "@/features/public-page/components/directions-sheet"
@@ -20,6 +22,7 @@ import { hasAnyHours } from "@/features/public-page/hours"
 import { getPublicRestaurant, requirePublicRestaurant, type PublicRestaurant } from "@/features/public-page/queries"
 import { SOCIAL_LABELS } from "@/features/public-page/schemas"
 import { cldSrcSet, cldUrl } from "@/lib/cloudinary-url"
+import { formatMoney } from "@/lib/money"
 import { formatPhoneForDisplay } from "@/lib/phone"
 
 export async function generateMetadata({ params }: PageProps<"/b/[slug]">): Promise<Metadata> {
@@ -46,7 +49,8 @@ export async function generateMetadata({ params }: PageProps<"/b/[slug]">): Prom
 
 export default function RestaurantPage({ params }: PageProps<"/b/[slug]">) {
   return (
-    <main className="min-h-dvh bg-background sm:py-6">
+    <main className="min-h-dvh bg-surface sm:bg-background sm:py-6">
+      <ScanIntroGate />
       <Suspense fallback={<ProfileSkeleton />}>
         <Profile params={params} />
       </Suspense>
@@ -61,9 +65,9 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
   const s = r.sections
   const menu = s.menu ? await getPublicMenu(r.id) : null
   const hasMenu = Boolean(menu?.categories.some((c) => c.items.length > 0))
-  const featured = (menu?.categories.flatMap((c) => c.items) ?? []).filter((i) => i.isFeatured).slice(0, 10)
-  // All socials, WhatsApp included, go in the Socials row.
-  const socials = s.socials ? r.socials : []
+  const menuHref = `/b/${r.slug}/menu`
+  const items = menu?.categories.flatMap((c) => c.items) ?? []
+  const featured = items.filter((i) => i.isFeatured).slice(0, MAX_FEATURED)
   const mapsUrl =
     r.googleMapsUrl ??
     (r.address
@@ -90,20 +94,25 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
   const location = [r.address, r.city].filter(Boolean).join(", ")
   const showLocation = Boolean(s.contact && (location || mapsUrl || contacts.length))
 
-  const items = menu?.categories.flatMap((c) => c.items) ?? []
-  // Up to 3 real dish photos for the menu button: featured first, then any item with a photo.
-  const dishPhotos = [...new Set([...featured, ...items].map((i) => i.imageUrl).filter((u): u is string => Boolean(u)))].slice(
-    0,
-    3,
-  )
-  const menuHint = (menu?.categories ?? [])
-    .filter((c) => c.items.length > 0)
+  // Up to 3 real dish photos for the menu card: featured first, then any item with a photo.
+  const thumbs = [...new Set([...featured, ...items].map((i) => i.imageUrl).filter((u): u is string => Boolean(u)))]
     .slice(0, 3)
-    .map((c) => c.name)
-    .join(", ")
+    .map((url) => cldUrl(url, { width: 56, height: 56 }))
 
-  const tiles = [
+  // Dock: always this order (Wi-Fi, Map, Feedback, Reviews); a missing one is left out.
+  const dock = [
     s.wifi && r.hasWifi ? <WifiButton key="wifi" restaurantId={r.id} networkName={r.wifiName} /> : null,
+    showLocation ? (
+      <DirectionsSheet
+        key="directions"
+        address={location || null}
+        hint={r.address ?? r.city ?? "Call or message us"}
+        mapsUrl={mapsUrl}
+        contacts={contacts}
+        hours={s.hours && hasAnyHours(r.hours) ? r.hours : null}
+        timeZone={r.timezone}
+      />
+    ) : null,
     s.feedback ? (
       <FeedbackSheet
         key="feedback"
@@ -118,20 +127,9 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
         key="review"
         href={r.googleReviewUrl}
         data-track="review_click"
-        icon={<StarIcon />}
-        label="Google review"
-        hint={r.rating ? `${r.rating.average.toFixed(1)} ★ from guests` : undefined}
-      />
-    ) : null,
-    showLocation ? (
-      <DirectionsSheet
-        key="directions"
-        address={location || null}
-        hint={r.address ?? r.city ?? "Call or message us"}
-        mapsUrl={mapsUrl}
-        contacts={contacts}
-        hours={s.hours && hasAnyHours(r.hours) ? r.hours : null}
-        timeZone={r.timezone}
+        icon={<StarIcon aria-hidden />}
+        label="Reviews"
+        hint={r.rating ? `${r.rating.average.toFixed(1)} ★ from guests` : "Google review"}
       />
     ) : null,
   ].filter(Boolean)
@@ -140,116 +138,78 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
   const otherBranches = s.branches ? r.branches.filter((b) => !b.isDefault) : []
 
   return (
-    <article className="mx-auto min-h-dvh max-w-xl bg-background pb-8 sm:min-h-0 sm:overflow-hidden sm:rounded-3xl sm:border">
+    <article className="mx-auto min-h-dvh max-w-xl bg-surface pb-8 sm:min-h-0 sm:overflow-hidden sm:rounded-3xl sm:border">
+      {/* Fixed overlay; rendered here because it needs the name. The gate script above already ran. */}
+      <ScanIntro name={r.name} />
       <Tracker restaurantId={r.id} view="profile_view" />
-      <CompactTitleBar name={r.name} menuHref={hasMenu ? `/b/${r.slug}/menu` : null} />
+      <CompactTitleBar name={r.name} menuHref={hasMenu ? menuHref : null} />
 
       <div className="safe-px space-y-4 pt-4 sm:px-6 sm:pt-6">
-        {/* Hero card: cover, logo overlapping it, rating + open status, name, description. */}
+        {/* Dark identity card: cover + status + share, logo, name, meta, description, socials row. */}
         <header
           id="profile-header"
-          className="rise overflow-hidden rounded-3xl bg-white border"
+          className="rise overflow-hidden rounded-3xl bg-brand-black bg-[radial-gradient(120%_60%_at_50%_100%,#1c1c1c_0%,#111111_65%)] text-white shadow-[0_18px_40px_-20px_rgb(0_0_0/0.6)] ring-1 ring-white/10"
         >
-          <div className="relative">
-            <Hero r={r} />
-            <ShareButton
-              title={r.name}
-              url={`/b/${r.slug}`}
-              className="absolute top-3 right-3 grid size-11 place-items-center rounded-full bg-brand-black text-brand-lime ring-1 ring-white/15 transition-colors hover:bg-brand-black [&_svg]:size-[1.125rem]"
-            >
-              <Share2Icon aria-hidden />
-              <span className="sr-only">Share {r.name}</span>
-            </ShareButton>
-          </div>
-          <div className="relative px-4 pb-5">
-            <div className="-mt-9 flex items-end justify-between gap-3">
-              <LogoBadge r={r} />
-              {/* Phones: the open status sits in the space beside the logo (it appears after
-                  hydration, so nothing below it moves). */}
-              {s.hours && hasAnyHours(r.hours) ? (
-                <div className="pb-1 sm:hidden">
-                  <OpenStatusText hours={r.hours} timeZone={r.timezone} pill />
-                </div>
-              ) : null}
-              {/* Rating + status badges on the cover edge from 640px. */}
-              {s.hours || r.rating ? (
-                <div className="flex flex-wrap items-center justify-end gap-1.5 pb-1 max-sm:hidden">
-                  {r.rating ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold tabular-nums ring-1 ring-border ring-inset">
-                      <StarIcon className="size-3.5 fill-amber-400 stroke-amber-500" aria-hidden />
-                      {r.rating.average.toFixed(1)}
-                      <span className="sr-only">
-                        {" "}
-                        out of 5, {r.rating.total} guest {r.rating.total === 1 ? "rating" : "ratings"}
-                      </span>
-                    </span>
-                  ) : null}
-                  {s.hours ? <OpenBadge hours={r.hours} timeZone={r.timezone} /> : null}
-                </div>
-              ) : null}
+          <div className="relative h-48 overflow-hidden bg-brand-black sm:h-56">
+            <Cover r={r} />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-brand-black via-brand-black/70 to-transparent"
+            />
+            {/* Top scrim: keeps the pill and share button readable on bright cover photos. */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/50 to-transparent"
+            />
+            <div className="absolute inset-x-3 top-3 z-10 flex items-center justify-between gap-2">
+              {showHours ? <CoverStatusPill hours={r.hours} timeZone={r.timezone} /> : null}
+              <ShareButton
+                title={r.name}
+                url={`/b/${r.slug}`}
+                className="pressable relative z-10 ml-auto grid size-11 shrink-0 place-items-center rounded-full bg-black/65 text-brand-lime ring-1 ring-white/20 backdrop-blur-md transition-colors hover:bg-brand-lime hover:text-brand-black"
+              >
+                <Share2Icon width={18} height={18} className="size-[1.125rem] shrink-0" aria-hidden />
+                <span className="sr-only">Share {r.name}</span>
+              </ShareButton>
             </div>
-            <h1 className="mt-3 text-[1.75rem] leading-[1.1] font-extrabold tracking-[-0.025em] text-balance sm:text-3xl">
-              {r.name}
-            </h1>
-            <MetaLine r={r} />
+          </div>
+
+          <div className="relative z-10 -mt-9 flex flex-col gap-3.5 px-4 pb-4">
+            <div className="flex items-end gap-3.5">
+              <LogoBadge r={r} />
+              <div className="min-w-0 flex-1 pb-0.5">
+                <h1 className="line-clamp-2 font-heading text-[1.625rem] leading-[1.1] font-bold tracking-[-0.025em] text-balance">
+                  {r.name}
+                </h1>
+                <MetaLine r={r} />
+              </div>
+            </div>
             {r.description ? (
-              <p className="mt-3 text-[0.9375rem] leading-relaxed text-pretty whitespace-pre-line text-muted-foreground sm:text-base">
+              <p className="line-clamp-4 text-[0.8125rem] leading-[1.5] text-pretty whitespace-pre-line text-white/75">
                 {r.description}
               </p>
             ) : null}
+            <SocialRow r={r} />
           </div>
         </header>
 
         {hasMenu ? (
           <>
-            <Link
-              href={`/b/${r.slug}/menu`}
-              className="rise group flex min-h-[4.25rem] w-full [--i:1] items-center justify-between gap-3 rounded-2xl bg-brand-lime px-4 py-3 text-brand-black pressable ring-1 ring-black/10 ring-inset hover:bg-brand-lime-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <span className="flex min-w-0 items-center gap-3">
-                <span
-                  aria-hidden
-                  className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-black text-brand-lime"
-                >
-                  <UtensilsIcon className="size-5" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-heading text-base leading-tight font-bold">View menu</span>
-                  {menuHint ? <span className="block truncate text-xs text-brand-black/70">{menuHint}</span> : null}
-                </span>
-              </span>
-              <span className="flex shrink-0 items-center gap-2" aria-hidden>
-                {dishPhotos.length ? (
-                  <span className="flex -space-x-2 max-[359px]:hidden">
-                    {dishPhotos.map((url) => (
-                      // eslint-disable-next-line @next/next/no-img-element -- Cloudinary thumbnail
-                      <img
-                        key={url}
-                        src={cldUrl(url, { width: 56, height: 56 })}
-                        alt=""
-                        width={28}
-                        height={28}
-                        className="size-7 rounded-full border-2 border-brand-lime bg-white object-cover"
-                      />
-                    ))}
-                  </span>
-                ) : null}
-                <ArrowRightIcon className="size-5 transition-transform duration-200" />
-              </span>
-            </Link>
-            <SwipeNav left={`/b/${r.slug}/menu`} />
+            <MenuHero timezone={r.timezone} menuHref={menuHref} thumbs={thumbs} />
+            <SwipeNav left={menuHref} />
           </>
         ) : null}
 
-        {tiles.length ? (
-          // 2-up; an odd last tile spans both columns.
+        {dock.length ? (
           <nav
             aria-label="Quick actions"
-            className={cn("rise [--i:2] grid gap-3", tiles.length > 1 && "grid-cols-2 [&>*:last-child:nth-child(odd)]:col-span-2")}
+            className="rise [--i:2] flex justify-center rounded-2xl border bg-white px-1 py-3.5"
           >
-            {tiles}
+            {dock}
           </nav>
         ) : null}
+
+        {hasMenu && featured.length ? <FeaturedMenu items={featured} menuHref={menuHref} /> : null}
       </div>
 
       <div className="safe-px mt-6 space-y-2.5 sm:px-6">
@@ -263,7 +223,6 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
           </InfoAccordion>
         ) : null}
 
-        {/* Location & contact now live in the Directions sheet (quick actions). */}
         {otherBranches.length ? (
           <InfoAccordion
             icon={<StoreIcon />}
@@ -291,23 +250,6 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
             </ul>
           </InfoAccordion>
         ) : null}
-
-        {/* Socials only: phone, email and website are in the Directions & contact sheet; Share is on the cover. */}
-        {socials.length ? (
-          <section aria-label="Socials" className="reveal pt-2">
-            <h2 className="mb-2.5 px-1 text-[0.8125rem] font-semibold text-muted-foreground">Socials</h2>
-            {/* 3 columns on the narrowest phones so 13px labels ("Instagram") aren't cut off. */}
-            <ul className="grid grid-cols-3 gap-x-2 min-[360px]:grid-cols-4 gap-y-4 rounded-3xl bg-white px-3 py-4 border">
-              {socials.map((x, i) => (
-                <li key={x.platform}>
-                  <SocialLink href={x.url} label={SOCIAL_LABELS[x.platform]} track="social_click" index={i}>
-                    <SocialIcon platform={x.platform} className="size-5" />
-                  </SocialLink>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
       </div>
 
       <footer className="mt-8 text-center text-xs text-muted-foreground">
@@ -319,38 +261,131 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
   )
 }
 
-const DOT = <span className="text-muted-foreground"> · </span>
-
-/**
- * One line under the name. Phones: "★ 4.7 · Café · Lahore · Open until 11 PM" (rating and open
- * status replace the badges on the cover edge). From 640px: "Café · Lahore", badges stay.
- */
+/** "★ 5.0 (10) · Café · Islamabad" under the name; the rating part only when there are ratings. */
 function MetaLine({ r }: { r: PublicRestaurant }) {
-  const place = [r.category, r.city].filter(Boolean)
-  // Phones: "★ 5.0 (9) · Café · Islamabad" under the name; the open status is a pill beside the
-  // logo. From 640px the cover-edge badges carry rating and status.
-  if (!r.rating && !place.length) return null
+  const place = [r.category, r.city].filter(Boolean).join(" · ")
+  if (!r.rating && !place) return null
   return (
-    <p className="mt-1.5 text-[0.9375rem] leading-snug text-pretty sm:text-sm">
+    <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[0.8125rem] leading-none font-medium text-white/65">
       {r.rating ? (
-        <span className="sm:hidden">
-          {/* Plain inline text (no flex), so it reads and copies as one line: "5.0 (9)". */}
-          <span
-            role="img"
-            aria-label={`Rated ${r.rating.average.toFixed(1)} out of 5 from ${r.rating.total} guest ${r.rating.total === 1 ? "rating" : "ratings"}`}
-            className="whitespace-nowrap tabular-nums"
-          >
-            <StarIcon className="mr-1 inline-block size-4 fill-amber-400 stroke-amber-500 align-[-0.1875em]" aria-hidden />
-            <span className="font-semibold">{r.rating.average.toFixed(1)}</span>{" "}
-            <span className="text-muted-foreground">({r.rating.total})</span>
-          </span>
-          {place.length ? DOT : null}
+        <span
+          role="img"
+          aria-label={`Rated ${r.rating.average.toFixed(1)} out of 5 from ${r.rating.total} guest ${r.rating.total === 1 ? "rating" : "ratings"}`}
+          className="inline-flex shrink-0 items-center gap-1 font-semibold text-brand-lime tabular-nums"
+        >
+          <span aria-hidden>★</span>
+          {r.rating.average.toFixed(1)}
+          <span className="font-normal text-white/50">({r.rating.total})</span>
         </span>
       ) : null}
-      {r.category ? <span className="font-medium">{r.category}</span> : null}
-      {r.category && r.city ? DOT : null}
-      {r.city ? <span className="text-muted-foreground">{r.city}</span> : null}
+      {r.rating && place ? (
+        <span aria-hidden className="text-white/30">
+          ·
+        </span>
+      ) : null}
+      {place ? <span className="truncate">{place}</span> : null}
     </p>
+  )
+}
+
+const SOCIAL_BUTTON =
+  "pressable grid h-11 min-w-11 flex-1 snap-start place-items-center overflow-hidden rounded-xl bg-white/[0.07] text-white/85 ring-1 ring-white/[0.12] transition-colors hover:bg-brand-lime hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-lime"
+
+/**
+ * All socials + Call as equal 44px icon buttons on one line (5 fit at 320px, 6 at 390px);
+ * scrolls sideways with snap only when there are more.
+ */
+function SocialRow({ r }: { r: PublicRestaurant }) {
+  const socials = r.sections.socials ? r.socials : []
+  const phone = r.sections.contact ? r.phone : null
+  if (!socials.length && !phone) return null
+  return (
+    <div
+      role="group"
+      aria-label="Socials and contact"
+      className="no-scrollbar flex snap-x gap-1.5 overflow-x-auto border-t border-white/10 pt-3.5"
+    >
+      {socials.map((x) => (
+        <a
+          key={x.platform}
+          href={x.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={SOCIAL_LABELS[x.platform]}
+          data-track="social_click"
+          className={SOCIAL_BUTTON}
+        >
+          <SocialIcon platform={x.platform} size={18} className="size-[1.125rem] shrink-0" />
+        </a>
+      ))}
+      {phone ? (
+        <a href={`tel:${phone}`} aria-label="Call" data-track="contact_click" className={SOCIAL_BUTTON}>
+          <PhoneIcon width={18} height={18} className="size-[1.125rem] shrink-0" aria-hidden />
+        </a>
+      ) : null}
+    </div>
+  )
+}
+
+/** Items the owner marked Featured (up to 6), as a snap-scroll row of cards. */
+function FeaturedMenu({ items, menuHref }: { items: MenuItem[]; menuHref: string }) {
+  return (
+    <section aria-labelledby="featured-heading" className="rise [--i:3] space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="featured-heading" className="font-heading text-[1.0625rem] font-bold tracking-[-0.015em]">
+          Featured menu
+        </h2>
+        <Link
+          href={menuHref}
+          className="pressable relative hit-target inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-muted-foreground hover:text-foreground"
+        >
+          See all
+          <ArrowRightIcon className="size-4" aria-hidden />
+        </Link>
+      </div>
+      <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-2 overflow-x-auto scroll-smooth px-5 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6">
+        {items.map((item) => (
+          <Link
+            key={item.id}
+            href={menuHref}
+            className="group pressable w-[72%] max-w-[16rem] shrink-0 snap-start overflow-hidden rounded-2xl border bg-white"
+          >
+            <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+              {item.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- Cloudinary does resizing/format
+                <img
+                  src={cldUrl(item.imageUrl, { width: 480, height: 300 })}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="size-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+                />
+              ) : (
+                <span aria-hidden className="grid size-full place-items-center text-muted-foreground">
+                  <UtensilsIcon className="size-7" />
+                </span>
+              )}
+              {item.featuredBadge ? (
+                <span className="absolute top-2.5 left-2.5 rounded-full bg-brand-lime px-2.5 py-1 text-[0.6875rem] leading-none font-bold text-brand-black shadow-sm">
+                  {FEATURED_BADGE_LABELS[item.featuredBadge]}
+                </span>
+              ) : null}
+            </div>
+            <div className="flex flex-col gap-2 p-3.5">
+              <div className="min-w-0">
+                <p className="truncate font-heading text-[1.0625rem] leading-snug font-semibold">{item.name}</p>
+                {item.description ? (
+                  <p className="truncate text-[13px] text-muted-foreground">{item.description}</p>
+                ) : null}
+              </div>
+              <span className="w-fit rounded-full bg-brand-black px-2.5 py-1 font-heading text-xs leading-none font-bold text-brand-lime tabular-nums">
+                {formatMoney(item.priceMinor, item.currency)}
+              </span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -367,7 +402,7 @@ function InfoAccordion({
   children: React.ReactNode
 }) {
   return (
-    <details className="reveal group rounded-2xl bg-white border">
+    <details className="reveal group rounded-2xl border bg-white">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="shrink-0 text-muted-foreground [&_svg]:size-5">
           {icon}
@@ -386,81 +421,38 @@ function InfoAccordion({
   )
 }
 
-function SocialLink({
-  href,
-  label,
-  track,
-  index,
-  children,
-}: {
-  href: string
-  label: string
-  track: string
-  index: number
-  children: React.ReactNode
-}) {
-  const external = href.startsWith("http")
-  return (
-    <a
-      href={href}
-      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      data-track={track}
-      className={SOCIAL_ITEM}
-    >
-      <span className={cn(SOCIAL_CIRCLE, "pop")} style={{ "--i": index } as React.CSSProperties}>
-        {children}
-      </span>
-      <span className={SOCIAL_LABEL}>{label}</span>
-    </a>
+function Cover({ r }: { r: PublicRestaurant }) {
+  return r.coverUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element -- Cloudinary does resizing/format; responsive srcset below
+    <img
+      src={cldUrl(r.coverUrl, { width: 800, height: 400 })}
+      srcSet={cldSrcSet(r.coverUrl, [480, 800, 1200], 0.5)}
+      sizes="(min-width: 640px) 576px, 100vw"
+      alt=""
+      fetchPriority="high"
+      className="settle size-full object-cover brightness-110 contrast-[1.04]"
+    />
+  ) : (
+    // No cover photo yet: a branded backdrop instead of an empty block.
+    <div className="size-full bg-[radial-gradient(circle_at_15%_85%,#c7f36b_0,transparent_45%),radial-gradient(circle_at_88%_15%,#9fd13f_0,transparent_40%),linear-gradient(140deg,#3a3d36,#111)]" />
   )
 }
 
-const SOCIAL_ITEM =
-  "group pressable flex min-w-0 flex-col items-center gap-1.5 rounded-2xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-/** Brand: black circle, lime glyph; turns lime on hover. */
-const SOCIAL_CIRCLE =
-  "grid size-12 place-items-center rounded-full bg-brand-black text-brand-lime transition-[background-color,color,transform] duration-200 group-hover:bg-brand-lime group-hover:text-brand-black"
-const SOCIAL_LABEL = "w-full truncate text-[0.8125rem] font-semibold text-foreground/80"
-
-function Hero({ r }: { r: PublicRestaurant }) {
-  return (
-    <div className="relative h-48 overflow-hidden bg-brand-black sm:h-56">
-      {r.coverUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- Cloudinary does resizing/format; responsive srcset below
-        <img
-          src={cldUrl(r.coverUrl, { width: 800, height: 400 })}
-          srcSet={cldSrcSet(r.coverUrl, [480, 800, 1200], 0.5)}
-          sizes="(min-width: 640px) 576px, 100vw"
-          alt=""
-          fetchPriority="high"
-          className="settle size-full object-cover"
-        />
-      ) : (
-        // No cover photo yet: a branded backdrop instead of an empty block.
-        <div className="size-full bg-[radial-gradient(circle_at_15%_85%,#c7f36b_0,transparent_45%),radial-gradient(circle_at_88%_15%,#9fd13f_0,transparent_40%),linear-gradient(140deg,#3a3d36,#111)]" />
-      )}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15"
-      />
-    </div>
-  )
-}
-
+/** 64px logo overlapping the cover, lime glow ring. */
 function LogoBadge({ r }: { r: PublicRestaurant }) {
   return (
-    <div className="pop relative size-[4.5rem] shrink-0 overflow-hidden rounded-2xl border-[3px] border-white bg-brand-lime shadow-[0_6px_18px_rgb(17_17_17/0.16)]">
+    <div className="pop size-16 shrink-0 overflow-hidden rounded-2xl bg-brand-lime shadow-[0_0_0_7px_rgb(199_243_107/0.14)] ring-[3px] ring-brand-black">
       {r.logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-optimised logo
         <img
-          src={cldUrl(r.logoUrl, { width: 144, height: 144 })}
+          src={cldUrl(r.logoUrl, { width: 128, height: 128 })}
           alt={`${r.name} logo`}
-          width={72}
-          height={72}
+          width={64}
+          height={64}
           className="size-full bg-white object-cover"
         />
       ) : (
-        <span className="grid size-full place-items-center font-heading text-2xl font-extrabold tracking-tight text-brand-black">
+        <span className="grid size-full place-items-center font-heading text-xl font-extrabold tracking-tight text-brand-black">
           {initials(r.name)}
         </span>
       )}
@@ -485,13 +477,10 @@ function initials(name: string) {
 function ProfileSkeleton() {
   return (
     <div className="mx-auto max-w-xl sm:overflow-hidden sm:rounded-3xl sm:border" aria-busy="true" aria-label="Loading">
-      <div className="flex flex-col gap-3 px-4 pt-4 pb-10">
-        <Skeleton className="h-72 w-full rounded-3xl" />
-        <Skeleton className="h-17 w-full rounded-2xl" />
-        <div className="grid w-full grid-cols-2 gap-3">
-          <Skeleton className="h-28 rounded-2xl" />
-          <Skeleton className="h-28 rounded-2xl" />
-        </div>
+      <div className="flex flex-col gap-4 px-5 pt-4 pb-10">
+        <Skeleton className="h-96 w-full rounded-3xl" />
+        <Skeleton className="h-24 w-full rounded-2xl" />
+        <Skeleton className="h-24 w-full rounded-2xl" />
       </div>
     </div>
   )

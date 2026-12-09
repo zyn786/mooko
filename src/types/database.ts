@@ -493,6 +493,7 @@ export type Database = {
           created_at: string
           currency: string
           description: string | null
+          featured_badge: string | null
           id: string
           image_url: string | null
           is_available: boolean
@@ -516,6 +517,7 @@ export type Database = {
           created_at?: string
           currency?: string
           description?: string | null
+          featured_badge?: string | null
           id?: string
           image_url?: string | null
           is_available?: boolean
@@ -538,6 +540,7 @@ export type Database = {
           created_at?: string
           currency?: string
           description?: string | null
+          featured_badge?: string | null
           id?: string
           image_url?: string | null
           is_available?: boolean

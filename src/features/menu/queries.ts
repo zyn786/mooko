@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache"
 import { restaurantTag } from "@/features/public-page/tags"
 import { createPublicClient } from "@/lib/supabase/public"
 import { createClient } from "@/lib/supabase/server"
+import { parseFeaturedBadge, type FeaturedBadge } from "./featured"
 import { parseTags, type MenuTag } from "./tags"
 
 export type MenuItem = {
@@ -18,6 +19,8 @@ export type MenuItem = {
   isAvailable: boolean
   isVisible: boolean
   isFeatured: boolean
+  /** Label on the guest Featured card; null = none. */
+  featuredBadge: FeaturedBadge | null
   /** e.g. "Serves 2", "250 ml". */
   servingSize: string | null
   prepMinutes: number | null
@@ -58,6 +61,7 @@ type CategoryRow = {
     is_available: boolean
     is_visible: boolean
     is_featured: boolean
+    featured_badge: string | null
     serving_size: string | null
     prep_minutes: number | null
     calories_kcal: number | null
@@ -68,7 +72,7 @@ type CategoryRow = {
 }
 
 const SELECT =
-  "id, name, description, is_visible, sort_order, items:menu_items(id, category_id, name, description, image_url, price_minor, compare_at_price_minor, currency, is_available, is_visible, is_featured, serving_size, prep_minutes, calories_kcal, variants, tags, sort_order)"
+  "id, name, description, is_visible, sort_order, items:menu_items(id, category_id, name, description, image_url, price_minor, compare_at_price_minor, currency, is_available, is_visible, is_featured, featured_badge, serving_size, prep_minutes, calories_kcal, variants, tags, sort_order)"
 
 /** The DB checks the shape; this just narrows the JSON type and drops anything unexpected. */
 function parseVariants(value: unknown): MenuVariant[] {
@@ -104,6 +108,7 @@ function shape(menuId: string | null, rows: CategoryRow[]): Menu {
             isAvailable: i.is_available,
             isVisible: i.is_visible,
             isFeatured: i.is_featured,
+            featuredBadge: parseFeaturedBadge(i.featured_badge),
             servingSize: i.serving_size,
             prepMinutes: i.prep_minutes,
             caloriesKcal: i.calories_kcal,

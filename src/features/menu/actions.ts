@@ -9,6 +9,7 @@ import { isRestaurantImageUrl } from "@/lib/cloudinary"
 import { friendlyDbError } from "@/lib/errors"
 import { alreadyCreated, idFor, isRepeatInsert } from "@/lib/idempotency"
 import { createClient } from "@/lib/supabase/server"
+import { MAX_FEATURED } from "./featured"
 import {
   availabilitySchema,
   categoryBulkSchema,
@@ -143,6 +144,7 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
     isAvailable,
     isVisible,
     isFeatured,
+    featuredBadge,
     tags,
   } = parsed.data
   const membership = await requireManagerOf(restaurantId)
@@ -168,7 +170,32 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
     is_available: isAvailable,
     is_visible: isVisible,
     is_featured: isFeatured,
+    featured_badge: isFeatured ? featuredBadge : null,
     tags,
+  }
+
+  // Featured cap (the DB trigger enforces it too; this gives the clearer message first).
+  if (isFeatured) {
+    let featuredQuery = supabase
+      .from("menu_items")
+      .select("id", { count: "exact", head: true })
+      .eq("restaurant_id", restaurantId)
+      .eq("is_featured", true)
+    if (itemId) featuredQuery = featuredQuery.neq("id", itemId)
+    const { count: featuredCount } = await featuredQuery
+    if ((featuredCount ?? 0) >= MAX_FEATURED) {
+      const { data: current } = itemId
+        ? await supabase.from("menu_items").select("is_featured").eq("id", itemId).maybeSingle()
+        : { data: null }
+      // Already-featured items over an old cap can still be edited.
+      if (!current?.is_featured) {
+        return {
+          ok: false,
+          error: `You can feature up to ${MAX_FEATURED} items. Unfeature one first.`,
+          fieldErrors: { isFeatured: `Up to ${MAX_FEATURED} featured items.` },
+        }
+      }
+    }
   }
 
   if (itemId) {

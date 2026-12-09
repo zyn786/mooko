@@ -3,6 +3,7 @@ import { requestIdSchema } from "@/lib/idempotency"
 import { parseMajorToMinor } from "@/lib/money"
 import { optionalHttpsUrl, optionalText } from "@/lib/validation"
 import { MENU_TAGS } from "./tags"
+import { FEATURED_BADGES } from "./featured"
 
 export const categorySchema = z.object({
   restaurantId: z.uuid(),
@@ -59,6 +60,8 @@ export const itemSchema = z
     isAvailable: z.boolean(),
     isVisible: z.boolean(),
     isFeatured: z.boolean().default(false),
+    /** Label on the guest Featured card; ignored (saved as none) when the item isn't featured. */
+    featuredBadge: z.enum(FEATURED_BADGES).nullable().default(null),
     /** Deduped and put in MENU_TAGS order (the DB checks the same set). */
     tags: z
       .array(z.enum(MENU_TAGS))

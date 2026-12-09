@@ -114,6 +114,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
             ? "Private messages from your guests. Read-only for staff."
             : "Private messages from your guests. Never published."
         }
+        actionsClassName="max-sm:[&>*]:h-12 max-sm:[&>*]:flex-1 max-sm:[&>*]:text-sm"
         actions={
           live ? (
             <Button asChild variant="outline" className="h-11 bg-white">
@@ -169,7 +170,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
               <Link
                 href={hrefFor(filter, { status: "new", rating: "all" })}
                 className={cn(
-                  "pressable flex flex-col justify-between gap-3 rounded-xl p-3.5",
+                  "pressable flex flex-col justify-between gap-3 rounded-xl p-3.5 max-sm:flex-row max-sm:items-center max-sm:justify-start max-sm:gap-3 max-sm:p-3",
                   summary.unread ? "bg-brand-lime text-brand-black" : "bg-white/10 hover:bg-white/15",
                 )}
               >
@@ -181,7 +182,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
                   </span>
                 </span>
               </Link>
-              <div className="flex flex-col justify-between gap-3 rounded-xl bg-white p-3.5 text-brand-black">
+              <div className="flex flex-col justify-between gap-3 rounded-xl bg-white p-3.5 text-brand-black max-sm:flex-row max-sm:items-center max-sm:justify-start max-sm:gap-3 max-sm:p-3">
                 <MessageSquareTextIcon className="size-4" aria-hidden />
                 <span>
                   <span className="block font-heading text-2xl leading-none font-extrabold tabular-nums">
@@ -249,7 +250,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
             placeholder="Search comments"
             aria-label="Search comments"
             maxLength={80}
-            className="h-12 rounded-xl bg-muted/40 pr-11 pl-9 sm:h-11"
+            className="h-12 rounded-xl bg-muted/40 pr-11 pl-9 max-sm:h-11 sm:h-11"
           />
           {filter.status !== "new" ? <input type="hidden" name="status" value={filter.status} /> : null}
           {filter.rating !== "all" ? <input type="hidden" name="rating" value={filter.rating} /> : null}
@@ -268,6 +269,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
 
       {entries.length === 0 ? (
         <EmptyState
+          compactOnPhone
           icon={
             filter.status === "new" && filter.rating === "all" && !filter.q ? (
               <CheckCheckIcon className="size-5" aria-hidden />
@@ -291,14 +293,14 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
           }
           action={
             filter.status === "new" && filter.rating === "all" && !filter.q ? (
-              <div className="flex flex-wrap justify-center gap-2">
+              <div className="flex flex-wrap justify-center gap-2 max-sm:w-full max-sm:flex-col max-sm:[&>*]:w-full">
                 {summary.last30Count > 0 ? (
-                  <Button asChild className="h-11">
+                  <Button asChild className="h-11 max-sm:text-sm">
                     <Link href={hrefFor(filter, { status: "reviewed" })}>See reviewed feedback</Link>
                   </Button>
                 ) : null}
                 {readOnly ? null : (
-                  <Button asChild variant="outline" className="h-11 bg-white">
+                  <Button asChild variant="outline" className="h-11 bg-white max-sm:text-sm">
                     <Link href="/dashboard/qr">
                       <QrCodeIcon aria-hidden /> Get more feedback
                     </Link>
@@ -306,16 +308,21 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
                 )}
               </div>
             ) : (
-              <Button asChild variant="outline" className="h-11 bg-white">
+              <Button asChild variant="outline" className="h-11 bg-white max-sm:text-sm">
                 <Link href="/dashboard/feedback">Clear filters</Link>
               </Button>
             )
           }
         />
       ) : (
-        <ul className="space-y-2">
+        // Phones: one white grouped card with inset hairlines between rows, like the guest menu.
+        // From sm: separate cards, as before.
+        <ul className="space-y-2 max-sm:space-y-0 max-sm:overflow-hidden max-sm:rounded-2xl max-sm:border max-sm:bg-white">
           {entries.map((entry) => (
-            <li key={entry.id}>
+            <li
+              key={entry.id}
+              className="relative max-sm:not-first:before:absolute max-sm:not-first:before:top-0 max-sm:not-first:before:right-0 max-sm:not-first:before:left-4 max-sm:not-first:before:z-10 max-sm:not-first:before:h-px max-sm:not-first:before:bg-border"
+            >
               <FeedbackCard restaurantId={restaurant.id} restaurantName={restaurant.name} entry={entry} readOnly={readOnly} />
             </li>
           ))}

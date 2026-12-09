@@ -1,6 +1,6 @@
 "use client"
 
-import { useTransition } from "react"
+import { useOptimistic, useTransition } from "react"
 import Link from "next/link"
 import { BookOpenIcon, DownloadIcon, NfcIcon, PrinterIcon, QrCodeIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
@@ -43,10 +43,13 @@ export function AccessPointCard({
   weekScans: number | null
 }) {
   const [pending, startTransition] = useTransition()
+  // Flips the moment the switch is tapped; settles to the saved value (or back, on error).
+  const [active, setOptimisticActive] = useOptimistic(ap.isActive)
   const nfc = ap.kind === "nfc"
 
   function update(patch: Partial<{ destination: "profile" | "menu"; isActive: boolean }>) {
     startTransition(async () => {
+      if (patch.isActive !== undefined) setOptimisticActive(patch.isActive)
       const result = await updateAccessPoint({
         restaurantId,
         id: ap.id,
@@ -71,12 +74,12 @@ export function AccessPointCard({
     <article
       className={cn(
         "flex h-full flex-col overflow-hidden rounded-2xl bg-white border transition-opacity",
-        !ap.isActive && "opacity-75",
+        !active && "opacity-75",
       )}
     >
-      {/* Code preview: a table-tent style tile */}
-      <div className="relative bg-[radial-gradient(90%_90%_at_50%_0%,rgb(199_243_107/0.28),transparent_70%)] px-4 pt-3 pb-4 sm:pt-4 sm:pb-5">
-        <div className="flex items-center justify-between gap-2">
+      {/* Code preview: a table-tent style tile. Phones: QR left, badge and switch stacked right. */}
+      <div className="relative bg-[radial-gradient(90%_90%_at_50%_0%,rgb(199_243_107/0.28),transparent_70%)] px-4 pt-3 pb-4 max-sm:flex max-sm:items-center max-sm:gap-4 max-sm:px-3.5 max-sm:py-3 sm:pt-4 sm:pb-5">
+        <div className="flex items-center justify-between gap-2 max-sm:order-2 max-sm:min-w-0 max-sm:flex-1 max-sm:flex-col max-sm:items-start max-sm:justify-center max-sm:gap-0.5">
           <span
             className={cn(
               "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
@@ -87,9 +90,9 @@ export function AccessPointCard({
             {nfc ? "NFC" : "QR"}
           </span>
           <label className="flex min-h-11 items-center gap-2 text-xs font-medium text-muted-foreground">
-            {ap.isActive ? "Active" : "Off"}
+            {active ? "Active" : "Paused"}
             <Switch
-              checked={ap.isActive}
+              checked={active}
               disabled={pending}
               onCheckedChange={(v) => update({ isActive: v })}
               aria-label={`${ap.label} active`}
@@ -108,32 +111,34 @@ export function AccessPointCard({
             <span className="mt-3 text-xs font-medium text-muted-foreground">Write this link to an NFC sticker</span>
           </div>
         ) : (
-          <div className="mx-auto mt-1 w-fit rounded-2xl bg-white p-2.5 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.25)] border">
+          <div className="mx-auto mt-1 w-fit rounded-2xl bg-white p-2.5 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.25)] border max-sm:order-1 max-sm:mx-0 max-sm:mt-0 max-sm:shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element -- server-generated SVG data URL */}
             <img src={ap.qrDataUrl} alt={`QR code for ${ap.label}`} width={136} height={136} className="size-28 sm:size-34" />
           </div>
         )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 border-t border-black/[0.05] p-4 sm:gap-4">
+      <div className="flex flex-1 flex-col gap-3 border-t border-black/[0.05] p-4 max-sm:p-3.5 sm:gap-4">
         <div>
-          <h3 className="font-heading text-lg font-bold break-words">{ap.label}</h3>
+          <h3 className="font-heading text-lg font-bold break-words max-sm:text-[1.0625rem] max-sm:leading-snug max-sm:font-semibold">
+            {ap.label}
+          </h3>
           <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
-            <div className="rounded-xl bg-muted/60 px-3 py-2">
+            <div className="rounded-xl bg-muted/60 px-3 py-2 max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-2 max-sm:py-1.5">
               <dt className="text-xs text-muted-foreground">This week</dt>
-              <dd className="font-heading text-lg font-bold tabular-nums">
+              <dd className="font-heading text-lg font-bold tabular-nums max-sm:text-base">
                 {weekScans === null ? "—" : weekScans.toLocaleString("en-PK")}
               </dd>
             </div>
-            <div className="rounded-xl bg-muted/60 px-3 py-2">
+            <div className="rounded-xl bg-muted/60 px-3 py-2 max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-2 max-sm:py-1.5">
               <dt className="text-xs text-muted-foreground">All time</dt>
-              <dd className="font-heading text-lg font-bold tabular-nums">
+              <dd className="font-heading text-lg font-bold tabular-nums max-sm:text-base">
                 {ap.scanCount.toLocaleString("en-PK")}{" "}
                 <span className="text-xs font-medium text-muted-foreground">{ap.scanCount === 1 ? "scan" : "scans"}</span>
               </dd>
             </div>
           </dl>
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mt-2 text-xs text-muted-foreground max-sm:text-[13px]">
             {ap.lastScannedAt ? `Last scan ${dateFormat.format(new Date(ap.lastScannedAt))}` : "Not scanned yet"}
           </p>
         </div>
@@ -142,7 +147,7 @@ export function AccessPointCard({
           <code className="flex min-h-11 min-w-0 flex-1 items-center truncate rounded-xl bg-muted px-3 font-mono text-xs">
             {ap.url}
           </code>
-          <CopyButton value={ap.url} />
+          <CopyButton value={ap.url} className="h-11 bg-white max-sm:text-sm" />
         </div>
 
         <Select value={ap.destination} disabled={pending} onValueChange={(v) => update({ destination: v as "profile" | "menu" })}>
@@ -182,19 +187,19 @@ export function AccessPointCard({
             </p>
           </div>
         ) : (
-          <div className={cn("mt-auto grid gap-2", ap.isActive ? "grid-cols-3" : "grid-cols-2")}>
-            <Button asChild variant="outline" className="h-11 bg-white px-2">
+          <div className={cn("mt-auto grid gap-2", active ? "grid-cols-3" : "grid-cols-2")}>
+            <Button asChild variant="outline" className="h-11 bg-white px-2 max-sm:text-sm">
               <a href={`/api/qr/${ap.id}?format=png`} download>
                 <DownloadIcon aria-hidden /> PNG
               </a>
             </Button>
-            <Button asChild variant="outline" className="h-11 bg-white px-2">
+            <Button asChild variant="outline" className="h-11 bg-white px-2 max-sm:text-sm">
               <a href={`/api/qr/${ap.id}?format=svg`} download>
                 <DownloadIcon aria-hidden /> SVG
               </a>
             </Button>
-            {ap.isActive ? (
-              <Button asChild className="h-11 px-2">
+            {active ? (
+              <Button asChild className="h-11 px-2 max-sm:text-sm">
                 <Link href={`/dashboard/qr/print?id=${ap.id}`} aria-label={`Print card for ${ap.label}`}>
                   <PrinterIcon aria-hidden /> Print
                 </Link>
@@ -205,13 +210,13 @@ export function AccessPointCard({
 
         <div className="flex items-center justify-between gap-2 border-t pt-3">
           <span className="text-xs text-muted-foreground">
-            {ap.isActive ? "Not needed any more?" : "Turned off. Remove it for good?"}
+            {active ? "Not needed any more?" : "Turned off. Remove it for good?"}
           </span>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button
                 variant="ghost"
-                className="h-10 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className="h-10 text-destructive hover:bg-destructive/10 hover:text-destructive max-sm:text-sm"
                 disabled={pending}
                 aria-label={`Remove ${ap.label}`}
               >

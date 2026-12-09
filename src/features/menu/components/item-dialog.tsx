@@ -47,6 +47,7 @@ import { minorToMajorInput } from "@/lib/money"
 import { saveItem } from "../actions"
 import type { MenuItem } from "../queries"
 import { MENU_TAGS, TAG_LABEL, type MenuTag } from "../tags"
+import { FEATURED_BADGES, FEATURED_BADGE_LABELS, MAX_FEATURED, type FeaturedBadge } from "../featured"
 
 const NAME_MAX = 80
 const DESCRIPTION_MAX = 500
@@ -383,6 +384,7 @@ export function ItemDialog({
   const [isAvailable, setIsAvailable] = useState(item?.isAvailable ?? true)
   const [isVisible, setIsVisible] = useState(item?.isVisible ?? true)
   const [isFeatured, setIsFeatured] = useState(item?.isFeatured ?? false)
+  const [featuredBadge, setFeaturedBadge] = useState<FeaturedBadge | null>(item?.featuredBadge ?? null)
   const [servingSize, setServingSize] = useState(item?.servingSize ?? "")
   const [prepMinutes, setPrepMinutes] = useState(item?.prepMinutes?.toString() ?? "")
   const [calories, setCalories] = useState(item?.caloriesKcal?.toString() ?? "")
@@ -408,6 +410,7 @@ export function ItemDialog({
     isAvailable !== (item?.isAvailable ?? true) ||
     isVisible !== (item?.isVisible ?? true) ||
     isFeatured !== (item?.isFeatured ?? false) ||
+    (isFeatured && featuredBadge !== (item?.featuredBadge ?? null)) ||
     servingSize !== (item?.servingSize ?? "") ||
     prepMinutes !== (item?.prepMinutes?.toString() ?? "") ||
     calories !== (item?.caloriesKcal?.toString() ?? "") ||
@@ -467,6 +470,7 @@ export function ItemDialog({
     setIsAvailable(true)
     setIsVisible(true)
     setIsFeatured(false)
+    setFeaturedBadge(null)
     setServingSize("")
     setPrepMinutes("")
     setCalories("")
@@ -491,6 +495,7 @@ export function ItemDialog({
     setIsAvailable(item.isAvailable)
     setIsVisible(item.isVisible)
     setIsFeatured(item.isFeatured)
+    setFeaturedBadge(item.featuredBadge)
     setServingSize(item.servingSize ?? "")
     setPrepMinutes(item.prepMinutes?.toString() ?? "")
     setCalories(item.caloriesKcal?.toString() ?? "")
@@ -562,6 +567,7 @@ export function ItemDialog({
         isAvailable,
         isVisible,
         isFeatured,
+        featuredBadge: isFeatured ? featuredBadge : null,
         tags,
       })
       if (result.ok) {
@@ -967,10 +973,43 @@ export function ItemDialog({
               <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border px-4 py-2.5 hover:bg-muted/40">
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">Featured</span>
-                  <span className="block truncate text-xs text-muted-foreground">Pinned to the top of your menu</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    On your profile page and top of the menu (up to {MAX_FEATURED})
+                  </span>
                 </span>
                 <Switch size="compact" checked={isFeatured} onCheckedChange={setIsFeatured} aria-label="Featured" />
               </label>
+              {errors.isFeatured ? (
+                <p role="alert" className="px-1 text-xs text-destructive">
+                  {errors.isFeatured}
+                </p>
+              ) : null}
+              {isFeatured ? (
+                <fieldset className="space-y-2">
+                  <legend className="px-1 text-xs font-semibold text-muted-foreground">Label on the card</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {([null, ...FEATURED_BADGES] as const).map((badge) => {
+                      const selected = featuredBadge === badge
+                      return (
+                        <button
+                          key={badge ?? "none"}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setFeaturedBadge(badge)}
+                          className={cn(
+                            "pressable inline-flex h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors",
+                            selected
+                              ? "border-brand-black bg-brand-black text-white"
+                              : "bg-white text-foreground hover:bg-muted/40",
+                          )}
+                        >
+                          {badge ? FEATURED_BADGE_LABELS[badge] : "None"}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </fieldset>
+              ) : null}
             </section>
           </div>
 

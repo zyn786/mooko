@@ -7,7 +7,6 @@ import {
   DAY_LABELS,
   formatDay,
   localClock,
-  openState,
   statusLine,
   type DayKey,
   type OpeningHours,
@@ -30,22 +29,28 @@ function useNow(): Date | null {
   return minute === null ? null : new Date(minute * 60_000)
 }
 
-export function OpenBadge({ hours, timeZone }: { hours: OpeningHours; timeZone: string }) {
+/**
+ * Status pill on the dark cover of the guest page: "● Open until 10 PM" (green dot that pings) or
+ * "● Closed · Opens 9 AM" (grey dot, still). Client-only; nothing until the time is known or when
+ * no hours are set. It sits in an absolutely placed row, so appearing moves nothing.
+ */
+export function CoverStatusPill({ hours, timeZone }: { hours: OpeningHours; timeZone: string }) {
   const now = useNow()
-  if (!now) return <span className="inline-block h-6 w-16" aria-hidden />
-  const state = openState(hours, timeZone, now)
-  if (!state.known) return null
+  if (!now) return null
+  const status = statusLine(hours, timeZone, now)
+  if (!status.known) return null
   return (
     <span
-      className={cn(
-        "pop inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
-        state.open ? "bg-brand-lime text-brand-black" : "bg-muted text-muted-foreground",
-      )}
+      role="status"
+      className="relative z-10 inline-flex h-9 min-w-0 items-center gap-2 rounded-full bg-black/65 px-3.5 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-md"
     >
-      <span
-        className={cn("size-1.5 rounded-full", state.open ? "bg-brand-black motion-safe:animate-pulse" : "bg-muted-foreground")}
-      />
-      {state.open ? "Open now" : "Closed now"}
+      <span aria-hidden className="relative flex size-2 shrink-0">
+        {status.open ? (
+          <span className="absolute inline-flex size-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />
+        ) : null}
+        <span className={cn("relative inline-flex size-2 rounded-full", status.open ? "bg-emerald-400" : "bg-white/45")} />
+      </span>
+      <span className="truncate">{status.text}</span>
     </span>
   )
 }

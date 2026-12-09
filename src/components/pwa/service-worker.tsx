@@ -11,7 +11,16 @@ import "./install-store"
  */
 export function ServiceWorkerRegistrar() {
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return
+    if (!("serviceWorker" in navigator)) return
+    if (process.env.NODE_ENV !== "production") {
+      // Dev: a worker left over from a production run on the same origin (e.g. `pnpm start`
+      // on :3000) would keep serving old CSS/HTML. Remove it and its caches.
+      void navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => void r.unregister()))
+      void caches
+        ?.keys()
+        .then((keys) => keys.filter((k) => k.startsWith("mooko-")).forEach((k) => void caches.delete(k)))
+      return
+    }
     // Reload only after the user accepted an update — the first install also fires
     // `controllerchange` (clients.claim) and must not reload a first-time visitor.
     let updateAccepted = false

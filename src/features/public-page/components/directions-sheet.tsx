@@ -51,7 +51,7 @@ export function DirectionsSheet({
   return (
     <Sheet onOpenChange={(open) => !open && setCopyError(false)}>
       <SheetTrigger asChild>
-        <ActionTile icon={<MapPinIcon aria-hidden />} label="Directions & contact" hint={hint} />
+        <ActionTile icon={<MapPinIcon aria-hidden />} label="Map" hint={hint} />
       </SheetTrigger>
       <SheetContent
         side="bottom"

@@ -14,10 +14,13 @@ export function PageHeader({
   description,
   actions,
   compact = false,
+  actionsClassName,
 }: {
   title: string
   description?: ReactNode
   actions?: ReactNode
+  /** Extra classes for the actions wrapper (default layout only). */
+  actionsClassName?: string
   /**
    * Phones (below sm): title and actions on one row (the title truncates), description under
    * them. From sm up it's the same as the default header.
@@ -50,7 +53,7 @@ export function PageHeader({
         <h1 className={PAGE_TITLE}>{title}</h1>
         {description ? <p className="mt-1 text-muted-foreground">{description}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+      {actions ? <div className={cn("flex flex-wrap gap-2", actionsClassName)}>{actions}</div> : null}
     </div>
   )
 }
@@ -60,17 +63,25 @@ export function EmptyState({
   title,
   body,
   action,
+  compactOnPhone = false,
 }: {
   icon: ReactNode
   title: string
   body: ReactNode
   action?: ReactNode
+  /** Phones (below sm): tighter padding and the guest-menu type scale. Unchanged from sm up. */
+  compactOnPhone?: boolean
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-white px-6 py-12 text-center">
+    <div
+      className={cn(
+        "flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-white px-6 py-12 text-center",
+        compactOnPhone && "max-sm:gap-2.5 max-sm:px-4 max-sm:py-8",
+      )}
+    >
       <span className="grid size-12 place-items-center rounded-full bg-muted">{icon}</span>
-      <p className="font-heading font-semibold">{title}</p>
-      <p className="max-w-sm text-sm text-muted-foreground">{body}</p>
+      <p className={cn("font-heading font-semibold", compactOnPhone && "max-sm:text-[1.0625rem]")}>{title}</p>
+      <p className={cn("max-w-sm text-sm text-muted-foreground", compactOnPhone && "max-sm:text-[13px]")}>{body}</p>
       {action}
     </div>
   )

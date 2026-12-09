@@ -5,19 +5,15 @@ import {
   ArrowUpRightIcon,
   BarChart3Icon,
   CameraIcon,
-  CircleCheckIcon,
-  CopyIcon,
   EyeOffIcon,
   LinkIcon,
   MapPinIcon,
   MessageCircleIcon,
   NfcIcon,
-  PencilLineIcon,
   PlusIcon,
   PrinterIcon,
   QrCodeIcon,
   ScanLineIcon,
-  SmartphoneIcon,
 } from "lucide-react"
 import { cn } from "cn"
 import { EmptyState, ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
@@ -26,6 +22,8 @@ import { Button } from "@/components/ui/button"
 import { appUrl } from "@/config/env"
 import { AccessPointCard } from "@/features/access-points/components/access-point-card"
 import { CreateAccessPointDialog } from "@/features/access-points/components/create-dialog"
+import { NfcGuide } from "@/features/access-points/components/nfc-guide"
+import { ShareLinkButton } from "@/features/access-points/components/share-link-button"
 import { getAccessPoints, getWeeklyScans } from "@/features/access-points/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { PlanLimitNotice } from "@/features/subscriptions/components/plan-limit-notice"
@@ -70,6 +68,7 @@ async function QrContent() {
       <PageHeader
         title="QR & NFC"
         description="Print QR codes for tables and counters, or write the link to NFC tags."
+        actionsClassName="max-sm:[&>*]:h-12 max-sm:[&>*]:flex-1 max-sm:[&>*]:text-sm"
         actions={
           points.length ? (
             <>
@@ -129,7 +128,10 @@ async function QrContent() {
             <h2 className="mt-4 font-heading text-2xl font-extrabold tracking-tight text-balance">
               One link for <span className="text-brand-lime">everywhere</span> you post.
             </h2>
-            <ul className="mt-3 flex flex-wrap gap-1.5 text-xs" aria-label="Good places to share it">
+            <ul
+              className="no-scrollbar mt-3 flex flex-wrap gap-1.5 text-xs max-sm:-mx-5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-5 max-sm:py-px"
+              aria-label="Good places to share it"
+            >
               {(
                 [
                   [CameraIcon, "Instagram bio"],
@@ -139,7 +141,7 @@ async function QrContent() {
               ).map(([Icon, s]) => (
                 <li
                   key={s}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-lime/10 px-2.5 py-1 text-brand-lime/90 ring-1 ring-brand-lime/20"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-lime/10 px-2.5 py-1 whitespace-nowrap text-brand-lime/90 ring-1 ring-brand-lime/20 max-sm:text-[13px]"
                 >
                   <Icon className="size-3.5" aria-hidden /> {s}
                 </li>
@@ -149,8 +151,12 @@ async function QrContent() {
               <code className="flex min-h-11 min-w-0 flex-1 basis-48 items-center truncate px-2.5 font-mono text-sm text-white">
                 {profileUrl}
               </code>
-              <div className="flex gap-2">
-                <CopyButton value={profileUrl} className="h-11 bg-brand-lime text-brand-black hover:bg-brand-lime/90" />
+              <div className="flex gap-2 max-sm:w-full">
+                <CopyButton
+                  value={profileUrl}
+                  className="h-11 bg-brand-lime text-brand-black hover:bg-brand-lime/90 max-sm:flex-1 max-sm:text-sm"
+                />
+                <ShareLinkButton url={profileUrl} title={restaurant.name} />
                 {live ? (
                   <Button
                     asChild
@@ -168,13 +174,13 @@ async function QrContent() {
           </section>
 
           {/* Weekly scans per code */}
-          <section className="flex flex-col rounded-2xl bg-white p-5 border sm:p-6 lg:col-span-2">
+          <section className="flex flex-col rounded-2xl bg-white p-5 border max-sm:p-4 sm:p-6 lg:col-span-2">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="flex items-center gap-2 font-heading font-bold">
+                <h2 className="flex items-center gap-2 font-heading font-bold max-sm:text-[1.0625rem] max-sm:leading-snug">
                   <BarChart3Icon className="size-4" aria-hidden /> Scans this week
                 </h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">Which spots guests actually use</p>
+                <p className="mt-0.5 text-xs text-muted-foreground max-sm:hidden">Which spots guests actually use</p>
               </div>
               <p className="text-right">
                 <span className="block font-heading text-3xl leading-none font-extrabold tabular-nums">
@@ -184,7 +190,7 @@ async function QrContent() {
               </p>
             </div>
             {ranked.length ? (
-              <ol className="mt-4 space-y-2.5">
+              <ol className="mt-3 space-y-2.5 sm:mt-4">
                 {ranked.map((ap, i) => (
                   <li key={ap.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3">
                     <span
@@ -236,7 +242,7 @@ async function QrContent() {
         ) : (
           <section className="rise [--i:2]" aria-labelledby="codes-heading">
             <div className="mb-3 flex items-baseline justify-between gap-2">
-              <h2 id="codes-heading" className="font-heading text-lg font-bold">
+              <h2 id="codes-heading" className="font-heading text-lg font-bold max-sm:text-xl">
                 Your codes <span className="text-sm font-medium text-muted-foreground">· {points.length}</span>
               </h2>
               <p className="text-xs text-muted-foreground">One per table, counter or door</p>
@@ -257,20 +263,22 @@ async function QrContent() {
                   />
                 </li>
               ))}
-              <li className="min-h-48">
+              <li className="min-h-48 max-sm:min-h-0">
                 <CreateAccessPointDialog
                   restaurantId={restaurant.id}
                   defaultLabel={`Table ${points.length + 1}`}
                   trigger={
                     <button
                       type="button"
-                      className="flex size-full min-h-48 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-black/10 p-6 text-center transition-colors hover:border-brand-black/30 hover:bg-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      className="flex size-full min-h-48 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-black/10 p-6 text-center transition-colors hover:border-brand-black/30 hover:bg-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:grid max-sm:min-h-0 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:justify-items-start max-sm:gap-x-3 max-sm:gap-y-0 max-sm:p-4 max-sm:text-left"
                     >
-                      <span className="grid size-11 place-items-center rounded-full bg-brand-lime">
+                      <span className="grid size-11 place-items-center rounded-full bg-brand-lime max-sm:row-span-2">
                         <PlusIcon className="size-5" aria-hidden />
                       </span>
-                      <span className="font-heading font-bold">Add another code</span>
-                      <span className="max-w-52 text-xs text-muted-foreground">
+                      <span className="font-heading font-bold max-sm:text-[1.0625rem] max-sm:leading-snug max-sm:font-semibold">
+                        Add another code
+                      </span>
+                      <span className="max-w-52 text-xs text-muted-foreground max-sm:max-w-none max-sm:text-[13px]">
                         A new table, the counter or the front door. Each one tracks its own scans.
                       </span>
                     </button>
@@ -281,49 +289,8 @@ async function QrContent() {
           </section>
         )}
 
-        {/* How to write an NFC tag */}
-        <section aria-labelledby="nfc-heading" className="rounded-2xl bg-white p-5 border sm:p-6">
-          <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-black text-brand-lime">
-              <NfcIcon className="size-5" aria-hidden />
-            </span>
-            <div>
-              <h2 id="nfc-heading" className="font-heading text-lg font-bold">
-                Writing an NFC tag
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Works with any standard NTAG213/215/216 sticker or card. Takes about a minute.
-              </p>
-            </div>
-          </div>
-          <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { icon: CopyIcon, title: "Copy the link", body: "Create an NFC code above and copy its link." },
-              { icon: SmartphoneIcon, title: "Get a writer app", body: "Install a free app such as “NFC Tools”." },
-              {
-                icon: PencilLineIcon,
-                title: "Write it",
-                body: "Choose Write → Add a record → URL, paste the link, then hold the tag to your phone.",
-              },
-              {
-                icon: CircleCheckIcon,
-                title: "Test it",
-                body: "Tap the tag with another phone. Your page opens, no app needed.",
-              },
-            ].map((s, i) => (
-              <li key={s.title} className="relative flex items-start gap-3 rounded-xl bg-muted/50 p-3 pr-8 sm:block sm:p-4">
-                <span className="absolute top-3 right-3 font-heading text-xs font-bold text-muted-foreground tabular-nums">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <s.icon className="mt-0.5 size-5 shrink-0 sm:mt-0" aria-hidden />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold sm:mt-3">{s.title}</p>
-                  <p className="mt-0.5 text-sm text-muted-foreground sm:mt-1">{s.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
+        {/* How to write an NFC tag (collapsible on phones) */}
+        <NfcGuide />
       </div>
     </>
   )

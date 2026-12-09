@@ -15,7 +15,7 @@ export function FilterMenu({ label, options }: { label: string; options: FilterO
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 sm:min-h-11 sm:flex-none sm:justify-start text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 sm:min-h-11 sm:flex-none sm:justify-start text-sm whitespace-nowrap max-sm:min-h-11 max-sm:text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
           filtered ? "bg-brand-black text-white" : "bg-muted hover:bg-muted/70",
         )}
         aria-label={`${label}: ${current.label}`}

@@ -72,13 +72,14 @@ export function FeedbackCard({
   return (
     <Card
       className={cn(
-        "gap-0 py-0",
-        low && entry.status !== "archived" && "border-l-4 border-l-red-400",
+        // Phones: a row inside the list's grouped card (like the guest menu), so no own border or radius.
+        "gap-0 py-0 max-sm:rounded-none max-sm:border-0",
+        low && entry.status !== "archived" && "border-l-4 border-l-red-400 max-sm:border-l-4",
         entry.status === "archived" && "opacity-75",
       )}
     >
       <CardContent className="flex flex-col p-0">
-        <div className="min-w-0 px-4 pt-3.5 pb-3">
+        <div className="min-w-0 px-4 pt-3.5 pb-3 max-sm:py-3">
           {/* Score left, status + time right: the two things an owner scans first. */}
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">

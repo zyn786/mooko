@@ -1,9 +1,19 @@
 import type { SocialPlatform } from "../schemas"
 
 /** Simple monochrome glyphs (currentColor). Decorative: links carry text labels. */
-export function SocialIcon({ platform, className = "size-5" }: { platform: SocialPlatform; className?: string }) {
+export function SocialIcon({
+  platform,
+  className = "size-5",
+  size,
+}: {
+  platform: SocialPlatform
+  className?: string
+  /** Explicit width/height attributes, so the glyph keeps its size even without the class. */
+  size?: number
+}) {
   const common = {
     className,
+    ...(size ? { width: size, height: size } : {}),
     viewBox: "0 0 24 24",
     fill: "none",
     stroke: "currentColor",

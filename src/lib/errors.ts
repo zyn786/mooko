@@ -20,6 +20,7 @@ const MESSAGES: Record<string, string> = {
   cannot_revoke_self: "You can't remove your own admin access.",
   last_admin: "Mooko must always have at least one platform admin.",
   invalid_timezone: "Choose a valid time zone.",
+  featured_limit_reached: "You can feature up to 6 items. Unfeature one first.",
 }
 
 type PgLikeError = { code?: string; message?: string; details?: string | null; hint?: string | null } | null | undefined

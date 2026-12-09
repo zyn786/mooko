@@ -49,9 +49,13 @@ const TABS: Tab[] = [
 /** Pages the tab bar shows itself; the "More" sheet leaves them out. */
 export const TAB_HREFS = TABS.map((t) => t.href)
 
-/** 49px row (iOS tab bar height) + safe area; 24px icons, 12px semibold labels. */
+/** 49px row (iOS tab bar height) + safe area; 24px icons, 12px semibold labels (11px at 340px and below; a fixed 12px, not text-xs, which is 13px on phones). Colour follows aria-current / aria-expanded. */
 const TAB =
-  "pressable flex min-h-[49px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 pt-1 text-center text-[min(0.75rem,15px)] leading-tight font-semibold break-words"
+  "group pressable flex min-h-[49px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 pt-1 text-center text-[0.75rem] leading-tight font-semibold break-words text-muted-foreground max-[340px]:text-[11px] aria-[current=page]:text-brand-black aria-expanded:text-brand-black"
+
+/** Icon pill: lime on the current page (aria-current), grey on More while its sheet is open. */
+const ICON_BOX =
+  "grid h-7 w-14 max-w-full place-items-center rounded-full transition-colors duration-200 group-aria-[current=page]:bg-brand-lime group-aria-expanded:bg-muted motion-reduce:transition-none"
 
 /**
  * iOS-style bottom tab bar for phones/tablets. Shows only the pages this role can
@@ -88,17 +92,22 @@ export function TabBar({
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={cn(TAB, active ? "text-brand-black" : "text-muted-foreground")}
+                className={TAB}
               >
                 <span className="relative max-w-full">
-                  <span className="grid h-[26px] w-[44px] max-w-full place-items-center">
+                  <span className={ICON_BOX}>
                     <Icon className={cn("size-6", active && activeGlyph.className)} aria-hidden />
                   </span>
                   {count > 0 ? (
-                    <span className="absolute -top-1 right-0 h-5 min-w-[1.25rem] rounded-full bg-brand-black px-[4px] text-center text-[0.75rem] leading-5 font-bold text-white tabular-nums">
-                      {count > 99 ? "99+" : count}
-                      <span className="sr-only"> new</span>
-                    </span>
+                    <>
+                      <span
+                        aria-hidden
+                        className="absolute -top-0.5 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] leading-none font-bold text-white tabular-nums ring-2 ring-white"
+                      >
+                        {count > 9 ? "9+" : count}
+                      </span>
+                      <span className="sr-only"> ({count} unread)</span>
+                    </>
                   ) : null}
                 </span>
                 {label}
@@ -118,8 +127,8 @@ export const MoreTabButton = forwardRef<HTMLButtonElement, ComponentPropsWithout
   ref,
 ) {
   return (
-    <button ref={ref} type="button" className={cn(TAB, "w-full text-muted-foreground", className)} {...props}>
-      <span className="grid h-[26px] w-[44px] max-w-full place-items-center">
+    <button ref={ref} type="button" className={cn(TAB, "w-full", className)} {...props}>
+      <span className={ICON_BOX}>
         <EllipsisIcon className="size-6" aria-hidden />
       </span>
       More
