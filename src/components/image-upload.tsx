@@ -106,7 +106,15 @@ export function useImageUpload({
       }}
     />
   )
-  return { inputId, input, busy, error, pick: () => inputRef.current?.click() }
+  /** Phones: open the camera straight away (`capture` only for this pick; `pick` stays the library). */
+  function pickCamera() {
+    const el = inputRef.current
+    if (!el) return
+    el.setAttribute("capture", "environment")
+    el.click()
+    requestAnimationFrame(() => el.removeAttribute("capture"))
+  }
+  return { inputId, input, busy, error, pick: () => inputRef.current?.click(), pickCamera }
 }
 
 /** Upload + Remove buttons for one image; the `label` is the accessible name prefix. */

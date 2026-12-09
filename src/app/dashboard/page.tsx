@@ -6,6 +6,7 @@ import {
   ArrowUpRightIcon,
   CheckCircle2Icon,
   ChevronDownIcon,
+  ChevronRightIcon,
   CircleIcon,
   MapPinIcon,
   MessageSquareHeartIcon,
@@ -18,6 +19,7 @@ import { cn } from "cn"
 import { AutoRefresh } from "@/components/dashboard/auto-refresh"
 import { LivePreview } from "@/components/dashboard/live-preview"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { FeedbackBars } from "@/components/dashboard/feedback-bars"
 import { HomeHero } from "@/components/dashboard/home-hero"
 import { InstallCard } from "@/components/pwa/install-card"
 import { Badge } from "@/components/ui/badge"
@@ -156,7 +158,7 @@ async function Overview() {
 
   return (
     <div className="flex gap-8">
-      <div className="min-w-0 flex-1 space-y-6">
+      <div className="min-w-0 flex-1 space-y-6 max-sm:space-y-4">
         <HomeHero
           name={restaurant.name}
           slug={restaurant.slug}
@@ -191,29 +193,39 @@ async function Overview() {
               key={href}
               href={href}
               className={cn(
-                "pressable group flex min-h-32 flex-col justify-between gap-4 rounded-2xl border p-4 transition-colors",
+                "pressable group flex min-h-32 flex-col justify-between gap-4 rounded-2xl border p-4 transition-colors max-sm:min-h-0 max-sm:flex-row max-sm:items-center max-sm:justify-start max-sm:gap-2.5 min-[370px]:max-sm:gap-3 max-sm:p-2.5 min-[370px]:max-sm:p-3",
                 count ? "border-brand-lime bg-accent-tint hover:bg-accent-tint/70" : "bg-white hover:bg-muted/40",
               )}
             >
-              <span className="flex items-start justify-between gap-2">
-                <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-black text-brand-lime">
+              <span className="flex items-start justify-between gap-2 max-sm:shrink-0">
+                <span
+                  aria-hidden
+                  className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-black text-brand-lime max-sm:size-9 min-[370px]:max-sm:size-10"
+                >
                   <Icon className="size-5" />
                 </span>
                 {count ? (
                   // The status line says "N new"; the badge is visual only.
-                  <span aria-hidden className="h-6 min-w-7 rounded-full bg-brand-black px-2 text-center text-xs leading-6 font-bold text-white tabular-nums">
+                  <span
+                    aria-hidden
+                    className="h-6 min-w-7 rounded-full bg-brand-black px-2 text-center text-xs leading-6 font-bold text-white tabular-nums"
+                  >
                     {count > 99 ? "99+" : count}
                   </span>
                 ) : (
                   <ArrowUpRightIcon
                     aria-hidden
-                    className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+                    className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none max-sm:hidden"
                   />
                 )}
               </span>
               <span className="min-w-0">
-                <span className="block text-base leading-tight font-semibold break-words lg:text-sm">{label}</span>
-                <span className="mt-1 block text-sm leading-snug text-muted-foreground tabular-nums lg:text-xs">{status}</span>
+                <span className="block text-base leading-tight font-semibold break-words lg:text-sm max-sm:text-sm min-[370px]:max-sm:text-[15px]">
+                  {label}
+                </span>
+                <span className="mt-1 block text-sm leading-snug text-muted-foreground tabular-nums lg:text-xs max-sm:mt-0.5 max-sm:text-xs min-[370px]:max-sm:text-[13px]">
+                  {status}
+                </span>
               </span>
             </Link>
           ))}
@@ -282,8 +294,10 @@ async function Overview() {
             <CardHeader>
               <CardTitle>At a glance</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <Row label="Public page">
+            {/* Phones: rows split by hairlines, each 44px; a linked row is one link with a chevron. Public page,
+                Menu items and Web address repeat the hero and the Edit menu tile there, so phones skip them. */}
+            <CardContent className="space-y-3 text-sm max-sm:space-y-0 max-sm:[&>*]:border-t">
+              <Row label="Public page" className="max-sm:hidden">
                 <Badge variant={live ? "default" : "outline"}>{live ? "Live" : "Offline"}</Badge>
               </Row>
               {restaurant.status !== "active" ? (
@@ -292,36 +306,26 @@ async function Overview() {
                 </Row>
               ) : null}
               {billing ? (
-                <Row label="Plan">
-                  <Link
-                    href="/dashboard/settings/billing"
-                    className="relative hit-target font-medium underline-offset-4 hover:underline"
-                  >
-                    {planLabel(billing)}
-                  </Link>
-                </Row>
+                <LinkRow label="Plan" href="/dashboard/settings/billing" valueClassName="font-medium">
+                  {planLabel(billing)}
+                </LinkRow>
               ) : null}
-              <Row label="Menu items">
-                <Link
-                  href="/dashboard/menu"
-                  className="relative hit-target font-semibold tabular-nums underline-offset-4 hover:underline"
-                >
-                  {menuItems}
-                </Link>
-              </Row>
-              <Row label="Branches">
-                <Link
-                  href="/dashboard/branches"
-                  className="relative hit-target inline-flex items-center gap-1 font-semibold tabular-nums underline-offset-4 hover:underline"
-                >
-                  <MapPinIcon className="size-3.5 text-muted-foreground" aria-hidden />
-                  {branches.length}
-                </Link>
-              </Row>
+              <LinkRow
+                label="Menu items"
+                href="/dashboard/menu"
+                valueClassName="font-semibold tabular-nums"
+                className="max-sm:hidden"
+              >
+                {menuItems}
+              </LinkRow>
+              <LinkRow label="Branches" href="/dashboard/branches" valueClassName="font-semibold tabular-nums">
+                <MapPinIcon className="size-3.5 text-muted-foreground" aria-hidden />
+                {branches.length}
+              </LinkRow>
               <Row label="Your role">
                 <span className="font-medium capitalize">{access.active.role}</span>
               </Row>
-              <div className="border-t pt-3">
+              <div className="border-t pt-3 max-sm:hidden">
                 <p className="text-muted-foreground">Web address</p>
                 <p className="mt-1 font-medium break-all">mooko.app/b/{restaurant.slug}</p>
               </div>
@@ -570,46 +574,44 @@ function StepList({ steps }: { steps: Step[] }) {
   )
 }
 
-const barDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
-const fmtDay = (day: string) => barDay.format(new Date(`${day}T00:00:00Z`))
-
-/** Feedback received per day (restaurant's calendar), last 30 days. Text summary for screen readers. */
-function FeedbackBars({ days }: { days: { day: string; count: number }[] }) {
-  if (!days.length) return null
-  const max = Math.max(1, ...days.map((d) => d.count))
-  const total = days.reduce((s, d) => s + d.count, 0)
+function Row({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
-    <figure className="mb-4 border-b pb-4">
-      <figcaption className="sr-only">
-        {total} feedback in the last {days.length} days
-      </figcaption>
-      <div aria-hidden className="flex h-14 items-end gap-[2px]">
-        {days.map((d, i) => (
-          <div
-            key={d.day}
-            title={`${fmtDay(d.day)}: ${d.count}`}
-            style={{ height: `${d.count ? Math.max(10, (d.count / max) * 100) : 4}%` }}
-            className={cn(
-              "flex-1 rounded-t-[3px]",
-              i === days.length - 1 ? "bg-brand-lime-strong" : d.count ? "bg-brand-black/70" : "bg-muted",
-            )}
-          />
-        ))}
-      </div>
-      <div aria-hidden className="mt-1.5 flex justify-between text-xs text-muted-foreground">
-        <span>{fmtDay(days[0]!.day)}</span>
-        <span className="tabular-nums">{total} in 30 days</span>
-        <span>{fmtDay(days[days.length - 1]!.day)}</span>
-      </div>
-    </figure>
-  )
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-2">
+    <div className={cn("flex items-center justify-between gap-2 max-sm:min-h-11", className)}>
       <span className="text-muted-foreground">{label}</span>
       {children}
     </div>
+  )
+}
+
+/** A row that is one link (whole row tappable on phones, with a chevron); desktop underlines the value. */
+function LinkRow({
+  label,
+  href,
+  valueClassName,
+  className,
+  children,
+}: {
+  label: string
+  href: string
+  valueClassName: string
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "group flex items-center justify-between gap-2 max-sm:min-h-11 max-sm:active:bg-muted/50",
+        className,
+      )}
+    >
+      <span className="text-muted-foreground">{label}</span>
+      <span
+        className={cn(valueClassName, "inline-flex items-center gap-1 sm:group-hover:underline sm:underline-offset-4")}
+      >
+        {children}
+        <ChevronRightIcon className="size-4 text-muted-foreground sm:hidden" aria-hidden />
+      </span>
+    </Link>
   )
 }

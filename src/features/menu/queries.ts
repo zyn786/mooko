@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache"
 import { restaurantTag } from "@/features/public-page/tags"
 import { createPublicClient } from "@/lib/supabase/public"
 import { createClient } from "@/lib/supabase/server"
+import { parseTags, type MenuTag } from "./tags"
 
 export type MenuItem = {
   id: string
@@ -11,6 +12,8 @@ export type MenuItem = {
   description: string | null
   imageUrl: string | null
   priceMinor: number
+  /** Regular price before a discount (shown struck through); null = no discount. */
+  regularPriceMinor: number | null
   currency: string
   isAvailable: boolean
   isVisible: boolean
@@ -21,6 +24,8 @@ export type MenuItem = {
   caloriesKcal: number | null
   /** Size/price options; when present, priceMinor is the cheapest. */
   variants: MenuVariant[]
+  /** Guest-facing labels (veg, spicy, new). */
+  tags: MenuTag[]
 }
 
 export type MenuVariant = { label: string; priceMinor: number }
@@ -48,6 +53,7 @@ type CategoryRow = {
     description: string | null
     image_url: string | null
     price_minor: number
+    compare_at_price_minor: number | null
     currency: string
     is_available: boolean
     is_visible: boolean
@@ -56,12 +62,13 @@ type CategoryRow = {
     prep_minutes: number | null
     calories_kcal: number | null
     variants: unknown
+    tags: string[]
     sort_order: number
   }[]
 }
 
 const SELECT =
-  "id, name, description, is_visible, sort_order, items:menu_items(id, category_id, name, description, image_url, price_minor, currency, is_available, is_visible, is_featured, serving_size, prep_minutes, calories_kcal, variants, sort_order)"
+  "id, name, description, is_visible, sort_order, items:menu_items(id, category_id, name, description, image_url, price_minor, compare_at_price_minor, currency, is_available, is_visible, is_featured, serving_size, prep_minutes, calories_kcal, variants, tags, sort_order)"
 
 /** The DB checks the shape; this just narrows the JSON type and drops anything unexpected. */
 function parseVariants(value: unknown): MenuVariant[] {
@@ -92,6 +99,7 @@ function shape(menuId: string | null, rows: CategoryRow[]): Menu {
             description: i.description,
             imageUrl: i.image_url,
             priceMinor: i.price_minor,
+            regularPriceMinor: i.compare_at_price_minor,
             currency: i.currency,
             isAvailable: i.is_available,
             isVisible: i.is_visible,
@@ -100,6 +108,7 @@ function shape(menuId: string | null, rows: CategoryRow[]): Menu {
             prepMinutes: i.prep_minutes,
             caloriesKcal: i.calories_kcal,
             variants: parseVariants(i.variants),
+            tags: parseTags(i.tags),
           })),
       })),
   }
@@ -145,6 +154,7 @@ export async function getPublicMenu(restaurantId: string): Promise<Menu> {
 
   const { data, error: catError } = await supabase.from("menu_categories").select(SELECT).eq("menu_id", menu.id)
   if (catError) throw new Error(`Failed to load menu: ${catError.message}`)
-  // Visible categories are kept even when empty (the menu shows an empty-category state).
-  return shape(menu.id, (data ?? []) as CategoryRow[])
+  // Guests never see an empty category (RLS already dropped hidden items).
+  const shaped = shape(menu.id, (data ?? []) as CategoryRow[])
+  return { ...shaped, categories: shaped.categories.filter((c) => c.items.length > 0) }
 }

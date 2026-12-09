@@ -15,6 +15,18 @@ export function cldUrl(url: string, opts: { width: number; height?: number; crop
   return `${head}${parts.join(",")}/${url.slice(index + marker.length)}`
 }
 
+/**
+ * Square thumbnail for dense lists (dashboard rows): f_auto,q_auto:eco,c_fill,g_auto,w_{w},h_{w}.
+ * Eco quality is fine at 56–80px and roughly halves the bytes. Non-Cloudinary URLs pass through.
+ */
+export function thumb(url: string, w: number): string {
+  const marker = "/image/upload/"
+  const index = url.indexOf(marker)
+  if (!url.startsWith("https://res.cloudinary.com/") || index === -1) return url
+  const head = url.slice(0, index + marker.length)
+  return `${head}f_auto,q_auto:eco,c_fill,g_auto,w_${w},h_${w}/${url.slice(index + marker.length)}`
+}
+
 /** srcset across widths, keeping the aspect ratio when a height ratio is given. */
 export function cldSrcSet(url: string, widths: number[], ratio?: number): string {
   return widths.map((w) => `${cldUrl(url, { width: w, height: ratio ? Math.round(w * ratio) : undefined })} ${w}w`).join(", ")

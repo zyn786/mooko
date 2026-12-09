@@ -10,13 +10,16 @@ export function FormField({
   id,
   label,
   hint,
+  hintClassName,
   error,
   className,
   children,
 }: {
   id: string
-  label: string
+  label: ReactNode
   hint?: ReactNode
+  /** E.g. `max-sm:sr-only`: the hint stays in aria-describedby but takes no room on phones. */
+  hintClassName?: string
   error?: string
   className?: string
   children: ReactNode
@@ -31,7 +34,7 @@ export function FormField({
           <span>{error}</span>
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+        <p id={`${id}-hint`} className={hintClassName ? `text-xs text-muted-foreground ${hintClassName}` : "text-xs text-muted-foreground"}>
           {hint}
         </p>
       ) : null}

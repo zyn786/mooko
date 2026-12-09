@@ -2,9 +2,11 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
+import { preconnect } from "react-dom"
 import { Logo } from "@/components/brand/logo"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tracker } from "@/features/engagement/components/tracker"
+import { BackToTop } from "@/features/menu/components/public/back-to-top"
 import { MenuBrowser } from "@/features/menu/components/public/menu-browser"
 import { getPublicMenu } from "@/features/menu/queries"
 import { getPublicRestaurant, requirePublicRestaurant } from "@/features/public-page/queries"
@@ -22,11 +24,15 @@ export async function generateMetadata({ params }: PageProps<"/b/[slug]/menu">):
 }
 
 export default function MenuPage({ params }: PageProps<"/b/[slug]/menu">) {
+  // Menu photos come from Cloudinary: open the connection while the page is still loading.
+  preconnect("https://res.cloudinary.com", { crossOrigin: "anonymous" })
   return (
-    <main className="min-h-dvh overflow-x-clip bg-background sm:py-6">
+    // relative: screen-reader-only text in the carousels needs a positioned ancestor, or it widens the page.
+    <main className="relative min-h-dvh overflow-x-clip bg-background sm:py-6">
       <Suspense fallback={<MenuSkeleton />}>
         <MenuContent params={params} />
       </Suspense>
+      <BackToTop />
     </main>
   )
 }
@@ -38,7 +44,7 @@ async function MenuContent({ params }: Pick<PageProps<"/b/[slug]/menu">, "params
   const menu = await getPublicMenu(r.id)
 
   return (
-    <article className="push-in mx-auto min-h-dvh max-w-xl bg-background sm:min-h-0 sm:overflow-clip sm:rounded-3xl sm:border">
+    <article className="push-in mx-auto min-h-dvh max-w-xl bg-background lg:max-w-5xl sm:min-h-0 sm:overflow-clip sm:rounded-3xl sm:border">
       <Tracker restaurantId={r.id} view="menu_view" />
       <MenuBrowser categories={menu.categories} restaurantName={r.name} restaurantSlug={r.slug} />
       <footer className="safe-pb border-t py-6 text-center text-xs text-muted-foreground">
@@ -52,7 +58,7 @@ async function MenuContent({ params }: Pick<PageProps<"/b/[slug]/menu">, "params
 
 function MenuSkeleton() {
   return (
-    <div className="mx-auto max-w-xl sm:rounded-3xl sm:border" aria-busy="true" aria-label="Loading menu">
+    <div className="mx-auto max-w-xl sm:rounded-3xl sm:border lg:max-w-5xl" aria-busy="true" aria-label="Loading menu">
       <div className="flex h-[3.25rem] items-center gap-2 border-b px-4">
         <Skeleton className="size-11 rounded-full" />
         <Skeleton className="size-8 rounded-full" />

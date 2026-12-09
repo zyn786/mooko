@@ -1,15 +1,15 @@
 import Link from "next/link"
-import { ArrowRightIcon, ArrowUpRightIcon, MapPinIcon } from "lucide-react"
+import { ArrowUpRightIcon, MapPinIcon } from "lucide-react"
 import { cn } from "cn"
 import { appUrl } from "@/config/env"
 import { cldUrl } from "@/lib/cloudinary-url"
 import { CopyIconButton } from "./copy-icon-button"
+import { HeroWeek, type HeroStat } from "./hero-week"
+import { ShareIconButton } from "./share-icon-button"
 
 type Tone = "live" | "warn" | "off"
 
-export type HeroStat = { label: string; value: number; definition: string }
-
-const fmt = new Intl.NumberFormat("en")
+export type { HeroStat }
 
 /**
  * Black strip at the top of the dashboard home: logo, name (opens the guest page when live),
@@ -94,7 +94,7 @@ export function HomeHero({
                 href={`/b/${slug}`}
                 target="_blank"
                 rel="noopener"
-                className="group inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg underline-offset-4 hover:underline"
+                className="group relative hit-target inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg underline-offset-4 hover:underline"
               >
                 <span className="break-words">{name}</span>
                 {badge}
@@ -122,13 +122,26 @@ export function HomeHero({
 
         {live ? (
           <div className="flex h-9 max-w-full items-center rounded-full bg-white/10 pl-3 ring-1 ring-white/15">
-            <span className="min-w-0 truncate text-xs font-medium text-white/80" title={url}>
+            <a
+              href={`/b/${slug}`}
+              target="_blank"
+              rel="noopener"
+              title={url}
+              className="relative hit-target min-w-0 truncate text-xs font-medium text-white/80 underline-offset-4 hover:text-white hover:underline"
+            >
               {host}
-            </span>
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
             <CopyIconButton
               value={url}
               label="Copy page link"
-              className="h-9 w-10 rounded-full text-white/80 hover:bg-white/10 hover:text-white"
+              className="h-9 rounded-full text-white/80 hover:bg-white/10 hover:text-white relative hit-target w-11"
+            />
+            <ShareIconButton
+              title={name}
+              url={url}
+              label="Share page link"
+              className="pressable relative hit-target grid h-9 w-11 place-items-center rounded-full text-white/80 hover:bg-white/10 hover:text-white sm:hidden"
             />
           </div>
         ) : (
@@ -142,27 +155,7 @@ export function HomeHero({
       </div>
 
       {/* The week at a glance inside the strip, on every screen size (2×2 on phones, 4 across from 640px). */}
-      <div className="relative mt-4 border-t border-white/10 pt-4">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 className="text-[0.8125rem] font-semibold text-white/70 lg:text-xs lg:font-medium lg:tracking-wide lg:text-white/60 lg:uppercase">
-            Last 7 days
-          </h2>
-          <Link
-            href="/dashboard/analytics"
-            className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 text-xs font-semibold text-brand-lime hover:bg-white/10"
-          >
-            Full analytics <ArrowRightIcon className="size-3.5" aria-hidden />
-          </Link>
-        </div>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 [&>*]:min-w-0">
-          {stats.map((s) => (
-            <div key={s.label} className="rounded-2xl bg-white/[0.06] px-3.5 py-3 ring-1 ring-white/10" title={s.definition}>
-              <dt className="text-xs break-words text-white/60">{s.label}</dt>
-              <dd className="mt-0.5 font-heading text-2xl leading-tight font-extrabold tabular-nums">{fmt.format(s.value)}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+      <HeroWeek stats={stats} />
     </section>
   )
 }

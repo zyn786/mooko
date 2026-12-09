@@ -1,6 +1,6 @@
 "use client"
 
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import {
   ArrowLeftIcon,
@@ -8,7 +8,6 @@ import {
   ChevronRightIcon,
   FlameIcon,
   SearchIcon,
-  SearchXIcon,
   TimerIcon,
   UsersIcon,
   UtensilsIcon,
@@ -18,16 +17,33 @@ import {
 import { cn } from "cn"
 import { Input } from "@/components/ui/input"
 import { cldUrl } from "@/lib/cloudinary-url"
-import { servingLabel } from "../../format"
+import { formatMoney } from "@/lib/money"
+import { itemPriceLabel, servingLabel } from "../../format"
 import type { MenuCategory, MenuItem } from "../../queries"
-import { PricePill } from "../price-pill"
+import { TAG_LABEL } from "../../tags"
+import { useCategoryBarSync } from "../category-chip-bar"
+import { TagPills } from "../tag-pills"
 import { ItemSheet } from "./item-sheet"
 
 /** Accent- and case-insensitive matching ("cafe" finds "Café"). */
 const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
-const ALL = "all"
+/** Each category section has `id="menu-<category id>"` (chip anchors). */
+const SECTION_PREFIX = "menu-"
+const sectionId = (id: string) => `${SECTION_PREFIX}${id}`
 const countLabel = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+function reducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+}
+const smooth = (): ScrollBehavior => (reducedMotion() ? "auto" : "smooth")
+
+/** Whole percent off (integer math: 1 - 1156/1445 is 0.1999… in floating point). 0 = no discount. */
+function percentOff(item: Pick<MenuItem, "priceMinor" | "regularPriceMinor">) {
+  const regular = item.regularPriceMinor
+  if (!regular || regular <= item.priceMinor) return 0
+  return Math.round(((regular - item.priceMinor) * 100) / regular)
+}
 
 export function MenuBrowser({
   categories,
@@ -39,7 +55,6 @@ export function MenuBrowser({
   restaurantSlug: string
 }) {
   const [query, setQuery] = useState("")
-  const [active, setActive] = useState<string>(ALL)
   const [selected, setSelected] = useState<MenuItem | null>(null)
   const deferred = useDeferredValue(query)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -51,17 +66,53 @@ export function MenuBrowser({
     if (typed) setQuery(typed)
   }, [])
 
-  const allItems = useMemo(() => categories.flatMap((c) => c.items.map((item) => ({ item, category: c.name }))), [categories])
+  // Sold-out items go to the end of their category (stable: the owner's order is kept otherwise).
+  const sections = useMemo(
+    () =>
+      categories.map((c) => ({
+        ...c,
+        items: [...c.items.filter((i) => i.isAvailable), ...c.items.filter((i) => !i.isAvailable)],
+      })),
+    [categories],
+  )
+  const allItems = useMemo(() => sections.flatMap((c) => c.items.map((item) => ({ item, category: c.name }))), [sections])
   const featured = useMemo(() => allItems.filter((x) => x.item.isFeatured).map((x) => x.item), [allItems])
   const categoryOf = useMemo(() => new Map(allItems.map((x) => [x.item.id, x.category])), [allItems])
-  const results = useMemo(() => {
-    const q = fold(deferred.trim())
-    if (!q) return null
-    return allItems.filter(({ item, category }) => fold(`${item.name} ${item.description ?? ""} ${category}`).includes(q))
-  }, [allItems, deferred])
+  // Search text per item: name, description and tag labels (folded once, not on every keystroke).
+  const haystack = useMemo(
+    () =>
+      new Map(
+        allItems.map(({ item }) => [
+          item.id,
+          fold(`${item.name} ${item.description ?? ""} ${item.tags.map((t) => TAG_LABEL[t]).join(" ")}`),
+        ]),
+      ),
+    [allItems],
+  )
+  // One offer banner when every item has the same discount; otherwise a tag per discounted item.
+  const offer = useMemo(() => {
+    const first = allItems[0] ? percentOff(allItems[0].item) : 0
+    return first > 0 && allItems.every(({ item }) => percentOff(item) === first) ? first : null
+  }, [allItems])
 
-  const shown = active === ALL ? categories : categories.filter((c) => c.id === active)
+  const q = fold(deferred.trim())
+  const searching = q !== ""
+  const counts = useMemo(() => {
+    if (!q) return null
+    const perSection = new Map<string, number>()
+    let total = 0
+    for (const c of sections) {
+      const n = c.items.filter((i) => haystack.get(i.id)!.includes(q)).length
+      perSection.set(c.id, n)
+      total += n
+    }
+    return { perSection, total }
+  }, [q, sections, haystack])
+
   const hasItems = allItems.length > 0
+  const hasChips = sections.length > 1
+  // Chips follow the page: tapping one scrolls to its section, scrolling moves the highlight.
+  const { scrollerRef, stickyRef, activeId } = useCategoryBarSync(sections[0]?.id, hasChips, { sectionId })
 
   function clearSearch() {
     setQuery("")
@@ -95,7 +146,10 @@ export function MenuBrowser({
             <button
               type="button"
               aria-label="Search the menu"
-              onClick={() => searchRef.current?.focus()}
+              onClick={() => {
+                window.scrollTo({ top: 0, behavior: smooth() })
+                searchRef.current?.focus({ preventScroll: true })
+              }}
               className="menu-bar-search pressable grid size-11 place-items-center rounded-full hover:bg-muted"
             >
               <SearchIcon className="size-5" aria-hidden />
@@ -134,7 +188,7 @@ export function MenuBrowser({
               value={query}
               onChange={(e) => {
                 // Starting a search from far down the menu: show the results from the top.
-                if (!query && e.target.value) window.scrollTo({ top: 0 })
+                if (!query && e.target.value) window.scrollTo({ top: 0, behavior: "instant" })
                 setQuery(e.target.value)
               }}
               onKeyDown={(e) => {
@@ -150,101 +204,207 @@ export function MenuBrowser({
               <button
                 type="button"
                 onClick={clearSearch}
-                className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="pressable absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
                 aria-label="Clear search"
               >
-                <XIcon className="size-4" aria-hidden />
+                <XIcon className="size-5" aria-hidden />
               </button>
             ) : null}
           </div>
+          <p role="status" aria-live="polite" hidden={!searching} className="px-1 pt-2 text-sm text-muted-foreground">
+            {counts && counts.total > 0
+              ? `${counts.total} ${counts.total === 1 ? "dish" : "dishes"} match “${deferred.trim()}”`
+              : ""}
+          </p>
         </form>
       ) : null}
-      {!hasItems && categories.length === 0 ? (
+
+      {hasItems && offer !== null ? (
+        <div hidden={searching} className="safe-px pb-3 sm:px-6">
+          <p className="flex items-center gap-2.5 rounded-xl bg-brand-lime/25 px-3 py-2 text-sm text-brand-black">
+            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-black text-xs font-bold text-brand-lime">
+              %
+            </span>
+            <span>
+              <b>{offer}% off every item</b> · already applied
+            </span>
+          </p>
+        </div>
+      ) : null}
+
+      {!hasItems ? (
         <EmptyMenu />
       ) : (
         <div className="safe-px flex flex-col gap-4 pb-10 sm:px-6">
-          {results !== null ? (
-            <section aria-label="Search results" aria-live="polite" className="flex flex-col gap-3">
-              {results.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-2xl border bg-white px-6 py-10 text-center">
-                  <SearchXIcon className="size-7 text-muted-foreground" aria-hidden />
-                  <p className="font-heading font-semibold">No matches for &ldquo;{deferred.trim()}&rdquo;</p>
-                  <p className="text-sm text-muted-foreground">Try another word, or clear the search.</p>
-                </div>
-              ) : (
-                <>
-                  <SectionHead title="Results" count={countLabel(results.length, "result", "results")} />
-                  <ul className={GRID}>
-                    {results.map(({ item, category }) => (
-                      <MenuCard key={item.id} item={item} label={category} onSelect={setSelected} />
-                    ))}
-                  </ul>
-                </>
-              )}
-            </section>
-          ) : (
-            <>
-              {categories.length > 1 ? (
-                <div
-                  role="group"
-                  aria-label="Menu categories"
-                  className="sticky top-[calc(3.5rem+1px+env(safe-area-inset-top))] z-20 -mx-5 flex min-h-14 items-center gap-2 no-scrollbar overflow-x-auto bg-background px-5 sm:-mx-6 sm:px-6"
-                >
-                  {[{ id: ALL, name: "All" }, ...categories].map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-pressed={active === c.id}
-                      onClick={() => setActive(c.id)}
-                      className={cn(
-                        "min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
-                        active === c.id
-                          ? "border-brand-lime bg-brand-lime text-brand-black"
-                          : "bg-white text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {c.name}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              {active === ALL && featured.length ? (
-                <FeaturedCarousel items={featured} categoryOf={categoryOf} onSelect={setSelected} />
-              ) : null}
+          {hasChips ? (
+            <ChipRail
+              stickyRef={stickyRef}
+              scrollerRef={scrollerRef}
+              hidden={searching}
+              sections={sections}
+              activeId={activeId}
+            />
+          ) : null}
+          {featured.length ? (
+            <FeaturedCarousel items={featured} categoryOf={categoryOf} tag={offer === null} hidden={searching} onSelect={setSelected} />
+          ) : null}
 
-              {shown.map((category, ci) => (
-                <section key={category.id} aria-label={category.name} className="flex flex-col gap-3 pt-2">
-                  <div>
-                    <SectionHead
-                      title={category.name}
-                      count={category.items.length ? countLabel(category.items.length, "item", "items") : undefined}
+          {sections.map((category, ci) => {
+            const found = counts?.perSection.get(category.id)
+            return (
+              <section
+                key={category.id}
+                id={sectionId(category.id)}
+                aria-label={category.name}
+                hidden={found === 0}
+                className="flex scroll-mt-[calc(7rem+1px+env(safe-area-inset-top))] flex-col gap-3 pt-2 max-sm:scroll-mt-[calc(6.5rem+1px+env(safe-area-inset-top))]"
+              >
+                <div>
+                  <SectionHead
+                    title={category.name}
+                    count={found !== undefined ? `${found} found` : countLabel(category.items.length, "item", "items")}
+                  />
+                  {category.description ? <p className="mt-0.5 text-sm text-muted-foreground">{category.description}</p> : null}
+                </div>
+                <ul className={GRID}>
+                  {category.items.map((item, ii) => (
+                    <MenuCard
+                      key={item.id}
+                      item={item}
+                      eager={ci === 0 && ii < 2}
+                      tag={offer === null}
+                      hidden={searching && !haystack.get(item.id)!.includes(q)}
+                      onSelect={setSelected}
                     />
-                    {category.description ? <p className="mt-0.5 text-sm text-muted-foreground">{category.description}</p> : null}
-                  </div>
-                  {category.items.length ? (
-                    <ul className={GRID}>
-                      {category.items.map((item, ii) => (
-                        <MenuCard key={item.id} item={item} eager={ci === 0 && ii < 4} onSelect={setSelected} />
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="rounded-2xl border bg-white p-4 text-sm text-muted-foreground">
-                      Nothing in this category yet. Ask our team what&apos;s available.
-                    </p>
-                  )}
-                </section>
-              ))}
+                  ))}
+                </ul>
+              </section>
+            )
+          })}
 
-              <p className="mt-4 text-center text-xs text-muted-foreground">
-                Prices in {allItems[0]?.item.currency ?? "PKR"}. Ask staff about allergens.
-              </p>
-            </>
-          )}
+          {counts && counts.total === 0 ? (
+            <div className="flex flex-col items-center gap-3 py-16 text-center">
+              <p className="font-heading text-lg font-semibold">No dishes match</p>
+              <p className="max-w-64 text-sm text-muted-foreground">Check the spelling or try a shorter word.</p>
+              <button
+                type="button"
+                onClick={clearSearch}
+                className="pressable inline-flex h-11 items-center rounded-full border bg-white px-5 text-sm font-semibold hover:bg-muted"
+              >
+                Clear search
+              </button>
+            </div>
+          ) : null}
+
+          <p className="mt-4 text-center text-xs text-muted-foreground">
+            Prices in {allItems[0]?.item.currency ?? "PKR"}. Ask staff about allergens.
+          </p>
         </div>
       )}
 
-      <ItemSheet item={selected} onOpenChange={(open) => !open && setSelected(null)} />
+      <ItemSheet
+        item={selected}
+        onOpenChange={(open) => !open && setSelected(null)}
+        showDiscountTag={offer === null}
+      />
     </>
+  )
+}
+
+const CHIP =
+  "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors relative hit-target max-sm:min-h-8 max-sm:px-3.5 max-sm:text-[13px]"
+
+/**
+ * Sticky, horizontally scrolling category chips (32px on phones, 44px tap area). Phones swipe; from
+ * 640px arrow buttons sit at an edge while there are more chips that way, over a fade. The bar
+ * controller (category-bar-sync) sets data-scrolled / data-end on the nav; the arrows hide via
+ * peer-data. A hairline shows only while the bar is stuck (a shadow, so the height never changes).
+ */
+function ChipRail({
+  stickyRef,
+  scrollerRef,
+  hidden,
+  sections,
+  activeId,
+}: {
+  stickyRef: React.RefObject<HTMLDivElement | null>
+  scrollerRef: React.RefObject<HTMLElement | null>
+  hidden: boolean
+  sections: { id: string; name: string }[]
+  activeId?: string
+}) {
+  useEffect(() => {
+    const sticky = stickyRef.current
+    if (!sticky) return
+    const update = () => {
+      const top = parseFloat(getComputedStyle(sticky).top) || 0
+      sticky.dataset.stuck = String(sticky.getBoundingClientRect().top <= top + 0.5 && window.scrollY > 0)
+    }
+    update()
+    window.addEventListener("scroll", update, { passive: true })
+    return () => window.removeEventListener("scroll", update)
+  }, [stickyRef])
+
+  function page(dir: 1 | -1) {
+    const rail = scrollerRef.current
+    if (!rail) return
+    const rtl = getComputedStyle(rail).direction === "rtl" ? -1 : 1
+    rail.scrollBy({ left: dir * rtl * rail.clientWidth * 0.7, behavior: smooth() })
+  }
+
+  const arrow =
+    "absolute top-1/2 z-10 hidden size-9 -translate-y-1/2 place-items-center rounded-full border bg-white transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+  const fade = "pointer-events-none absolute inset-y-0 hidden w-16 from-background to-transparent sm:block"
+
+  return (
+    // Hidden (not unmounted) while searching, so the bar controller keeps its elements.
+    <div
+      ref={stickyRef}
+      hidden={hidden}
+      className="sticky top-[calc(3.5rem+1px+env(safe-area-inset-top))] z-20 -mx-5 bg-background transition-shadow data-[stuck=true]:shadow-[0_1px_0_0_var(--color-border)] sm:-mx-6"
+    >
+      <nav
+        ref={scrollerRef}
+        aria-label="Menu categories"
+        className="peer flex min-h-14 items-center gap-2 no-scrollbar overflow-x-auto overscroll-x-contain px-5 max-sm:min-h-12 max-sm:gap-1.5 sm:px-6"
+      >
+        {sections.map((c) => {
+          const current = activeId === c.id
+          return (
+            <a
+              key={c.id}
+              href={`#${sectionId(c.id)}`}
+              data-chip={c.id}
+              aria-current={current ? "location" : undefined}
+              className={cn(
+                CHIP,
+                current ? "border-brand-lime bg-brand-lime text-brand-black" : "bg-white text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {c.name}
+            </a>
+          )
+        })}
+      </nav>
+      <span aria-hidden className={cn(fade, "start-0 bg-gradient-to-r peer-data-[scrolled=false]:invisible rtl:bg-gradient-to-l")} />
+      <button
+        type="button"
+        onClick={() => page(-1)}
+        aria-label="Earlier categories"
+        className={cn(arrow, "start-3 peer-data-[scrolled=false]:invisible sm:grid")}
+      >
+        <ChevronLeftIcon className="size-4 rtl:rotate-180" aria-hidden />
+      </button>
+      <span aria-hidden className={cn(fade, "end-0 bg-gradient-to-l peer-data-[end=true]:invisible rtl:bg-gradient-to-r")} />
+      <button
+        type="button"
+        onClick={() => page(1)}
+        aria-label="More categories"
+        className={cn(arrow, "end-3 peer-data-[end=true]:invisible sm:grid")}
+      >
+        <ChevronRightIcon className="size-4 rtl:rotate-180" aria-hidden />
+      </button>
+    </div>
   )
 }
 
@@ -275,51 +435,92 @@ function EmptyMenu() {
   )
 }
 
+/** "PKR 1,165" → ["PKR", "1,165"]. */
+function splitMoney(label: string): [string, string] {
+  const m = /^([A-Z]{3})[\s ]*(.*)$/.exec(label)
+  return m ? [m[1], m[2]] : ["", label]
+}
+
+/**
+ * Price as plain text (small muted currency code), the struck regular price after it, and, when
+ * discounts differ per item, a lime "−20%" tag. Sold out: muted and struck through.
+ */
+function Price({ item, tag }: { item: MenuItem; tag: boolean }) {
+  const [currency, amount] = splitMoney(itemPriceLabel(item))
+  const percent = percentOff(item)
+  return (
+    <span className="inline-flex shrink-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <span
+        className={cn(
+          "font-heading text-base font-bold whitespace-nowrap tabular-nums sm:text-sm",
+          !item.isAvailable && "text-muted-foreground line-through",
+        )}
+      >
+        <span className="text-[11px] font-semibold tracking-wide text-muted-foreground">{currency}</span> {amount}
+      </span>
+      {percent ? (
+        <>
+          <span className="sr-only">, regular price </span>
+          <s className="text-xs font-medium whitespace-nowrap text-muted-foreground tabular-nums">
+            {splitMoney(formatMoney(item.regularPriceMinor!, item.currency))[1]}
+          </s>
+          {tag && item.isAvailable ? (
+            <span className="rounded-full bg-brand-lime px-2 text-xs leading-5 font-semibold whitespace-nowrap text-brand-black tabular-nums">
+              <span aria-hidden>−{percent}%</span>
+              <span className="sr-only">, {percent}% off</span>
+            </span>
+          ) : null}
+        </>
+      ) : null}
+    </span>
+  )
+}
+
 const CARD =
   "flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-white text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-muted/60"
 
-function reducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
-}
+/** Phones: Featured images sized for a 78%-wide card at 2.1:1 (128px tall). */
+const FEATURED_WIDTHS = [320, 480, 640, 960]
 
-/** Featured items as swipeable photo cards. With more than one: dots (visual only) and ←/→ buttons. */
+/** Featured items as swipeable photo cards. With more than one: dots (follow the swipe) and, from 640px, ←/→. */
 function FeaturedCarousel({
   items,
   categoryOf,
+  tag,
+  hidden,
   onSelect,
 }: {
   items: MenuItem[]
   categoryOf: Map<string, string>
+  tag: boolean
+  hidden: boolean
   onSelect: (item: MenuItem) => void
 }) {
   const trackRef = useRef<HTMLUListElement>(null)
   const [index, setIndex] = useState(0)
   const many = items.length > 1
 
-  function onScroll() {
+  /** Distance between two cards (card + gap). */
+  function step() {
     const track = trackRef.current
-    const first = track?.children[0] as HTMLElement | undefined
-    if (!track || !first) return
-    const step = first.offsetWidth + 12 // card + gap-3
-    // At the end the last card may not reach the start edge: treat it as current.
-    const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2
-    setIndex(atEnd ? items.length - 1 : Math.round(track.scrollLeft / step))
+    const [a, b] = Array.from(track?.children ?? []) as HTMLElement[]
+    return a && b ? b.offsetLeft - a.offsetLeft : (track?.clientWidth ?? 1)
   }
 
-  function go(to: number) {
+  function onScroll() {
     const track = trackRef.current
-    const card = track?.children[Math.max(0, Math.min(to, items.length - 1))] as HTMLElement | undefined
-    if (!track || !card) return
-    track.scrollTo({ left: card.offsetLeft - track.offsetLeft, behavior: reducedMotion() ? "auto" : "smooth" })
+    if (!track) return
+    // At the end the last card may not reach the start edge: treat it as current.
+    const atEnd = track.scrollLeft >= track.scrollWidth - track.clientWidth - 2
+    setIndex(atEnd ? items.length - 1 : Math.min(items.length - 1, Math.max(0, Math.round(track.scrollLeft / step()))))
   }
 
   return (
-    <section aria-label="Featured" className="flex flex-col gap-3">
+    <section aria-label="Featured" hidden={hidden} className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-heading text-xl font-bold sm:text-base">Featured</h2>
         {many ? (
           <div className="flex min-w-0 items-center gap-3">
-            {/* Dots are decoration: dropped on the narrowest phones so the arrows always fit. */}
             <span aria-hidden className="flex items-center gap-1.5 max-[374px]:hidden">
               {items.map((item, i) => (
                 <span
@@ -328,10 +529,11 @@ function FeaturedCarousel({
                 />
               ))}
             </span>
-            <div className="flex shrink-0 gap-2">
+            {/* Phones: swipe and the dots are the control. */}
+            <div className="flex shrink-0 gap-2 max-sm:hidden">
               <button
                 type="button"
-                onClick={() => go(index - 1)}
+                onClick={() => trackRef.current?.scrollBy({ left: -step(), behavior: smooth() })}
                 disabled={index === 0}
                 aria-label="Previous featured item"
                 className="grid size-11 place-items-center rounded-full border bg-white transition-colors hover:bg-muted disabled:opacity-40"
@@ -340,7 +542,7 @@ function FeaturedCarousel({
               </button>
               <button
                 type="button"
-                onClick={() => go(index + 1)}
+                onClick={() => trackRef.current?.scrollBy({ left: step(), behavior: smooth() })}
                 disabled={index === items.length - 1}
                 aria-label="Next featured item"
                 className="grid size-11 place-items-center rounded-full border bg-white transition-colors hover:bg-muted disabled:opacity-40"
@@ -356,23 +558,36 @@ function FeaturedCarousel({
         onScroll={many ? onScroll : undefined}
         className={cn(
           "flex gap-3",
-          many && "-mx-5 snap-x snap-mandatory scroll-px-5 no-scrollbar overflow-x-auto px-5 sm:-mx-6 sm:scroll-px-6 sm:px-6",
+          many &&
+            "-mx-5 snap-x snap-mandatory scroll-px-5 no-scrollbar overflow-x-auto overscroll-x-contain px-5 sm:-mx-6 sm:scroll-px-6 sm:px-6",
         )}
       >
         {items.map((item, i) => (
-          <li key={item.id} className={cn("snap-start", many ? "w-[84%] shrink-0 sm:w-[60%]" : "w-full")}>
+          <li
+            key={item.id}
+            className={cn("snap-start", many ? "w-[78%] shrink-0 sm:w-[60%] lg:w-[calc(50%-0.375rem)]" : "w-full lg:w-[calc(50%-0.375rem)]")}
+          >
             <button type="button" onClick={() => onSelect(item)} className={CARD}>
-              <span className="relative block h-40 w-full shrink-0 bg-muted">
+              <span className="relative block h-32 w-full shrink-0 bg-muted lg:h-48">
                 {item.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- Cloudinary resizes and picks the format
-                  <img
-                    src={cldUrl(item.imageUrl, { width: 600, height: 320 })}
-                    srcSet={`${cldUrl(item.imageUrl, { width: 600, height: 320 })} 1x, ${cldUrl(item.imageUrl, { width: 1200, height: 640 })} 2x`}
-                    alt=""
-                    loading={i === 0 ? "eager" : "lazy"}
-                    decoding="async"
-                    className={cn("size-full object-cover", !item.isAvailable && "grayscale")}
-                  />
+                  <picture className="contents">
+                    <source
+                      media="(max-width:639px)"
+                      sizes="calc((100vw - 2.5rem) * .78)"
+                      srcSet={FEATURED_WIDTHS.map(
+                        (w) => `${cldUrl(item.imageUrl!, { width: w, height: Math.round(w / 2.1) })} ${w}w`,
+                      ).join(", ")}
+                    />
+                    <img
+                      src={cldUrl(item.imageUrl, { width: 600, height: 320 })}
+                      srcSet={`${cldUrl(item.imageUrl, { width: 600, height: 320 })} 1x, ${cldUrl(item.imageUrl, { width: 1200, height: 640 })} 2x`}
+                      alt=""
+                      loading={i < 2 ? "eager" : "lazy"}
+                      fetchPriority={i === 0 ? "high" : undefined}
+                      decoding="async"
+                      className={cn("size-full object-cover", !item.isAvailable && "grayscale")}
+                    />
+                  </picture>
                 ) : (
                   <span className="grid size-full place-items-center">
                     <UtensilsIcon className="size-6 text-muted-foreground/60" aria-hidden />
@@ -380,17 +595,17 @@ function FeaturedCarousel({
                 )}
                 {!item.isAvailable ? <SoldOut className="absolute top-2 left-2" /> : null}
               </span>
-              <span className="flex flex-1 flex-col gap-3 p-4">
+              <span className="flex flex-1 flex-col gap-2 p-3.5">
                 <span className="min-w-0">
-                  <span className="block font-heading text-[1.0625rem] leading-snug font-semibold break-words sm:text-base">
+                  <span className="block truncate font-heading text-[1.0625rem] leading-snug font-semibold sm:text-base">
                     {item.name}
                   </span>
                   {item.description ? (
-                    <span className="mt-1 line-clamp-2 text-sm text-muted-foreground">{item.description}</span>
+                    <span className="mt-1 line-clamp-1 text-[13px] text-muted-foreground sm:line-clamp-2">{item.description}</span>
                   ) : null}
                 </span>
-                <span className="mt-auto flex items-center justify-between gap-3 border-t pt-3">
-                  <PricePill item={item} />
+                <span className="mt-auto flex items-center justify-between gap-3 border-t pt-2.5">
+                  <Price item={item} tag={tag} />
                   <span className="truncate text-xs text-muted-foreground">{categoryOf.get(item.id)}</span>
                 </span>
               </span>
@@ -407,19 +622,15 @@ function FeaturedCarousel({
  * From 640px: a grid of cards, 2 columns (3 from 768px). Same markup, restyled per breakpoint.
  */
 const GRID =
-  "overflow-hidden rounded-2xl border bg-white sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent md:grid-cols-3"
+  "overflow-hidden rounded-2xl border bg-white sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent md:grid-cols-3 lg:grid-cols-4"
 
 /** Inset hairline between rows, starting at the text edge (phones only). */
 const ROW_SEPARATOR =
   "relative not-first:before:absolute not-first:before:top-0 not-first:before:right-0 not-first:before:left-4 not-first:before:h-px not-first:before:bg-border sm:not-first:before:hidden"
 
 const ITEM =
-  "pressable flex min-h-24 w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-muted/60 sm:h-full sm:min-h-0 sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-hidden sm:rounded-2xl sm:border sm:bg-white sm:p-0 sm:focus-visible:outline-offset-2"
+  "pressable flex min-h-24 w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-muted/60 sm:h-full sm:min-h-0 sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-hidden sm:rounded-2xl sm:border sm:bg-white sm:p-0 sm:focus-visible:outline-offset-2"
 
-/**
- * Phones: text left (17px name, 15px description, 17px price), 88px photo right; no photo → no
- * thumb, the text takes the full width. From 640px: photo (or a plain tile) on top, price pill.
- */
 /** Serving, prep time and calories for the price line; only the ones that are set. `label` is
  *  read by screen readers before the text ("Serves 2", "Ready in 15 min"). */
 type Meta = { key: string; icon: LucideIcon; label?: string; text: string }
@@ -437,61 +648,69 @@ function itemMeta(item: MenuItem): Meta[] {
   ].filter((m): m is Meta => m !== null)
 }
 
-function MenuCard({
+/**
+ * Phones: text left (17px name, 13px two-line description, plain price), 88px photo right; no
+ * photo → no thumb, the text takes the full width. From 640px: photo on top. Memoised: a search
+ * keystroke only re-renders the rows whose `hidden` changes.
+ */
+const MenuCard = memo(function MenuCard({
   item,
-  label,
   eager = false,
+  tag,
+  hidden,
   onSelect,
 }: {
   item: MenuItem
-  label?: string
   eager?: boolean
+  tag: boolean
+  hidden: boolean
   onSelect: (item: MenuItem) => void
 }) {
   const meta = itemMeta(item)
   return (
-    <li className={ROW_SEPARATOR}>
+    <li hidden={hidden} className={ROW_SEPARATOR}>
       <button type="button" onClick={() => onSelect(item)} className={ITEM}>
         {item.imageUrl ? (
           <span className="relative order-last block size-[88px] shrink-0 overflow-hidden rounded-xl bg-muted sm:order-none sm:aspect-[4/3] sm:size-auto sm:w-full sm:rounded-none">
-            {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary resizes and picks the format */}
-            <img
-              src={cldUrl(item.imageUrl, { width: 320, height: 240 })}
-              srcSet={`${cldUrl(item.imageUrl, { width: 320, height: 240 })} 1x, ${cldUrl(item.imageUrl, { width: 640, height: 480 })} 2x`}
-              alt=""
-              loading={eager ? "eager" : "lazy"}
-              decoding="async"
-              className={cn("size-full object-cover", !item.isAvailable && "grayscale sm:opacity-60")}
-            />
+            <picture className="contents">
+              {/* Phones: 88px squares at 1x/2x/3x instead of 320x240+. */}
+              <source
+                media="(max-width:639px)"
+                srcSet={[88, 176, 264].map((s, i) => `${cldUrl(item.imageUrl!, { width: s, height: s })} ${i + 1}x`).join(", ")}
+              />
+              <img
+                src={cldUrl(item.imageUrl, { width: 320, height: 240 })}
+                srcSet={`${cldUrl(item.imageUrl, { width: 320, height: 240 })} 1x, ${cldUrl(item.imageUrl, { width: 640, height: 480 })} 2x`}
+                alt=""
+                loading={eager ? "eager" : "lazy"}
+                decoding="async"
+                className={cn("size-full object-cover", !item.isAvailable && "grayscale sm:opacity-60")}
+              />
+            </picture>
             {!item.isAvailable ? <SoldOut className="absolute top-2 left-2 max-sm:hidden" /> : null}
           </span>
-        ) : (
-          <span className="relative hidden aspect-[4/3] w-full shrink-0 place-items-center bg-muted sm:grid">
-            <UtensilsIcon className="size-6 text-muted-foreground/50" aria-hidden />
-            {!item.isAvailable ? <SoldOut className="absolute top-2 left-2" /> : null}
-          </span>
-        )}
+        ) : null}
+
         <span className="flex min-w-0 flex-1 flex-col gap-1 self-stretch sm:p-3">
-          {label ? <span className="truncate text-xs text-muted-foreground">{label}</span> : null}
           <span
             className={cn(
-              "line-clamp-2 font-heading text-[1.0625rem] leading-snug font-semibold break-words sm:text-sm",
+              "truncate font-heading text-[1.0625rem] leading-snug font-semibold sm:text-sm",
               !item.isAvailable && "sm:text-muted-foreground",
             )}
           >
             {item.name}
           </span>
           {item.description ? (
-            <span className="line-clamp-2 text-sm leading-snug text-muted-foreground sm:text-xs sm:leading-relaxed">
+            <span className="line-clamp-2 text-[13px] leading-snug text-muted-foreground sm:line-clamp-2 sm:text-xs sm:leading-relaxed">
               {item.description}
             </span>
           ) : null}
-          {/* One line: price pill (black, lime text; grey and struck through when sold out), then
-              serving / prep time / calories as small icon + text. Phones add "Sold out" here;
-              wider cards show it on the photo. */}
-          <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-2">
-            <PricePill item={item} className="max-sm:px-3 max-sm:py-1" />
-            {!item.isAvailable ? <SoldOut className="sm:hidden" /> : null}
+          {/* One line: price, then serving / prep time / calories as small icon + text. Phones add
+              "Sold out" here; wider cards show it on the photo. */}
+          <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1">
+            <Price item={item} tag={tag} />
+            {!item.isAvailable ? <SoldOut className={item.imageUrl ? "sm:hidden" : undefined} /> : null}
+            <TagPills tags={item.tags} className="contents" />
             {meta.map(({ key, icon: Icon, label, text }) => (
               <span key={key} className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground tabular-nums">
                 <Icon className="size-3.5 shrink-0" aria-hidden />
@@ -504,4 +723,4 @@ function MenuCard({
       </button>
     </li>
   )
-}
+})

@@ -1,6 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { LockIcon, StoreIcon } from "lucide-react"
+import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -8,7 +9,41 @@ import { Skeleton } from "@/components/ui/skeleton"
 export const PAGE_TITLE =
   "text-[2rem] leading-[1.1] font-extrabold tracking-[-0.03em] text-balance lg:text-3xl lg:leading-tight lg:font-bold lg:tracking-tight"
 
-export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+  compact = false,
+}: {
+  title: string
+  description?: ReactNode
+  actions?: ReactNode
+  /**
+   * Phones (below sm): title and actions on one row (the title truncates), description under
+   * them. From sm up it's the same as the default header.
+   */
+  compact?: boolean
+}) {
+  if (compact) {
+    return (
+      <div className="rise mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:mb-8 sm:flex sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+        <div className="min-w-0 max-sm:contents">
+          <h1
+            className={cn(
+              PAGE_TITLE,
+              "col-start-1 row-start-1 min-w-0 max-sm:truncate max-sm:text-2xl max-sm:leading-[1.15]",
+            )}
+          >
+            {title}
+          </h1>
+          {description ? (
+            <p className="col-span-2 row-start-2 text-sm text-muted-foreground sm:mt-1 sm:text-base">{description}</p>
+          ) : null}
+        </div>
+        {actions ? <div className="col-start-2 row-start-1 flex gap-2 sm:flex-wrap">{actions}</div> : null}
+      </div>
+    )
+  }
   return (
     <div className="rise mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">

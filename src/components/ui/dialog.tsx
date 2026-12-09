@@ -55,25 +55,35 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
  * Cancel button top-left (the title is centred by DialogHeader). From 640px: the centred dialog.
  *
  * `dirty`: when true, Cancel, Escape and tapping outside ask "Discard changes?" first.
+ * `phoneCancel={false}`: the dialog puts its own Cancel (a DialogCancel) in its header instead.
+ * `onDirtyClose`: called instead of the "Discard changes?" pop-up when closing a dirty dialog; return
+ * true when the dialog asked itself (e.g. a confirm bar in its footer), false to use the pop-up.
  */
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  phoneCancel = true,
   dirty = false,
+  onDirtyClose,
   onEscapeKeyDown,
   onInteractOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  phoneCancel?: boolean
   dirty?: boolean
+  onDirtyClose?: () => boolean
 }) {
   const closeRef = React.useRef<HTMLButtonElement>(null)
   const [confirming, setConfirming] = React.useState(false)
+  const confirmDiscard = React.useCallback(() => {
+    if (!onDirtyClose?.()) setConfirming(true)
+  }, [onDirtyClose])
   const requestClose = React.useCallback(() => {
-    if (dirty) setConfirming(true)
+    if (dirty) confirmDiscard()
     else closeRef.current?.click()
-  }, [dirty])
+  }, [dirty, confirmDiscard])
 
   return (
     <DialogPortal data-slot="dialog-portal">
@@ -84,14 +94,14 @@ function DialogContent({
           onEscapeKeyDown?.(e)
           if (!e.defaultPrevented && dirty) {
             e.preventDefault()
-            setConfirming(true)
+            confirmDiscard()
           }
         }}
         onInteractOutside={(e) => {
           onInteractOutside?.(e)
           if (!e.defaultPrevented && dirty) {
             e.preventDefault()
-            setConfirming(true)
+            confirmDiscard()
           }
         }}
         className={cn(
@@ -104,12 +114,13 @@ function DialogContent({
         )}
         {...props}
       >
-        <span aria-hidden className="absolute top-2 left-1/2 h-1.5 w-9 -translate-x-1/2 rounded-full bg-black/15 sm:hidden" />
+        <span aria-hidden data-sheet-handle className="absolute top-2 left-1/2 z-30 h-1.5 w-9 -translate-x-1/2 rounded-full bg-black/15 sm:hidden" />
         <CloseContext.Provider value={requestClose}>{children}</CloseContext.Provider>
         {/* Programmatic close target (after "Discard"). */}
         <DialogPrimitive.Close ref={closeRef} tabIndex={-1} aria-hidden className="hidden" />
         {showCloseButton && (
           <>
+            {phoneCancel ? (
             <button
               type="button"
               onClick={requestClose}
@@ -117,6 +128,7 @@ function DialogContent({
             >
               Cancel
             </button>
+            ) : null}
             <button
               type="button"
               onClick={requestClose}

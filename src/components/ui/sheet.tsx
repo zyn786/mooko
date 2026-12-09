@@ -178,13 +178,18 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  swipeToDismiss = true,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
+  /** Bottom sheets: built-in swipe-down. Pass false when the caller uses useSheetSwipe (sheet-mobile.ts);
+      the caller's ref then reaches the content element. */
+  swipeToDismiss?: boolean
 }) {
   const close = React.useContext(SheetCloseContext)
-  const { contentRef, overlayRef } = useSwipeToDismiss(side === "bottom", close)
+  const builtInSwipe = side === "bottom" && swipeToDismiss
+  const { contentRef, overlayRef } = useSwipeToDismiss(builtInSwipe, close)
   return (
     <SheetPortal>
       <SheetOverlay
@@ -195,7 +200,7 @@ function SheetContent({
         )}
       />
       <SheetPrimitive.Content
-        ref={side === "bottom" ? contentRef : undefined}
+        ref={builtInSwipe ? contentRef : undefined}
         data-slot="sheet-content"
         className={cn(
           "fixed z-50 flex flex-col gap-4 bg-background shadow-2xl data-[state=open]:ease-(--ease-enter) data-[state=closed]:ease-(--ease-exit) data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=open]:animate-in data-[state=open]:duration-220",

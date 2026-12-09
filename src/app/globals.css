@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Swipe-to-dismiss sheets (src/lib/sheet-mobile.ts). */
+@import "./sheet-mobile.css";
 
 /* Mooko V1 is light-only. Brand tokens: see MOOKO_V1_MASTER_SPEC.md §1. */
 
@@ -205,6 +207,15 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* No double-tap zoom delay and no grey tap flash on controls. */
+  button,
+  a,
+  summary,
+  [role="button"],
+  input[type="search"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -250,6 +261,12 @@
     .menu-bar {
       border-bottom-color: var(--color-border);
     }
+  }
+  /* While the category bar is stuck under the header, header + bar read as one block: no seam
+     between them, the bar's own hairline (data-stuck shadow) closes it. !important beats the
+     scroll-driven animation. */
+  .menu-bar:has(~ * [data-stuck="true"]:not([hidden])) {
+    border-bottom-color: transparent !important;
   }
   @media (prefers-reduced-motion: reduce) {
     .menu-bar {

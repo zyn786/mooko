@@ -1,0 +1,39 @@
+/* sheet-mobile.css: pair with sheet-mobile.ts. Import once, after Tailwind.
+   Matches both shadcn Dialog (dialog-*) and Sheet (sheet-*) slots. */
+
+/* 1. When a swipe closes the sheet, the sheet is already off-screen. Switch Radix's exit animation off for
+      that moment, otherwise the sheet jumps back to 0 and slides out again. The hook sets and removes
+      this attribute itself. */
+html[data-sheet-dismissing] [data-slot="dialog-content"],
+html[data-sheet-dismissing] [data-slot="dialog-overlay"],
+html[data-sheet-dismissing] [data-slot="sheet-content"],
+html[data-sheet-dismissing] [data-slot="sheet-overlay"] {
+  animation: none !important;
+}
+
+/* 2. The header and handle are always a drag zone: the browser must not pan or select there. */
+[data-sheet-drag-zone] {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 3. The handle reacts: it widens and darkens while the sheet is being dragged. */
+[data-sheet-handle] {
+  transition: width 150ms ease, background-color 150ms ease;
+}
+[data-slot="dialog-content"][data-dragging="true"] [data-sheet-handle],
+[data-slot="sheet-content"][data-dragging="true"] [data-sheet-handle] {
+  width: 2.75rem;
+  background-color: rgb(0 0 0 / 0.35);
+}
+[data-slot="dialog-content"][data-dragging="true"],
+[data-slot="sheet-content"][data-dragging="true"] {
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sheet-handle] {
+    transition: none;
+  }
+}

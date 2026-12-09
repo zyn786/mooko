@@ -1,12 +1,11 @@
 import type { Metadata } from "next"
 import { createHash } from "node:crypto"
 import { Suspense } from "react"
-import { PlusIcon } from "lucide-react"
+import { ExternalLinkIcon } from "lucide-react"
 import { LivePreview } from "@/components/dashboard/live-preview"
 import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { AvailabilityBoard } from "@/features/menu/components/availability-board"
-import { CategoryDialog } from "@/features/menu/components/category-dialog"
 import { MenuEditor } from "@/features/menu/components/menu-editor"
 import { getMenuForDashboard } from "@/features/menu/queries"
 import { parseSections } from "@/features/public-page/schemas"
@@ -50,44 +49,49 @@ async function MenuContent() {
   ])
   if (!restaurant) return <ForbiddenState />
   const live = restaurant.status === "active" && restaurant.is_published
+  const menuSectionOn = parseSections(restaurant.section_visibility).menu
   // Reload the preview whenever the menu changes (a save re-renders this page).
   const version = createHash("sha1").update(JSON.stringify(menu)).digest("hex").slice(0, 12)
 
   return (
     <div className="flex gap-8">
       <div className="min-w-0 flex-1">
-        <PageHeader
-          title="Digital menu"
-          description="Categories and items guests see when they open your menu."
-          actions={
-            <>
-              {menu.categories.length ? (
-                <CategoryDialog
-                  restaurantId={restaurantId}
-                  trigger={
-                    <Button className="h-11">
-                      <PlusIcon aria-hidden /> Add category
-                    </Button>
-                  }
-                />
-              ) : null}
-            </>
+        {/* The editor renders the page header: its "Add item" adds to the category on screen. */}
+        <MenuEditor
+          restaurantId={restaurantId}
+          menu={menu}
+          currency={restaurant.currency}
+          headerActions={
+            // The guest menu only exists once the page is public and the menu section is on.
+            live && menuSectionOn && menu.categories.length ? (
+              // Phones: icon only (the label stays for screen readers); 44px tap area.
+              <Button
+                asChild
+                variant="outline"
+                className="relative hit-target h-12 bg-white max-sm:size-10 max-sm:rounded-xl max-sm:px-0 lg:h-11"
+              >
+                <a href={`/b/${restaurant.slug}/menu`} target="_blank" rel="noopener" title="View as guest">
+                  <ExternalLinkIcon aria-hidden /> <span className="max-sm:sr-only">View as guest</span>
+                </a>
+              </Button>
+            ) : null
+          }
+          notice={
+            <PlanLimitNotice
+              kind="menu_items"
+              usage={usage?.menu_items}
+              canUpgrade={access.active.role === "owner"}
+              className="mb-6"
+            />
           }
         />
-        <PlanLimitNotice
-          kind="menu_items"
-          usage={usage?.menu_items}
-          canUpgrade={access.active.role === "owner"}
-          className="mb-6"
-        />
-        <MenuEditor restaurantId={restaurantId} menu={menu} currency={restaurant.currency} />
       </div>
       {/* Menu section switched off: guests get no menu page, so show the profile page instead. */}
       <LivePreview
         slug={restaurant.slug}
         live={live}
         version={version}
-        page={parseSections(restaurant.section_visibility).menu ? "/menu" : ""}
+        page={menuSectionOn ? "/menu" : ""}
       />
     </div>
   )

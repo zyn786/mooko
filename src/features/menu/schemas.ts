@@ -2,6 +2,7 @@ import { z } from "zod"
 import { requestIdSchema } from "@/lib/idempotency"
 import { parseMajorToMinor } from "@/lib/money"
 import { optionalHttpsUrl, optionalText } from "@/lib/validation"
+import { MENU_TAGS } from "./tags"
 
 export const categorySchema = z.object({
   restaurantId: z.uuid(),
@@ -40,6 +41,8 @@ export const itemSchema = z
     description: optionalText(500, "Description"),
     /** Single price; ignored when the item has sizes (the cheapest size becomes the price). */
     price: z.string().trim().default(""),
+    /** Optional regular price before a discount (single-price items only). */
+    regularPrice: z.string().trim().default(""),
     servingSize: z.string().default("").pipe(optionalText(40, "Serving size")),
     prepMinutes: optionalWholeNumber("Prep time", 1, 240),
     calories: optionalWholeNumber("Calories", 0, 10000),
@@ -56,6 +59,12 @@ export const itemSchema = z
     isAvailable: z.boolean(),
     isVisible: z.boolean(),
     isFeatured: z.boolean().default(false),
+    /** Deduped and put in MENU_TAGS order (the DB checks the same set). */
+    tags: z
+      .array(z.enum(MENU_TAGS))
+      .max(MENU_TAGS.length)
+      .default([])
+      .transform((tags) => MENU_TAGS.filter((t) => tags.includes(t))),
   })
   .transform((data, ctx) => {
     const PRICE_HINT = "Enter a price like 650 or 650.50."
@@ -65,7 +74,23 @@ export const itemSchema = z
         ctx.addIssue({ code: "custom", path: ["price"], message: PRICE_HINT })
         return z.NEVER
       }
-      return { ...data, price, variants: [] as { label: string; price_minor: number }[] }
+      let regularPrice: number | null = null
+      if (data.regularPrice) {
+        regularPrice = parseMajorToMinor(data.regularPrice)
+        if (regularPrice === null) {
+          ctx.addIssue({ code: "custom", path: ["regularPrice"], message: PRICE_HINT })
+          return z.NEVER
+        }
+        if (regularPrice <= price) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["regularPrice"],
+            message: "The regular price must be higher than the price guests pay.",
+          })
+          return z.NEVER
+        }
+      }
+      return { ...data, price, regularPrice, variants: [] as { label: string; price_minor: number }[] }
     }
 
     if (data.variants.length === 1) {
@@ -84,7 +109,8 @@ export const itemSchema = z
       else variants.push({ label: v.label, price_minor: minor })
     })
     if (variants.length !== data.variants.length || seen.size !== data.variants.length) return z.NEVER
-    return { ...data, price: Math.min(...variants.map((v) => v.price_minor)), variants }
+    // No discount price with sizes (the DB check agrees).
+    return { ...data, price: Math.min(...variants.map((v) => v.price_minor)), regularPrice: null, variants }
   })
 export type ItemInput = z.input<typeof itemSchema>
 
@@ -94,6 +120,19 @@ export const moveSchema = z.object({
   restaurantId: z.uuid(),
   id: z.uuid(),
   direction: z.enum(["up", "down"]),
+})
+
+/** Drag to reorder: the full new order. `parentId` is the category (items) or omitted (categories). */
+export const reorderSchema = z.object({
+  restaurantId: z.uuid(),
+  parentId: z.uuid().optional(),
+  ids: z.array(z.uuid()).min(1).max(500),
+})
+
+export const categoryBulkSchema = z.object({
+  restaurantId: z.uuid(),
+  categoryId: z.uuid(),
+  value: z.boolean(),
 })
 
 export const availabilitySchema = z.object({

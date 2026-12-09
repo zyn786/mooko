@@ -9,7 +9,15 @@ import { isRestaurantImageUrl } from "@/lib/cloudinary"
 import { friendlyDbError } from "@/lib/errors"
 import { alreadyCreated, idFor, isRepeatInsert } from "@/lib/idempotency"
 import { createClient } from "@/lib/supabase/server"
-import { availabilitySchema, categorySchema, deleteSchema, itemSchema, moveSchema } from "./schemas"
+import {
+  availabilitySchema,
+  categoryBulkSchema,
+  categorySchema,
+  deleteSchema,
+  itemSchema,
+  moveSchema,
+  reorderSchema,
+} from "./schemas"
 
 const DENIED: ActionResult = { ok: false, error: "You don't have permission to edit this menu." }
 const MAX_CATEGORIES = 50
@@ -126,6 +134,7 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
     name,
     description,
     price,
+    regularPrice,
     servingSize,
     prepMinutes,
     calories,
@@ -134,6 +143,7 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
     isAvailable,
     isVisible,
     isFeatured,
+    tags,
   } = parsed.data
   const membership = await requireManagerOf(restaurantId)
   if (!membership) return DENIED
@@ -149,6 +159,7 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
     description,
     image_url: imageUrl,
     price_minor: price,
+    compare_at_price_minor: regularPrice,
     serving_size: servingSize,
     prep_minutes: prepMinutes,
     calories_kcal: calories,
@@ -157,6 +168,7 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
     is_available: isAvailable,
     is_visible: isVisible,
     is_featured: isFeatured,
+    tags,
   }
 
   if (itemId) {
@@ -195,8 +207,11 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
   return done(restaurantId, membership.restaurant.slug, "Item added.")
 }
 
-/** Copy an item into the same category, hidden from guests until edited. */
-export async function duplicateItem(input: unknown): Promise<ActionResult> {
+/**
+ * Copy an item right below the original, hidden from guests. Returns the copy's id so the editor
+ * can open it straight away.
+ */
+export async function duplicateItem(input: unknown): Promise<ActionResult<{ id: string }>> {
   const parsed = deleteSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Invalid request." }
   const membership = await requireManagerOf(parsed.data.restaurantId)
@@ -205,7 +220,7 @@ export async function duplicateItem(input: unknown): Promise<ActionResult> {
   const { data: source, error: readError } = await supabase
     .from("menu_items")
     .select(
-      "category_id, name, description, image_url, price_minor, currency, is_available, serving_size, prep_minutes, calories_kcal, variants",
+      "category_id, name, description, image_url, price_minor, compare_at_price_minor, currency, is_available, serving_size, prep_minutes, calories_kcal, variants, tags",
     )
     .eq("id", parsed.data.id)
     .eq("restaurant_id", parsed.data.restaurantId)
@@ -218,22 +233,47 @@ export async function duplicateItem(input: unknown): Promise<ActionResult> {
     .select("id", { count: "exact", head: true })
     .eq("restaurant_id", parsed.data.restaurantId)
   if ((count ?? 0) >= MAX_ITEMS) return { ok: false, error: `A menu can have up to ${MAX_ITEMS} items.` }
-  const { count: inCategory } = await supabase
+  const { data: siblings, error: siblingsError } = await supabase
     .from("menu_items")
-    .select("id", { count: "exact", head: true })
+    .select("id")
     .eq("category_id", source.category_id)
+    .order("sort_order")
+    .order("created_at")
+  if (siblingsError) return { ok: false, error: friendlyDbError(siblingsError, "menu.item.duplicate") }
 
   const suffix = " (copy)"
-  const { error } = await supabase.from("menu_items").insert({
-    ...source,
-    name: `${source.name.slice(0, 80 - suffix.length)}${suffix}`,
-    restaurant_id: parsed.data.restaurantId,
-    is_visible: false,
-    is_featured: false,
-    sort_order: (inCategory ?? 0) + 1,
-  })
+  const { data: copy, error } = await supabase
+    .from("menu_items")
+    .insert({
+      ...source,
+      name: `${source.name.slice(0, 80 - suffix.length)}${suffix}`,
+      restaurant_id: parsed.data.restaurantId,
+      is_visible: false,
+      is_featured: false,
+      sort_order: (siblings?.length ?? 0) + 1,
+    })
+    .select("id")
+    .single()
   if (error) return { ok: false, error: friendlyDbError(error, "menu.item.duplicate") }
-  return done(parsed.data.restaurantId, membership.restaurant.slug, "Copy added — hidden from guests until you edit it.")
+
+  // Move the copy from the end of the category to just below the original. If this fails the
+  // copy still exists (at the end), so report success either way.
+  const order = (siblings ?? []).map((s) => s.id)
+  order.splice(order.indexOf(parsed.data.id) + 1, 0, copy.id)
+  const { data: updated, error: rpcError } = await supabase.rpc("reorder_menu_items", {
+    p_category: source.category_id,
+    p_ids: order,
+  })
+  if (rpcError || updated !== order.length) {
+    console.error("menu.item.duplicate.reorder", rpcError?.message ?? "reorder_mismatch")
+  }
+
+  const { message } = done(
+    parsed.data.restaurantId,
+    membership.restaurant.slug,
+    "Copy added below. It's hidden from guests until you turn on Show on menu.",
+  ) as { message: string }
+  return { ok: true, message, data: { id: copy.id } }
 }
 
 export async function deleteItem(input: unknown): Promise<ActionResult> {
@@ -281,6 +321,163 @@ export async function setItemAvailability(input: unknown): Promise<ActionResult>
     membership.restaurant.slug,
     parsed.data.isAvailable ? "Marked available." : "Marked unavailable.",
   )
+}
+
+const STALE_ORDER: ActionResult = { ok: false, error: "The menu changed in the meantime. Try again." }
+const sameSet = (a: string[], b: string[]) => a.length === b.length && new Set([...a, ...b]).size === a.length
+
+/** Drag to reorder items inside one category: `ids` is the category's full new order. */
+export async function reorderItems(input: unknown): Promise<ActionResult> {
+  const parsed = reorderSchema.safeParse(input)
+  if (!parsed.success || !parsed.data.parentId) return { ok: false, error: "Invalid request." }
+  const { restaurantId, parentId: categoryId, ids } = parsed.data
+  const membership = await requireManagerOf(restaurantId)
+  if (!membership) return DENIED
+  const supabase = await createClient()
+  const { data: siblings, error } = await supabase
+    .from("menu_items")
+    .select("id")
+    .eq("category_id", categoryId)
+    .eq("restaurant_id", restaurantId)
+  if (error) return { ok: false, error: friendlyDbError(error, "menu.item.reorder") }
+  if (!sameSet((siblings ?? []).map((s) => s.id), ids)) return STALE_ORDER
+
+  const { data: updated, error: rpcError } = await supabase.rpc("reorder_menu_items", { p_category: categoryId, p_ids: ids })
+  if (rpcError || updated !== ids.length) {
+    return { ok: false, error: friendlyDbError(rpcError ?? { message: "reorder_mismatch" }, "menu.item.reorder") }
+  }
+  return done(restaurantId, membership.restaurant.slug, "Order updated.")
+}
+
+/**
+ * Select mode "Move to": move items to another category of the same restaurant, at its end (in
+ * the order given). One update for all of them, so either every item moves or none does. Only the
+ * category and position change (unlike saveItem, which rewrites and re-validates the whole item).
+ */
+export async function moveItemsToCategory(input: unknown): Promise<ActionResult> {
+  const parsed = reorderSchema.safeParse(input)
+  if (!parsed.success || !parsed.data.parentId || parsed.data.ids.length === 0) {
+    return { ok: false, error: "Invalid request." }
+  }
+  const { restaurantId, parentId: categoryId, ids } = parsed.data
+  const membership = await requireManagerOf(restaurantId)
+  if (!membership) return DENIED
+  const supabase = await createClient()
+
+  const { data: target } = await supabase
+    .from("menu_categories")
+    .select("id")
+    .eq("id", categoryId)
+    .eq("restaurant_id", restaurantId)
+    .maybeSingle()
+  if (!target) return { ok: false, error: "Category not found." }
+
+  const { data: moved, error } = await supabase
+    .from("menu_items")
+    .update({ category_id: categoryId })
+    .in("id", ids)
+    .eq("restaurant_id", restaurantId)
+    .select("id")
+  if (error) return { ok: false, error: friendlyDbError(error, "menu.item.move") }
+  if ((moved ?? []).length !== ids.length) return STALE_ORDER
+
+  // Moved items keep their old position numbers: put them after the category's own items.
+  const movedSet = new Set(ids)
+  const { data: siblings, error: listError } = await supabase
+    .from("menu_items")
+    .select("id")
+    .eq("category_id", categoryId)
+    .eq("restaurant_id", restaurantId)
+    .order("sort_order")
+  if (listError) return { ok: false, error: friendlyDbError(listError, "menu.item.move") }
+  const order = [...(siblings ?? []).map((s) => s.id).filter((id) => !movedSet.has(id)), ...ids]
+  const { data: updated, error: rpcError } = await supabase.rpc("reorder_menu_items", { p_category: categoryId, p_ids: order })
+  if (rpcError || updated !== order.length) {
+    return { ok: false, error: friendlyDbError(rpcError ?? { message: "reorder_mismatch" }, "menu.item.move") }
+  }
+  return done(restaurantId, membership.restaurant.slug, ids.length === 1 ? "Item moved." : "Items moved.")
+}
+
+/** Drag to reorder categories: `ids` is the menu's full new category order. */
+export async function reorderCategories(input: unknown): Promise<ActionResult> {
+  const parsed = reorderSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Invalid request." }
+  const { restaurantId, ids } = parsed.data
+  const membership = await requireManagerOf(restaurantId)
+  if (!membership) return DENIED
+  const supabase = await createClient()
+  const { data: first } = await supabase
+    .from("menu_categories")
+    .select("menu_id")
+    .eq("id", ids[0]!)
+    .eq("restaurant_id", restaurantId)
+    .maybeSingle()
+  if (!first) return { ok: false, error: "Category not found." }
+  const { data: siblings, error } = await supabase.from("menu_categories").select("id").eq("menu_id", first.menu_id)
+  if (error) return { ok: false, error: friendlyDbError(error, "menu.category.reorder") }
+  if (!sameSet((siblings ?? []).map((s) => s.id), ids)) return STALE_ORDER
+
+  const { data: updated, error: rpcError } = await supabase.rpc("reorder_menu_categories", { p_menu: first.menu_id, p_ids: ids })
+  if (rpcError || updated !== ids.length) {
+    return { ok: false, error: friendlyDbError(rpcError ?? { message: "reorder_mismatch" }, "menu.category.reorder") }
+  }
+  return done(restaurantId, membership.restaurant.slug, "Order updated.")
+}
+
+/**
+ * Mark every item in a category sold out (value false) or available (true). Goes through the
+ * audited availability RPC per item, so each change is logged like a single toggle.
+ */
+export async function setCategoryAvailability(input: unknown): Promise<ActionResult> {
+  const parsed = categoryBulkSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Invalid request." }
+  const { restaurantId, categoryId, value } = parsed.data
+  const membership = await requireManagerOf(restaurantId)
+  if (!membership) return DENIED
+  const supabase = await createClient()
+  const { data: items, error } = await supabase
+    .from("menu_items")
+    .select("id")
+    .eq("category_id", categoryId)
+    .eq("restaurant_id", restaurantId)
+    .eq("is_available", !value)
+  if (error) return { ok: false, error: friendlyDbError(error, "menu.category.availability") }
+
+  let failed = 0
+  const list = items ?? []
+  for (let i = 0; i < list.length; i += 10) {
+    const results = await Promise.all(
+      list
+        .slice(i, i + 10)
+        .map((item) => supabase.rpc("set_menu_item_availability", { p_item: item.id, p_available: value })),
+    )
+    failed += results.filter((r) => r.error).length
+  }
+  const changed = (items?.length ?? 0) - failed
+  if (changed > 0) done(restaurantId, membership.restaurant.slug, "")
+  if (failed) return { ok: false, error: `${failed} ${failed === 1 ? "item" : "items"} couldn't be updated. Try again.` }
+  const noun = changed === 1 ? "item" : "items"
+  return { ok: true, message: value ? `${changed} ${noun} back on the menu.` : `${changed} ${noun} marked sold out.` }
+}
+
+/** Show or hide a whole category from guests (its items keep their own settings). */
+export async function setCategoryVisibility(input: unknown): Promise<ActionResult> {
+  const parsed = categoryBulkSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Invalid request." }
+  const { restaurantId, categoryId, value } = parsed.data
+  const membership = await requireManagerOf(restaurantId)
+  if (!membership) return DENIED
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("menu_categories")
+    .update({ is_visible: value })
+    .eq("id", categoryId)
+    .eq("restaurant_id", restaurantId)
+    .select("id")
+    .maybeSingle()
+  if (error) return { ok: false, error: friendlyDbError(error, "menu.category.visibility") }
+  if (!data) return { ok: false, error: "Category not found." }
+  return done(restaurantId, membership.restaurant.slug, value ? "Category shown to guests." : "Category hidden from guests.")
 }
 
 function swap(ids: string[], id: string, direction: "up" | "down"): string[] | null {

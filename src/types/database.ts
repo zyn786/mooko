@@ -489,6 +489,7 @@ export type Database = {
         Row: {
           calories_kcal: number | null
           category_id: string
+          compare_at_price_minor: number | null
           created_at: string
           currency: string
           description: string | null
@@ -503,6 +504,7 @@ export type Database = {
           restaurant_id: string
           serving_size: string | null
           sort_order: number
+          tags: string[]
           updated_at: string
           variants: NonNullable<Json>
         }
@@ -510,6 +512,7 @@ export type Database = {
         Insert: {
           calories_kcal?: number | null
           category_id: string
+          compare_at_price_minor?: number | null
           created_at?: string
           currency?: string
           description?: string | null
@@ -524,12 +527,14 @@ export type Database = {
           restaurant_id: string
           serving_size?: string | null
           sort_order?: number
+          tags?: string[]
           updated_at?: string
           variants?: NonNullable<Json>
         }
         Update: {
           calories_kcal?: number | null
           category_id?: string
+          compare_at_price_minor?: number | null
           created_at?: string
           currency?: string
           description?: string | null
@@ -544,6 +549,7 @@ export type Database = {
           restaurant_id?: string
           serving_size?: string | null
           sort_order?: number
+          tags?: string[]
           updated_at?: string
           variants?: NonNullable<Json>
         }
