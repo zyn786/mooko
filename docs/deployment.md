@@ -118,6 +118,10 @@ node --env-file=.env.production.local scripts/check-env.mjs --production
 8. **Smoke test** (section 4). Then register a real test restaurant end to end: sign-up code email
    arrives, page goes live, QR code scans, feedback arrives.
 9. **Advisors:** run Supabase security and performance advisors on the production project.
+   Expected and by design (reviewed on staging 2026-12-11, see `cleanup-report.md`): "RLS enabled,
+   no policy" on `app.rate_limits` and `subscription_notifications`; SECURITY DEFINER functions
+   callable by `anon` (3 gated guest-page helpers) and `authenticated` (the RPC pattern); "unused
+   index" notices until real traffic builds up. Anything else needs a look.
 
 ## 4. Smoke test
 
