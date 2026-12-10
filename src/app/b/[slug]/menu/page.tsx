@@ -25,7 +25,8 @@ export async function generateMetadata({ params }: PageProps<"/b/[slug]/menu">):
 
 export default function MenuPage({ params }: PageProps<"/b/[slug]/menu">) {
   // Menu photos come from Cloudinary: open the connection while the page is still loading.
-  preconnect("https://res.cloudinary.com", { crossOrigin: "anonymous" })
+  // No crossOrigin: plain <img> requests use the credentialed pool, so only that connection is reused.
+  preconnect("https://res.cloudinary.com")
   return (
     // relative: screen-reader-only text in the carousels needs a positioned ancestor, or it widens the page.
     <main className="relative min-h-dvh overflow-x-clip bg-background sm:py-6">

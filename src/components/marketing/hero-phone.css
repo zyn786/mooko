@@ -1,0 +1,626 @@
+/*
+ * Hero phone (owner brief 2026-12-10, Direction B): the real guest profile layout at a 390px
+ * design width, scaled by 0.805 into a 314×600 screen. One 16s CSS loop:
+ *   0–13.5% A lime curtain: a "Table 4" card lands, its NFC waves ripple (the tap), "Welcome to
+ *          Lantern Lane Café" rises and an "opening" bar fills; then the curtain lifts off the top while
+ *          the page blocks rise in and the
+ *          cover settles 1.14 → 1. At 96–100% the curtain rises back from the bottom (no flash).
+ *   ~25%   tap on the Wi-Fi quick action (tile flashes tint)
+ *   29–49% Wi-Fi bottom sheet, Copy password pressed ~37%, "Password copied" toast
+ *   ~60%   tap on "Explore the menu" (card presses to .97)
+ *   62–95% the menu page slides in, its list scrolls in two flicks (Featured → Drinks), then
+ *          the page slides back out
+ * Keeps running on hover (owner 2026-12-10: a hover pause read as "stuck").
+ * prefers-reduced-motion: no animation, the profile page shown still.
+ */
+
+.hp {
+  --hp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --hp-loop: 16s;
+  position: relative;
+  width: 320px;
+}
+.hp-frame {
+  position: relative;
+  width: 320px;
+  height: 606px;
+  padding: 3px;
+  border-radius: 44px;
+  background: #111;
+  box-shadow: 0 40px 80px -40px rgb(17 17 17 / 0.45);
+}
+.hp-screen {
+  position: relative;
+  width: 314px;
+  height: 600px;
+  overflow: hidden;
+  border-radius: 41px;
+  background: #fff;
+  isolation: isolate;
+}
+.hp-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 390px;
+  height: 745px;
+  transform: scale(0.805);
+  transform-origin: 0 0;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #111;
+}
+.hp-profile,
+.hp-menu,
+.hp-intro,
+.hp-scrim {
+  position: absolute;
+  inset: 0;
+}
+.hp-profile {
+  background: #fff;
+}
+.hp-menu {
+  overflow: hidden;
+  background: #f7f7f5;
+  transform: translateX(100%);
+  box-shadow: -12px 0 32px -16px rgb(17 17 17 / 0.3);
+}
+.hp-intro {
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  /* Lime, like a Mooko table card under a café light (owner: no plain black screen). */
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.45), transparent 60%),
+    linear-gradient(to bottom, #d6fa66, #c7f36b);
+  color: #111;
+  text-align: center;
+  /* Hidden by default (reduced motion hides it anyway); the loop morphs it into the header card. */
+  opacity: 0;
+}
+.hp-intro-card {
+  position: relative;
+  width: 168px;
+  padding: 16px 14px 14px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(17 17 17 / 0.08),
+    0 22px 40px -22px rgb(17 17 17 / 0.45);
+  rotate: -3deg;
+}
+.hp-intro-tap {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 999px;
+  background: rgb(17 17 17 / 0.22);
+  box-shadow:
+    0 0 0 6px rgb(255 255 255 / 0.7),
+    0 10px 24px -8px rgb(17 17 17 / 0.5);
+  opacity: 0;
+  pointer-events: none;
+}
+.hp-intro-waves {
+  position: absolute;
+  top: -30px;
+  right: -26px;
+  width: 52px;
+  height: 52px;
+  rotate: 38deg;
+  fill: none;
+  stroke: #111;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.hp-intro-name {
+  font-family: var(--font-heading);
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+.hp-word {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+.hp-letter {
+  display: inline-block;
+}
+.hp-scrim {
+  z-index: 3;
+  background: rgb(17 17 17 / 0.4);
+  opacity: 0;
+}
+.hp-sheet {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 4;
+  padding: 12px 20px 30px;
+  border-radius: 24px 24px 0 0;
+  background: #fff;
+  transform: translateY(105%);
+}
+.hp-toast {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding-inline: 18px;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  translate: -50% 0;
+  transform: translateY(-160%);
+  opacity: 0;
+}
+.hp-tap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border-radius: 999px;
+  background: rgb(17 17 17 / 0.28);
+  box-shadow:
+    0 0 0 6px rgb(199 243 107 / 0.55),
+    0 0 0 1px rgb(255 255 255 / 0.6) inset;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hp-intro {
+    animation: hp-intro var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-intro > * {
+    animation: hp-intro-in var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-intro-card {
+    animation:
+      hp-intro-in var(--hp-loop) var(--hp-ease) infinite,
+      hp-card var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-intro-waves path {
+    animation: hp-wave var(--hp-loop) linear infinite;
+  }
+  .hp-intro-waves path:nth-child(2) {
+    animation-delay: 90ms;
+  }
+  .hp-intro-waves path:nth-child(3) {
+    animation-delay: 180ms;
+  }
+  .hp-intro-tap {
+    animation: hp-intro-tap var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-intro-fill {
+    transform-origin: 0 50%;
+    animation: hp-fill var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-letter {
+    animation: hp-letter var(--hp-loop) var(--hp-ease) infinite;
+    animation-delay: calc(var(--i, 0) * 24ms);
+  }
+  /* The page settles in behind the lifting curtain, block by block. */
+  .hp-profile > :first-child > *,
+  .hp-profile > :first-child ~ * {
+    animation: hp-rise var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-profile > :first-child > :nth-child(2) {
+    animation-delay: 70ms;
+  }
+  .hp-profile > :first-child > :nth-child(3) {
+    animation-delay: 140ms;
+  }
+  .hp-profile > :first-child > :nth-child(n + 4),
+  .hp-profile > :first-child ~ * {
+    animation-delay: 210ms;
+  }
+  /* The menu card keeps its own press animation; it rises via `translate`, which composes. */
+  .hp-profile > :first-child > .hp-menu-card {
+    animation:
+      hp-rise var(--hp-loop) var(--hp-ease) infinite,
+      hp-press-menu var(--hp-loop) var(--hp-ease) infinite;
+    animation-delay: 70ms, 0s;
+  }
+  .hp-cover {
+    animation: hp-cover var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-tap-wifi {
+    animation: hp-tap-wifi var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-wifi-slot {
+    animation: hp-flash var(--hp-loop) linear infinite;
+  }
+  .hp-scrim {
+    animation: hp-scrim var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-sheet {
+    animation: hp-sheet var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-copy {
+    animation: hp-press-copy var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-toast {
+    animation: hp-toast var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-tap-menu {
+    animation: hp-tap-menu var(--hp-loop) var(--hp-ease) infinite;
+  }
+
+  .hp-profile {
+    animation: hp-profile var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-menu {
+    animation: hp-menu var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-menu-list {
+    animation: hp-scroll var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-live::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: inherit;
+    animation: hp-ping 2s var(--hp-ease) infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-intro,
+  .hp-scrim,
+  .hp-sheet,
+  .hp-toast,
+  .hp-tap,
+  .hp-menu {
+    display: none;
+  }
+}
+
+.hp-live {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #4ade80;
+}
+
+/* Seamless hand-off: the lime screen holds 0–9%, the card and name fall away, then the screen
+   shrinks into the lime "Explore the menu" card (same colour, same 16px corners) and melts into
+   it, so the intro becomes part of the page instead of wiping off it. At 95–100% it fades back in
+   full-screen for the next loop. Insets are in the 390×745 canvas: menu card 20px sides, top
+   ~396px, bottom ~504px. */
+@keyframes hp-intro {
+  0%,
+  9% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 0);
+  }
+  12.5% {
+    opacity: 1;
+    clip-path: inset(396px 20px 241px 20px round 16px);
+  }
+  14.5%,
+  95% {
+    opacity: 0;
+    clip-path: inset(396px 20px 241px 20px round 16px);
+  }
+  95.01% {
+    opacity: 0;
+    clip-path: inset(0 0 0 0 round 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 0);
+  }
+}/* Fingertip comes in from below-right, presses (2.6%), lifts away. */
+@keyframes hp-intro-tap {
+  0%,
+  1% {
+    opacity: 0;
+    translate: 70px 90px;
+    scale: 1.15;
+  }
+  2.2% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+  2.8% {
+    opacity: 1;
+    scale: 0.82;
+  }
+  4.2%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+    scale: 1.35;
+  }
+}
+/* "Welcome to", the name and the bar fade up in, then drift up and out with the curtain. */
+@keyframes hp-intro-in {
+  0% {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  3%,
+  8.5% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  10.5%,
+  100% {
+    opacity: 0;
+    translate: 0 -20px;
+  }
+}
+/* Card lands with a small tilt-in, the waves ripple twice (the "tap"), the bar fills. */
+@keyframes hp-card {
+  0% {
+    scale: 0.86;
+  }
+  3.5%,
+  100% {
+    scale: 1;
+  }
+}
+@keyframes hp-wave {
+  0%,
+  1.5% {
+    opacity: 0.15;
+  }
+  2.5% {
+    opacity: 1;
+  }
+  4% {
+    opacity: 0.25;
+  }
+  5% {
+    opacity: 1;
+  }
+  6.5%,
+  100% {
+    opacity: 0.9;
+  }
+}
+@keyframes hp-fill {
+  0%,
+  2.5% {
+    transform: scaleX(0);
+  }
+  8.5%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+@keyframes hp-letter {
+  0%,
+  0.8% {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+  5%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hp-rise {
+  0%,
+  9.5% {
+    opacity: 0;
+    translate: 0 36px;
+  }
+  15%,
+  100% {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes hp-cover {
+  0%,
+  9.5% {
+    transform: scale(1.14);
+  }
+  22%,
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes hp-tap-wifi {
+  0%,
+  20% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  23% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(0.78);
+  }
+  28%,
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+@keyframes hp-flash {
+  0%,
+  24.5% {
+    background-color: transparent;
+  }
+  25.5% {
+    background-color: #f3f8e4;
+  }
+  30%,
+  100% {
+    background-color: transparent;
+  }
+}
+@keyframes hp-scrim {
+  0%,
+  28.5% {
+    opacity: 0;
+  }
+  31%,
+  46.5% {
+    opacity: 1;
+  }
+  49%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hp-sheet {
+  0%,
+  29% {
+    transform: translateY(105%);
+  }
+  32.5%,
+  46% {
+    transform: none;
+  }
+  49%,
+  100% {
+    transform: translateY(105%);
+  }
+}
+@keyframes hp-press-copy {
+  0%,
+  36% {
+    transform: none;
+  }
+  37% {
+    transform: scale(0.95);
+  }
+  38.5%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes hp-toast {
+  0%,
+  37% {
+    opacity: 0;
+    transform: translateY(-160%);
+  }
+  39.5%,
+  46% {
+    opacity: 1;
+    transform: none;
+  }
+  48.5%,
+  100% {
+    opacity: 0;
+    transform: translateY(-160%);
+  }
+}
+@keyframes hp-tap-menu {
+  0%,
+  55.5% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.78);
+  }
+  62.5%,
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+@keyframes hp-press-menu {
+  0%,
+  59% {
+    transform: none;
+  }
+  60% {
+    transform: scale(0.97);
+  }
+  61.5%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes hp-profile {
+  0%,
+  62% {
+    transform: none;
+  }
+  66.5%,
+  91% {
+    transform: translateX(-30%);
+  }
+  95.5%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes hp-menu {
+  0%,
+  62% {
+    transform: translateX(100%);
+  }
+  66.5%,
+  91% {
+    transform: none;
+  }
+  95.5%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+/* Two flicks: past Featured into Breakfast/Mains, then down to Drinks. */
+@keyframes hp-scroll {
+  0%,
+  68% {
+    transform: none;
+  }
+  74%,
+  78% {
+    transform: translateY(-230px);
+  }
+  85%,
+  100% {
+    transform: translateY(-420px);
+  }
+}
+@keyframes hp-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  80%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}

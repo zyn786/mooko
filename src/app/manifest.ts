@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next"
+import { TAGLINE } from "@/config/site"
 
 /** Web App Manifest → /manifest.webmanifest */
 export default function manifest(): MetadataRoute.Manifest {
@@ -6,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Mooko",
     short_name: "Mooko",
-    description: "One tap. Everything connected. Your restaurant's menu, Wi-Fi, reviews and feedback.",
+    description: `${TAGLINE} Your restaurant's menu, Wi-Fi, reviews and feedback.`,
     start_url: "/",
     scope: "/",
     display: "standalone",

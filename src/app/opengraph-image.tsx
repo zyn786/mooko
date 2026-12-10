@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og"
+import { TAGLINE } from "@/config/site"
 
-export const alt = "Mooko — One tap. Everything connected."
+export const alt = `Mooko — ${TAGLINE}`
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
@@ -24,7 +25,7 @@ export default function OpengraphImage() {
         <div style={{ fontSize: 48, fontWeight: 800, letterSpacing: -1 }}>Mooko</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-        <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2 }}>One tap. Everything connected.</div>
+        <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2 }}>{TAGLINE}</div>
         <div style={{ fontSize: 32, color: "#C7F36B" }}>Menu, Wi-Fi, reviews and feedback behind one QR code.</div>
       </div>
     </div>,

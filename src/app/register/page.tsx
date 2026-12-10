@@ -1,8 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { cn } from "cn"
-import { Logo } from "@/components/brand/logo"
-import { PAGE_TITLE } from "@/components/dashboard/page-states"
+import { AUTH_LINK, AuthShell } from "@/components/auth-shell"
 import { RegisterForm } from "@/features/onboarding/components/register-form"
 
 export const metadata: Metadata = {
@@ -10,36 +8,24 @@ export const metadata: Metadata = {
   description: "Create your restaurant's Mooko page: digital menu, Wi-Fi, location and private guest feedback.",
 }
 
-/** Bold lime background with a centered white card; registration flow unchanged. */
+/** Registration step 1 (account); the flow itself is unchanged. */
 export default function RegisterPage() {
   return (
-    <main className="safe-px relative flex min-h-dvh flex-col items-center justify-center bg-brand-lime py-10">
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_45%_at_50%_0%,rgb(255_255_255/0.4),transparent_60%)]"
-      />
-      <div className="relative w-full max-w-[26rem] rounded-2xl bg-white p-6 shadow-[0_24px_60px_rgb(17_17_17/0.12)] sm:p-8">
-        <Link href="/" aria-label="Mooko home" className="pressable relative hit-target inline-flex">
-          <Logo />
-        </Link>
-        <h1 className={cn("mt-6", PAGE_TITLE)}>Register your restaurant</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Step 1 of 2 · Tell us who you are. Your page goes live instantly with a 30-day free trial.
-        </p>
-        <div className="mt-6">
-          <RegisterForm />
-        </div>
-        <p className="mt-6 border-t border-border pt-5 text-sm text-muted-foreground">
+    <AuthShell
+      step={[1, 2]}
+      title="Register your restaurant"
+      intro="Your page goes live today with a 30-day free trial. No credit card."
+      points={["Live today, 30-day free trial", "No credit card, no setup fee", "Sign in with an email code, no password"]}
+      footer={
+        <>
           Already have an account?{" "}
-          <Link
-            href="/login"
-            className="rounded-sm font-semibold text-foreground underline decoration-brand-lime-strong decoration-2 underline-offset-4 transition-colors hover:bg-brand-lime/50 hover:decoration-brand-black"
-          >
+          <Link href="/login" className={AUTH_LINK}>
             Sign in
           </Link>
-          .
-        </p>
-      </div>
-    </main>
+        </>
+      }
+    >
+      <RegisterForm />
+    </AuthShell>
   )
 }

@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from "next"
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google"
 import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker"
 import { NavMarker } from "@/components/nav-marker"
+import { PageTransition } from "@/components/page-transition-root"
 import { Toaster } from "@/components/ui/sonner"
 import { appUrl } from "@/config/env"
+import { TAGLINE } from "@/config/site"
 import "./globals.css"
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" })
@@ -18,7 +20,7 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
-  title: { default: "Mooko — One tap. Everything connected.", template: "%s · Mooko" },
+  title: { default: `Mooko — ${TAGLINE}`, template: "%s · Mooko" },
   description:
     "Mooko gives cafés and restaurants one beautiful digital profile — menu, Wi-Fi, reviews and feedback — behind a single QR code or NFC tap.",
   applicationName: "Mooko",
@@ -41,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth" className={`${inter.variable} ${jakarta.variable} ${mono.variable} h-full`}>
       <body className="flex min-h-full flex-col">
         <NavMarker />
+        <PageTransition />
         {children}
         <Toaster position="top-center" />
         <ServiceWorkerRegistrar />

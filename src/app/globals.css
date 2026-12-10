@@ -428,6 +428,19 @@
     animation-range: entry 0% entry 35%;
   }
 }
+/* Marketing: 12px fade-up, once (RevealOnce sets html[data-reveal] and [data-shown]).
+   Hidden state only with JS on and motion allowed; nothing stays hidden otherwise. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-reveal] .reveal-once:not([data-shown]) {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  html[data-reveal] .reveal-once {
+    transition:
+      opacity 500ms var(--ease-ios),
+      transform 500ms var(--ease-ios);
+  }
+}
 @keyframes draw {
   from {
     stroke-dashoffset: var(--len, 30);

@@ -63,7 +63,8 @@ export function FeedbackCard({
   const sub = [
     ["Food", entry.food],
     ["Service", entry.service],
-    ["Atmosphere", entry.atmosphere],
+    // Older per-category rating (atmosphere_rating column); labelled like the guest form's "Vibe" chip.
+    ["Vibe", entry.atmosphere],
   ].filter(([, v]) => v !== null) as [string, number][]
   const low = entry.overall <= 2
   const contact = !readOnly && (entry.contactEmail || entry.contactPhone)

@@ -12,14 +12,18 @@ export function Logo({
   className,
   inverted = false,
   still = false,
+  onDark = false,
 }: {
   className?: string
   inverted?: boolean
   still?: boolean
+  /** White letters with the true lime rings (logo-white*.svg), for dark backgrounds. Clearer than `inverted`. */
+  onDark?: boolean
 }) {
+  const file = `${onDark ? "logo-white" : "logo"}${still ? "-static" : ""}.svg`
   return (
     <Image
-      src={still ? "/logo/logo-static.svg" : "/logo/logo.svg"}
+      src={`/logo/${file}`}
       alt="Mooko"
       width={512}
       height={146}

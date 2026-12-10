@@ -3,8 +3,9 @@
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react"
 
 const KEY = "mooko-intro"
-const MIN_MS = 2200 // intro always plays at least this long
-const MAX_MS = 6000 // never keep a guest waiting longer than this
+// Perf 2026-12-11: the intro length IS the guest page's LCP on phones, so keep it tight.
+const MIN_MS = 1900 // intro plays at least this long: the lime line finishes drawing at ~1.85s
+const MAX_MS = 3000 // never keep a guest waiting longer than this, even on slow 4G
 
 /** Render first on /b/[slug]. Marks the visit before paint so repeat visits never flash the intro. */
 export function ScanIntroGate() {
@@ -12,18 +13,18 @@ export function ScanIntroGate() {
   return <script dangerouslySetInnerHTML={{ __html: js }} />
 }
 
-/** resolves when the page behind the overlay is really ready: load event, fonts, and images near the top decoded */
+/**
+ * Resolves when what the guest sees first is ready: fonts and images near the top decoded. Not the
+ * full load event: on slow phones it waited for below-the-fold work and doubled the intro.
+ */
 function pageReady(): Promise<void> {
-  const loaded = new Promise<void>((r) =>
-    document.readyState === "complete" ? r() : window.addEventListener("load", () => r(), { once: true }),
-  )
   const fonts = (document.fonts?.ready ?? Promise.resolve()).then(() => {})
   const imgs = Promise.all(
     Array.from(document.images)
       .filter((i) => !i.closest(".scan-intro") && i.getBoundingClientRect().top < window.innerHeight * 1.5)
       .map((i) => (i.complete ? Promise.resolve() : i.decode().catch(() => {}))),
   ).then(() => {})
-  return Promise.all([loaded, fonts, imgs]).then(() => {})
+  return Promise.all([fonts, imgs]).then(() => {})
 }
 
 // Mooko: read the gate's flag with useSyncExternalStore instead of setState in an effect (lint rule).

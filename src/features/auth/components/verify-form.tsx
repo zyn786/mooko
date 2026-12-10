@@ -27,8 +27,8 @@ export function VerifyForm() {
           maxLength={10}
           required
           autoFocus
-          placeholder="123456"
-          className="h-14 bg-white text-center font-heading text-2xl tracking-[0.4em]"
+          placeholder="000000"
+          className="h-16 rounded-2xl bg-white indent-[0.45em] text-center font-heading text-[28px] tracking-[0.45em] tabular-nums placeholder:text-black/15"
           aria-invalid={state.error ? true : undefined}
           aria-describedby={state.error ? "verify-error" : undefined}
         />

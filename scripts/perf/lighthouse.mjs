@@ -9,7 +9,7 @@
  * Dashboard pages are measured only when a saved session (cookie file) is available.
  */
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -67,6 +67,7 @@ for (const p of pages) {
     const tbt = []
     for (let i = 0; i < runs; i++) {
       const out = join(dir, `run.json`)
+      rmSync(out, { force: true })
       const res = spawnSync(
         "npx",
         [
@@ -83,11 +84,19 @@ for (const p of pages) {
         ],
         { stdio: "ignore", shell: process.platform === "win32" },
       )
-      if (res.status !== 0) {
+      // Windows: Lighthouse can exit 1 after writing the report (Chrome temp-profile cleanup, EPERM).
+      // A fresh report is still a valid run; only a missing one is a failure.
+      if (res.status !== 0 && !existsSync(out)) {
         failures.push(`${p.path} ${profile}: lighthouse exited ${res.status}`)
         break
       }
-      const a = JSON.parse(readFileSync(out, "utf8")).audits
+      const lhr = JSON.parse(readFileSync(out, "utf8"))
+      const a = lhr.audits
+      // A failed run can still write a report: runtimeError set, metrics without numericValue.
+      if (lhr.runtimeError || a["largest-contentful-paint"]?.numericValue === undefined) {
+        failures.push(`${p.path} ${profile}: lighthouse run failed (${lhr.runtimeError?.code ?? "no metrics"})`)
+        break
+      }
       lcp.push(a["largest-contentful-paint"].numericValue)
       cls.push(a["cumulative-layout-shift"].numericValue)
       tbt.push(a["total-blocking-time"].numericValue)

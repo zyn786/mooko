@@ -1,3 +1,16 @@
+/** The one tagline: hero, metadata, Open Graph image, manifest and footer all use this. */
+export const TAGLINE = "One tap. Everything connected."
+
+/**
+ * Live demo guest page for the marketing site ("Try the live demo", demo card QR code).
+ * TODO(owner): set to the demo page URL, e.g. "https://mooko.app/b/<demo-slug>".
+ * While null, every demo button and the demo card are hidden.
+ */
+export const LIVE_DEMO_URL: string | null = null
+
+/** Founder note on the home page (owner brief 2026-12-10): initials tile, no photo. */
+export const FOUNDER = { name: "Zyn Jafri", initials: "ZJ", role: "Founder of Mooko" } as const
+
 /** Public Mooko support channels (shown on the website). */
 export const SUPPORT_EMAIL = "support@mooko.app"
 /** E.164. WhatsApp support (owner-provided 2026-12-01). */

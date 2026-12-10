@@ -79,7 +79,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     // 308 (permanent): old links, bookmarks and search results move here for good.
     return [
-      ...["features", "how-it-works", "about", "contact"].map((section) => ({
+      ...["features", "how-it-works", "about", "contact", "updates"].map((section) => ({
         source: `/${section}`,
         destination: `/#${section}`,
         permanent: true,

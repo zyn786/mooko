@@ -14,8 +14,9 @@ export default function PricingPage() {
       <PageIntro eyebrow="Pricing" title="Simple plans. No surprises.">
         Every plan includes the full guest page. Plans differ by branches, menu items, team members and QR/NFC codes.
       </PageIntro>
-      <section aria-labelledby="plans-title" className="safe-px">
-        <div className="mx-auto max-w-6xl">
+      {/* ed-wrap: the plan carousel bleeds by exactly --ed-pad, so the side padding must match it. */}
+      <section aria-labelledby="plans-title">
+        <div className="ed-wrap">
           {/* Keeps heading order h1 → h2 → h3 (plan names). */}
           <h2 id="plans-title" className="sr-only">
             Plans

@@ -2,6 +2,19 @@
 
 _Last updated: 2026-12-10_
 
+> **2026-12-10: marketing site rev 4 ("Direction B: editorial")**, see `docs/WEBSITE.md` §0.
+> - Home rebuilt: hero with the animated phone, an NFC mark on "tap" and an interactive
+>   feature wheel. Then the ticker, founder note, Why Mooko, sticky How it works, guest page
+>   bento, feedback, dashboard, a pricing carousel, FAQ and the lime closing section.
+> - First-visit intro (~2.8s), page transition between public pages (lime rings), Updates and
+>   Contact as dialogs (`/updates` → `/#updates`), new header/mobile menu, white logo files.
+> - `/register` and `/login` share `AuthShell` (form logic unchanged).
+> - Gates: typecheck, lint, 225 tests and build are green. No horizontal overflow at
+>   320/390/768/1024/1440 on `/`, `/pricing`, `/register`, `/login` and both dialogs
+>   (Playwright sweep).
+> - Open: sample images are SVG illustrations, swap for real photos any time ("no contracts" claim dropped 2026-12-11); guest scan intro tightened to 1.9–3s (perf, 2026-12-11). The founder quote
+>   mentions loyalty (V2) by owner choice.
+
 > **2026-12-10: public profile redesign (`/b/[slug]`)**, see `docs/restaurant-profile-page.md`.
 > - Dark identity card: the cover fades into the card, with a small status pill and a Share button.
 >   The socials row has WhatsApp first.

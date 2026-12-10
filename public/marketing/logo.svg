@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" fill="#F4EBDD"/>
+<circle cx="64" cy="70" r="40" fill="#C7F36B" opacity=".55"/>
+<path d="M64 14v12" stroke="#111" stroke-width="5" stroke-linecap="round"/><circle cx="64" cy="18" r="6" fill="none" stroke="#111" stroke-width="4"/>
+<path d="M44 34h40l-6 10H50z" fill="#111"/>
+<path d="M48 44h32l6 40H42z" fill="#111"/><path d="M53 50h22l4 28H49z" fill="#FFD66B"/>
+<path d="M64 56c5 6 6 10 3 15-1 2-5 2-6 0-3-5-2-9 3-15z" fill="#F08A24"/>
+<path d="M60 50v28M68 50v28" stroke="#111" stroke-width="2.5" opacity=".35"/>
+<path d="M38 84h52l-4 10H42z" fill="#111"/>
+<text x="64" y="117" text-anchor="middle" font-family="Georgia,serif" font-size="13" font-weight="700" letter-spacing="2" fill="#111">LANTERN</text></svg>

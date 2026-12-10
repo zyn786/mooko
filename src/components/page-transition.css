@@ -1,0 +1,69 @@
+/* Page transition (see page-transition.tsx). Black layer rises, Mooko's rings trace, it lifts. */
+.pt {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pt[data-phase="cover"],
+  .pt[data-phase="reveal"],
+  html[data-pt="load"] .pt {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    background: #111;
+    pointer-events: none;
+  }
+  .pt[data-phase="cover"] {
+    animation: pt-rise 380ms cubic-bezier(0.76, 0, 0.24, 1) both;
+  }
+  .pt[data-phase="reveal"],
+  html[data-pt="load"] .pt[data-phase="idle"] {
+    animation: pt-lift 600ms cubic-bezier(0.76, 0, 0.24, 1) both;
+  }
+  /* Full load: hold covered a moment so the change reads as one motion. */
+  html[data-pt="load"] .pt[data-phase="idle"] {
+    animation-delay: 250ms;
+  }
+}
+.pt-rings {
+  width: min(132px, 32vw);
+  height: auto;
+  overflow: visible;
+}
+.pt-ring {
+  stroke: #c7f36b;
+  stroke-dasharray: 289.03;
+  stroke-dashoffset: 0;
+}
+.pt[data-phase="cover"] .pt-ring {
+  animation: pt-trace 620ms cubic-bezier(0.65, 0, 0.35, 1) 140ms both;
+}
+.pt[data-phase="cover"] .pt-ring-2 {
+  animation-delay: 230ms;
+}
+@keyframes pt-rise {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes pt-lift {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 100% 0);
+    visibility: hidden;
+  }
+}
+@keyframes pt-trace {
+  from {
+    stroke-dashoffset: -289.03;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

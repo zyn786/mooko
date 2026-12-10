@@ -1,62 +1,44 @@
 import type { Metadata } from "next"
-import Link from "next/link"
-import { ArrowRightIcon, NfcIcon } from "lucide-react"
-import { CtaBand, MarketingShell, PhoneIllustration } from "@/components/marketing/blocks"
-import { AboutSection, ContactSection, FeaturesSection, HowItWorksSection, PricingSection } from "@/components/marketing/sections"
-import { Button } from "@/components/ui/button"
+import { MarketingShell } from "@/components/marketing/blocks"
+import {
+  Closing,
+  Faq,
+  Founder,
+  GuestPage,
+  Hero,
+  HowItWorks,
+  OwnerDashboard,
+  Pricing,
+  PrivateFeedback,
+  Ticker,
+  WhyMooko,
+} from "@/components/marketing/home"
+import { SiteIntro } from "@/components/marketing/site-intro"
+import { StickyCta } from "@/components/marketing/sticky-cta"
+import { TAGLINE } from "@/config/site"
 
 export const metadata: Metadata = {
-  title: { absolute: "Mooko · One tap. Everything connected." },
+  title: { absolute: `Mooko · ${TAGLINE}` },
   description:
-    "A beautiful page for your café or restaurant behind one QR code or NFC tap: digital menu, Wi-Fi, location, Google reviews and private feedback. No app download.",
+    "One page for your café or restaurant with your menu, Wi-Fi, directions, Google reviews and private feedback, behind one QR code or NFC tap. No app download.",
 }
 
-/** One-page site: the header links scroll to these sections. */
+/** One-page site, "Direction B: editorial" (owner brief 2026-12-10). See docs/WEBSITE.md. */
 export default function HomePage() {
   return (
-    <MarketingShell>
-      <section className="safe-px overflow-hidden">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 py-14 sm:py-20 lg:grid-cols-[1.1fr_1fr]">
-          <div>
-            <p className="rise inline-flex items-center gap-2 rounded-full bg-brand-lime px-3 py-1 text-sm font-semibold text-brand-black">
-              <NfcIcon className="size-4" aria-hidden /> QR + NFC for cafés and restaurants
-            </p>
-            <h1 className="rise mt-6 text-5xl leading-[1.02] font-extrabold tracking-[-0.035em] text-balance sm:text-7xl [--i:1]">
-              One tap. Everything connected.
-            </h1>
-            <p className="rise mt-6 max-w-xl text-lg text-pretty text-muted-foreground [--i:2]">
-              Mooko gives your restaurant one beautiful page with your menu, Wi-Fi, location, Google reviews and private feedback,
-              behind a single QR code or NFC tap. No app download.
-            </p>
-            <div className="rise mt-8 flex flex-col gap-3 sm:flex-row [--i:3]">
-              <Button asChild size="lg" className="group h-12 rounded-full px-7 text-base">
-                <Link href="/register">
-                  Register your restaurant{" "}
-                  <ArrowRightIcon className="transition-transform duration-300" aria-hidden />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="h-12 rounded-full bg-white px-7 text-base">
-                <a href="#how-it-works">See how it works</a>
-              </Button>
-            </div>
-            <p className="rise mt-4 text-sm text-muted-foreground [--i:4]">
-              Register in two minutes · 30-day free trial, no credit card.
-            </p>
-          </div>
-          <div className="pop [--i:2]">
-            <PhoneIllustration />
-          </div>
-        </div>
-      </section>
-      <FeaturesSection />
-      <HowItWorksSection />
-      <PricingSection />
-      <AboutSection />
-      <ContactSection />
-
-      <div className="pt-16 sm:pt-24">
-        <CtaBand />
-      </div>
+    <MarketingShell after={<StickyCta />}>
+      <SiteIntro />
+      <Hero />
+      <Ticker />
+      <Founder />
+      <WhyMooko />
+      <HowItWorks />
+      <GuestPage />
+      <PrivateFeedback />
+      <OwnerDashboard />
+      <Pricing />
+      <Faq />
+      <Closing />
     </MarketingShell>
   )
 }

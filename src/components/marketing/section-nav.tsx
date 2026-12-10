@@ -7,21 +7,33 @@ import { cn } from "cn"
 /**
  * Header links for the one-page site. On the home page it highlights the section in view
  * (scroll-spy); elsewhere the links simply go to "/#section".
+ *
+ * Every `main section[id]` is watched, not only the linked ones: while a section without a
+ * header link (founder note, feedback, analytics…) is in view nothing is highlighted, instead
+ * of the last linked section staying lit.
  */
+/** Home sections without their own link that belong to a linked one (all product features). */
+const ALIAS: Record<string, string> = { feedback: "features", dashboard: "features" }
+
 export function SectionNav({ links }: { links: { href: string; label: string }[] }) {
   const pathname = usePathname()
   const [active, setActive] = useState<string | null>(null)
 
   useEffect(() => {
     if (pathname !== "/") return
-    const ids = links.map((l) => l.href.split("#")[1]!).filter(Boolean)
-    const sections = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => Boolean(el))
+    const linked = new Set(links.map((l) => l.href.split("#")[1]).filter(Boolean))
+    const sections = Array.from(document.querySelectorAll<HTMLElement>("main section[id]"))
+    const inBand = new Set<HTMLElement>()
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
-        if (visible[0]) setActive(visible[0].target.id)
+        for (const e of entries) {
+          if (e.isIntersecting) inBand.add(e.target as HTMLElement)
+          else inBand.delete(e.target as HTMLElement)
+        }
+        // Topmost section crossing the band wins.
+        const current = [...inBand].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]
+        const id = current ? (ALIAS[current.id] ?? current.id) : null
+        setActive(id && linked.has(id) ? id : null)
       },
       // A section counts as "current" while it crosses the upper-middle of the screen.
       { rootMargin: "-30% 0px -60% 0px" },
@@ -31,20 +43,24 @@ export function SectionNav({ links }: { links: { href: string; label: string }[]
   }, [pathname, links])
 
   return (
-    <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+    <nav aria-label="Main" className="ed-navgroup hidden items-center gap-0.5 min-[1180px]:flex">
       {links.map((l) => {
         const id = l.href.split("#")[1]
-        const current = pathname === "/" && active === id
+        // Page links (e.g. /pricing) are active on their page; section links via scroll-spy.
+        const page = !l.href.includes("#") && pathname === l.href
+        const current = page || (pathname === "/" && !!id && active === id)
         return (
           <a
             key={l.href}
             href={l.href}
-            aria-current={current ? "location" : undefined}
+            aria-current={page ? "page" : current ? "location" : undefined}
             className={cn(
-              "inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium transition-colors",
-              current ? "bg-brand-black text-white" : "text-foreground/75 hover:bg-black/5 hover:text-foreground",
+              "ed-navlink inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              current ? "bg-brand-black text-white" : "text-foreground/70 hover:bg-black/5 hover:text-foreground",
             )}
           >
+            {/* Lime dot marks the section in view, like the section label pills. */}
+            {current ? <span aria-hidden className="size-1.5 rounded-full bg-brand-lime" /> : null}
             {l.label}
           </a>
         )
