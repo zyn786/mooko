@@ -250,18 +250,6 @@
   }
 }
 
-/* Black disc with a lime tick (trust row). */
-.ed-check {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  background: var(--ed-ink);
-  color: var(--ed-lime);
-}
-
 /* ---------- Hero ---------- */
 
 .ed-hero-grid {
@@ -299,33 +287,6 @@
 }
 .ed-h1-line > span {
   display: inline-block;
-}
-.ed-trust {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 28px;
-  border-top: 1px solid var(--ed-line);
-  padding-top: 24px;
-  font-size: 15px;
-  font-weight: 500;
-}
-@media (max-width: 640px) {
-  .ed-trust {
-    gap: 8px 16px;
-    padding-top: 16px;
-    font-size: 13px;
-  }
-  .ed-trust li {
-    gap: 6px;
-  }
-  .ed-trust .ed-check {
-    width: 16px;
-    height: 16px;
-  }
-  .ed-trust .ed-check svg {
-    width: 10px;
-    height: 10px;
-  }
 }
 .ed-glow {
   position: absolute;

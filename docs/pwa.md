@@ -34,6 +34,6 @@ relaunch; Android Chrome install prompt; Samsung Internet. Automated tests use C
 only.
 
 ## Optional web push (designed, not built)
-VAPID keys exist in env. If enabled later: `push_subscriptions` table (user_id, endpoint,
+No VAPID keys yet (removed from `.env.example` 2026-12-11, unused). If enabled later: generate keys, `push_subscriptions` table (user_id, endpoint,
 p256dh, auth), permission asked only from a user action in the dashboard, used for new
 feedback alerts; iOS requires the installed PWA (iOS 16.4+). Never required for any feature.

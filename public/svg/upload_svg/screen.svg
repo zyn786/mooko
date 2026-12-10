@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <style>@keyframes ulBounce{0%,100%{transform:translateY(2px)}50%{transform:translateY(-2.5px)}} .ul{animation:ulBounce 1.6s ease-in-out infinite}</style>
-  <path d="M11 29v5a3 3 0 0 0 3 3h20a3 3 0 0 0 3-3v-5" fill="none" stroke="#000000" stroke-width="2.8" stroke-linecap="round"/>
-  <path class="ul" d="M24 29V11m-6 6l6-6 6 6" fill="none" stroke="#000000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>

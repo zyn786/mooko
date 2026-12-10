@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <style>@keyframes dotBounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-3px)}} .d1{animation:dotBounce 1.4s ease-in-out infinite} .d2{animation:dotBounce 1.4s ease-in-out .2s infinite} .d3{animation:dotBounce 1.4s ease-in-out .4s infinite}</style>
-  <path d="M14 12.5h20a4.5 4.5 0 0 1 4.5 4.5v11a4.5 4.5 0 0 1-4.5 4.5H19.5l-5.8 4.4a1 1 0 0 1-1.6-.8v-3.6A4.5 4.5 0 0 1 9.5 28V17a4.5 4.5 0 0 1 4.5-4.5z" fill="none" stroke="#000000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle class="d1" cx="17.5" cy="22.5" r="2.1" fill="#000000"/>
-  <circle class="d2" cx="24" cy="22.5" r="2.1" fill="#000000"/>
-  <circle class="d3" cx="30.5" cy="22.5" r="2.1" fill="#000000"/>
-</svg>

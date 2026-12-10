@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <style>@keyframes globeSpin{0%,100%{transform:scaleX(1)}50%{transform:scaleX(0.75)}} .meridian{transform-box:fill-box;transform-origin:center;animation:globeSpin 3s ease-in-out infinite}</style>
-  <circle cx="24" cy="24" r="14" fill="none" stroke="#000000" stroke-width="2.8"/>
-  <ellipse class="meridian" cx="24" cy="24" rx="6.5" ry="14" fill="none" stroke="#000000" stroke-width="2.5"/>
-  <path d="M10.5 24h27M12.5 17.5h23M12.5 30.5h23" fill="none" stroke="#000000" stroke-width="2.4"/>
-</svg>

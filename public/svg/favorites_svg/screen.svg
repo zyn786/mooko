@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <style>@keyframes heartBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.12)}30%{transform:scale(1)}45%{transform:scale(1.08)}} .heart{transform-box:fill-box;transform-origin:center;animation:heartBeat 1.8s ease-in-out infinite}</style>
-  <path class="heart" d="M24 37.5S10 28.5 10 18.5a7.5 7.5 0 0 1 14-3.8 7.5 7.5 0 0 1 14 3.8c0 10-14 19-14 19z" fill="none" stroke="#000000" stroke-width="2.8" stroke-linejoin="round"/>
-</svg>

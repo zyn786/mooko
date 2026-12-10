@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <style>@keyframes closeSpin{0%,100%{transform:rotate(0deg) scale(1)}50%{transform:rotate(90deg) scale(0.92)}} .cls{transform-box:fill-box;transform-origin:center;animation:closeSpin 2.6s ease-in-out infinite}</style>
-  <path class="cls" d="M14 14l20 20M34 14L14 34" stroke="#000000" stroke-width="3.2" stroke-linecap="round"/>
-</svg>

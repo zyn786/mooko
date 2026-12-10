@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <style>@keyframes barSlide{0%,100%{transform:scaleX(1)}50%{transform:scaleX(0.72)}} .m1,.m2,.m3{transform-box:fill-box;transform-origin:left} .m1{animation:barSlide 1.8s ease-in-out infinite} .m2{animation:barSlide 1.8s ease-in-out .2s infinite} .m3{animation:barSlide 1.8s ease-in-out .4s infinite}</style>
-  <path class="m1" d="M12 16h24" stroke="#000000" stroke-width="3.2" stroke-linecap="round"/>
-  <path class="m2" d="M12 24h24" stroke="#000000" stroke-width="3.2" stroke-linecap="round"/>
-  <path class="m3" d="M12 32h24" stroke="#000000" stroke-width="3.2" stroke-linecap="round"/>
-</svg>

@@ -16,13 +16,4 @@ export function optionalServerEnv(name: ServerSecret): string | null {
   return value && value.trim().length > 0 ? value : null
 }
 
-/** Returns a server secret or throws. Never call from client code. */
-export function requireServerEnv(name: ServerSecret): string {
-  const value = optionalServerEnv(name)
-  if (!value) {
-    throw new Error(`Missing required server environment variable: ${name}`)
-  }
-  return value
-}
-
 export const isProduction = process.env.NODE_ENV === "production"

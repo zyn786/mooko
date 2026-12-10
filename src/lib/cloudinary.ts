@@ -15,10 +15,6 @@ function config() {
   return { cloudName, apiKey, apiSecret }
 }
 
-export function isCloudinaryConfigured() {
-  return config() !== null
-}
-
 export function restaurantFolder(restaurantId: string, kind: ImageKind) {
   return `mooko/restaurants/${restaurantId}/${kind}`
 }

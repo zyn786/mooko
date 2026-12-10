@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <style>@keyframes starPulse{0%,100%{transform:scale(1) rotate(0deg)}50%{transform:scale(1.08) rotate(4deg)}} .star{transform-box:fill-box;transform-origin:center;animation:starPulse 2.4s ease-in-out infinite}</style>
-  <path class="star" d="M24 9l4.5 9.2 10.1 1.5-7.3 7.1 1.7 10.1L24 32.1l-9 4.8 1.7-10.1-7.3-7.1 10.1-1.5L24 9z" fill="none" stroke="#000000" stroke-width="2.8" stroke-linejoin="round"/>
-</svg>

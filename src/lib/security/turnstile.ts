@@ -1,7 +1,6 @@
 import "server-only"
 import { optionalServerEnv } from "@/config/server-env"
 
-export const TURNSTILE_FIELD = "cf-turnstile-response"
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 
 export type TurnstileResult = "ok" | "failed" | "disabled"

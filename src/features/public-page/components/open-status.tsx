@@ -55,60 +55,6 @@ export function CoverStatusPill({ hours, timeZone }: { hours: OpeningHours; time
   )
 }
 
-/**
- * "Open until 11 PM" / "Closed · Opens 6 PM" for the meta line under the restaurant name
- * (client-only; renders nothing until the time is known, or when no hours are set).
- * `separator` is shown before the text, so a missing status leaves no dangling "·".
- */
-export function OpenStatusText({
-  hours,
-  timeZone,
-  separator,
-  dot = false,
-  pill = false,
-}: {
-  hours: OpeningHours
-  timeZone: string
-  separator?: React.ReactNode
-  /** Leading status dot (green open, grey closed) when the status stands on its own line. */
-  dot?: boolean
-  /** A soft pill with a dot ("● Open until 10 PM"), e.g. beside the logo on phones. */
-  pill?: boolean
-}) {
-  const now = useNow()
-  if (!now) return null
-  const status = statusLine(hours, timeZone, now)
-  if (!status.known) return null
-  if (pill) {
-    return (
-      <span
-        className={cn(
-          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.8125rem] leading-5 font-semibold ring-1 ring-inset",
-          status.open ? "bg-success/10 text-success ring-success/20" : "bg-muted text-muted-foreground ring-black/[0.05]",
-        )}
-      >
-        <span aria-hidden className={cn("size-1.5 rounded-full", status.open ? "bg-success" : "bg-muted-foreground/60")} />
-        {status.text}
-      </span>
-    )
-  }
-  return (
-    <>
-      {separator}
-      {dot ? (
-        <span
-          aria-hidden
-          className={cn(
-            "mr-1.5 inline-block size-2 rounded-full align-middle",
-            status.open ? "bg-success" : "bg-muted-foreground/50",
-          )}
-        />
-      ) : null}
-      <span className={status.open ? "font-semibold text-success" : "text-muted-foreground"}>{status.text}</span>
-    </>
-  )
-}
-
 /** "Today: 9:00 AM – 11:00 PM" in the restaurant's time zone (client-only). */
 export function TodayHours({ hours, timeZone }: { hours: OpeningHours; timeZone: string }) {
   const now = useNow()

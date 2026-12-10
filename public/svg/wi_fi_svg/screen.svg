@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <style>@keyframes wavePulse{0%,100%{opacity:0.25}50%{opacity:1}} .w1{animation:wavePulse 1.8s ease-in-out infinite} .w2{animation:wavePulse 1.8s ease-in-out .3s infinite} .w3{animation:wavePulse 1.8s ease-in-out .6s infinite}</style>
-  <path class="w3" d="M9 19a21 21 0 0 1 30 0" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="round"/>
-  <path class="w2" d="M14 24.5a14 14 0 0 1 20 0" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="round"/>
-  <path class="w1" d="M19 30a7 7 0 0 1 10 0" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="24" cy="36" r="2.6" fill="#000000"/>
-</svg>

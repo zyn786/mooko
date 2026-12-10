@@ -21,10 +21,6 @@ export function limitNoun(kind: LimitKind, n: number) {
   return n === 1 ? LABELS[kind].one : LABELS[kind].many
 }
 
-export function limitManageHref(kind: LimitKind) {
-  return LABELS[kind].manage
-}
-
 /** "5 QR / NFC codes", "Unlimited branches". */
 export function formatLimit(kind: LimitKind, limit: number | null | undefined) {
   if (limit === null || limit === undefined) return `Unlimited ${LABELS[kind].many}`

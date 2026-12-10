@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <style>@keyframes secDraw{0%{stroke-dashoffset:20}40%,100%{stroke-dashoffset:0}} .schk{stroke-dasharray:20;animation:secDraw 2.2s ease-in-out infinite}</style>
-  <path d="M24 10l12 4.5v9.5c0 7.5-5.2 12.8-12 15-6.8-2.2-12-7.5-12-15v-9.5L24 10z" fill="none" stroke="#000000" stroke-width="2.8" stroke-linejoin="round"/>
-  <path class="schk" d="M18.5 24l3.5 3.5 7.5-7.5" fill="none" stroke="#000000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>

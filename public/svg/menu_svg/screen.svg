@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <style>@keyframes forkTilt{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-6deg)}} @keyframes knifeTilt{0%,100%{transform:rotate(0deg)}50%{transform:rotate(6deg)}} .fork{transform-box:fill-box;transform-origin:center bottom;animation:forkTilt 2.4s ease-in-out infinite} .knife{transform-box:fill-box;transform-origin:center bottom;animation:knifeTilt 2.4s ease-in-out infinite}</style>
-  <path class="fork" d="M16 10v10a4 4 0 0 0 4 4v14M20 10v10M24 10v10a4 4 0 0 1-4 4" fill="none" stroke="#000000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path class="knife" d="M31 10v28M31 10c3.5 0 4.5 5 4.5 11 0 3.5-1.5 5-4.5 5" fill="none" stroke="#000000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
