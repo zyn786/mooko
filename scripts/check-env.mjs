@@ -76,10 +76,12 @@ for (const name of Object.keys(process.env)) {
     errors++
   }
 }
-// Staging DB must not be used for production.
-if (production && (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").includes("kriyplhzbsveafxbutew")) {
-  console.log("DANGER   NEXT_PUBLIC_SUPABASE_URL points at the staging project")
-  errors++
+// Owner decision 2026-12-11: PAYKARO (kriyplhzbsveafxbutew) is the production database; there is no
+// separate staging DB. Any other project ref in production is a mistake worth flagging.
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""
+if (production && supabaseUrl && !supabaseUrl.includes("kriyplhzbsveafxbutew")) {
+  console.log("warning  NEXT_PUBLIC_SUPABASE_URL is not the production project (kriyplhzbsveafxbutew)")
+  warnings++
 }
 
 console.log(`\n${errors} error(s), ${warnings} warning(s)`)

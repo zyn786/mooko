@@ -4,17 +4,21 @@
 
 | Env        | App               | Database                                       | URL                   |
 | ---------- | ----------------- | ---------------------------------------------- | --------------------- |
-| Local      | `pnpm dev`        | Staging project `kriyplhzbsveafxbutew` (Tokyo) | http://localhost:3000 |
-| Staging    | Vercel Preview    | Same staging project                           | Vercel preview URL    |
-| Production | Vercel Production | New project in Mumbai (`ap-south-1`)           | https://mooko.app     |
+| Local      | `pnpm dev`        | PAYKARO `kriyplhzbsveafxbutew` (Tokyo)         | http://localhost:3000 |
+| Preview    | Vercel Preview    | Same project                                   | Vercel preview URL    |
+| Production | Vercel Production | Same project                                   | https://mooko.app     |
 
-Production uses its own Supabase project. Never point production at the staging database
-(`pnpm check:env --production` refuses it).
+**One database for everything (owner decision 2026-12-11).** PAYKARO is the production database;
+no separate staging or Mumbai project. Consequences:
+- Local dev, previews and `mooko-staging.vercel.app` read and write **live data**. Test with
+  throwaway restaurants and clean them up.
+- `pnpm test:e2e` creates restaurants, feedback and users in this database. Before launch, remove
+  test data (E2E Café and other test runs); after launch, run E2E only with an explicit decision.
+- Migrations are applied once, to this project; take a backup first (see section 6).
 
 **Function region must sit next to the database.** `vercel.json` pins functions to `hnd1`
-(Tokyo) to match the staging DB; Vercel's default `iad1` (US East) added ~170 ms per DB trip
-(~2 s before guest page content appeared, measured 2026-12-08). When production moves to the
-Mumbai DB, change `regions` to `["bom1"]`.
+(Tokyo), next to PAYKARO; Vercel's default `iad1` (US East) added ~170 ms per DB trip
+(~2 s before guest page content appeared, measured 2026-12-08). Keep `hnd1`.
 
 ## 1. Email: Resend + DNS (SPF, DKIM, DMARC)
 
@@ -91,11 +95,11 @@ node --env-file=.env.production.local scripts/check-env.mjs --production
 
 ## 3. First production deploy (in order)
 
-1. **Create the Supabase project** in Mumbai (`ap-south-1`). Enable Point-in-Time Recovery or
-   confirm daily backups on the plan.
-2. **Apply migrations:**
-   `pnpm supabase link --project-ref <prod-ref>` then `pnpm supabase db push`.
-   This creates the schema, RLS, RPCs, plans, categories, buckets and the cron jobs.
+1. **Database:** PAYKARO (`kriyplhzbsveafxbutew`) is production. Confirm daily backups on its plan
+   (or enable Point-in-Time Recovery) and remove test data (E2E Café, test restaurants, feedback
+   and users created by E2E runs) before launch.
+2. **Migrations:** all are already applied to PAYKARO. Check with
+   `pnpm supabase migration list` (local and remote columns match).
 3. **Cron secret in Vault.** In the SQL editor:
    `select vault.update_secret((select id from vault.secrets where name = 'app-cron-secret'), '<CRON_SECRET>');`
 4. **Auth settings:**
@@ -145,8 +149,10 @@ It checks:
 
 ## 5. Every later release
 
-1. CI green: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`, E2E on staging.
-2. New migrations: apply to staging first, then `pnpm supabase db push` against production.
+1. CI green: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`. E2E writes to the live
+   database (single project), so run it only when deliberately chosen, and clean up after.
+2. New migrations: take a backup, then `pnpm supabase db push` (there is no staging DB to try
+   them on first, so keep migrations small and reversible).
    Never edit an applied migration; add a new one.
 3. Deploy, then `pnpm smoke https://mooko.app`.
 

@@ -75,10 +75,12 @@ _Last updated: 2026-12-10_
 
 - [x] Staging DB: new project creation hit free-tier limit; owner chose to reuse the
       empty **PAYKARO** project (`kriyplhzbsveafxbutew`, ap-northeast-1 Tokyo).
-      Production must be a separate project (Mumbai) — Phase 14.
+      **2026-12-11: owner decided PAYKARO is also production** (no Mumbai project). Data is
+      live; clean test data (E2E Café etc.) before launch; no E2E runs without asking.
 - [ ] Docker Desktop (for local DB + pgTAP RLS tests) — optional if we test against a
       Supabase branch instead. Supabase CLI will be added as a dev dependency.
-- [ ] Cloudinary, Resend accounts + keys (needed by Phase 2)
+- [x] Cloudinary, Resend, Turnstile keys in `.env.local` (2026-12-11). Turnstile keys still to
+      be added in Vercel Production, then redeploy.
 - [ ] mooko.app DNS access (Phase 14)
 
 ## Definition of Done tracker

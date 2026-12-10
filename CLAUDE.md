@@ -17,9 +17,10 @@ accounts or wallet in V1. Don't build or show them. Active phase list is at top 
 ## Environment
 - Windows. Git Bash fork is broken on this machine → use PowerShell tool.
 - Package manager: **pnpm**. Supabase CLI via `pnpm supabase ...` (dev dependency).
-- Supabase staging DB = project **PAYKARO** (ref `kriyplhzbsveafxbutew`, Tokyo), repurposed
-  for Mooko with owner approval 2026-12-01 (was empty). Production will be a separate
-  Mumbai project.
+- Supabase DB = project **PAYKARO** (ref `kriyplhzbsveafxbutew`, Tokyo), repurposed for Mooko
+  2026-12-01. Owner decision 2026-12-11: it is also **production**; no separate staging or
+  Mumbai project. Treat its data as live: no E2E runs or test data without asking, backup
+  before migrations. Vercel functions stay in `hnd1`.
 
 ## Commands
 `pnpm dev` · `pnpm build` · `pnpm start` · `pnpm lint` · `pnpm typecheck` ·
