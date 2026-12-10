@@ -176,6 +176,26 @@ Duplicate utilities: none found. Tailwind v4 scans sources automatically (no con
   `pnpm db:types`; not done here (database untouched by rule).
 - No seed file in `supabase/`, so no demo rows to report from code.
 
+### Supabase advisors (staging, read-only, 2026-12-11)
+
+**Performance:** only "unused index" (INFO, 19). No unindexed foreign keys, no RLS init-plan or
+duplicate-policy warnings. Staging has very little data, so Postgres prefers sequential scans and
+most indexes show as "unused"; several cover foreign keys (`granted_by`, `created_by`, `invited_by`,
+`handled_by`), which Supabase recommends keeping. **Keep all; re-check on production after a few
+weeks of real traffic.**
+
+**Security:** all findings are by design:
+- `app.rate_limits` and `subscription_notifications`: RLS on, no policies = deny all to clients;
+  only server code with the service role uses them. INFO.
+- 3 SECURITY DEFINER functions callable without sign-in (`restaurant_has_wifi`,
+  `restaurant_wifi_ssid`, `restaurant_public_rating`): the guest page needs them; each is gated by
+  `app.is_public_restaurant()`, returns no secrets (SSID only, never the password), and the rating
+  also needs the owner's visibility toggle and at least 5 reviews.
+- 26 SECURITY DEFINER functions callable by signed-in users: the project's required pattern
+  (CLAUDE.md: privileged mutations are SECURITY DEFINER RPCs that re-check the caller's role).
+- "Leaked password protection disabled": Mooko signs in with email codes, not passwords. Turn it
+  on in the production project anyway (Auth settings) as defence in depth.
+
 ## Phase 4: before / after
 
 Same machine, same production-build method, Lighthouse median of 3 (mobile, 4G, 2x CPU).
