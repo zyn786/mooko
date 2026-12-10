@@ -13,6 +13,7 @@ import {
   Ticker,
   WhyMooko,
 } from "@/components/marketing/home"
+import { OffscreenPause } from "@/components/marketing/offscreen-pause"
 import { SiteIntro } from "@/components/marketing/site-intro"
 import { StickyCta } from "@/components/marketing/sticky-cta"
 import { TAGLINE } from "@/config/site"
@@ -28,6 +29,7 @@ export default function HomePage() {
   return (
     <MarketingShell after={<StickyCta />}>
       <SiteIntro />
+      <OffscreenPause />
       <Hero />
       <Ticker />
       <Founder />

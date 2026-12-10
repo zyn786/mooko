@@ -9,8 +9,15 @@ import { TAGLINE } from "@/config/site"
 import "./globals.css"
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" })
-// Wi-Fi passwords, NFC tag IDs, codes (docs/DESIGN_BASE.md).
-const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], weight: ["500", "600"], display: "swap" })
+// Wi-Fi passwords, NFC tag IDs, codes (docs/DESIGN_BASE.md). Not preloaded (perf 2026-12-11): only
+// the dashboard, admin and the guest Wi-Fi sheet use it, so other pages skip the ~27 KB download.
+const mono = JetBrains_Mono({
+  variable: "--font-jetbrains",
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  display: "swap",
+  preload: false,
+})
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
   subsets: ["latin"],
@@ -40,7 +47,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth" className={`${inter.variable} ${jakarta.variable} ${mono.variable} h-full`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      data-scroll-behavior="smooth"
+      className={`${inter.variable} ${jakarta.variable} ${mono.variable} h-full`}
+    >
       <body className="flex min-h-full flex-col">
         <NavMarker />
         <PageTransition />

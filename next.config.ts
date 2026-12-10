@@ -21,13 +21,9 @@ function csp(frameAncestors: "'none'" | "'self'") {
     "font-src": ["'self'"],
     // res.cloudinary.com: the service worker fetches guest photos to cache them, and a worker's
     // fetch() is checked against connect-src (img-src alone left every photo broken after install).
-    "connect-src": [
-      "'self'",
-      supabaseOrigin,
-      "https://api.cloudinary.com",
-      "https://res.cloudinary.com",
-      ...(isDev ? ["ws:"] : []),
-    ].filter(Boolean),
+    "connect-src": ["'self'", supabaseOrigin, "https://api.cloudinary.com", "https://res.cloudinary.com", ...(isDev ? ["ws:"] : [])].filter(
+      Boolean,
+    ),
     "frame-src": ["'self'", turnstile].filter(Boolean),
     "worker-src": ["'self'"],
     "manifest-src": ["'self'"],
@@ -66,6 +62,12 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Only local files go through next/image (guest photos are Cloudinary <img> with their own
+  // srcset). AVIF first, and only the widths our layouts use (perf 2026-12-11).
+  images: {
+    formats: ["image/avif", "image/webp"],
+    deviceSizes: [360, 640, 768, 1080, 1440],
+  },
   turbopack: {
     rules: {
       "*.css": {
