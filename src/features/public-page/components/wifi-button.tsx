@@ -101,10 +101,7 @@ export function WifiButton({
               {/* One grouped card: network name, then password. */}
               <div className="rise divide-y overflow-hidden rounded-2xl border bg-muted/50">
                 <div className="flex items-center gap-3 px-4 py-3">
-                  <span
-                    aria-hidden
-                    className="grid size-9 shrink-0 place-items-center rounded-xl border bg-white text-muted-foreground"
-                  >
+                  <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl border bg-white text-muted-foreground">
                     <RouterIcon className="size-4" />
                   </span>
                   <div className="min-w-0">
@@ -114,10 +111,7 @@ export function WifiButton({
                 </div>
                 {info.password ? (
                   <div className="flex items-center gap-3 px-4 py-3">
-                    <span
-                      aria-hidden
-                      className="grid size-9 shrink-0 place-items-center rounded-xl border bg-white text-muted-foreground"
-                    >
+                    <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl border bg-white text-muted-foreground">
                       <KeyRoundIcon className="size-4" />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -128,7 +122,13 @@ export function WifiButton({
                           revealed && "select-all",
                         )}
                       >
-                        {revealed ? info.password : <span aria-label="Hidden password">••••••••••</span>}
+                        {revealed ? (
+                          info.password // One line, extra dots clipped: the mask is decorative, not the real length (was wrapping at 320px).
+                        ) : (
+                          <span aria-label="Hidden password" className="block overflow-hidden whitespace-nowrap">
+                            ••••••••••
+                          </span>
+                        )}
                       </p>
                     </div>
                     <button
