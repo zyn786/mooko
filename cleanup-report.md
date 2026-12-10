@@ -166,7 +166,14 @@ Duplicate utilities: none found. Tailwind v4 scans sources automatically (no con
   `restaurant_members.deactivated_at/invite_token_hash/invited_by`, `restaurant_settings.privacy_prefs`,
   `restaurant_subscriptions.activated_by/plan_id`, `restaurants.approved_at/archived_at/suspended_at`,
   `subscription_notifications.sent_at`, `subscription_payments.payment_method_id/plan_id/subscription_id`,
-  `user_roles.granted_by`. REVIEW against the RPCs before any schema change.
+  `user_roles.granted_by`.
+- **Checked against all 43 migrations (2026-12-11, read-only):** 16 of 19 are written by SQL
+  functions/triggers (e.g. `set_restaurant_status` stamps `approved_at/suspended_at/archived_at`,
+  a trigger fills `contact_requests.handled_at/by`), so they are live. `subscription_notifications.sent_at`
+  fills itself (`default now()`), also live. **Dead (never written anywhere, always NULL):**
+  `audit_logs.ip_hash` and `restaurant_members.invite_token_hash` (invites use email OTP +
+  `accept_pending_invites`, not tokens). Candidates for a future `drop column` migration plus
+  `pnpm db:types`; not done here (database untouched by rule).
 - No seed file in `supabase/`, so no demo rows to report from code.
 
 ## Phase 4: before / after
