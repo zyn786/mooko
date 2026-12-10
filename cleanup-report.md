@@ -107,7 +107,7 @@ No unused pages, routes or API handlers: every route under `src/app` is reachabl
 | `@testing-library/react` (dev) | DELETE: no test imports it |
 | `@testing-library/user-event` (dev) | DELETE: no test imports it |
 | `@testing-library/dom` (dev) | DELETE with the two above (only their peer dependency; nothing imports it) |
-| `prettier-plugin-tailwindcss` (dev) | REVIEW: no Prettier config loads it, so it does nothing today. Either delete it or add a `.prettierrc` that uses it (would re-sort classes in many files). |
+| `prettier-plugin-tailwindcss` (dev) | DELETED 2026-12-11 (owner): no Prettier config loaded it, so it did nothing. |
 | `prettier` (dev) | KEEP (formatter used by hand; no script) |
 | `@tailwindcss/turbopack` (dev) | KEEP (CSS loader in next.config.ts; knip false positive) |
 | `shadcn` (dev) | KEEP: `globals.css` imports `shadcn/tailwind.css` |
