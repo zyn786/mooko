@@ -169,6 +169,45 @@ Duplicate utilities: none found. Tailwind v4 scans sources automatically (no con
   `user_roles.granted_by`. REVIEW against the RPCs before any schema change.
 - No seed file in `supabase/`, so no demo rows to report from code.
 
+## Phase 4: before / after
+
+Same machine, same production-build method, Lighthouse median of 3 (mobile, 4G, 2x CPU).
+
+| Metric | Before | After |
+|---|---|---|
+| `/public` | 60 files, 287 KB | 19 files, 101 KB (−65%) |
+| Dependencies | 19 + 23 dev | 19 + 20 dev |
+| Fonts preloaded on every page | 3 (~104 KB) | 2 (~78 KB); mono loads only where used |
+| Total transfer /pricing | 417 KB | 384 KB |
+| Total transfer /login | 393 KB | 360 KB |
+| Total transfer /b/[slug] | 415 KB | 382 KB |
+| First-load JS (all routes) | unchanged (e.g. / 249 KB, /b 236 KB, /dashboard/qr 297 KB) | unchanged |
+| Lighthouse / | 99 · LCP 1118 · TBT 13 · CLS 0 | 99 · LCP 1079 · TBT 8 · CLS 0 |
+| Lighthouse /pricing | 100 · LCP 639 · TBT 0 · CLS 0 | 100 · LCP 592 · TBT 0 · CLS 0 |
+| Lighthouse /b/[slug] | 100 · LCP 850 · TBT 10 · CLS 0 | 100 · LCP 830 · TBT 6 · CLS 0 |
+| Off-screen CPU on / | ~30 infinite CSS loops always running | paused while off screen |
+
+First-load JS is unchanged because the deleted files were never in the bundle (they had no
+importers). One "after" home-page sample logged a 27 KB chunk as 0 bytes (measurement artifact);
+it was excluded.
+
+**Click-through (production build, read-only, no form submitted):** home, /pricing, /b/[slug],
+/b/[slug]/menu, /feedback/[slug], /register, /login (phone 320 px) and /dashboard, menu editor, QR &
+NFC, feedback inbox, analytics, team, settings, billing, profile (desktop, owner session): all 200,
+no JS or console errors, no horizontal overflow; guest Wi-Fi sheet opens and still renders
+JetBrains Mono. E2E suite not run (it writes to the staging database).
+
+**Not changed, by design (Phase 3 audit):**
+- `"use client"`: 110 files; the ones without hooks are error boundaries (must be client) or
+  Radix/sonner wrappers (the libraries are client-only, so moving the directive saves nothing).
+- `select("*")`: 4 small queries (single row / ≤20 rows), server-only, typed as full rows used by
+  dashboard pages. Narrowing them is a refactor with no visible gain.
+- Sonner (9 KB gz) is on every route via the root Toaster; lazy-loading it can drop early toasts.
+- No source maps shipped, no Google Fonts `<link>`, Turnstile is loaded on demand only.
+
+**Seen during checks (pre-existing, not touched):** at 320 px the masked Wi-Fi password dots wrap
+onto a second line in the guest Wi-Fi sheet.
+
 ## Honest expectation
 
 The site is already fast (Lighthouse 99–100). Phase 2 mostly makes the repo lighter (186 KB of public

@@ -14,6 +14,9 @@ _Last updated: 2026-12-10_
 >   (Playwright sweep).
 > - Open: sample images are SVG illustrations, swap for real photos any time ("no contracts" claim dropped 2026-12-11); guest scan intro tightened to 1.9–3s (perf, 2026-12-11). The founder quote
 >   mentions loyalty (V2) by owner choice.
+> - Cleanup + perf pass 2026-12-11 on branch `chore/cleanup-perf` (see `cleanup-report.md`):
+>   unused files/assets/deps/CSS removed (`/public` 287→101 KB), off-screen loops paused, mono
+>   font no longer preloaded. Lighthouse mobile 99–100, CLS 0. `pnpm analyze` = bundle analyzer.
 
 > **2026-12-10: public profile redesign (`/b/[slug]`)**, see `docs/restaurant-profile-page.md`.
 > - Dark identity card: the cover fades into the card, with a small status pill and a Share button.
