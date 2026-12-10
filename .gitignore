@@ -14,3 +14,6 @@ next-env.d.ts
 supabase/.temp/
 supabase/.branches/
 tests/e2e/.auth/
+
+# Local database dumps (contain personal data; never commit)
+backups/
