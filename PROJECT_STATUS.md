@@ -112,8 +112,7 @@ _Last updated: 2026-12-12_
       `scripts/ops/2026-12-11-delete-test-data.sql`: 10 test restaurants + 11 test accounts gone.
       Left: Caffé Praha, Cafe, Kaspas dessert; 9 accounts; 1 super admin. Backup in private
       schema `backup_20261211` (verified complete before the delete); drop it a few weeks after
-      launch. Still open: 34 Storage files of the deleted restaurants (feedback photos, payment
-      proofs) were not removed.
+      launch. Their 34 Storage files (feedback photos) were removed via the Storage API too.
 - [ ] **Cron secret (2026-12-12, owner will do later):** fix migration `20261212100000` was run
       by hand in the SQL editor (Vault row now named `app-cron-secret`, job posts to www). Still
       to do: set its real value with `vault.update_secret` (docs/deployment.md step 3, same as
