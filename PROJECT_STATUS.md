@@ -7,7 +7,8 @@ _Last updated: 2026-12-12_
 > `src/lib/og/pages.tsx`; rebuild with `pnpm og:build`, then bump `OG_IMAGE_VERSION` in
 > `src/lib/seo/site.ts`). Page metadata from `src/lib/seo/pages.ts`. `/b/[slug]` gets a
 > generated card (name + QR of the public URL, generic card when not active). Home keeps its
-> own `<link rel="canonical">` with trailing slash. Gates green (typecheck, lint, 225 tests, build).
+> own `<link rel="canonical">` with trailing slash. Gates green (typecheck, lint, 225 tests, build;
+> 236 tests after the Super Admin work below).
 >
 > **2026-12-12: dashboard fixes.** Super Admin: trial conversion is now paying ÷ restaurants past
 > their trial (was ÷ all restaurants); "Trials ending in 7 days" and "Restaurants without a plan"
@@ -16,6 +17,21 @@ _Last updated: 2026-12-12_
 > lapsed; Analytics explains a rejected or clamped custom range; Home loads 3 feedback rows
 > without contact details. Then: Feedback "Mark all read" (owner/manager), Analytics "Download
 > CSV" (aggregate counts only). Open (owner to decide): feedback export (guest contact details).
+>
+> **2026-12-12: Super Admin overhaul.** Shell: phone top bar + dark drawer, tablet icon rail,
+> desktop sidebar (a6beb88). Restaurant page tabs: Overview, Analytics (owner charts, 7/30/90),
+> Profile (Wi-Fi password column never read), Menu, QR & NFC, Team, Plan & payments (usage vs
+> limits, payment history), Activity; each tab loads its own data. Overview: "Guest activity"
+> (visitors, scans, page views, feedback vs previous period, daily charts, most visited
+> restaurants, by city/category) streamed separately; the remaining counts run in one round
+> trip. Restaurants: table from tablet up (logo, owner, location, page & plan, all-time code
+> scans, joined), cards on phones, sort newest/oldest/A–Z. Feedback is numbers only for Super
+> Admin (owner decision). Platform activity fans out the owners' RPCs per restaurant (~0.6s for
+> 13); add a platform-wide RPC when there are hundreds. Test data skews it: `demo-cafe` has 815
+> seeded scan events, `e2e-cafe` 239 scans of deleted codes. Menu editor (desktop): wider
+> price column, labels in their own column, no per-category "Add item" (use ⋯ or the main
+> button). Note: commit 6e471c3 is the menu change but carries the Super Admin message by
+> mistake (not rewritten: it was already pushed).
 
 > **2026-12-10: marketing site rev 4 ("Direction B: editorial")**, see `docs/WEBSITE.md` §0.
 > - Home rebuilt: hero with the animated phone, an NFC mark on "tap" and an interactive

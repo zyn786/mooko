@@ -2,21 +2,47 @@ import Link from "next/link"
 import { Suspense } from "react"
 import type { ReactNode } from "react"
 import { ArrowRightIcon, CalendarClockIcon, CircleOffIcon, PlusIcon, ReceiptIcon, type LucideIcon } from "lucide-react"
+import { z } from "zod"
 import { cn } from "cn"
 import { PageHeader } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { StatTile } from "@/features/analytics/components/stat-tile"
+import { PRESETS, type Preset } from "@/features/analytics/range"
 import { AuditTable } from "@/features/super-admin/components/audit-table"
+import { PlatformActivity } from "@/features/super-admin/components/platform-activity"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { getPlatformOverview } from "@/features/super-admin/queries"
 import { AdminOverviewSkeleton } from "@/components/dashboard/page-skeletons"
 
-export default function SuperAdminHome() {
+export default function SuperAdminHome({ searchParams }: PageProps<"/super-admin">) {
   return (
     <Suspense fallback={<AdminOverviewSkeleton />}>
-      <Overview />
+      <Overview searchParams={searchParams} />
     </Suspense>
+  )
+}
+
+const rangeSchema = z.coerce
+  .number()
+  .refine((n): n is Preset => (PRESETS as readonly number[]).includes(n))
+  .catch(30)
+
+function ActivitySkeleton() {
+  return (
+    <div className="space-y-4" aria-busy="true" aria-label="Loading guest activity">
+      <Skeleton className="h-11 w-full rounded-xl sm:w-72" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-32 rounded-2xl" />
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Skeleton className="h-64 rounded-2xl" />
+        <Skeleton className="h-64 rounded-2xl" />
+      </div>
+    </div>
   )
 }
 
@@ -221,10 +247,11 @@ function SubscriptionMix({ segments, footer }: { segments: MixSegment[]; footer:
   )
 }
 
-async function Overview() {
+async function Overview({ searchParams }: Pick<PageProps<"/super-admin">, "searchParams">) {
   const gate = await getAdminGate()
   if (gate.kind !== "ok") return null
-  const o = await getPlatformOverview()
+  const [o, sp] = await Promise.all([getPlatformOverview(), searchParams])
+  const preset = rangeSchema.parse(sp.range)
 
   return (
     <>
@@ -335,6 +362,7 @@ async function Overview() {
             <span>{o.suspended.toLocaleString("en-PK")} suspended</span>
             <span>{o.archived.toLocaleString("en-PK")} archived</span>
             <span>{o.branches.toLocaleString("en-PK")} active branches</span>
+            <span>{o.teamMembers.toLocaleString("en-PK")} team members</span>
             <Link
               href="/super-admin/restaurants"
               className="relative hit-target ml-auto font-medium text-foreground underline-offset-4 hover:underline"
@@ -346,35 +374,10 @@ async function Overview() {
       />
       <SignupTrend points={o.signupTrend} />
 
-      <SectionTitle>Last 30 days</SectionTitle>
-      <section aria-label="Platform activity" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatTile
-          label="Page views"
-          value={o.views30}
-          change={o.change30.views}
-          changeLabel="vs prior 30 days"
-          definition="Restaurant page opens across all restaurants."
-        />
-        <StatTile
-          label="QR & NFC scans"
-          value={o.scans30}
-          change={o.change30.scans}
-          changeLabel="vs prior 30 days"
-          definition="Scans of all Mooko codes and tags."
-        />
-        <StatTile
-          label="Feedback"
-          value={o.feedback30}
-          change={o.change30.feedback}
-          changeLabel="vs prior 30 days"
-          definition="Private feedback submitted to all restaurants."
-        />
-        <StatTile
-          label="Team members"
-          value={o.teamMembers}
-          definition="Active owner, manager and staff memberships (all time)."
-        />
-      </section>
+      <SectionTitle>Guest activity</SectionTitle>
+      <Suspense key={preset} fallback={<ActivitySkeleton />}>
+        <PlatformActivity preset={preset} />
+      </Suspense>
 
       <Card className="mt-10">
         <CardHeader className="flex flex-row items-center justify-between">

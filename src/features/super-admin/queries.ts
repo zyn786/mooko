@@ -2,7 +2,7 @@ import "server-only"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { parsePlanUsage } from "@/features/subscriptions/limits"
-import { monthlyCounts, monthlyRevenuePkr, percentChange, pktMonthStart, revenuePeriodStarts, sumRevenuePkr } from "./revenue"
+import { monthlyCounts, monthlyRevenuePkr, pktMonthStart, revenuePeriodStarts, sumRevenuePkr } from "./revenue"
 import type { Database, Json } from "@/types/database"
 
 /* All queries rely on RLS: only super admins with an AAL2 session get rows. */
@@ -25,7 +25,13 @@ export type AdminRestaurantRow = {
   subscription: { status: "trialing" | "active" | "past_due"; plan: string | null; endsAt: string | null } | null
   /** Same rule as has_active_subscription(): the guest page actually works. */
   entitled: boolean
+  logoUrl: string | null
+  /** Lifetime scans over all of its QR codes and NFC tags, and the latest one. */
+  scans: number
+  lastScanAt: string | null
 }
+
+export type AdminRestaurantSort = "newest" | "oldest" | "name"
 
 const CURRENT_SUB = ["trialing", "active", "past_due"] as const
 
@@ -59,7 +65,13 @@ export type AdminPlanFilter = "none" | "trial-ending"
 const TRIAL_ENDING_DAYS = 7
 
 export async function listRestaurantsForAdmin(
-  opts: { q?: string; status?: RestaurantStatus | "all"; plan?: AdminPlanFilter | null; page?: number } = {},
+  opts: {
+    q?: string
+    status?: RestaurantStatus | "all"
+    plan?: AdminPlanFilter | null
+    sort?: AdminRestaurantSort
+    page?: number
+  } = {},
 ) {
   const supabase = await createClient()
   const page = Math.max(1, opts.page ?? 1)
@@ -67,10 +79,13 @@ export async function listRestaurantsForAdmin(
     .from("restaurants")
     .select(
       // `current` exists only for the "no plan" anti-join below.
-      "id, name, slug, status, is_published, city, created_at, category:business_categories(name), members:restaurant_members(role, status, profile:profiles!restaurant_members_user_id_fkey(email)), subscriptions:restaurant_subscriptions(status, trial_ends_at, current_period_end, plan:plans(name)), current:restaurant_subscriptions(id)",
+      "id, name, slug, status, is_published, city, logo_url, created_at, category:business_categories(name), members:restaurant_members(role, status, profile:profiles!restaurant_members_user_id_fkey(email)), subscriptions:restaurant_subscriptions(status, trial_ends_at, current_period_end, plan:plans(name)), codes:access_points(scan_count, last_scanned_at), current:restaurant_subscriptions(id)",
       { count: "exact" },
     )
-    .order("created_at", { ascending: false })
+  query =
+    opts.sort === "name"
+      ? query.order("name", { ascending: true }).order("created_at", { ascending: false })
+      : query.order("created_at", { ascending: opts.sort === "oldest" })
   if (opts.status && opts.status !== "all") query = query.eq("status", opts.status)
   if (opts.plan === "none") {
     // Anti-join: restaurants with no trialing/active/past_due subscription. Archived ones are left out.
@@ -115,6 +130,12 @@ export async function listRestaurantsForAdmin(
       plan: subscription?.plan ?? null,
       subscription,
       entitled: isEntitled(subscription, now),
+      logoUrl: r.logo_url,
+      scans: (r.codes ?? []).reduce((s, c) => s + c.scan_count, 0),
+      lastScanAt: (r.codes ?? []).reduce<string | null>(
+        (latest, c) => (c.last_scanned_at && (!latest || c.last_scanned_at > latest) ? c.last_scanned_at : latest),
+        null,
+      ),
     }
   })
   // Soonest-ending trial first (the list is short: at most a week of trials).
@@ -138,8 +159,6 @@ async function trialEndingRestaurantIds(supabase: Awaited<ReturnType<typeof crea
 export async function getPlatformOverview() {
   const supabase = await createClient()
   const now = new Date()
-  const since = new Date(now.getTime() - 30 * 86_400_000).toISOString()
-  const prevSince = new Date(now.getTime() - 60 * 86_400_000).toISOString()
   const head = { count: "exact" as const, head: true }
   const n = async (query: PromiseLike<{ count: number | null; error: { message: string } | null }>) => {
     const { count, error } = await query
@@ -147,13 +166,16 @@ export async function getPlatformOverview() {
     return count ?? 0
   }
   const restaurants = () => supabase.from("restaurants").select("id", head)
-  const events = () => supabase.from("engagement_events").select("id", head).gte("created_at", since)
-  const prevEvents = () =>
-    supabase.from("engagement_events").select("id", head).gte("created_at", prevSince).lt("created_at", since)
   const subs = () => supabase.from("restaurant_subscriptions").select("id", head)
   const pays = () => supabase.from("subscription_payments").select("id", head)
-  const approvedPay = () => pays().eq("status", "approved")
   const weekAhead = new Date(now.getTime() + TRIAL_ENDING_DAYS * 86_400_000).toISOString()
+  // Revenue = verified (approved) payments only, never pending/rejected (spec §12).
+  // Window covers this calendar year and the last 6 months for the trend chart.
+  const { monthStart, yearStart } = revenuePeriodStarts(now)
+  const trendStart = pktMonthStart(now, 5)
+  const windowStart = trendStart < yearStart ? trendStart : yearStart
+  // One round trip: nothing here depends on anything else. Guest activity is loaded separately
+  // (platform-analytics.ts) so these numbers never wait for it.
   const [
     total,
     active,
@@ -161,9 +183,6 @@ export async function getPlatformOverview() {
     suspended,
     archived,
     teamMembers,
-    feedback30,
-    scans30,
-    views30,
     trialing,
     subActive,
     pastDue,
@@ -172,6 +191,11 @@ export async function getPlatformOverview() {
     paymentsApproved,
     paymentsRejected,
     recent,
+    revenueRows,
+    paidActive,
+    branches,
+    signups,
+    noPlan,
   ] = await Promise.all([
     n(restaurants()),
     n(restaurants().eq("status", "active")),
@@ -179,33 +203,20 @@ export async function getPlatformOverview() {
     n(restaurants().eq("status", "suspended")),
     n(restaurants().eq("status", "archived")),
     n(supabase.from("restaurant_members").select("id", head).eq("status", "active")),
-    n(supabase.from("feedback").select("id", head).gte("created_at", since)),
-    n(events().eq("type", "scan")),
-    n(events().eq("type", "profile_view")),
     n(subs().eq("status", "trialing")),
     n(subs().eq("status", "active")),
     n(subs().eq("status", "past_due")),
     n(subs().eq("status", "trialing").gt("trial_ends_at", now.toISOString()).lte("trial_ends_at", weekAhead)),
     n(pays().in("status", ["pending", "under_review"])),
-    n(approvedPay()),
+    n(pays().eq("status", "approved")),
     n(pays().eq("status", "rejected")),
     getAuditLog({ pageSize: 10 }),
-  ])
-  // Revenue = verified (approved) payments only, never pending/rejected (spec §12).
-  // Window covers this calendar year and the last 6 months for the trend chart.
-  const { monthStart, yearStart } = revenuePeriodStarts(now)
-  const trendStart = pktMonthStart(now, 5)
-  const windowStart = trendStart < yearStart ? trendStart : yearStart
-  const [revenueRows, paidActive, prevViews, prevScans, prevFeedback, branches, signups, noPlan] = await Promise.all([
     supabase
       .from("subscription_payments")
       .select("amount_minor, currency, reviewed_at")
       .eq("status", "approved")
       .gte("reviewed_at", windowStart.toISOString()),
     n(subs().eq("status", "active").not("price_snapshot_minor", "is", null)),
-    n(prevEvents().eq("type", "profile_view")),
-    n(prevEvents().eq("type", "scan")),
-    n(supabase.from("feedback").select("id", head).gte("created_at", prevSince).lt("created_at", since)),
     n(supabase.from("restaurant_branches").select("id", head).eq("is_active", true)),
     supabase.from("restaurants").select("created_at").gte("created_at", trendStart.toISOString()),
     // Same anti-join as the "No plan" list filter, so the card's count matches the list it opens.
@@ -232,14 +243,6 @@ export async function getPlatformOverview() {
     suspended,
     archived,
     teamMembers,
-    feedback30,
-    scans30,
-    views30,
-    change30: {
-      views: percentChange(views30, prevViews),
-      scans: percentChange(scans30, prevScans),
-      feedback: percentChange(feedback30, prevFeedback),
-    },
     revenueTrend: monthlyRevenuePkr(rows, now, 6),
     branches,
     signupTrend: monthlyCounts((signups.data ?? []).map((r) => r.created_at), now, 6),

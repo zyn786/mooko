@@ -26,6 +26,7 @@ import {
 } from "@/features/super-admin/queries"
 import { adminListFilterSchema } from "@/features/super-admin/schemas"
 import { AdminCardListSkeleton } from "@/components/dashboard/page-skeletons"
+import { cldUrl } from "@/lib/cloudinary-url"
 
 export const metadata: Metadata = { title: "Restaurants" }
 
@@ -46,9 +47,82 @@ const PLAN_VIEWS = {
   },
 } as const
 
+const SORTS = [
+  { key: "newest", label: "Newest" },
+  { key: "oldest", label: "Oldest" },
+  { key: "name", label: "A–Z" },
+] as const
+
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   return (parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] ?? "?").slice(0, 2)).toUpperCase()
+}
+
+/** "Today", "Yesterday", "5 days ago", then a date. */
+function sinceLabel(iso: string | null) {
+  if (!iso) return "Never scanned"
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / DAY_MS)
+  if (days <= 0) return "Last scan today"
+  if (days === 1) return "Last scan yesterday"
+  if (days < 30) return `Last scan ${days} days ago`
+  return `Last scan ${dayFmt.format(new Date(iso))}`
+}
+
+function Avatar({ r, live }: { r: AdminRestaurantRow; live: boolean }) {
+  if (r.logoUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- Cloudinary already resizes it.
+      <img src={cldUrl(r.logoUrl, { width: 88, height: 88 })} alt="" className="size-11 shrink-0 rounded-xl bg-muted object-cover" />
+    )
+  }
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid size-11 shrink-0 place-items-center rounded-xl font-heading text-sm font-bold",
+        live ? "bg-brand-black text-brand-lime" : "bg-muted text-muted-foreground",
+      )}
+    >
+      {initials(r.name)}
+    </span>
+  )
+}
+
+function LiveBadge({ live }: { live: ReturnType<typeof liveState> }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap",
+        live.tone === "live" && "bg-brand-lime text-brand-black",
+        live.tone === "warn" && "bg-amber-100 text-amber-900",
+        live.tone === "off" && "bg-muted text-muted-foreground",
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "size-1.5 rounded-full",
+          live.tone === "live" ? "bg-brand-black" : live.tone === "warn" ? "bg-amber-600" : "bg-muted-foreground",
+        )}
+      />
+      {live.label}
+    </span>
+  )
+}
+
+function Owners({ r }: { r: AdminRestaurantRow }) {
+  return r.owners.length ? (
+    <span className="block truncate">
+      {r.owners.map((o) => `${o.email ?? "unknown"}${o.status === "invited" ? " (invited)" : ""}`).join(", ")}
+    </span>
+  ) : (
+    <Link
+      href={`/super-admin/restaurants/${r.id}?tab=team`}
+      className="relative z-10 inline-flex min-h-11 items-center font-medium text-amber-700 underline-offset-4 hover:underline md:min-h-0"
+    >
+      No owner yet: add one
+    </Link>
+  )
 }
 
 /** Can a guest actually open this restaurant's page right now? */
@@ -107,6 +181,7 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
     if (next.q) p.set("q", next.q)
     if (next.status !== "all") p.set("status", next.status)
     if (next.plan) p.set("plan", next.plan)
+    if (next.sort !== "newest") p.set("sort", next.sort)
     if (next.page > 1) p.set("page", String(next.page))
     return `/super-admin/restaurants${p.size ? `?${p}` : ""}`
   }
@@ -130,6 +205,7 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
         <form method="get" role="search" className="flex gap-2">
           {filter.status !== "all" ? <input type="hidden" name="status" value={filter.status} /> : null}
           {filter.plan ? <input type="hidden" name="plan" value={filter.plan} /> : null}
+          {filter.sort !== "newest" ? <input type="hidden" name="sort" value={filter.sort} /> : null}
           <Input
             type="search"
             name="q"
@@ -196,116 +272,168 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
           body={planView ? "Nothing to follow up on right now." : "Try another search or filter."}
         />
       ) : (
-        <ul className="space-y-3">
-          {rows.map((r) => {
-            const live = liveState(r)
-            const sub = subscriptionLine(r)
-            return (
-              <li key={r.id}>
-                <Card className="py-0">
-                  <CardContent className="grid gap-4 p-5 md:grid-cols-[minmax(0,1fr)_14rem_auto] md:items-center">
-                    {/* Identity */}
-                    <div className="flex min-w-0 items-start gap-3">
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "grid size-11 shrink-0 place-items-center rounded-xl font-heading text-sm font-bold",
-                          live.tone === "live" ? "bg-brand-black text-brand-lime" : "bg-muted text-muted-foreground",
-                        )}
-                      >
-                        {initials(r.name)}
-                      </span>
-                      <div className="min-w-0">
-                        <Link
-                          href={`/super-admin/restaurants/${r.id}`}
-                          className="flex min-h-11 items-center truncate font-heading font-semibold underline-offset-4 hover:underline"
-                        >
-                          {r.name}
-                        </Link>
-                        <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-                          {live.tone === "live" ? (
-                            <a
-                              href={`/b/${r.slug}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
-                            >
-                              /b/{r.slug}
-                              <ExternalLinkIcon className="size-3" aria-hidden />
-                              <span className="sr-only">(opens public page)</span>
-                            </a>
-                          ) : (
-                            <span>/b/{r.slug}</span>
-                          )}
-                          {[r.category, r.city].filter(Boolean).map((x) => (
-                            <span key={x}>· {x}</span>
-                          ))}
-                          <span>· joined {joinedFmt.format(new Date(r.createdAt))}</span>
-                        </p>
-                        <p className="flex min-w-0 items-center gap-1.5 text-sm">
+        <>
+          {filter.plan !== "trial-ending" ? (
+            <nav aria-label="Sort" className="mb-3 flex items-center justify-end gap-1 text-sm">
+              <span className="mr-1 text-muted-foreground">Sort</span>
+              {SORTS.map((s) => (
+                <Link
+                  key={s.key}
+                  href={href({ sort: s.key })}
+                  aria-current={filter.sort === s.key ? "true" : undefined}
+                  className={cn(
+                    "inline-flex min-h-11 items-center rounded-full px-3 font-medium md:min-h-9",
+                    filter.sort === s.key ? "bg-brand-black text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  {s.label}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
+
+          {/* Phones: one card per restaurant. */}
+          <ul className="space-y-3 md:hidden">
+            {rows.map((r) => {
+              const live = liveState(r)
+              const sub = subscriptionLine(r)
+              return (
+                <li key={r.id}>
+                  <Card className="relative gap-3 py-4">
+                    <CardContent className="space-y-3 px-4">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <Avatar r={r} live={live.tone === "live"} />
+                        <div className="min-w-0 flex-1">
+                          {/* The name's ::after makes the whole card open the restaurant. */}
+                          <Link
+                            href={`/super-admin/restaurants/${r.id}`}
+                            className="block truncate font-heading font-semibold after:absolute after:inset-0 after:rounded-2xl after:content-['']"
+                          >
+                            {r.name}
+                          </Link>
+                          <p className="truncate text-sm text-muted-foreground">
+                            {[r.city, r.category].filter(Boolean).join(" · ") || `/b/${r.slug}`}
+                          </p>
+                        </div>
+                        <div className="relative z-10 -mt-1 -mr-2">
+                          <StatusActions restaurantId={r.id} name={r.name} status={r.status} />
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+                        <LiveBadge live={live} />
+                        <span className="font-medium">{sub.title}</span>
+                        {sub.detail ? <span className="text-xs text-muted-foreground">{sub.detail}</span> : null}
+                      </div>
+                      <div className="flex items-center justify-between gap-3 border-t pt-3 text-sm">
+                        <span className="flex min-w-0 items-center gap-1.5">
                           <UserIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                          {r.owners.length ? (
-                            <span className="truncate">
-                              {r.owners
-                                .map((o) => `${o.email ?? "unknown"}${o.status === "invited" ? " (invited)" : ""}`)
-                                .join(", ")}
-                            </span>
-                          ) : (
+                          <Owners r={r} />
+                        </span>
+                        <span className="shrink-0 tabular-nums">
+                          <span className="font-semibold">{r.scans.toLocaleString("en-PK")}</span>
+                          <span className="text-muted-foreground"> scans</span>
+                        </span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </li>
+              )
+            })}
+          </ul>
+
+          {/* Tablets and up: a table. Location and joined date need the width of a desktop. */}
+          <div className="hidden overflow-hidden rounded-2xl border bg-white md:block">
+            <table className="w-full table-fixed text-sm">
+              <colgroup>
+                <col />
+                <col className="hidden w-40 lg:table-column" />
+                <col className="w-52" />
+                <col className="w-32" />
+                <col className="hidden w-28 xl:table-column" />
+                <col className="w-14" />
+              </colgroup>
+              <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-4 py-2.5 font-medium">Restaurant</th>
+                  <th scope="col" className="hidden px-3 py-2.5 font-medium lg:table-cell">Location</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">Page & plan</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-medium">Scans</th>
+                  <th scope="col" className="hidden px-3 py-2.5 font-medium xl:table-cell">Joined</th>
+                  <th scope="col" className="px-2 py-2.5">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const live = liveState(r)
+                  const sub = subscriptionLine(r)
+                  return (
+                    <tr key={r.id} className="relative border-t align-middle transition-colors hover:bg-muted/40">
+                      <td className="px-4 py-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <Avatar r={r} live={live.tone === "live"} />
+                          <div className="min-w-0">
+                            {/* The name's ::after covers the row, so the whole row opens the restaurant. */}
                             <Link
                               href={`/super-admin/restaurants/${r.id}`}
-                              className="inline-flex min-h-11 items-center font-medium text-amber-700 underline-offset-4 hover:underline"
+                              className="block truncate font-heading font-semibold after:absolute after:inset-0 after:content-[''] hover:underline"
                             >
-                              No owner yet — add one
+                              {r.name}
                             </Link>
-                          )}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Guest page + plan */}
-                    <div className="space-y-1.5 md:border-l md:pl-4">
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                          live.tone === "live" && "bg-brand-lime text-brand-black",
-                          live.tone === "warn" && "bg-amber-100 text-amber-900",
-                          live.tone === "off" && "bg-muted text-muted-foreground",
-                        )}
-                      >
-                        <span
-                          aria-hidden
-                          className={cn(
-                            "size-1.5 rounded-full",
-                            live.tone === "live"
-                              ? "bg-brand-black"
-                              : live.tone === "warn"
-                                ? "bg-amber-600"
-                                : "bg-muted-foreground",
-                          )}
-                        />
-                        {live.label}
-                      </span>
-                      <p className="text-sm">
-                        <span className="font-medium">{sub.title}</span>
-                        {sub.detail ? <span className="block text-xs text-muted-foreground">{sub.detail}</span> : null}
-                      </p>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex items-center gap-2 md:justify-end">
-                      <Button asChild variant="outline" className="h-11 bg-white">
-                        <Link href={`/super-admin/restaurants/${r.id}`} aria-label={`Open ${r.name}`}>
-                          Open
-                        </Link>
-                      </Button>
-                      <StatusActions restaurantId={r.id} name={r.name} status={r.status} />
-                    </div>
-                  </CardContent>
-                </Card>
-              </li>
-            )
-          })}
-        </ul>
+                            <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                              {live.tone === "live" ? (
+                                <a
+                                  href={`/b/${r.slug}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="relative z-10 inline-flex shrink-0 items-center gap-0.5 underline-offset-4 hover:text-foreground hover:underline"
+                                >
+                                  /b/{r.slug}
+                                  <ExternalLinkIcon className="size-3" aria-hidden />
+                                  <span className="sr-only">(opens public page)</span>
+                                </a>
+                              ) : (
+                                <span className="shrink-0">/b/{r.slug}</span>
+                              )}
+                              <span aria-hidden>·</span>
+                              <span className="min-w-0">
+                                <Owners r={r} />
+                              </span>
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="hidden px-3 py-3 lg:table-cell">
+                        <span className="block truncate">{r.city ?? <span className="text-muted-foreground">No city</span>}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{r.category ?? "No category"}</span>
+                      </td>
+                      <td className="px-3 py-3">
+                        <LiveBadge live={live} />
+                        <span className="mt-1 block truncate">
+                          <span className="font-medium">{sub.title}</span>
+                          {sub.detail ? <span className="block truncate text-xs text-muted-foreground">{sub.detail}</span> : null}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <span className="block font-semibold tabular-nums">{r.scans.toLocaleString("en-PK")}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{sinceLabel(r.lastScanAt)}</span>
+                      </td>
+                      <td className="hidden px-3 py-3 text-muted-foreground xl:table-cell">
+                        {joinedFmt.format(new Date(r.createdAt))}
+                      </td>
+                      <td className="px-2 py-3 text-right">
+                        <div className="relative z-10 inline-flex">
+                          <StatusActions restaurantId={r.id} name={r.name} status={r.status} />
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {pages > 1 ? (
