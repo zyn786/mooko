@@ -45,6 +45,19 @@ function paidThroughLabel(value: string | null) {
   return d.getUTCFullYear() - new Date().getUTCFullYear() > 50 ? "No expiry" : dateFmt.format(d)
 }
 
+type Row = Awaited<ReturnType<typeof listSubscriptionsForAdmin>>["rows"][number]
+
+/** One "ends" date per row: the trial's end while trialing, otherwise the paid-through date. */
+function endsLabel(s: Row) {
+  if (s.status === "trialing") return s.trialEndsAt ? `Trial ends ${dateFmt.format(new Date(s.trialEndsAt))}` : "Trial"
+  const paid = paidThroughLabel(s.paidThrough)
+  return paid === "—" ? "—" : paid === "No expiry" ? paid : `Paid through ${paid}`
+}
+
+function StatusBadge({ status }: { status: string }) {
+  return <Badge variant={BADGE[status as keyof typeof BADGE] ?? "outline"}>{LABEL[status] ?? status}</Badge>
+}
+
 export default function SubscriptionsPage({ searchParams }: PageProps<"/super-admin/subscriptions">) {
   return (
     <Suspense fallback={<AdminTableSkeleton />}>
@@ -97,93 +110,116 @@ async function Subscriptions({ searchParams }: Pick<PageProps<"/super-admin/subs
           body="Assign a plan from a restaurant's page."
         />
       ) : (
-        <div className="overflow-x-auto rounded-2xl bg-white border">
-          <table className="w-full min-w-[64rem] text-sm">
-            <caption className="sr-only">Subscriptions</caption>
-            <thead className="border-b text-left text-xs tracking-wide text-muted-foreground uppercase">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Restaurant
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Owner
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Registered
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Plan
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Status
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Trial ends
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Last payment
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Paid through
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {rows.map((s) => (
-                <tr key={s.id}>
-                  <td className="px-4 py-3">
-                    {s.restaurant ? (
-                      <Link
-                        href={`/super-admin/restaurants/${s.restaurant.id}?tab=plan`}
-                        className="relative hit-target font-medium underline-offset-4 hover:underline"
-                      >
-                        {s.restaurant.name}
-                      </Link>
-                    ) : (
-                      "—"
-                    )}
-                    {s.notes ? <span className="block max-w-xs truncate text-xs text-muted-foreground">{s.notes}</span> : null}
-                  </td>
-                  <td className="max-w-[14rem] truncate px-4 py-3 text-muted-foreground">{s.ownerEmail ?? "—"}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    {s.restaurant ? dateFmt.format(new Date(s.restaurant.createdAt)) : "—"}
-                  </td>
-                  <td className="px-4 py-3">
-                    {s.plan ? (
-                      <>
-                        {s.plan.name}
-                        <span className="block text-xs text-muted-foreground">
-                          {formatMoney(s.plan.priceMinor)} / {s.plan.billingPeriod}
-                        </span>
-                      </>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge variant={BADGE[s.status as keyof typeof BADGE] ?? "outline"}>{LABEL[s.status] ?? s.status}</Badge>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap">{s.trialEndsAt ? dateFmt.format(new Date(s.trialEndsAt)) : "—"}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    {s.lastPayment ? (
-                      <>
-                        <span className="tabular-nums">{formatMoney(s.lastPayment.amountMinor, s.lastPayment.currency)}</span>
-                        {s.lastPayment.reviewedAt ? (
-                          <span className="block text-xs text-muted-foreground">
-                            {dateFmt.format(new Date(s.lastPayment.reviewedAt))}
-                          </span>
-                        ) : null}
-                      </>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">{paidThroughLabel(s.paidThrough)}</td>
+        <>
+          {/* Phones: one card per subscription; the whole card opens the restaurant's plan tab. */}
+          <ul className="space-y-3 md:hidden">
+            {rows.map((s) => (
+              <li key={s.id} className="relative rounded-2xl border bg-white p-4">
+                <div className="flex items-start justify-between gap-3">
+                  {s.restaurant ? (
+                    <Link
+                      href={`/super-admin/restaurants/${s.restaurant.id}?tab=plan`}
+                      className="min-w-0 font-heading font-semibold break-words after:absolute after:inset-0 after:rounded-2xl after:content-['']"
+                    >
+                      {s.restaurant.name}
+                    </Link>
+                  ) : (
+                    <span className="font-heading font-semibold">Deleted restaurant</span>
+                  )}
+                  <StatusBadge status={s.status} />
+                </div>
+                <p className="mt-1 text-sm">
+                  <span className="font-medium">{s.plan?.name ?? "No plan"}</span>
+                  {s.plan ? (
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {formatMoney(s.plan.priceMinor)} / {s.plan.billingPeriod}
+                    </span>
+                  ) : null}
+                </p>
+                <p className="text-sm text-muted-foreground">{endsLabel(s)}</p>
+                <p className="mt-2 truncate border-t pt-2 text-xs text-muted-foreground">
+                  {s.ownerEmail ?? "No owner"}
+                  {s.lastPayment ? ` · last paid ${formatMoney(s.lastPayment.amountMinor, s.lastPayment.currency)}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+
+          {/* Tablets: four columns. Desktop adds the last payment, wide screens the sign-up date. */}
+          <div className="hidden overflow-hidden rounded-2xl border bg-white md:block">
+            <table className="w-full text-sm">
+              <caption className="sr-only">Subscriptions</caption>
+              <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-4 py-2.5 font-medium">Restaurant</th>
+                  <th scope="col" className="hidden px-3 py-2.5 font-medium xl:table-cell">Registered</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">Plan</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">Status</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">Ends</th>
+                  <th scope="col" className="hidden px-4 py-2.5 text-right font-medium lg:table-cell">Last payment</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {rows.map((s) => (
+                  <tr key={s.id} className="relative border-t transition-colors hover:bg-muted/40">
+                    <td className="max-w-0 px-4 py-3">
+                      {s.restaurant ? (
+                        <Link
+                          href={`/super-admin/restaurants/${s.restaurant.id}?tab=plan`}
+                          className="block truncate font-medium after:absolute after:inset-0 after:content-[''] hover:underline"
+                        >
+                          {s.restaurant.name}
+                        </Link>
+                      ) : (
+                        <span className="font-medium">Deleted restaurant</span>
+                      )}
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {s.ownerEmail ?? "No owner"}
+                        {s.notes ? ` · ${s.notes}` : ""}
+                      </span>
+                    </td>
+                    <td className="hidden px-3 py-3 whitespace-nowrap text-muted-foreground xl:table-cell">
+                      {s.restaurant ? dateFmt.format(new Date(s.restaurant.createdAt)) : "—"}
+                    </td>
+                    <td className="px-3 py-3">
+                      {s.plan ? (
+                        <>
+                          {s.plan.name}
+                          <span className="block text-xs whitespace-nowrap text-muted-foreground">
+                            {formatMoney(s.plan.priceMinor)} / {s.plan.billingPeriod}
+                          </span>
+                        </>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td className="px-3 py-3">
+                      <StatusBadge status={s.status} />
+                    </td>
+                    <td className="px-3 py-3 text-muted-foreground">{endsLabel(s)}</td>
+                    <td className="hidden px-4 py-3 text-right whitespace-nowrap lg:table-cell">
+                      {s.lastPayment ? (
+                        <>
+                          <span className="font-semibold tabular-nums">
+                            {formatMoney(s.lastPayment.amountMinor, s.lastPayment.currency)}
+                          </span>
+                          {s.lastPayment.reviewedAt ? (
+                            <span className="block text-xs text-muted-foreground">
+                              {dateFmt.format(new Date(s.lastPayment.reviewedAt))}
+                            </span>
+                          ) : null}
+                        </>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {pages > 1 ? (

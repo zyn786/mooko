@@ -91,63 +91,77 @@ async function Payments({ searchParams }: Pick<PageProps<"/super-admin/payments"
           body="New submissions from restaurant owners will appear here."
         />
       ) : (
-        <div className="overflow-x-auto rounded-2xl bg-white border">
-          <table className="w-full min-w-[48rem] text-sm">
-            <caption className="sr-only">Payment verification requests</caption>
-            <thead className="border-b text-left text-xs tracking-wide text-muted-foreground uppercase">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Restaurant
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Owner
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Plan
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Amount
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Method
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Reference
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Submitted
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
-                  Status
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {rows.map((p) => (
-                <tr key={p.id}>
-                  <td className="px-4 py-3">
-                    {p.restaurant ? (
-                      <Link href={`/super-admin/payments/${p.id}`} className="font-medium underline-offset-4 hover:underline">
-                        {p.restaurant.name}
-                      </Link>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">{p.owner?.email ?? "—"}</td>
-                  <td className="px-4 py-3">{p.plan?.name ?? "—"}</td>
-                  <td className="px-4 py-3 whitespace-nowrap tabular-nums">{formatMoney(p.amountMinor, p.currency)}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{p.method?.name ?? "—"}</td>
-                  <td className="px-4 py-3 font-mono text-xs">{p.transactionReference}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">{dateFmt.format(new Date(p.submittedAt))}</td>
-                  <td className="px-4 py-3">
-                    <Badge variant={BADGE[p.status as keyof typeof BADGE] ?? "outline"}>{LABEL[p.status] ?? p.status}</Badge>
-                  </td>
+        <>
+          {/* Phones: one card per payment; the whole card opens it. */}
+          <ul className="space-y-3 md:hidden">
+            {rows.map((p) => (
+              <li key={p.id} className="relative rounded-2xl border bg-white p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <Link
+                    href={`/super-admin/payments/${p.id}`}
+                    className="min-w-0 font-heading font-semibold break-words after:absolute after:inset-0 after:rounded-2xl after:content-['']"
+                  >
+                    {p.restaurant?.name ?? "Deleted restaurant"}
+                  </Link>
+                  <Badge variant={BADGE[p.status as keyof typeof BADGE] ?? "outline"}>{LABEL[p.status] ?? p.status}</Badge>
+                </div>
+                <p className="mt-1 font-heading text-xl font-bold tabular-nums">{formatMoney(p.amountMinor, p.currency)}</p>
+                <p className="text-sm text-muted-foreground">
+                  {p.plan?.name ?? "Plan"} · {p.method?.name ?? "Payment"} · {dateFmt.format(new Date(p.submittedAt))}
+                </p>
+                <p className="mt-2 truncate border-t pt-2 text-xs text-muted-foreground">
+                  Ref <span className="font-mono text-foreground">{p.transactionReference}</span>
+                  {p.owner?.email ? ` · ${p.owner.email}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+
+          {/* Tablets: five columns. Desktop adds method and reference. */}
+          <div className="hidden overflow-hidden rounded-2xl border bg-white md:block">
+            <table className="w-full text-sm">
+              <caption className="sr-only">Payment verification requests</caption>
+              <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-4 py-2.5 font-medium">Restaurant</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">Plan</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-medium">Amount</th>
+                  <th scope="col" className="hidden px-3 py-2.5 font-medium lg:table-cell">Method & reference</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">Submitted</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {rows.map((p) => (
+                  <tr key={p.id} className="relative border-t transition-colors hover:bg-muted/40">
+                    <td className="max-w-0 px-4 py-3">
+                      {/* The name's ::after covers the row, so the whole row opens the payment. */}
+                      <Link
+                        href={`/super-admin/payments/${p.id}`}
+                        className="block truncate font-medium after:absolute after:inset-0 after:content-[''] hover:underline"
+                      >
+                        {p.restaurant?.name ?? "Deleted restaurant"}
+                      </Link>
+                      <span className="block truncate text-xs text-muted-foreground">{p.owner?.email ?? "No owner"}</span>
+                    </td>
+                    <td className="px-3 py-3">{p.plan?.name ?? "—"}</td>
+                    <td className="px-3 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
+                      {formatMoney(p.amountMinor, p.currency)}
+                    </td>
+                    <td className="hidden max-w-0 px-3 py-3 lg:table-cell">
+                      <span className="block truncate">{p.method?.name ?? "—"}</span>
+                      <span className="block truncate font-mono text-xs text-muted-foreground">{p.transactionReference}</span>
+                    </td>
+                    <td className="px-3 py-3 whitespace-nowrap text-muted-foreground">{dateFmt.format(new Date(p.submittedAt))}</td>
+                    <td className="px-4 py-3">
+                      <Badge variant={BADGE[p.status as keyof typeof BADGE] ?? "outline"}>{LABEL[p.status] ?? p.status}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {pages > 1 ? (
