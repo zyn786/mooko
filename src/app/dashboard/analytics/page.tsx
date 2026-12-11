@@ -5,6 +5,7 @@ import {
   ArrowRightIcon,
   AtSignIcon,
   CalendarIcon,
+  DownloadIcon,
   EyeIcon,
   MessageSquareHeartIcon,
   NavigationIcon,
@@ -72,6 +73,9 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
   const params = await searchParams
   const range = resolveRange(params, timezone)
   const notice = rangeNotice(params, range)
+  const exportHref = `/api/analytics/export?${
+    range.preset ? `range=${range.preset}` : `from=${range.from}&to=${range.to}`
+  }`
   const prevRange = previousRange(range)
   // Restaurant row, current and previous period in one batch; the previous one only feeds the "vs" badges.
   const [restaurant, data, prev] = await Promise.all([
@@ -121,7 +125,18 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
 
   return (
     <>
-      <PageHeader title="Analytics" description={`${range.label} · times in ${restaurant.timezone}`} />
+      <PageHeader
+        title="Analytics"
+        description={`${range.label} · times in ${restaurant.timezone}`}
+        actions={
+          <Button asChild variant="outline" className="h-11 bg-white">
+            {/* Same range as shown; a plain download link (no JS needed). */}
+            <a href={exportHref} download>
+              <DownloadIcon aria-hidden /> Download CSV
+            </a>
+          </Button>
+        }
+      />
 
       {/* Filters: segmented presets + custom dates, one bar. */}
       <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-2 border lg:flex-row lg:items-center lg:justify-between lg:pr-3">
