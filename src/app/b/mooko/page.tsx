@@ -1,4 +1,3 @@
-import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import { Suspense } from "react"
@@ -17,12 +16,7 @@ import { cldUrl } from "@/lib/cloudinary-url"
  * claim it; this static route wins over /b/[slug]. Styled like a guest page so visitors see
  * what their own page could look like. Content is edited in Super Admin → Mooko page.
  */
-export const metadata: Metadata = {
-  title: "Mooko: your restaurant, one scan away",
-  description:
-    "Digital menu, Wi-Fi, opening hours and private guest feedback behind one QR code or NFC tag. Made for restaurants in Pakistan. 30-day free trial.",
-  alternates: { canonical: "/b/mooko" },
-}
+export { brandMetadata as metadata } from "@/lib/seo/pages"
 
 export default function MookoLinkPage() {
   return (

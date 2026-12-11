@@ -1,6 +1,13 @@
 # Mooko — Project Status
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-12_
+
+> **2026-12-12: link previews (Open Graph).** Static 1200×630 cards for `/`, `/register`,
+> `/pricing`, `/install`, `/privacy`, `/terms`, `/b/mooko` in `public/og/` (copy in
+> `src/lib/og/pages.tsx`; rebuild with `pnpm og:build`, then bump `OG_IMAGE_VERSION` in
+> `src/lib/seo/site.ts`). Page metadata from `src/lib/seo/pages.ts`. `/b/[slug]` gets a
+> generated card (name + QR of the public URL, generic card when not active). Home keeps its
+> own `<link rel="canonical">` with trailing slash. Gates green (typecheck, lint, 225 tests, build).
 
 > **2026-12-10: marketing site rev 4 ("Direction B: editorial")**, see `docs/WEBSITE.md` §0.
 > - Home rebuilt: hero with the animated phone, an NFC mark on "tap" and an interactive

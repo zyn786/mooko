@@ -1,13 +1,8 @@
-import type { Metadata } from "next"
 import Link from "next/link"
 import { AUTH_LINK, AuthShell } from "@/components/auth-shell"
 import { RegisterForm } from "@/features/onboarding/components/register-form"
 
-export const metadata: Metadata = {
-  title: "Register your restaurant",
-  description: "Create your restaurant's Mooko page: digital menu, Wi-Fi, location and private guest feedback.",
-  alternates: { canonical: "/register" },
-}
+export { registerMetadata as metadata } from "@/lib/seo/pages"
 
 /** Registration step 1 (account); the flow itself is unchanged. */
 export default function RegisterPage() {

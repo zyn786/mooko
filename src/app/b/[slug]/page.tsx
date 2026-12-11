@@ -25,27 +25,15 @@ import { getPublicRestaurant, requirePublicRestaurant, type PublicRestaurant } f
 import { SOCIAL_LABELS } from "@/features/public-page/schemas"
 import { cldSrcSet, cldUrl } from "@/lib/cloudinary-url"
 import { formatPhoneForDisplay } from "@/lib/phone"
+import { buildRestaurantMetadata } from "@/lib/seo/restaurant"
 
 export async function generateMetadata({ params }: PageProps<"/b/[slug]">): Promise<Metadata> {
   const { slug } = await params
   const state = await getPublicRestaurant(slug.toLowerCase())
   if (state.kind !== "active") return { title: "Mooko", robots: { index: false } }
   const r = state.restaurant
-  const description = r.description?.slice(0, 160) ?? `${r.name}${r.city ? ` in ${r.city}` : ""} — menu, Wi-Fi and more on Mooko.`
-  const image = r.coverUrl ? cldUrl(r.coverUrl, { width: 1200, height: 630 }) : undefined
-  return {
-    title: r.name,
-    description,
-    alternates: { canonical: `/b/${r.slug}` },
-    // No cover photo: leave `images` out so the default Mooko share image is used.
-    openGraph: {
-      title: r.name,
-      description,
-      type: "website",
-      ...(image ? { images: [{ url: image, width: 1200, height: 630 }] } : {}),
-    },
-    twitter: { card: "summary_large_image", title: r.name, description },
-  }
+  // og:image comes from ./opengraph-image.tsx (name + QR card), so no `images` here.
+  return buildRestaurantMetadata({ slug: r.slug, name: r.name, description: r.description?.slice(0, 160) })
 }
 
 export default function RestaurantPage({ params }: PageProps<"/b/[slug]">) {

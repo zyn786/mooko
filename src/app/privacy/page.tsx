@@ -1,12 +1,7 @@
 import { SUPPORT_EMAIL } from "@/config/site"
-import type { Metadata } from "next"
 import { LegalPage } from "@/components/marketing/legal-page"
 
-export const metadata: Metadata = {
-  title: "Privacy Policy",
-  description: "What Mooko collects, why, and how we protect it.",
-  alternates: { canonical: "/privacy" },
-}
+export { privacyMetadata as metadata } from "@/lib/seo/pages"
 
 const CONTACT = SUPPORT_EMAIL
 

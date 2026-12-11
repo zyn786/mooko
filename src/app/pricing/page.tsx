@@ -1,12 +1,7 @@
-import type { Metadata } from "next"
 import { CtaBand, MarketingShell, PageIntro } from "@/components/marketing/blocks"
 import { BillingExplainer, PlanCards, PricingFaq } from "@/components/marketing/sections"
 
-export const metadata: Metadata = {
-  title: "Pricing",
-  description: "Mooko plans in PKR: Starter, Growth and Chain. 30-day free trial, no setup fee, cancel anytime.",
-  alternates: { canonical: "/pricing" },
-}
+export { pricingMetadata as metadata } from "@/lib/seo/pages"
 
 export default function PricingPage() {
   return (
