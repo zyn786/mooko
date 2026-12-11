@@ -124,21 +124,25 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
 
   const showHours = s.hours && hasAnyHours(r.hours)
   const otherBranches = s.branches ? r.branches.filter((b) => !b.isDefault) : []
+  const hasInfo = Boolean(showHours || contacts.length || otherBranches.length)
 
   return (
-    <article className="mx-auto min-h-dvh max-w-xl bg-surface pb-8 sm:min-h-0 sm:overflow-hidden sm:rounded-3xl sm:border">
+    // Phones: one column (unchanged). Tablets: a wider column. Desktop: the identity card pinned on
+    // the left, everything else on the right. Only md:/lg: classes differ from the phone layout.
+    <article className="mx-auto min-h-dvh max-w-xl bg-surface pb-8 sm:min-h-0 sm:overflow-hidden sm:rounded-3xl sm:border md:max-w-3xl lg:max-w-6xl lg:overflow-visible">
       {/* Fixed overlay; rendered here because it needs the name. The gate script above already ran. */}
       <ScanIntro name={r.name} />
       <Tracker restaurantId={r.id} view="profile_view" />
       <CompactTitleBar name={r.name} menuHref={hasMenu ? menuHref : null} />
 
-      <div className="safe-px space-y-4 pt-4 sm:px-6 sm:pt-6">
-        {/* Dark identity card: cover + status + share, logo, name, meta, description, socials row. */}
+      <div className="safe-px space-y-4 pt-4 sm:px-6 sm:pt-6 md:px-8 md:pt-8 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start xl:grid-cols-[26rem_minmax(0,1fr)] lg:gap-x-8 lg:gap-y-5 lg:space-y-0">
+        {/* Dark identity card: cover + status + share, logo, name, meta, description, socials row.
+            Desktop: spans the right column's rows and stays in view while it scrolls. */}
         <header
           id="profile-header"
-          className="rise overflow-hidden rounded-3xl bg-brand-black bg-[radial-gradient(120%_60%_at_50%_100%,#1c1c1c_0%,#111111_65%)] text-white shadow-[0_18px_40px_-20px_rgb(0_0_0/0.6)] ring-1 ring-white/10"
+          className="rise overflow-hidden rounded-3xl bg-brand-black bg-[radial-gradient(120%_60%_at_50%_100%,#1c1c1c_0%,#111111_65%)] text-white shadow-[0_18px_40px_-20px_rgb(0_0_0/0.6)] ring-1 ring-white/10 lg:sticky lg:top-6 lg:row-span-4"
         >
-          <div className="relative h-48 overflow-hidden bg-brand-black sm:h-56">
+          <div className="relative h-48 overflow-hidden bg-brand-black sm:h-56 md:h-72 lg:h-56">
             <Cover r={r} />
             <div
               aria-hidden
@@ -166,7 +170,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
             <div className="flex items-end gap-3.5">
               <LogoBadge r={r} />
               <div className="min-w-0 flex-1 pb-0.5">
-                <h1 className="line-clamp-2 font-heading text-[1.625rem] leading-[1.1] font-bold tracking-[-0.025em] text-balance">
+                <h1 className="line-clamp-2 font-heading text-[1.625rem] leading-[1.1] font-bold tracking-[-0.025em] text-balance md:text-[2rem] lg:text-[1.75rem]">
                   {r.name}
                 </h1>
                 <MetaLine r={r} />
@@ -189,6 +193,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
               thumbs={thumbs}
               dishCount={items.length}
               categoryCount={(menu?.categories ?? []).filter((c) => c.items.length > 0).length}
+              className="lg:col-start-2"
             />
             <SwipeNav left={menuHref} />
           </>
@@ -197,7 +202,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
         {dock.length ? (
           <nav
             aria-label="Quick actions"
-            className="rise [--i:2] flex justify-center rounded-2xl border bg-white px-1 py-3.5"
+            className="rise [--i:2] flex justify-center rounded-2xl border bg-white px-1 py-3.5 lg:col-start-2"
           >
             {dock}
           </nav>
@@ -208,9 +213,11 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
             menuHref={menuHref}
             categoryOf={new Map((menu?.categories ?? []).flatMap((c) => c.items.map((i) => [i.id, c.name] as const)))}
           /> : null}
-      </div>
 
-      <div className="safe-px mt-6 space-y-2.5 sm:px-6">
+        {/* Hours, contact, branches. Phones: pt-2 + the 16px gap above = the 24px this always had.
+            Tablets and up: two cards side by side. */}
+        {hasInfo ? (
+        <div className="space-y-2.5 pt-2 md:grid md:grid-cols-2 md:items-start md:gap-2.5 md:space-y-0 lg:col-start-2 lg:grid-cols-1 lg:pt-0 xl:grid-cols-2">
         {showHours ? (
           <InfoAccordion
             icon={<ClockIcon />}
@@ -258,6 +265,8 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
             </ul>
           </InfoAccordion>
         ) : null}
+        </div>
+        ) : null}
       </div>
 
       <footer className="mt-8 text-center text-xs text-muted-foreground">
@@ -297,7 +306,7 @@ function MetaLine({ r }: { r: PublicRestaurant }) {
 }
 
 const SOCIAL_BUTTON =
-  "pressable grid h-11 min-w-11 flex-1 snap-start place-items-center overflow-hidden rounded-xl bg-white/[0.07] text-white/85 ring-1 ring-white/[0.12] transition-colors hover:bg-brand-lime hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-lime"
+  "pressable grid h-11 min-w-11 flex-1 snap-start place-items-center overflow-hidden rounded-xl bg-white/[0.07] text-white/85 ring-1 ring-white/[0.12] transition-colors hover:bg-brand-lime hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-lime md:w-16 md:flex-none lg:w-auto lg:flex-1"
 
 /**
  * All socials as equal 44px icon buttons on one line (5 fit at 320px, 6 at 390px); scrolls
@@ -339,7 +348,7 @@ function FeaturedMenu({
   categoryOf: Map<string, string>
 }) {
   return (
-    <section aria-labelledby="featured-heading" className="rise [--i:3] space-y-2.5">
+    <section aria-labelledby="featured-heading" className="rise [--i:3] space-y-2.5 lg:col-start-2">
       <div className="flex items-center justify-between gap-2">
         <h2 id="featured-heading" className="font-heading text-[1.0625rem] font-bold tracking-[-0.015em]">
           Featured menu
@@ -352,10 +361,11 @@ function FeaturedMenu({
           <ArrowRightIcon className="size-4" aria-hidden />
         </Link>
       </div>
-      {/* Same card as the menu page's Featured carousel (menu-browser.tsx), as links to the menu. */}
-      <ul className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 no-scrollbar overflow-x-auto overscroll-x-contain px-5 sm:-mx-6 sm:scroll-px-6 sm:px-6">
+      {/* Same card as the menu page's Featured carousel (menu-browser.tsx), as links to the menu.
+          Phones: a swipe row. Tablets and up: a two-column grid, every card fully visible. */}
+      <ul className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 no-scrollbar overflow-x-auto overscroll-x-contain px-5 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0">
         {items.map((item) => (
-          <li key={item.id} className="w-[78%] shrink-0 snap-start sm:w-[60%]">
+          <li key={item.id} className="w-[78%] shrink-0 snap-start sm:w-[60%] md:w-auto">
             <Link
               href={menuHref}
               className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-white text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-muted/60"
@@ -458,8 +468,8 @@ function Cover({ r }: { r: PublicRestaurant }) {
     // eslint-disable-next-line @next/next/no-img-element -- Cloudinary does resizing/format; responsive srcset below
     <img
       src={cldUrl(r.coverUrl, { width: 800, height: 400 })}
-      srcSet={cldSrcSet(r.coverUrl, [480, 800, 1200], 0.5)}
-      sizes="(min-width: 640px) 576px, 100vw"
+      srcSet={cldSrcSet(r.coverUrl, [480, 800, 1200, 1600], 0.5)}
+      sizes="(min-width: 1280px) 416px, (min-width: 1024px) 352px, (min-width: 768px) 704px, (min-width: 640px) 576px, 100vw"
       alt=""
       fetchPriority="high"
       className={`settle size-full object-cover contrast-[1.04] saturate-[1.05] ${COVER_FADE}`}
@@ -510,7 +520,7 @@ function initials(name: string) {
 
 function ProfileSkeleton() {
   return (
-    <div className="mx-auto max-w-xl sm:overflow-hidden sm:rounded-3xl sm:border" aria-busy="true" aria-label="Loading">
+    <div className="mx-auto max-w-xl sm:overflow-hidden sm:rounded-3xl sm:border md:max-w-3xl lg:max-w-6xl" aria-busy="true" aria-label="Loading">
       <div className="flex flex-col gap-4 px-5 pt-4 pb-10">
         <Skeleton className="h-96 w-full rounded-3xl" />
         <Skeleton className="h-24 w-full rounded-2xl" />

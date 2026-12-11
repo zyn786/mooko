@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useMemo, useSyncExternalStore } from "react"
+import { cn } from "cn"
 
 // part-of-day greeting + short line
 const PARTS = [
@@ -42,12 +43,15 @@ export function MenuHero({
   thumbs = [],
   dishCount,
   categoryCount,
+  className,
 }: {
   timezone: string
   menuHref: string
   thumbs?: string[]
   dishCount: number
   categoryCount: number
+  /** Placement only (e.g. grid column on wide screens). */
+  className?: string
 }) {
   const minute = useSyncExternalStore(subscribeMinute, minuteSnapshot, serverSnapshot)
   const s = useMemo(() => {
@@ -59,7 +63,7 @@ export function MenuHero({
   const more = Math.max(0, dishCount - shown.length)
 
   return (
-    <section aria-label="Menu" className="rise [--i:1]">
+    <section aria-label="Menu" className={cn("rise [--i:1]", className)}>
       <Link
         href={menuHref}
         className="group pressable relative block overflow-hidden rounded-2xl bg-brand-lime bg-linear-to-b from-[#D6FA66] to-brand-lime text-brand-black ring-1 ring-black/10 ring-inset hover:from-brand-lime hover:to-brand-lime-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
