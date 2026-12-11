@@ -16,6 +16,7 @@ import {
 import { OffscreenPause } from "@/components/marketing/offscreen-pause"
 import { SiteIntro } from "@/components/marketing/site-intro"
 import { StickyCta } from "@/components/marketing/sticky-cta"
+import { StandaloneRedirect } from "@/components/pwa/standalone-redirect"
 import { TAGLINE } from "@/config/site"
 
 export const metadata: Metadata = {
@@ -28,6 +29,7 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <MarketingShell after={<StickyCta />}>
+      <StandaloneRedirect />
       <SiteIntro />
       <OffscreenPause />
       <Hero />

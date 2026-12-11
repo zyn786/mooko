@@ -69,11 +69,16 @@ heavily rate limited, so sign-up codes will not reach real owners.
 
 ## 2. Environment variables
 
+Search indexing does not depend on these: `robots.txt`, `sitemap.xml` and canonical links use
+`SITE_URL` (`src/config/site.ts`, `https://www.mooko.app`). robots.txt allows crawling only on
+that host and sends `Disallow: /` everywhere else (staging, previews, localhost). `mooko.app`
+redirects to `www.mooko.app` with a permanent (308) Vercel domain redirect.
+
 Set these in Vercel (Production). Values marked secret must **never** start with `NEXT_PUBLIC_`.
 
 | Variable                               | Secret | Where it comes from                                                   |
 | -------------------------------------- | :----: | --------------------------------------------------------------------- |
-| `NEXT_PUBLIC_APP_URL`                  |        | `https://mooko.app`                                                   |
+| `NEXT_PUBLIC_APP_URL`                  |        | `https://www.mooko.app` (must be `https://`: it sets the Secure flag on auth cookies and is the base of QR, email and sign-in links) |
 | `NEXT_PUBLIC_SUPABASE_URL`             |        | Production project → Settings → API                                   |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |        | Production project → API keys (`sb_publishable_…`)                    |
 | `SUPABASE_SERVICE_ROLE_KEY`            |  yes   | Production project → API keys (secret key)                            |

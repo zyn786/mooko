@@ -2,6 +2,13 @@
 export const TAGLINE = "One tap. Everything connected."
 
 /**
+ * Canonical public origin for search engines: canonical links, robots.txt and sitemap.xml.
+ * mooko.app redirects here (Vercel domain redirect). Fixed on purpose: a wrong
+ * NEXT_PUBLIC_APP_URL (e.g. http://) once made production serve "Disallow: /" (2026-12-11).
+ */
+export const SITE_URL = "https://www.mooko.app"
+
+/**
  * Live demo guest page for the marketing site ("Try the live demo", demo card QR code).
  * TODO(owner): set to the demo page URL, e.g. "https://mooko.app/b/<demo-slug>".
  * While null, every demo button and the demo card are hidden.

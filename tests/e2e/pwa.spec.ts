@@ -23,7 +23,7 @@ test("manifest is installable and every icon has the declared size", async ({ re
   expect(m).toMatchObject({
     name: "Mooko",
     short_name: "Mooko",
-    start_url: "/",
+    start_url: "/dashboard",
     scope: "/",
     display: "standalone",
     theme_color: "#111111",

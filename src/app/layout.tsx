@@ -4,8 +4,7 @@ import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker"
 import { NavMarker } from "@/components/nav-marker"
 import { PageTransition } from "@/components/page-transition-root"
 import { Toaster } from "@/components/ui/sonner"
-import { appUrl } from "@/config/env"
-import { TAGLINE } from "@/config/site"
+import { SITE_URL, TAGLINE } from "@/config/site"
 import "./globals.css"
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" })
@@ -26,7 +25,10 @@ const jakarta = Plus_Jakarta_Sans({
 })
 
 export const metadata: Metadata = {
-  metadataBase: new URL(appUrl),
+  metadataBase: new URL(SITE_URL),
+  // "./" = each page's own path on the canonical host (query strings dropped). Pages that set
+  // their own canonical (/pricing, /b/[slug], /b/[slug]/menu, /b/mooko) override this.
+  alternates: { canonical: "./" },
   title: { default: `Mooko — ${TAGLINE}`, template: "%s · Mooko" },
   description:
     "Mooko gives cafés and restaurants one beautiful digital profile — menu, Wi-Fi, reviews and feedback — behind a single QR code or NFC tap.",

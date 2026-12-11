@@ -8,7 +8,9 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Mooko",
     short_name: "Mooko",
     description: `${TAGLINE} Your restaurant's menu, Wi-Fi, reviews and feedback.`,
-    start_url: "/",
+    // The installed app is for restaurant teams: open the dashboard (signed out → /login).
+    // id stays "/" so existing installs are updated, not duplicated.
+    start_url: "/dashboard",
     scope: "/",
     display: "standalone",
     theme_color: "#111111",
