@@ -1,6 +1,7 @@
 import "server-only"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
+import { parsePlanUsage } from "@/features/subscriptions/limits"
 import { monthlyCounts, monthlyRevenuePkr, percentChange, pktMonthStart, revenuePeriodStarts, sumRevenuePkr } from "./revenue"
 import type { Database, Json } from "@/types/database"
 
@@ -322,10 +323,13 @@ export async function getAuditLog(
   return { rows, total: count ?? 0, pageSize: size }
 }
 
+/**
+ * What every tab of a restaurant's admin page needs (header, plan badge, owner). Each tab loads
+ * its own extra data with the getAdminRestaurant* helpers below, so a tab never waits for another.
+ */
 export async function getRestaurantDetailForAdmin(id: string) {
   const supabase = await createClient()
-  const since = new Date(Date.now() - 30 * 86_400_000).toISOString()
-  const [restaurant, team, branches, subscriptions, plans, menuItems, codes, feedback30, scans30, audit] = await Promise.all([
+  const [restaurant, team, branches, subscriptions, plans, menuItems, codes] = await Promise.all([
     supabase.from("restaurants").select("*, category:business_categories(name)").eq("id", id).maybeSingle(),
     supabase
       .from("restaurant_members")
@@ -347,14 +351,6 @@ export async function getRestaurantDetailForAdmin(id: string) {
     supabase.from("plans").select("id, name, is_active, limits").order("sort_order"),
     supabase.from("menu_items").select("id", { count: "exact", head: true }).eq("restaurant_id", id),
     supabase.from("access_points").select("id", { count: "exact", head: true }).eq("restaurant_id", id),
-    supabase.from("feedback").select("id", { count: "exact", head: true }).eq("restaurant_id", id).gte("created_at", since),
-    supabase
-      .from("engagement_events")
-      .select("id", { count: "exact", head: true })
-      .eq("restaurant_id", id)
-      .eq("type", "scan")
-      .gte("created_at", since),
-    getAuditLog({ restaurantId: id, pageSize: 15 }),
   ])
   if (restaurant.error) throw new Error(`Failed to load restaurant: ${restaurant.error.message}`)
   if (!restaurant.data) return null
@@ -367,11 +363,75 @@ export async function getRestaurantDetailForAdmin(id: string) {
     counts: {
       menuItems: menuItems.count ?? 0,
       accessPoints: codes.count ?? 0,
-      feedback30: feedback30.count ?? 0,
-      scans30: scans30.count ?? 0,
     },
-    audit: audit.rows,
   }
+}
+
+/** Profile tab: social links and Wi-Fi networks. The password column is never selected (not even encrypted). */
+export async function getAdminRestaurantProfile(id: string) {
+  const supabase = await createClient()
+  const [socials, wifi] = await Promise.all([
+    supabase.from("restaurant_social_links").select("platform, url").eq("restaurant_id", id).order("sort_order"),
+    supabase
+      .from("restaurant_wifi")
+      .select("id, ssid, security, is_visible, branch:restaurant_branches(name)")
+      .eq("restaurant_id", id),
+  ])
+  if (socials.error) throw new Error(`Failed to load social links: ${socials.error.message}`)
+  if (wifi.error) throw new Error(`Failed to load Wi-Fi: ${wifi.error.message}`)
+  return {
+    socials: socials.data ?? [],
+    wifi: (wifi.data ?? []).map((w) => ({
+      id: w.id,
+      ssid: w.ssid,
+      security: w.security,
+      isVisible: w.is_visible,
+      // "nopass" = open network; WPA/WEP networks have a password.
+      hasPassword: w.security !== "nopass",
+      branch: w.branch?.name ?? null,
+    })),
+  }
+}
+
+/** QR codes & NFC tags with lifetime scans, newest first. */
+export async function getAdminRestaurantCodes(id: string) {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("access_points")
+    .select("id, label, kind, code, is_active, scan_count, last_scanned_at, created_at, branch:restaurant_branches(name)")
+    .eq("restaurant_id", id)
+    .order("created_at", { ascending: false })
+  if (error) throw new Error(`Failed to load codes: ${error.message}`)
+  return (data ?? []).map((c) => ({
+    id: c.id,
+    label: c.label,
+    kind: c.kind,
+    code: c.code,
+    isActive: c.is_active,
+    scans: c.scan_count,
+    lastScannedAt: c.last_scanned_at,
+    createdAt: c.created_at,
+    branch: c.branch?.name ?? null,
+  }))
+}
+
+/** Plan tab: usage against the plan's limits and every payment the restaurant submitted. */
+export async function getAdminRestaurantBilling(id: string) {
+  const supabase = await createClient()
+  const [usage, payments] = await Promise.all([
+    supabase.rpc("plan_usage", { p_restaurant: id }),
+    supabase
+      .from("subscription_payments")
+      .select(
+        "id, status, amount_minor, currency, billing_interval, payment_date, submitted_at, reviewed_at, transaction_reference, plan:plans(name), method:payment_methods(name)",
+      )
+      .eq("restaurant_id", id)
+      .order("submitted_at", { ascending: false })
+      .limit(50),
+  ])
+  if (usage.error) throw new Error(`Failed to load plan usage: ${usage.error.message}`)
+  if (payments.error) throw new Error(`Failed to load payments: ${payments.error.message}`)
+  return { usage: parsePlanUsage(usage.data), payments: payments.data ?? [] }
 }
 
 export const SUBSCRIPTION_STATUSES = ["trialing", "active", "past_due", "suspended", "cancelled", "expired"] as const

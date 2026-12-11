@@ -1,5 +1,6 @@
 "use client"
 
+import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
@@ -7,6 +8,7 @@ import {
   InboxIcon,
   LinkIcon,
   LayoutDashboardIcon,
+  MenuIcon,
   ReceiptTextIcon,
   ScrollTextIcon,
   ShieldCheckIcon,
@@ -15,6 +17,8 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "cn"
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 // Customers are hidden until V2 (D20).
 // `also`: other routes that belong to the same entry (shown as tabs on those pages).
@@ -55,60 +59,116 @@ const matches = (pathname: string, href: string) => pathname === href || pathnam
 const isActive = (pathname: string, href: string, also: string[] = []) =>
   href === "/super-admin" ? pathname === href : [href, ...also].some((h) => matches(pathname, h))
 
-/** Desktop sidebar (dark) or the mobile tab strip. */
-export function AdminNav({ variant = "tabs" }: { variant?: "sidebar" | "tabs" }) {
+/** Grouped links on black: the desktop sidebar and the phone drawer share it. */
+function GroupedLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
+  return (
+    <nav aria-label="Super Admin" className="space-y-6">
+      {GROUPS.map((group) => (
+        <div key={group.label}>
+          <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-white/60 uppercase">{group.label}</p>
+          <ul className="space-y-0.5">
+            {group.links.map(({ href, label, icon: Icon, also }) => {
+              const active = isActive(pathname, href, also)
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "pressable flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium",
+                      active ? "bg-brand-lime text-brand-black" : "text-white/75 hover:bg-white/10 hover:text-white",
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden />
+                    {label}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  )
+}
 
-  if (variant === "sidebar") {
-    return (
-      <nav aria-label="Super Admin" className="space-y-6">
-        {GROUPS.map((group) => (
-          <div key={group.label}>
-            <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-white/60 uppercase">{group.label}</p>
-            <ul className="space-y-0.5">
-              {group.links.map(({ href, label, icon: Icon, also }) => {
-                const active = isActive(pathname, href, also)
-                return (
-                  <li key={href}>
+/** Desktop (≥1024px): full sidebar. */
+export function AdminNav() {
+  return <GroupedLinks />
+}
+
+/** Tablets (768–1023px): icon rail with a tooltip per link; groups split by hairlines. */
+export function AdminRail() {
+  const pathname = usePathname()
+  return (
+    <nav aria-label="Super Admin" className="flex flex-col items-center gap-3">
+      {GROUPS.map((group, i) => (
+        <ul key={group.label} className={cn("flex flex-col items-center gap-1", i > 0 && "border-t border-white/10 pt-3")}>
+          {group.links.map(({ href, label, icon: Icon, also }) => {
+            const active = isActive(pathname, href, also)
+            return (
+              <li key={href}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
                     <Link
                       href={href}
+                      aria-label={label}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "pressable flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium",
+                        "pressable grid size-11 place-items-center rounded-xl",
                         active ? "bg-brand-lime text-brand-black" : "text-white/75 hover:bg-white/10 hover:text-white",
                       )}
                     >
-                      <Icon className="size-4" aria-hidden />
-                      {label}
+                      <Icon className="size-5" aria-hidden />
                     </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
-    )
-  }
-
-  return (
-    <nav aria-label="Super Admin" className="no-scrollbar -mx-1 mb-6 flex gap-1 overflow-x-auto border-b px-1 lg:hidden">
-      {GROUPS.flatMap((g) => g.links).map((l) => {
-        const active = isActive(pathname, l.href, l.also)
-        return (
-          <Link
-            key={l.href}
-            href={l.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "-mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium whitespace-nowrap",
-              active ? "border-brand-black text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {l.label}
-          </Link>
-        )
-      })}
+                  </TooltipTrigger>
+                  <TooltipContent side="right">{label}</TooltipContent>
+                </Tooltip>
+              </li>
+            )
+          })}
+        </ul>
+      ))}
     </nav>
+  )
+}
+
+/** Phones (<768px): menu button opening a dark drawer with search, the grouped links and the footer. */
+export function AdminDrawer({ header, footer }: { header?: ReactNode; footer?: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <button
+          type="button"
+          aria-label="Open menu"
+          className="pressable grid size-11 place-items-center rounded-xl text-white hover:bg-white/10"
+        >
+          <MenuIcon className="size-5" aria-hidden />
+        </button>
+      </SheetTrigger>
+      <SheetContent
+        side="left"
+        // The search form navigates away: close the drawer on submit, like on a link tap.
+        onSubmit={close}
+        className="w-[min(20rem,85vw)] gap-0 overflow-y-auto border-white/10 bg-brand-black p-0 text-white [&>button]:text-white"
+      >
+        <SheetHeader className="space-y-4 border-b border-white/10 p-4">
+          <SheetTitle className="sr-only">Super Admin menu</SheetTitle>
+          {header}
+        </SheetHeader>
+        <div className="flex-1 p-3">
+          <GroupedLinks onNavigate={close} />
+        </div>
+        {footer ? (
+          <div className="border-t border-white/10 p-3" onClick={(e) => (e.target as Element).closest("a[href]") && close()}>
+            {footer}
+          </div>
+        ) : null}
+      </SheetContent>
+    </Sheet>
   )
 }
