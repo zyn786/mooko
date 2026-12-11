@@ -74,7 +74,7 @@ export function AuthShell({
           {step ? (
             <div className="mb-6">
               <p className="text-[13px] font-semibold text-muted-foreground tabular-nums">
-                Step {step[0]} of {step[1]}
+                {`Step ${step[0]} of ${step[1]}`}
               </p>
               <div aria-hidden className="mt-2 flex gap-1.5">
                 {Array.from({ length: step[1] }, (_, i) => (
