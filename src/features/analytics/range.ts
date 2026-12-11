@@ -86,3 +86,19 @@ export function resolveRange(
   const preset: Preset = (PRESETS as readonly number[]).includes(raw) ? (raw as Preset) : 30
   return { from: addDays(today, -(preset - 1)), to: today, days: preset, preset, label: `Last ${preset} days` }
 }
+
+/**
+ * Explains why the range shown differs from the custom dates asked for, or null when it doesn't
+ * (resolveRange silently falls back or clamps, which reads as "the button did nothing").
+ */
+export function rangeNotice(params: Record<string, string | string[] | undefined>, range: DateRange): string | null {
+  const { from, to } = params
+  if (typeof from !== "string" && typeof to !== "string") return null
+  if (range.preset !== null) {
+    return `Those dates didn't work ("From" must be on or before "To"), so this shows the ${range.label.toLowerCase()}.`
+  }
+  if (range.from !== from || range.to !== to) {
+    return `Showing ${range.label}: a range can't go past today or cover more than ${MAX_SPAN_DAYS} days.`
+  }
+  return null
+}

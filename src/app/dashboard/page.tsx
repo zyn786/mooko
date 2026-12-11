@@ -80,7 +80,12 @@ async function Overview() {
     getMenuForDashboard(restaurantId),
     getBranches(restaurantId),
     getFeedbackSummary(restaurantId),
-    getFeedbackPage(restaurantId, { status: "all", rating: "all", sort: "newest", page: 1, q: "" }),
+    // Only the 3 newest, without guest contact details (the card shows rating, date and comment).
+    getFeedbackPage(
+      restaurantId,
+      { status: "all", rating: "all", sort: "newest", page: 1, q: "" },
+      { includeContact: false, pageSize: 3 },
+    ),
     getEntitlement(restaurantId),
     // Billing rows are owner-only under RLS.
     isOwner ? getBillingData(restaurantId) : Promise.resolve(null),
@@ -90,7 +95,7 @@ async function Overview() {
   ])
   if (!restaurant) return <ForbiddenState />
   const menuItems = menu.categories.reduce((sum, c) => sum + c.items.length, 0)
-  const recent = latest.entries.slice(0, 3)
+  const recent = latest.entries
 
   const steps = [
     { done: Boolean(restaurant.logo_url), label: "Upload your logo", href: "/dashboard/profile" },
@@ -122,7 +127,7 @@ async function Overview() {
   // Visitors are counted per day, so summing daily rows equals the 7-day analytics total.
   const lastWeek = month.series.slice(-7)
   const stats = (["visitors", "scans", "menu_view", "feedback"] as const).map((key) => ({
-    label: key === "feedback" ? "Feedbacks" : METRICS[key].label,
+    label: key === "feedback" ? "Feedback" : METRICS[key].label,
     value: lastWeek.reduce((sum, d) => sum + d[key], 0),
     definition: METRICS[key].definition,
   }))

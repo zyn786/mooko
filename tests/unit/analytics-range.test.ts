@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { addDays, eachDay, percentChange, previousRange, resolveRange, todayIn } from "@/features/analytics/range"
+import {
+  addDays,
+  eachDay,
+  percentChange,
+  previousRange,
+  rangeNotice,
+  resolveRange,
+  todayIn,
+} from "@/features/analytics/range"
 
 const TZ = "Asia/Karachi"
 // 2026-12-01T20:00Z is already 2 Dec in Karachi (UTC+5).
@@ -75,5 +83,24 @@ describe("percentChange", () => {
     expect(percentChange(5, 10)).toBe(-50)
     expect(percentChange(10, 10)).toBe(0)
     expect(percentChange(3, 0)).toBeNull()
+  })
+})
+
+describe("rangeNotice", () => {
+  const notice = (params: Record<string, string>) => rangeNotice(params, resolveRange(params, TZ, NOW))
+
+  it("stays quiet for presets and for custom dates used as asked", () => {
+    expect(notice({})).toBeNull()
+    expect(notice({ range: "7" })).toBeNull()
+    expect(notice({ from: "2026-11-01", to: "2026-11-10" })).toBeNull()
+  })
+
+  it("explains the fallback when From is after To", () => {
+    expect(notice({ from: "2026-11-10", to: "2026-11-01" })).toMatch(/must be on or before.*last 30 days/)
+  })
+
+  it("explains a clamped range", () => {
+    expect(notice({ from: "2026-11-01", to: "2026-12-31" })).toMatch(/can't go past today/)
+    expect(notice({ from: "2024-01-01", to: "2026-12-01" })).toMatch(/366 days/)
   })
 })

@@ -25,6 +25,7 @@ import { FilterMenu } from "@/features/feedback/components/filter-menu"
 import { FEEDBACK_PAGE_SIZE, getFeedbackPage, getFeedbackSummary } from "@/features/feedback/queries"
 import { feedbackFilterSchema, type FeedbackFilter } from "@/features/feedback/schemas"
 import { getRestaurantAccess } from "@/features/restaurants/context"
+import { getEntitlement } from "@/lib/subscriptions/entitlement"
 import { FeedbackSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Feedback" }
@@ -99,12 +100,14 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
 
   const filter = feedbackFilterSchema.parse(await searchParams)
   const restaurant = access.active.restaurant
-  const [{ entries, total }, summary] = await Promise.all([
+  const [{ entries, total }, summary, entitlement] = await Promise.all([
     getFeedbackPage(restaurant.id, filter, { includeContact: !readOnly }),
     getFeedbackSummary(restaurant.id),
+    getEntitlement(restaurant.id),
   ])
   const pages = Math.max(1, Math.ceil(total / FEEDBACK_PAGE_SIZE))
-  const live = restaurant.status === "active" && restaurant.isPublished
+  // Same rule guests hit (see the dashboard home): otherwise the form opens "temporarily unavailable".
+  const live = restaurant.status === "active" && restaurant.isPublished && entitlement === "active"
 
   return (
     <>

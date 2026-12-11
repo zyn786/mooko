@@ -35,6 +35,8 @@ export const setStatusSchema = z.object({
 export const adminListFilterSchema = z.object({
   q: z.string().max(60).catch(""),
   status: z.enum([...RESTAURANT_STATUSES, "all"]).catch("all"),
+  /** Plan views opened from the overview cards ("no plan", "trial ends within 7 days"). */
+  plan: z.enum(["none", "trial-ending"]).nullable().catch(null),
   page: z.coerce.number().int().min(1).max(1000).catch(1),
 })
 

@@ -32,7 +32,7 @@ const PHOTO_URL_TTL_SECONDS = 60 * 60
 export async function getFeedbackPage(
   restaurantId: string,
   filter: FeedbackFilter,
-  { includeContact = true }: { includeContact?: boolean } = {},
+  { includeContact = true, pageSize = FEEDBACK_PAGE_SIZE }: { includeContact?: boolean; pageSize?: number } = {},
 ) {
   const supabase = await createClient()
   // Staff views never load guest contact details (not even into the server response).
@@ -51,8 +51,8 @@ export async function getFeedbackPage(
   if (filter.sort === "lowest") query = query.order("overall_rating").order("created_at", { ascending: false })
   else query = query.order("created_at", { ascending: filter.sort === "oldest" })
 
-  const from = (filter.page - 1) * FEEDBACK_PAGE_SIZE
-  const { data, error, count } = await query.range(from, from + FEEDBACK_PAGE_SIZE - 1)
+  const from = (filter.page - 1) * pageSize
+  const { data, error, count } = await query.range(from, from + pageSize - 1)
   if (error) throw new Error(`Failed to load feedback: ${error.message}`)
 
   type Row = {

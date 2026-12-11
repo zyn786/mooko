@@ -253,16 +253,16 @@ async function Overview() {
           count={o.trialsEndingSoon}
           label="Trials ending in 7 days"
           hint="Good moment to check in before their page goes offline."
-          href="/super-admin/subscriptions"
-          cta="See subscriptions"
+          href="/super-admin/restaurants?plan=trial-ending"
+          cta="See these restaurants"
         />
         <ActionCard
           icon={CircleOffIcon}
           count={o.noPlan}
           label="Restaurants without a plan"
           hint="Trial or subscription ended; their public links redirect home."
-          href="/super-admin/subscriptions"
-          cta="See subscriptions"
+          href="/super-admin/restaurants?plan=none"
+          cta="See these restaurants"
         />
       </section>
 
@@ -286,7 +286,7 @@ async function Overview() {
             label="Trial conversion"
             value={o.trialConversion}
             suffix="%"
-            definition="Restaurants on an active paid subscription ÷ all restaurants."
+            definition="Paying restaurants ÷ restaurants past their free trial (paying, past due or without a plan). Archived and free accounts are left out."
           />
           <StatTile
             label="Payments approved / rejected"

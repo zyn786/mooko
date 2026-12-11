@@ -1,7 +1,16 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, PlusIcon, SearchIcon, StoreIcon, UserIcon } from "lucide-react"
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ExternalLinkIcon,
+  PlusIcon,
+  SearchIcon,
+  StoreIcon,
+  UserIcon,
+  XIcon,
+} from "lucide-react"
 import { cn } from "cn"
 import { EmptyState, PageHeader } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
@@ -23,6 +32,19 @@ export const metadata: Metadata = { title: "Restaurants" }
 const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" })
 const joinedFmt = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "Asia/Karachi" })
 const DAY_MS = 86_400_000
+
+const PLAN_VIEWS = {
+  "trial-ending": {
+    title: "Trials ending in 7 days",
+    hint: "soonest first",
+    empty: "No trials end in the next 7 days",
+  },
+  none: {
+    title: "Without a plan",
+    hint: "trial or subscription ended; public links redirect home",
+    empty: "Every restaurant has a plan",
+  },
+} as const
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -84,9 +106,11 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
     const p = new URLSearchParams()
     if (next.q) p.set("q", next.q)
     if (next.status !== "all") p.set("status", next.status)
+    if (next.plan) p.set("plan", next.plan)
     if (next.page > 1) p.set("page", String(next.page))
     return `/super-admin/restaurants${p.size ? `?${p}` : ""}`
   }
+  const planView = filter.plan ? PLAN_VIEWS[filter.plan] : null
 
   return (
     <>
@@ -105,6 +129,7 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
       <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <form method="get" role="search" className="flex gap-2">
           {filter.status !== "all" ? <input type="hidden" name="status" value={filter.status} /> : null}
+          {filter.plan ? <input type="hidden" name="plan" value={filter.plan} /> : null}
           <Input
             type="search"
             name="q"
@@ -119,11 +144,12 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
         </form>
         <nav aria-label="Filter by status" className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
           {tabs.map((s) => {
-            const active = filter.status === s
+            // Tab counts are per status only, so a tab leaves any plan view.
+            const active = filter.status === s && !filter.plan
             return (
               <Link
                 key={s}
-                href={href({ status: s })}
+                href={href({ status: s, plan: null })}
                 aria-current={active ? "true" : undefined}
                 className={cn(
                   "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border pr-2 pl-4 text-sm font-medium capitalize whitespace-nowrap",
@@ -145,11 +171,29 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
         </nav>
       </div>
 
+      {planView ? (
+        <div
+          role="status"
+          className="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border bg-white py-2 pr-2 pl-4 text-sm"
+        >
+          <span>
+            <span className="font-semibold">{planView.title}</span>
+            <span className="text-muted-foreground"> · {planView.hint}</span>
+          </span>
+          <Link
+            href={href({ plan: null })}
+            className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 font-medium hover:bg-muted"
+          >
+            <XIcon className="size-4" aria-hidden /> Show all
+          </Link>
+        </div>
+      ) : null}
+
       {rows.length === 0 ? (
         <EmptyState
           icon={<StoreIcon className="size-5" aria-hidden />}
-          title="No restaurants found"
-          body="Try another search or filter."
+          title={planView ? planView.empty : "No restaurants found"}
+          body={planView ? "Nothing to follow up on right now." : "Try another search or filter."}
         />
       ) : (
         <ul className="space-y-3">

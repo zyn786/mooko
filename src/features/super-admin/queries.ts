@@ -51,17 +51,34 @@ export async function countRestaurantsByStatus() {
 
 export const ADMIN_PAGE_SIZE = 25
 
-export async function listRestaurantsForAdmin(opts: { q?: string; status?: RestaurantStatus | "all"; page?: number } = {}) {
+/** Plan views linked from the overview's "needs attention" cards. */
+export type AdminPlanFilter = "none" | "trial-ending"
+
+/** Trials that end within the next 7 days (the overview card and the list filter share this window). */
+const TRIAL_ENDING_DAYS = 7
+
+export async function listRestaurantsForAdmin(
+  opts: { q?: string; status?: RestaurantStatus | "all"; plan?: AdminPlanFilter | null; page?: number } = {},
+) {
   const supabase = await createClient()
   const page = Math.max(1, opts.page ?? 1)
   let query = supabase
     .from("restaurants")
     .select(
-      "id, name, slug, status, is_published, city, created_at, category:business_categories(name), members:restaurant_members(role, status, profile:profiles!restaurant_members_user_id_fkey(email)), subscriptions:restaurant_subscriptions(status, trial_ends_at, current_period_end, plan:plans(name))",
+      // `current` exists only for the "no plan" anti-join below.
+      "id, name, slug, status, is_published, city, created_at, category:business_categories(name), members:restaurant_members(role, status, profile:profiles!restaurant_members_user_id_fkey(email)), subscriptions:restaurant_subscriptions(status, trial_ends_at, current_period_end, plan:plans(name)), current:restaurant_subscriptions(id)",
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
   if (opts.status && opts.status !== "all") query = query.eq("status", opts.status)
+  if (opts.plan === "none") {
+    // Anti-join: restaurants with no trialing/active/past_due subscription. Archived ones are left out.
+    query = query.in("current.status", CURRENT_SUB).is("current", null).neq("status", "archived")
+  } else if (opts.plan === "trial-ending") {
+    const ids = await trialEndingRestaurantIds(supabase)
+    if (!ids.length) return { rows: [], total: 0 }
+    query = query.in("id", ids)
+  }
   const q = opts.q?.trim()
   if (q) {
     // Escape PostgREST filter metacharacters; search name or slug.
@@ -99,7 +116,22 @@ export async function listRestaurantsForAdmin(opts: { q?: string; status?: Resta
       entitled: isEntitled(subscription, now),
     }
   })
+  // Soonest-ending trial first (the list is short: at most a week of trials).
+  if (opts.plan === "trial-ending") {
+    rows.sort((a, b) => (a.subscription?.endsAt ?? "").localeCompare(b.subscription?.endsAt ?? ""))
+  }
   return { rows, total: count ?? 0 }
+}
+
+async function trialEndingRestaurantIds(supabase: Awaited<ReturnType<typeof createClient>>, now = new Date()) {
+  const { data, error } = await supabase
+    .from("restaurant_subscriptions")
+    .select("restaurant_id")
+    .eq("status", "trialing")
+    .gt("trial_ends_at", now.toISOString())
+    .lte("trial_ends_at", new Date(now.getTime() + TRIAL_ENDING_DAYS * 86_400_000).toISOString())
+  if (error) throw new Error(`Failed to load ending trials: ${error.message}`)
+  return [...new Set((data ?? []).map((s) => s.restaurant_id))]
 }
 
 export async function getPlatformOverview() {
@@ -120,7 +152,7 @@ export async function getPlatformOverview() {
   const subs = () => supabase.from("restaurant_subscriptions").select("id", head)
   const pays = () => supabase.from("subscription_payments").select("id", head)
   const approvedPay = () => pays().eq("status", "approved")
-  const weekAhead = new Date(now.getTime() + 7 * 86_400_000).toISOString()
+  const weekAhead = new Date(now.getTime() + TRIAL_ENDING_DAYS * 86_400_000).toISOString()
   const [
     total,
     active,
@@ -163,7 +195,7 @@ export async function getPlatformOverview() {
   const { monthStart, yearStart } = revenuePeriodStarts(now)
   const trendStart = pktMonthStart(now, 5)
   const windowStart = trendStart < yearStart ? trendStart : yearStart
-  const [revenueRows, paidActive, prevViews, prevScans, prevFeedback, branches, signups] = await Promise.all([
+  const [revenueRows, paidActive, prevViews, prevScans, prevFeedback, branches, signups, noPlan] = await Promise.all([
     supabase
       .from("subscription_payments")
       .select("amount_minor, currency, reviewed_at")
@@ -175,7 +207,19 @@ export async function getPlatformOverview() {
     n(supabase.from("feedback").select("id", head).gte("created_at", prevSince).lt("created_at", since)),
     n(supabase.from("restaurant_branches").select("id", head).eq("is_active", true)),
     supabase.from("restaurants").select("created_at").gte("created_at", trendStart.toISOString()),
+    // Same anti-join as the "No plan" list filter, so the card's count matches the list it opens.
+    n(
+      supabase
+        .from("restaurants")
+        .select("id, current:restaurant_subscriptions(id)", head)
+        .in("current.status", CURRENT_SUB)
+        .is("current", null)
+        .neq("status", "archived"),
+    ),
   ])
+  // Conversion = paying ÷ restaurants past their free trial (paying, past due or without a plan).
+  // Restaurants still on trial, archived ones and free/comp accounts (no price) are left out.
+  const pastTrial = paidActive + pastDue + noPlan
   if (revenueRows.error) throw new Error(`Failed to load revenue: ${revenueRows.error.message}`)
   if (signups.error) throw new Error(`Failed to load registrations: ${signups.error.message}`)
   const rows = revenueRows.data ?? []
@@ -205,12 +249,11 @@ export async function getPlatformOverview() {
     paymentsPending,
     paymentsApproved,
     paymentsRejected,
-    // At most one current (trialing/active/past_due) subscription per restaurant
-    // (restaurant_subscriptions_current_uq), so this counts restaurants, not history rows.
-    noPlan: Math.max(0, total - trialing - subActive - pastDue),
+    noPlan,
     revenueMonth,
     revenueYear,
-    trialConversion: total > 0 ? Math.round((paidActive / total) * 100) : 0,
+    /** null until some restaurant has finished its trial. */
+    trialConversion: pastTrial > 0 ? Math.round((paidActive / pastTrial) * 100) : null,
     recent: recent.rows,
   }
 }

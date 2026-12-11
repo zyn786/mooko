@@ -28,7 +28,15 @@ import { RatingBars } from "@/features/analytics/components/rating-bars"
 import { StatTile } from "@/features/analytics/components/stat-tile"
 import { EVENT_METRICS, METRICS, type EventMetric } from "@/features/analytics/metrics"
 import { getAnalytics } from "@/features/analytics/queries"
-import { formatDay, percentChange, PRESETS, previousRange, resolveRange, todayIn } from "@/features/analytics/range"
+import {
+  formatDay,
+  percentChange,
+  PRESETS,
+  previousRange,
+  rangeNotice,
+  resolveRange,
+  todayIn,
+} from "@/features/analytics/range"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getRestaurant } from "@/features/restaurants/queries"
 import { AnalyticsSkeleton } from "@/components/dashboard/page-skeletons"
@@ -61,7 +69,9 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
   if (access.kind === "forbidden") return <ForbiddenState />
 
   const { id, timezone } = access.active.restaurant
-  const range = resolveRange(await searchParams, timezone)
+  const params = await searchParams
+  const range = resolveRange(params, timezone)
+  const notice = rangeNotice(params, range)
   const prevRange = previousRange(range)
   // Restaurant row, current and previous period in one batch; the previous one only feeds the "vs" badges.
   const [restaurant, data, prev] = await Promise.all([
@@ -101,8 +111,8 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
     menuShare !== null
       ? {
           icon: UtensilsIcon,
-          title: "Menu views per 100 page views",
-          body: `${Math.min(menuShare, 999)}`,
+          title: "Menu opens",
+          body: `${Math.min(menuShare, 999)} per 100 page views`,
         }
       : null,
   ].filter((x) => x !== null)
@@ -160,6 +170,11 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
           </Button>
         </form>
       </div>
+      {notice ? (
+        <p role="status" className="-mt-3 mb-6 text-sm text-muted-foreground">
+          {notice}
+        </p>
+      ) : null}
 
       <section aria-label="Totals" className="rise grid grid-cols-2 gap-3 md:grid-cols-3 [--i:1]">
         <StatTile

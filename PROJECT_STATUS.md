@@ -8,6 +8,13 @@ _Last updated: 2026-12-12_
 > `src/lib/seo/site.ts`). Page metadata from `src/lib/seo/pages.ts`. `/b/[slug]` gets a
 > generated card (name + QR of the public URL, generic card when not active). Home keeps its
 > own `<link rel="canonical">` with trailing slash. Gates green (typecheck, lint, 225 tests, build).
+>
+> **2026-12-12: dashboard fixes.** Super Admin: trial conversion is now paying ÷ restaurants past
+> their trial (was ÷ all restaurants); "Trials ending in 7 days" and "Restaurants without a plan"
+> open Restaurants filtered by `?plan=trial-ending|none` (before: an unfiltered Subscriptions list
+> that couldn't show plan-less restaurants). Owner: Feedback form button hidden when the plan has
+> lapsed; Analytics explains a rejected or clamped custom range; Home loads 3 feedback rows
+> without contact details. Open (owner to decide): "Mark all as read", CSV export.
 
 > **2026-12-10: marketing site rev 4 ("Direction B: editorial")**, see `docs/WEBSITE.md` §0.
 > - Home rebuilt: hero with the animated phone, an NFC mark on "tap" and an interactive
