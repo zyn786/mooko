@@ -15,7 +15,7 @@ import {
   XIcon,
 } from "lucide-react"
 import { cn } from "cn"
-import { EmptyState, ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { EmptyState, ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -25,12 +25,13 @@ import { FilterMenu } from "@/features/feedback/components/filter-menu"
 import { FEEDBACK_PAGE_SIZE, getFeedbackPage, getFeedbackSummary } from "@/features/feedback/queries"
 import { feedbackFilterSchema, type FeedbackFilter } from "@/features/feedback/schemas"
 import { getRestaurantAccess } from "@/features/restaurants/context"
+import { FeedbackSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Feedback" }
 
 export default function FeedbackInboxPage({ searchParams }: PageProps<"/dashboard/feedback">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<FeedbackSkeleton />}>
       <Inbox searchParams={searchParams} />
     </Suspense>
   )

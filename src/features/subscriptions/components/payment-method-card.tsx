@@ -122,7 +122,8 @@ export function PaymentMethodCard({ method }: { method: AdminPaymentMethod }) {
               <span className="text-xs text-muted-foreground">{method.payments} payment(s) use this method</span>
             ) : null}
             <Button type="submit" className="ml-auto h-11" disabled={pending}>
-              {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : isNew ? <PlusIcon aria-hidden /> : null}
+              {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
+              {isNew ? <PlusIcon aria-hidden /> : null}
               {isNew ? "Add method" : "Save"}
             </Button>
             {!isNew ? (

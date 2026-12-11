@@ -5,6 +5,7 @@ import { LegalPage } from "@/components/marketing/legal-page"
 export const metadata: Metadata = {
   title: "Terms of Service",
   description: "The rules for using Mooko.",
+  alternates: { canonical: "/terms" },
 }
 
 const CONTACT = SUPPORT_EMAIL

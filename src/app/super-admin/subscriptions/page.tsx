@@ -4,13 +4,14 @@ import { Suspense } from "react"
 import { ChevronLeftIcon, ChevronRightIcon, CreditCardIcon } from "lucide-react"
 import { z } from "zod"
 import { cn } from "cn"
-import { EmptyState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { EmptyState, PageHeader } from "@/components/dashboard/page-states"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { AdminSectionTabs } from "@/features/super-admin/components/section-tabs"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { ADMIN_PAGE_SIZE, listSubscriptionsForAdmin, SUBSCRIPTION_STATUSES } from "@/features/super-admin/queries"
 import { formatMoney } from "@/lib/money"
+import { AdminTableSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Subscriptions" }
 
@@ -46,7 +47,7 @@ function paidThroughLabel(value: string | null) {
 
 export default function SubscriptionsPage({ searchParams }: PageProps<"/super-admin/subscriptions">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<AdminTableSkeleton />}>
       <Subscriptions searchParams={searchParams} />
     </Suspense>
   )

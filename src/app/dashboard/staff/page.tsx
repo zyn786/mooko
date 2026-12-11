@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { SettingsBack } from "@/components/dashboard/settings-back"
 import { getBranches } from "@/features/branches/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
@@ -9,12 +9,13 @@ import { getPlanUsage } from "@/features/subscriptions/queries"
 import { InviteDialog } from "@/features/team/components/invite-dialog"
 import { TeamList } from "@/features/team/components/team-list"
 import { getTeam } from "@/features/team/queries"
+import { TeamListSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Team" }
 
 export default function TeamPage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<TeamListSkeleton />}>
       <Team />
     </Suspense>
   )

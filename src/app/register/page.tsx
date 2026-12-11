@@ -6,6 +6,7 @@ import { RegisterForm } from "@/features/onboarding/components/register-form"
 export const metadata: Metadata = {
   title: "Register your restaurant",
   description: "Create your restaurant's Mooko page: digital menu, Wi-Fi, location and private guest feedback.",
+  alternates: { canonical: "/register" },
 }
 
 /** Registration step 1 (account); the flow itself is unchanged. */

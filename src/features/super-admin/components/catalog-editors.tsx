@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { cn } from "cn"
 import { FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
+import { StableText } from "@/components/ui/stable-text"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -224,10 +225,11 @@ export function CategoryRow({ category, onSaved }: { category: Category; onSaved
         </FormField>
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <Switch checked={isActive} onCheckedChange={setIsActive} aria-label={`${name || "New category"} active`} />
-          {isActive ? "Shown" : "Hidden"}
+          <StableText value={isActive ? "Shown" : "Hidden"} options={["Shown", "Hidden"]} className="justify-items-start" />
         </label>
         <Button type="button" className="h-11" onClick={save} disabled={pending}>
-          {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : isNew ? <PlusIcon aria-hidden /> : null}
+          {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
+          {isNew ? <PlusIcon aria-hidden /> : null}
           {isNew ? "Add category" : "Save"}
         </Button>
       </CardContent>

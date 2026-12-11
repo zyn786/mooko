@@ -3,7 +3,7 @@ import { createHash } from "node:crypto"
 import { Suspense } from "react"
 import { ExternalLinkIcon } from "lucide-react"
 import { LivePreview } from "@/components/dashboard/live-preview"
-import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { AvailabilityBoard } from "@/features/menu/components/availability-board"
 import { MenuEditor } from "@/features/menu/components/menu-editor"
@@ -13,12 +13,13 @@ import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getRestaurant } from "@/features/restaurants/queries"
 import { PlanLimitNotice } from "@/features/subscriptions/components/plan-limit-notice"
 import { getPlanUsage } from "@/features/subscriptions/queries"
+import { MenuEditorSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Digital menu" }
 
 export default function MenuPage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<MenuEditorSkeleton />}>
       <MenuContent />
     </Suspense>
   )

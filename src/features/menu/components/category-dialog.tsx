@@ -304,16 +304,11 @@ export function CategoryDialog({
               className="h-12 w-full disabled:opacity-40 max-sm:rounded-xl max-sm:border-[1.5px] max-sm:border-brand-black max-sm:bg-brand-lime max-sm:font-bold max-sm:text-brand-black max-sm:hover:bg-brand-lime/80 sm:h-11 sm:w-auto"
               disabled={pending || !name.trim() || duplicate}
               aria-busy={pending || undefined}
+              data-busy-overlay=""
             >
-              {pending ? (
-                <>
-                  <Loader2Icon className="animate-spin" aria-hidden /> {category ? "Saving…" : "Adding…"}
-                </>
-              ) : category ? (
-                "Save category"
-              ) : (
-                "Add category"
-              )}
+              {/* Spinner over the unchanged label, so the button (and Cancel) don't shift. */}
+              {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
+              {category ? "Save category" : "Add category"}
             </Button>
           </DialogFooter>
         </form>

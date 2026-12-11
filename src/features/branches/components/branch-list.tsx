@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { StableText } from "@/components/ui/stable-text"
 import { Card, CardContent } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
 import { deleteBranch, setBranchActive } from "@/features/restaurants/actions"
@@ -108,7 +109,7 @@ export function BranchList({
                       onCheckedChange={(v) => toggle(branch, v)}
                       aria-label={`${branch.name} active`}
                     />
-                    <span>{branch.isActive ? "Active" : "Inactive"}</span>
+                    <StableText value={branch.isActive ? "Active" : "Inactive"} options={["Active", "Inactive"]} className="justify-items-start" />
                   </label>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>

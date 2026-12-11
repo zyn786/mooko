@@ -6,6 +6,7 @@ import { CheckIcon, CopyIcon, Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { describedBy, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
+import { StableText } from "@/components/ui/stable-text"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -72,7 +73,7 @@ export function CreateRestaurantForm({ categories }: { categories: { id: string;
                   }}
                 >
                   {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-                  {copied ? "Copied" : "Copy"}
+                  <StableText value={copied ? "Copied" : "Copy"} options={["Copy", "Copied"]} />
                 </Button>
               </div>
             </>

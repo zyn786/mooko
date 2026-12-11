@@ -3,7 +3,7 @@ import Link from "next/link"
 import { Suspense } from "react"
 import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, PlusIcon, SearchIcon, StoreIcon, UserIcon } from "lucide-react"
 import { cn } from "cn"
-import { EmptyState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { EmptyState, PageHeader } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -16,6 +16,7 @@ import {
   type AdminRestaurantRow,
 } from "@/features/super-admin/queries"
 import { adminListFilterSchema } from "@/features/super-admin/schemas"
+import { AdminCardListSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Restaurants" }
 
@@ -62,7 +63,7 @@ function subscriptionLine(r: AdminRestaurantRow): { title: string; detail?: stri
 
 export default function RestaurantsAdminPage({ searchParams }: PageProps<"/super-admin/restaurants">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<AdminCardListSkeleton action search />}>
       <List searchParams={searchParams} />
     </Suspense>
   )

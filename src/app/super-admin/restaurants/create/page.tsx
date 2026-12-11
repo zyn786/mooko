@@ -1,15 +1,16 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import { PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { PageHeader } from "@/components/dashboard/page-states"
 import { getBusinessCategories } from "@/features/restaurants/queries"
 import { CreateRestaurantForm } from "@/features/super-admin/components/create-restaurant-form"
 import { getAdminGate } from "@/features/super-admin/guard"
+import { AdminFormsSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "New restaurant" }
 
 export default function CreateRestaurantPage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<AdminFormsSkeleton narrow />}>
       <Create />
     </Suspense>
   )

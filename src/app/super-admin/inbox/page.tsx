@@ -13,12 +13,13 @@ import {
 } from "lucide-react"
 import { z } from "zod"
 import { cn } from "cn"
-import { EmptyState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { EmptyState, PageHeader } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { ContactStatusButton } from "@/features/super-admin/components/contact-actions"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { ADMIN_PAGE_SIZE, countContactRequests, listContactRequests } from "@/features/super-admin/queries"
 import { formatPhoneForDisplay } from "@/lib/phone"
+import { AdminCardListSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Inbox" }
 
@@ -42,7 +43,7 @@ function initials(name: string) {
 
 export default function InboxPage({ searchParams }: PageProps<"/super-admin/inbox">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<AdminCardListSkeleton tall />}>
       <Inbox searchParams={searchParams} />
     </Suspense>
   )

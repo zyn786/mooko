@@ -2,17 +2,18 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
 import { ArrowLeftIcon, QrCodeIcon } from "lucide-react"
-import { EmptyState, ForbiddenState, NoRestaurantState, PAGE_TITLE, PageSkeleton } from "@/components/dashboard/page-states"
+import { EmptyState, ForbiddenState, NoRestaurantState, PAGE_TITLE } from "@/components/dashboard/page-states"
 import { PrintButton } from "@/components/dashboard/print-button"
 import { Button } from "@/components/ui/button"
 import { getAccessPoints } from "@/features/access-points/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
+import { QrPrintSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Print QR codes" }
 
 export default function PrintQrPage({ searchParams }: PageProps<"/dashboard/qr/print">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<QrPrintSkeleton />}>
       <PrintSheet searchParams={searchParams} />
     </Suspense>
   )

@@ -5,6 +5,7 @@ import { CheckIcon, CopyIcon, MapPinIcon, NavigationIcon } from "lucide-react"
 
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
+import { StableText } from "@/components/ui/stable-text"
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import type { OpeningHours } from "../hours-core"
 import { ActionTile } from "./action-tile"
@@ -80,7 +81,7 @@ export function DirectionsSheet({
                     )}
                   >
                     {copied ? <CheckIcon className="size-3.5" aria-hidden /> : <CopyIcon className="size-3.5" aria-hidden />}
-                    {copied ? "Copied" : "Copy"}
+                    <StableText value={copied ? "Copied" : "Copy"} options={["Copy", "Copied"]} />
                     <span className="sr-only"> address</span>
                   </button>
                 </div>

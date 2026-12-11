@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { PlusIcon } from "lucide-react"
-import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { SettingsBack } from "@/components/dashboard/settings-back"
 import { Button } from "@/components/ui/button"
 import { BranchDialog } from "@/features/branches/components/branch-dialog"
@@ -10,12 +10,13 @@ import { getBranchStaffCounts, getBranches } from "@/features/branches/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { PlanLimitNotice } from "@/features/subscriptions/components/plan-limit-notice"
 import { getPlanUsage } from "@/features/subscriptions/queries"
+import { TeamListSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Branches" }
 
 export default function BranchesPage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<TeamListSkeleton grid />}>
       <Branches />
     </Suspense>
   )

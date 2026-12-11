@@ -88,6 +88,8 @@ const nextConfig: NextConfig = {
       })),
       // Mini-game removed from V1 (2026-12-04); shared links land on the guest page.
       { source: "/b/:slug/play", destination: "/b/:slug", permanent: true },
+      // Next also serves the home page at /index: never a duplicate, always 301 to the root.
+      { source: "/index", destination: "/", statusCode: 301 },
     ]
   },
   async headers() {

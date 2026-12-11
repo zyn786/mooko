@@ -19,7 +19,7 @@ import {
 } from "lucide-react"
 import { z } from "zod"
 import { cn } from "cn"
-import { PAGE_TITLE, PageSkeleton } from "@/components/dashboard/page-states"
+import { PAGE_TITLE } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { StatTile } from "@/features/analytics/components/stat-tile"
@@ -33,6 +33,7 @@ import {
 import { StatusActions } from "@/features/super-admin/components/status-actions"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { getRestaurantDetailForAdmin } from "@/features/super-admin/queries"
+import { AdminRestaurantSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Restaurant" }
 
@@ -49,7 +50,7 @@ const tabSchema = z.enum(["overview", "team", "plan", "activity"]).catch("overvi
 
 export default function RestaurantAdminDetail({ params, searchParams }: PageProps<"/super-admin/restaurants/[id]">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<AdminRestaurantSkeleton />}>
       <Detail params={params} searchParams={searchParams} />
     </Suspense>
   )

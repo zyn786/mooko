@@ -17,7 +17,7 @@ import { OffscreenPause } from "@/components/marketing/offscreen-pause"
 import { SiteIntro } from "@/components/marketing/site-intro"
 import { StickyCta } from "@/components/marketing/sticky-cta"
 import { StandaloneRedirect } from "@/components/pwa/standalone-redirect"
-import { TAGLINE } from "@/config/site"
+import { SITE_URL, TAGLINE } from "@/config/site"
 
 export const metadata: Metadata = {
   title: { absolute: `Mooko · ${TAGLINE}` },
@@ -29,6 +29,9 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <MarketingShell after={<StickyCta />}>
+      {/* Canonical with the trailing slash, https://www.mooko.app/. Not via metadata.alternates:
+          Next turns a root canonical into the bare origin. React hoists this <link> into <head>. */}
+      <link rel="canonical" href={`${SITE_URL}/`} />
       <StandaloneRedirect />
       <SiteIntro />
       <OffscreenPause />

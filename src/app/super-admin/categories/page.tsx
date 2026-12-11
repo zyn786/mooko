@@ -1,15 +1,16 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import { PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { PageHeader } from "@/components/dashboard/page-states"
 import { CategoryList, CategoryRow } from "@/features/super-admin/components/catalog-editors"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { listCategoriesForAdmin } from "@/features/super-admin/queries"
+import { AdminFormsSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Categories" }
 
 export default function CategoriesPage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<AdminFormsSkeleton />}>
       <Content />
     </Suspense>
   )

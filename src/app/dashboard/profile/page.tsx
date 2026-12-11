@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import { z } from "zod"
 import { LivePreview } from "@/components/dashboard/live-preview"
-import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { SettingsBack } from "@/components/dashboard/settings-back"
 import { HoursForm } from "@/features/public-page/components/hours-form"
 import { SectionsForm } from "@/features/public-page/components/sections-form"
@@ -18,6 +18,7 @@ import { PublishCard } from "@/features/restaurants/components/publish-card"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getBusinessCategories, getRestaurant } from "@/features/restaurants/queries"
 import { PROFILE_SECTIONS } from "@/features/restaurants/schemas"
+import { ProfileEditorSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Restaurant profile" }
 
@@ -25,7 +26,7 @@ const tabSchema = z.enum(PROFILE_SECTIONS)
 
 export default function ProfilePage({ searchParams }: PageProps<"/dashboard/profile">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<ProfileEditorSkeleton />}>
       <Profile searchParams={searchParams} />
     </Suspense>
   )

@@ -4,11 +4,12 @@ import { Suspense } from "react"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { cn } from "cn"
 import { z } from "zod"
-import { PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { PageHeader } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { AuditTable } from "@/features/super-admin/components/audit-table"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { getAuditLog } from "@/features/super-admin/queries"
+import { AdminFeedSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Audit log" }
 
@@ -36,7 +37,7 @@ const filterSchema = z.object({
 
 export default function AuditLogPage({ searchParams }: PageProps<"/super-admin/audit-logs">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<AdminFeedSkeleton />}>
       <Content searchParams={searchParams} />
     </Suspense>
   )

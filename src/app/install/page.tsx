@@ -5,6 +5,7 @@ import { InstallButton } from "./install-button"
 export const metadata: Metadata = {
   title: "Install Mooko",
   description: "Add Mooko to your phone's home screen on iPhone or Android. No app store needed.",
+  alternates: { canonical: "/install" },
 }
 
 function Steps({ title, steps }: { title: string; steps: string[] }) {

@@ -13,10 +13,11 @@ import {
   UsersIcon,
   type LucideIcon,
 } from "lucide-react"
-import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { InstallCard } from "@/components/pwa/install-card"
 import type { MemberRole } from "@/features/restaurants/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
+import { SettingsHubSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Settings" }
 
@@ -74,7 +75,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" />
-      <Suspense fallback={<PageSkeleton />}>
+      <Suspense fallback={<SettingsHubSkeleton />}>
         <Hub />
       </Suspense>
     </>

@@ -1,10 +1,10 @@
 /*
  * Hero phone (owner brief 2026-12-10, Direction B): the real guest profile layout at a 390px
  * design width, scaled by 0.805 into a 314×600 screen. One 16s CSS loop:
- *   0–13.5% A lime curtain: a "Table 4" card lands, its NFC waves ripple (the tap), "Welcome to
- *          Lantern Lane Café" rises and an "opening" bar fills; then the curtain lifts off the top while
- *          the page blocks rise in and the
- *          cover settles 1.14 → 1. At 96–100% the curtain rises back from the bottom (no flash).
+ *   0–14%  Black intro like the real guest scan: "Welcome to" on top, "Lantern Lane Café" letters
+ *          rise, a lime line draws; the text drifts out and the black screen shrinks into the black
+ *          header card (same colour and corners), whose content then rises in while the cover
+ *          settles 1.14 → 1 (owner 2026-12-11). At 95–100% it fades back in full-screen.
  *   ~25%   tap on the Wi-Fi quick action (tile flashes tint)
  *   29–49% Wi-Fi bottom sheet, Copy password pressed ~37%, "Password copied" toast
  *   ~60%   tap on "Explore the menu" (card presses to .97)
@@ -73,60 +73,37 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  /* Lime, like a Mooko table card under a café light (owner: no plain black screen). */
-  background:
-    radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.45), transparent 60%),
-    linear-gradient(to bottom, #d6fa66, #c7f36b);
-  color: #111;
+  gap: 14px;
+  padding-inline: 28px;
+  /* Black, the same surface as the header card it becomes (owner 2026-12-11). */
+  background: radial-gradient(120% 60% at 50% 100%, #1c1c1c 0%, #111 65%);
+  color: #fff;
   text-align: center;
   /* Hidden by default (reduced motion hides it anyway); the loop morphs it into the header card. */
   opacity: 0;
 }
-.hp-intro-card {
-  position: relative;
-  width: 168px;
-  padding: 16px 14px 14px;
-  border-radius: 22px;
-  background: #fff;
-  box-shadow:
-    0 0 0 1px rgb(17 17 17 / 0.08),
-    0 22px 40px -22px rgb(17 17 17 / 0.45);
-  rotate: -3deg;
-}
-.hp-intro-tap {
-  position: absolute;
-  top: 46%;
-  left: 50%;
-  width: 44px;
-  height: 44px;
-  margin: -22px 0 0 -22px;
-  border-radius: 999px;
-  background: rgb(17 17 17 / 0.22);
-  box-shadow:
-    0 0 0 6px rgb(255 255 255 / 0.7),
-    0 10px 24px -8px rgb(17 17 17 / 0.5);
-  opacity: 0;
-  pointer-events: none;
-}
-.hp-intro-waves {
-  position: absolute;
-  top: -30px;
-  right: -26px;
-  width: 52px;
-  height: 52px;
-  rotate: 38deg;
-  fill: none;
-  stroke: #111;
-  stroke-width: 2.6;
-  stroke-linecap: round;
+.hp-intro-welcome {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: rgb(255 255 255 / 0.7);
 }
 .hp-intro-name {
   font-family: var(--font-heading);
-  font-size: 46px;
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  font-size: 50px;
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+.hp-intro-line {
+  display: block;
+  width: 72px;
+  height: 4px;
+  border-radius: 4px;
+  background: #c7f36b;
+  transform: scaleX(0);
 }
 .hp-word {
   display: block;
@@ -194,26 +171,14 @@
   .hp-intro > * {
     animation: hp-intro-in var(--hp-loop) var(--hp-ease) infinite;
   }
-  .hp-intro-card {
+  /* Name leaves a beat after "Welcome to", the line last: a short cascade upward. */
+  .hp-intro-name {
+    animation-name: hp-intro-in-name;
+  }
+  .hp-intro-line {
     animation:
-      hp-intro-in var(--hp-loop) var(--hp-ease) infinite,
-      hp-card var(--hp-loop) var(--hp-ease) infinite;
-  }
-  .hp-intro-waves path {
-    animation: hp-wave var(--hp-loop) linear infinite;
-  }
-  .hp-intro-waves path:nth-child(2) {
-    animation-delay: 90ms;
-  }
-  .hp-intro-waves path:nth-child(3) {
-    animation-delay: 180ms;
-  }
-  .hp-intro-tap {
-    animation: hp-intro-tap var(--hp-loop) var(--hp-ease) infinite;
-  }
-  .hp-intro-fill {
-    transform-origin: 0 50%;
-    animation: hp-fill var(--hp-loop) var(--hp-ease) infinite;
+      hp-intro-in-line var(--hp-loop) var(--hp-ease) infinite,
+      hp-line var(--hp-loop) var(--hp-ease) infinite;
   }
   .hp-letter {
     animation: hp-letter var(--hp-loop) var(--hp-ease) infinite;
@@ -233,6 +198,17 @@
   .hp-profile > :first-child > :nth-child(n + 4),
   .hp-profile > :first-child ~ * {
     animation-delay: 210ms;
+  }
+  /* The header card is already in place when the intro shrinks onto it (no rise), so the two
+     blacks meet exactly; only its contents fade up inside it. */
+  .hp-profile > :first-child > :first-child {
+    animation: none;
+  }
+  .hp-profile > :first-child > :first-child > * {
+    animation: hp-card-in var(--hp-loop) var(--hp-ease) infinite;
+  }
+  .hp-profile > :first-child > :first-child > :nth-child(2) {
+    animation-delay: 90ms;
   }
   /* The menu card keeps its own press animation; it rises via `translate`, which composes. */
   .hp-profile > :first-child > .hp-menu-card {
@@ -304,112 +280,99 @@
   background: #4ade80;
 }
 
-/* Seamless hand-off: the lime screen holds 0–9%, the card and name fall away, then the screen
-   shrinks into the lime "Explore the menu" card (same colour, same 16px corners) and melts into
-   it, so the intro becomes part of the page instead of wiping off it. At 95–100% it fades back in
-   full-screen for the next loop. Insets are in the 390×745 canvas: menu card 20px sides, top
-   ~396px, bottom ~504px. */
+/* Seamless hand-off (1% = 160ms): the black screen holds 0–9% while the words play, then shrinks
+   into the black header card (same colour, same 36/24px corners) and melts into it, so the intro
+   becomes the top of the page instead of wiping off it. At 95–100% it fades back in full-screen
+   for the next loop. Insets are in the 390×745 canvas, measured: header card top 16px, sides
+   20px, bottom 367px. */
 @keyframes hp-intro {
   0%,
   9% {
     opacity: 1;
-    clip-path: inset(0 0 0 0 round 0);
+    clip-path: inset(0px 0px 0px 0px round 0px);
   }
   12.5% {
     opacity: 1;
-    clip-path: inset(396px 20px 241px 20px round 16px);
+    clip-path: inset(16px 20px 367px 20px round 36px 36px 24px 24px);
   }
   14.5%,
   95% {
     opacity: 0;
-    clip-path: inset(396px 20px 241px 20px round 16px);
+    clip-path: inset(16px 20px 367px 20px round 36px 36px 24px 24px);
   }
   95.01% {
     opacity: 0;
-    clip-path: inset(0 0 0 0 round 0);
+    clip-path: inset(0px 0px 0px 0px round 0px);
   }
   100% {
     opacity: 1;
-    clip-path: inset(0 0 0 0 round 0);
-  }
-}/* Fingertip comes in from below-right, presses (2.6%), lifts away. */
-@keyframes hp-intro-tap {
-  0%,
-  1% {
-    opacity: 0;
-    translate: 70px 90px;
-    scale: 1.15;
-  }
-  2.2% {
-    opacity: 1;
-    translate: 0 0;
-    scale: 1;
-  }
-  2.8% {
-    opacity: 1;
-    scale: 0.82;
-  }
-  4.2%,
-  100% {
-    opacity: 0;
-    translate: 0 0;
-    scale: 1.35;
+    clip-path: inset(0px 0px 0px 0px round 0px);
   }
 }
-/* "Welcome to", the name and the bar fade up in, then drift up and out with the curtain. */
+/* "Welcome to" fades up first; on the way out each line drifts up toward the header card. */
 @keyframes hp-intro-in {
   0% {
     opacity: 0;
-    translate: 0 14px;
+    translate: 0 12px;
   }
-  3%,
-  8.5% {
+  2.5%,
+  8% {
     opacity: 1;
     translate: 0 0;
   }
-  10.5%,
+  9.8%,
   100% {
     opacity: 0;
-    translate: 0 -20px;
+    translate: 0 -28px;
   }
 }
-/* Card lands with a small tilt-in, the waves ripple twice (the "tap"), the bar fills. */
-@keyframes hp-card {
-  0% {
-    scale: 0.86;
-  }
-  3.5%,
-  100% {
-    scale: 1;
-  }
-}
-@keyframes hp-wave {
+/* The name's letters rise on their own (hp-letter); the block only handles the exit. */
+@keyframes hp-intro-in-name {
   0%,
-  1.5% {
-    opacity: 0.15;
-  }
-  2.5% {
+  8.4% {
     opacity: 1;
+    translate: 0 0;
   }
-  4% {
-    opacity: 0.25;
-  }
-  5% {
-    opacity: 1;
-  }
-  6.5%,
+  10.2%,
   100% {
-    opacity: 0.9;
+    opacity: 0;
+    translate: 0 -28px;
   }
 }
-@keyframes hp-fill {
+@keyframes hp-intro-in-line {
   0%,
-  2.5% {
+  8.8% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  10.6%,
+  100% {
+    opacity: 0;
+    translate: 0 -28px;
+  }
+}
+/* Lime line draws under the name once the letters have landed. */
+@keyframes hp-line {
+  0%,
+  4.5% {
     transform: scaleX(0);
   }
-  8.5%,
+  6.8%,
   100% {
     transform: scaleX(1);
+  }
+}
+/* Header card contents fade up inside the card as the intro melts into it. */
+@keyframes hp-card-in {
+  0%,
+  10.8% {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  14.8%,
+  100% {
+    opacity: 1;
+    translate: 0 0;
   }
 }
 @keyframes hp-letter {

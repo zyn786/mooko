@@ -5,8 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { PT_KEY } from "./page-transition-key";
 import "./page-transition.css";
 
-/** Minimum time the cover stays up so the rings finish tracing. */
-const MIN_COVER_MS = 750;
+/** Minimum time the cover stays up so the rings finish tracing (60ms + 120ms delay + 360ms trace ≈ 480ms, lift overlaps the end). */
+const MIN_COVER_MS = 450;
+/** Lift (440ms) + page glide (520ms) before the layer goes idle. */
+const REVEAL_MS = 540;
 /** Give up (and uncover) if the route never changes, e.g. a failed navigation. */
 const MAX_COVER_MS = 4000;
 
@@ -77,8 +79,17 @@ export function PageTransitionClient() {
 
   useEffect(() => {
     if (phase !== "reveal") return;
-    const t = window.setTimeout(() => setPhase("idle"), 700);
-    return () => clearTimeout(t);
+    // The new page's <main> glides up while the cover lifts (page-transition.css).
+    const root = document.documentElement;
+    root.dataset.ptEnter = "";
+    const t = window.setTimeout(() => {
+      delete root.dataset.ptEnter;
+      setPhase("idle");
+    }, REVEAL_MS);
+    return () => {
+      clearTimeout(t);
+      delete root.dataset.ptEnter;
+    };
   }, [phase]);
 
   return <TransitionLayer phase={phase} />;

@@ -3,17 +3,18 @@ import { Suspense } from "react"
 import type { ReactNode } from "react"
 import { ArrowRightIcon, CalendarClockIcon, CircleOffIcon, PlusIcon, ReceiptIcon, type LucideIcon } from "lucide-react"
 import { cn } from "cn"
-import { PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { PageHeader } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { StatTile } from "@/features/analytics/components/stat-tile"
 import { AuditTable } from "@/features/super-admin/components/audit-table"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { getPlatformOverview } from "@/features/super-admin/queries"
+import { AdminOverviewSkeleton } from "@/components/dashboard/page-skeletons"
 
 export default function SuperAdminHome() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<AdminOverviewSkeleton />}>
       <Overview />
     </Suspense>
   )

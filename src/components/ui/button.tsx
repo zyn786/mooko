@@ -21,10 +21,12 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "px-4 py-2 has-[>svg]:px-3",
-        xs: "gap-1 px-2 has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "gap-1.5 px-3 has-[>svg]:px-2.5",
-        lg: "px-6 has-[>svg]:px-4",
+        // A busy spinner (svg.animate-spin) doesn't count as an icon: padding stays put when it
+        // appears, so the button keeps its size (globals.css "Busy buttons").
+        default: "px-4 py-2 has-[>svg:not(.animate-spin)]:px-3",
+        xs: "gap-1 px-2 has-[>svg:not(.animate-spin)]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "gap-1.5 px-3 has-[>svg:not(.animate-spin)]:px-2.5",
+        lg: "px-6 has-[>svg:not(.animate-spin)]:px-4",
         icon: "",
         "icon-xs": "[&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "",

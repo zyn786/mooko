@@ -3,7 +3,6 @@ import type { ReactNode } from "react"
 import { LockIcon, StoreIcon } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
 
 /** Large title: 32px extrabold below 1024px (iOS large-title feel), today's 30px bold on desktop. */
 export const PAGE_TITLE =
@@ -123,15 +122,5 @@ export function ForbiddenState() {
   )
 }
 
-export function PageSkeleton() {
-  return (
-    <div aria-busy="true" aria-label="Loading" className="space-y-6">
-      <div className="space-y-2">
-        <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-5 w-72 max-w-full" />
-      </div>
-      <Skeleton className="h-40 w-full" />
-      <Skeleton className="h-40 w-full" />
-    </div>
-  )
-}
+/** Generic loading skeleton; page-shaped ones live in ./page-skeletons. */
+export { PageSkeleton } from "./page-skeletons"

@@ -2,12 +2,13 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import { KeyRoundIcon, LogOutIcon, ShieldCheckIcon, type LucideIcon } from "lucide-react"
 import { cn } from "cn"
-import { PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { PageHeader } from "@/components/dashboard/page-states"
 import { SettingsBack } from "@/components/dashboard/settings-back"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { getDashboardContext } from "@/features/restaurants/context"
 import { signOutEverywhere } from "@/features/settings/actions"
+import { SecuritySkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Security" }
 
@@ -16,7 +17,7 @@ export default function SecurityPage() {
     <>
       <SettingsBack />
       <PageHeader title="Security" description="Where you are signed in." />
-      <Suspense fallback={<PageSkeleton />}>
+      <Suspense fallback={<SecuritySkeleton />}>
         <Content />
       </Suspense>
     </>

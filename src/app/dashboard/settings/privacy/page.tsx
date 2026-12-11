@@ -2,12 +2,13 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
 import { BarChart3Icon, FileDownIcon, MessageSquareHeartIcon, WifiIcon, type LucideIcon } from "lucide-react"
-import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { SettingsBack } from "@/components/dashboard/settings-back"
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { SUPPORT_EMAIL } from "@/config/site"
 import { EVENT_METRICS, METRICS } from "@/features/analytics/metrics"
 import { getRestaurantAccess } from "@/features/restaurants/context"
+import { PrivacySettingsSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Privacy & data" }
 
@@ -16,7 +17,7 @@ export default function PrivacySettingsPage() {
     <>
       <SettingsBack />
       <PageHeader title="Privacy & data" description="What Mooko records about your guests, and how to get your data." />
-      <Suspense fallback={<PageSkeleton />}>
+      <Suspense fallback={<PrivacySettingsSkeleton />}>
         <Content />
       </Suspense>
     </>

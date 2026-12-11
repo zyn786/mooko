@@ -18,7 +18,7 @@ import {
 import { cn } from "cn"
 import { AutoRefresh } from "@/components/dashboard/auto-refresh"
 import { LivePreview } from "@/components/dashboard/live-preview"
-import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { FeedbackBars } from "@/components/dashboard/feedback-bars"
 import { HomeHero } from "@/components/dashboard/home-hero"
 import { InstallCard } from "@/components/pwa/install-card"
@@ -36,10 +36,11 @@ import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getRestaurant, type RestaurantStatus } from "@/features/restaurants/queries"
 import { getBillingData, type BillingData } from "@/features/subscriptions/queries"
 import { getEntitlement } from "@/lib/subscriptions/entitlement"
+import { DashboardHomeSkeleton } from "@/components/dashboard/page-skeletons"
 
 export default function DashboardOverviewPage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<DashboardHomeSkeleton />}>
       <Overview />
     </Suspense>
   )

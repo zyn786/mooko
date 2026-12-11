@@ -18,6 +18,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { StableText } from "@/components/ui/stable-text"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { deleteAccessPoint, updateAccessPoint } from "../actions"
@@ -90,7 +91,7 @@ export function AccessPointCard({
             {nfc ? "NFC" : "QR"}
           </span>
           <label className="flex min-h-11 items-center gap-2 text-xs font-medium text-muted-foreground">
-            {active ? "Active" : "Paused"}
+            <StableText value={active ? "Active" : "Paused"} options={["Active", "Paused"]} className="justify-items-end" />
             <Switch
               checked={active}
               disabled={pending}

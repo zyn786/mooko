@@ -25,10 +25,10 @@ const jakarta = Plus_Jakarta_Sans({
 })
 
 export const metadata: Metadata = {
+  // Canonical host for canonical links, Open Graph and Twitter URLs. Each public page declares
+  // its own canonical (no layout-wide default: a relative "./" resolves the home page's duplicate
+  // /index path to itself). The home page renders its own <link> to keep the trailing slash.
   metadataBase: new URL(SITE_URL),
-  // "./" = each page's own path on the canonical host (query strings dropped). Pages that set
-  // their own canonical (/pricing, /b/[slug], /b/[slug]/menu, /b/mooko) override this.
-  alternates: { canonical: "./" },
   title: { default: `Mooko — ${TAGLINE}`, template: "%s · Mooko" },
   description:
     "Mooko gives cafés and restaurants one beautiful digital profile — menu, Wi-Fi, reviews and feedback — behind a single QR code or NFC tap.",

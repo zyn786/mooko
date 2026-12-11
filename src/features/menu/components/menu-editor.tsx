@@ -1326,8 +1326,17 @@ const ItemRow = memo(function ItemRow({
         </div>
         {/* 44px tall tap area without adding height (negative margin). Text and switch share the label. */}
         <label className="relative z-10 -my-2.5 flex min-h-11 shrink-0 items-center gap-2 text-xs lg:col-start-5 lg:row-span-3 lg:row-start-1 lg:my-0 lg:min-h-9">
-          <span className={cn("lg:sr-only", available ? "font-medium text-muted-foreground" : "font-bold text-foreground")}>
-            {available ? "Available" : "Sold out"}
+          {/* Both labels share one grid cell, so the switch doesn't jump sideways when toggled. */}
+          <span className="inline-grid justify-items-end lg:sr-only">
+            <span
+              className={cn("col-start-1 row-start-1 font-medium text-muted-foreground", !available && "invisible")}
+              aria-hidden={!available || undefined}
+            >
+              Available
+            </span>
+            <span className={cn("col-start-1 row-start-1 font-bold text-foreground", available && "invisible")} aria-hidden={available || undefined}>
+              Sold out
+            </span>
           </span>
           <Switch size="compact" checked={available} onCheckedChange={(v) => toggle(v)} aria-label={`${item.name} available`} />
         </label>

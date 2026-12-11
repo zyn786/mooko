@@ -559,6 +559,22 @@
     transition-duration: 0ms;
   }
 }
+/* Busy buttons keep their exact size (click drift, 2026-12-11). A spinner added next to the label
+   used to widen the button and push its neighbours (Cancel, Discard) sideways. Now the spinner sits
+   centred over the label, which keeps its space but is hidden; screen readers still get the text.
+   Full-width buttons can't drift, so they keep spinner + text ("Sending code…"); a button that is
+   full-width only on phones opts in with data-busy-overlay. */
+[data-slot="button"]:is(:not(.w-full), [data-busy-overlay]):has(> svg.animate-spin) {
+  -webkit-text-fill-color: transparent;
+}
+[data-slot="button"]:is(:not(.w-full), [data-busy-overlay]):has(> svg.animate-spin) > :not(svg.animate-spin) {
+  visibility: hidden;
+}
+[data-slot="button"]:is(:not(.w-full), [data-busy-overlay]) > svg.animate-spin {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
 @utility safe-pt {
   padding-top: env(safe-area-inset-top);
 }

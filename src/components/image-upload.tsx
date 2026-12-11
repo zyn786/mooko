@@ -142,7 +142,8 @@ export function ImageUploadButtons({
         onClick={upload.pick}
         aria-label={`${value ? "Replace" : "Upload"} ${label.toLowerCase()}`}
       >
-        {upload.busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <UploadIcon aria-hidden />}
+        {upload.busy ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
+        <UploadIcon aria-hidden />
         {value ? "Replace" : "Upload"}
       </Button>
       {value ? (

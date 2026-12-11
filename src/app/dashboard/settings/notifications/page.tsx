@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { SettingsBack } from "@/components/dashboard/settings-back"
 import { optionalServerEnv } from "@/config/server-env"
 import { getRestaurantAccess } from "@/features/restaurants/context"
@@ -8,6 +8,7 @@ import { getRestaurant } from "@/features/restaurants/queries"
 import { RestaurantSettingsForm } from "@/features/settings/components/restaurant-settings-form"
 import { parseNotificationPrefs } from "@/features/settings/schemas"
 import { createClient } from "@/lib/supabase/server"
+import { NotificationsSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Notifications & region" }
 
@@ -16,7 +17,7 @@ export default function NotificationsPage() {
     <>
       <SettingsBack />
       <PageHeader title="Notifications & region" description="Time zone, and when we email you about feedback." />
-      <Suspense fallback={<PageSkeleton />}>
+      <Suspense fallback={<NotificationsSkeleton />}>
         <Content />
       </Suspense>
     </>

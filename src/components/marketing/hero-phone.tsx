@@ -113,29 +113,10 @@ function PriceLine({ dish, size = "md" }: { dish: SampleDish; size?: "md" | "sm"
 function Intro() {
   let n = 0
   return (
+    // Same as the real guest scan intro (black, "Welcome to", the name, a lime line), then the
+    // screen shrinks into the black header card below it (hero-phone.css).
     <div className="hp-intro">
-      {/* The moment Mooko is about: a guest taps the table card and the café's page opens. */}
-      <span className="hp-intro-card">
-        <svg className="hp-intro-waves" viewBox="0 0 24 24" aria-hidden>
-          <path d="M8.5 18.5a5 5 0 0 1 7 0" />
-          <path d="M5 14.5a10 10 0 0 1 14 0" />
-          <path d="M1.5 10.5a15 15 0 0 1 21 0" />
-        </svg>
-        <span className="block font-heading text-[13px] font-bold tracking-[-0.01em]">{SAMPLE.name}</span>
-        <svg className="mx-auto mt-2.5 size-[78px]" viewBox="0 0 21 21" shapeRendering="crispEdges" aria-hidden>
-          <path
-            fill="#111"
-            d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0zM9 0h2v2H9zM9 3h3v2H9zM8 6h2v3H8zM11 7h2v2h-2zM14 9h2v2h-2zM17 8h3v2h-3zM9 10h3v2H9zM0 9h3v2H0zM4 8h3v2H4zM13 12h2v3h-2zM16 12h3v2h-3zM9 14h2v3H9zM12 16h3v2h-3zM16 15h2v3h-2zM19 16h2v2h-2zM9 18h2v3H9zM13 19h3v2h-3zM18 19h3v2h-3z"
-          />
-          <path fill="#fff" d="M1 1h5v5H1zM15 1h5v5h-5zM1 15h5v5H1z" />
-          <path fill="#111" d="M2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2z" />
-        </svg>
-        <span className="mt-2 block font-heading text-[17px] font-extrabold tracking-[-0.02em]">Table 4</span>
-        <span className="block text-[11px] font-medium text-black/55">Tap or scan</span>
-        {/* A fingertip taps the card; the waves answer. */}
-        <span className="hp-intro-tap" />
-      </span>
-      <span className="mt-5 text-[12px] font-bold tracking-[0.16em] text-black/55 uppercase">Welcome to</span>
+      <span className="hp-intro-welcome">Welcome to</span>
       <span className="hp-intro-name">
         {["Lantern Lane", "Café"].map((line) => (
           <span key={line} className="hp-word">
@@ -147,10 +128,7 @@ function Intro() {
           </span>
         ))}
       </span>
-      {/* "Opening" bar: fills while the page loads behind the curtain. */}
-      <span className="mt-3 block h-1.5 w-24 overflow-hidden rounded-full bg-black/15">
-        <span className="hp-intro-fill block h-full w-full rounded-full bg-brand-black" />
-      </span>
+      <span className="hp-intro-line" />
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { LegalPage } from "@/components/marketing/legal-page"
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "What Mooko collects, why, and how we protect it.",
+  alternates: { canonical: "/privacy" },
 }
 
 const CONTACT = SUPPORT_EMAIL

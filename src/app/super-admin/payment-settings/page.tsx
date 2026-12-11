@@ -1,17 +1,18 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { WalletCardsIcon } from "lucide-react"
-import { EmptyState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { EmptyState, PageHeader } from "@/components/dashboard/page-states"
 import { AdminSectionTabs } from "@/features/super-admin/components/section-tabs"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { listPaymentMethodsForAdmin } from "@/features/subscriptions/admin-queries"
 import { PaymentMethodCard } from "@/features/subscriptions/components/payment-method-card"
+import { AdminFormsSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Payment methods" }
 
 export default function PaymentSettingsPage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<AdminFormsSkeleton tabs />}>
       <Content />
     </Suspense>
   )

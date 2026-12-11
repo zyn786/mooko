@@ -9,7 +9,7 @@ import { PT_KEY } from "./page-transition-key"
  * the same overlay, so the full-load case works before hydration.
  */
 export function PageTransition() {
-  const js = `try{var t=+sessionStorage.getItem("${PT_KEY}");sessionStorage.removeItem("${PT_KEY}");if(t&&Date.now()-t<5000&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var d=document.documentElement;d.dataset.pt="load";setTimeout(function(){delete d.dataset.pt},1200)}}catch(e){}`
+  const js = `try{var t=+sessionStorage.getItem("${PT_KEY}");sessionStorage.removeItem("${PT_KEY}");if(t&&Date.now()-t<5000&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var d=document.documentElement;d.dataset.pt="load";setTimeout(function(){delete d.dataset.pt},800)}}catch(e){}`
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: js }} />

@@ -1,16 +1,17 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import { PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { PageHeader } from "@/components/dashboard/page-states"
 import { PlanCard } from "@/features/super-admin/components/catalog-editors"
 import { AdminSectionTabs } from "@/features/super-admin/components/section-tabs"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { listPlansForAdmin } from "@/features/super-admin/queries"
+import { AdminFormsSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Plans" }
 
 export default function PlansPage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<AdminFormsSkeleton tabs />}>
       <Content />
     </Suspense>
   )

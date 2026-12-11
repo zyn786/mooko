@@ -2,11 +2,12 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import { ShieldAlertIcon, ShieldCheckIcon } from "lucide-react"
 import { cn } from "cn"
-import { PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { PageHeader } from "@/components/dashboard/page-states"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { GrantAdminForm, RevokeAdminButton } from "@/features/super-admin/components/admin-users"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { listPlatformAdmins } from "@/features/super-admin/queries"
+import { AdminUsersSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Admins" }
 
@@ -37,7 +38,7 @@ function lastSeen(at: string | null) {
 
 export default function AdminsPage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<AdminUsersSkeleton />}>
       <Content />
     </Suspense>
   )

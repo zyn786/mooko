@@ -5,6 +5,7 @@ import { CheckIcon, CopyIcon, Loader2Icon, UserPlusIcon } from "lucide-react"
 import { toast } from "sonner"
 import { describedBy, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
+import { StableText } from "@/components/ui/stable-text"
 import {
   Dialog,
   DialogContent,
@@ -96,7 +97,7 @@ export function InviteDialog({ restaurantId }: { restaurantId: string }) {
                 }}
               >
                 {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-                {copied ? "Copied" : "Copy"}
+                <StableText value={copied ? "Copied" : "Copy"} options={["Copy", "Copied"]} />
               </Button>
             </div>
             <DialogFooter>

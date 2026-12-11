@@ -257,7 +257,7 @@ export function ProfileForm({
         ) : null}
         <Button type="submit" size="lg" className="h-12 flex-1 sm:flex-none" disabled={pending || !formState.isDirty}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
-          {pending ? "Saving…" : "Save changes"}
+          Save changes
         </Button>
       </div>
     </form>

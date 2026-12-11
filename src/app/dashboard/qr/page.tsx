@@ -16,7 +16,7 @@ import {
   ScanLineIcon,
 } from "lucide-react"
 import { cn } from "cn"
-import { EmptyState, ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { EmptyState, ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { CopyButton } from "@/components/copy-button"
 import { Button } from "@/components/ui/button"
 import { appUrl } from "@/config/env"
@@ -28,12 +28,13 @@ import { getAccessPoints, getWeeklyScans } from "@/features/access-points/querie
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { PlanLimitNotice } from "@/features/subscriptions/components/plan-limit-notice"
 import { getPlanUsage } from "@/features/subscriptions/queries"
+import { QrSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "QR & NFC" }
 
 export default function QrPage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<QrSkeleton />}>
       <QrContent />
     </Suspense>
   )

@@ -2,16 +2,17 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
 import { ChevronLeftIcon } from "lucide-react"
-import { PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { PageHeader } from "@/components/dashboard/page-states"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { PaymentReviewPanel } from "@/features/subscriptions/components/payment-review-panel"
 import { getPaymentForAdmin } from "@/features/subscriptions/admin-queries"
+import { AdminPaymentSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Payment review" }
 
 export default function PaymentDetailPage({ params }: PageProps<"/super-admin/payments/[id]">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<AdminPaymentSkeleton />}>
       <Detail params={params} />
     </Suspense>
   )

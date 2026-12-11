@@ -19,7 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "cn"
-import { ForbiddenState, NoRestaurantState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { SEGMENTED_TRACK, segmentClass } from "@/components/ui/segmented"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -31,12 +31,13 @@ import { getAnalytics } from "@/features/analytics/queries"
 import { formatDay, percentChange, PRESETS, previousRange, resolveRange, todayIn } from "@/features/analytics/range"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getRestaurant } from "@/features/restaurants/queries"
+import { AnalyticsSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Analytics" }
 
 export default function AnalyticsPage({ searchParams }: PageProps<"/dashboard/analytics">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<AnalyticsSkeleton />}>
       <AnalyticsContent searchParams={searchParams} />
     </Suspense>
   )

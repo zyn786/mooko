@@ -73,16 +73,14 @@ export function MenuTabs() {
         ))}
       </div>
       {/* Phones: compact rows and at most 4 dishes, so the card stays short. */}
-      <ul
-        id={`${base}-panel`}
-        role="tabpanel"
-        aria-labelledby={`${base}-tab-${active}`}
-        className="mt-4 space-y-2 max-sm:mt-3 max-sm:space-y-1.5 max-sm:[&>li:nth-child(n+5)]:hidden"
-      >
-        {dishes.map((d) => (
-          <DarkDishRow key={d.name} dish={d} />
-        ))}
-      </ul>
+      {/* tabpanel on a wrapper: a <ul> must keep its list role (axe aria-allowed-role). */}
+      <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${active}`} className="mt-4 max-sm:mt-3">
+        <ul className="space-y-2 max-sm:space-y-1.5 max-sm:[&>li:nth-child(n+5)]:hidden">
+          {dishes.map((d) => (
+            <DarkDishRow key={d.name} dish={d} />
+          ))}
+        </ul>
+      </div>
     </div>
   )
 }

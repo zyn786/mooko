@@ -4,6 +4,7 @@ import { useState } from "react"
 import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon, KeyRoundIcon, Loader2Icon, LockIcon, RouterIcon, WifiIcon } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
+import { StableText } from "@/components/ui/stable-text"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { ActionTile } from "./action-tile"
 
@@ -138,7 +139,7 @@ export function WifiButton({
                       className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border bg-white px-3 text-xs font-semibold text-muted-foreground hover:text-foreground"
                     >
                       {revealed ? <EyeOffIcon className="size-3.5" aria-hidden /> : <EyeIcon className="size-3.5" aria-hidden />}
-                      {revealed ? "Hide" : "Show"}
+                      <StableText value={revealed ? "Hide" : "Show"} options={["Show", "Hide"]} />
                       <span className="sr-only"> password</span>
                     </button>
                   </div>

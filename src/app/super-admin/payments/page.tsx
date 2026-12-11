@@ -4,7 +4,7 @@ import { Suspense } from "react"
 import { ChevronLeftIcon, ChevronRightIcon, ReceiptTextIcon } from "lucide-react"
 import { z } from "zod"
 import { cn } from "cn"
-import { EmptyState, PageHeader, PageSkeleton } from "@/components/dashboard/page-states"
+import { EmptyState, PageHeader } from "@/components/dashboard/page-states"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { AdminSectionTabs } from "@/features/super-admin/components/section-tabs"
@@ -12,6 +12,7 @@ import { getAdminGate } from "@/features/super-admin/guard"
 import { ADMIN_PAGE_SIZE } from "@/features/super-admin/queries"
 import { listPaymentsForAdmin, PAYMENT_STATUSES } from "@/features/subscriptions/admin-queries"
 import { formatMoney } from "@/lib/money"
+import { AdminTableSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Payment verifications" }
 
@@ -40,7 +41,7 @@ const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short
 
 export default function PaymentsPage({ searchParams }: PageProps<"/super-admin/payments">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<AdminTableSkeleton />}>
       <Payments searchParams={searchParams} />
     </Suspense>
   )
