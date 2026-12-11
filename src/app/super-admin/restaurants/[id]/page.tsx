@@ -170,7 +170,7 @@ async function Detail({ params, searchParams }: Pick<PageProps<"/super-admin/res
                 {current ? (
                   <span className="rounded-full bg-white/10 px-2.5 py-1 font-semibold">
                     {current.plan?.name ?? "Plan"} · {current.status.replace("_", " ")}
-                    {renewsAt ? ` · ${current.status === "trialing" ? "ends" : "until"} ${dateFmt.format(new Date(renewsAt))}` : ""}
+                    {endPhrase(current.status, renewsAt, { trialing: "ends", past_due: "was due", other: "until" })}
                   </span>
                 ) : (
                   <span className="rounded-full bg-red-500/20 px-2.5 py-1 font-semibold text-red-200">No plan</span>
@@ -455,7 +455,7 @@ function PlanTab({ d, current, renewsAt }: { d: Detail; current: Subscription | 
             <CardTitle>Plan</CardTitle>
             <CardDescription>
               {current
-                ? `Current: ${current.plan?.name ?? "unknown"} (${current.status.replace("_", " ")})${renewsAt ? ` · ${current.status === "trialing" ? "trial ends" : current.status === "past_due" ? "was due" : "renews"} ${dateFmt.format(new Date(renewsAt))}` : ""}`
+                ? `Current: ${current.plan?.name ?? "unknown"} (${current.status.replace("_", " ")})${endPhrase(current.status, renewsAt, { trialing: "trial ends", past_due: "was due", other: "renews" })}`
                 : "No plan assigned."}
             </CardDescription>
           </CardHeader>
@@ -539,6 +539,18 @@ async function ActivityTab({ restaurantId, name }: { restaurantId: string; name:
       </Link>
     </section>
   )
+}
+
+/**
+ * " · ends 3 Jan 2027", " · renews …" etc., or " · no expiry" for comp plans set decades ahead
+ * (same 50-year rule as the restaurants list). Empty when there is no date.
+ */
+function endPhrase(status: string, iso: string | null, verbs: { trialing: string; past_due: string; other: string }) {
+  if (!iso) return ""
+  const date = new Date(iso)
+  if (date.getTime() - Date.now() > 50 * 365 * 86_400_000) return " · no expiry"
+  const verb = status === "trialing" ? verbs.trialing : status === "past_due" ? verbs.past_due : verbs.other
+  return ` · ${verb} ${dateFmt.format(date)}`
 }
 
 /** yyyy-mm-dd in Pakistan time, for date inputs. */

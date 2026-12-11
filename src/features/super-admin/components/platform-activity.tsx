@@ -10,6 +10,7 @@ import type { Breakdown } from "@/features/super-admin/platform-analytics-core"
 import { getPlatformAnalytics } from "@/features/super-admin/platform-analytics"
 
 const num = (n: number) => n.toLocaleString("en-PK")
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
 
 /** Horizontal bars: restaurants and visitors per city or category (top 6, the rest summed). */
 function BreakdownCard({ title, rows }: { title: string; rows: Breakdown[] }) {
@@ -177,22 +178,23 @@ export async function PlatformActivity({ preset }: { preset: Preset }) {
                         {/* Phones: the other numbers on the second line. */}
                         <span className="md:hidden">
                           {" "}
-                          · {num(r.scans)} scans{r.ratingAverage !== null ? ` · ★ ${r.ratingAverage.toFixed(1)}` : ""}
+                          · {num(r.scans)} {plural(r.scans, "scan", "scans")}
+                          {r.ratingAverage !== null ? ` · ★ ${r.ratingAverage.toFixed(1)}` : ""}
                         </span>
                       </span>
                     </span>
                     <span className="text-right tabular-nums">
                       <span className="font-semibold">{num(r.visitors)}</span>
-                      <span className="block text-xs text-muted-foreground">visitors</span>
+                      <span className="block text-xs text-muted-foreground">{plural(r.visitors, "visitor", "visitors")}</span>
                     </span>
                     <span className="hidden text-right tabular-nums md:block">
                       <span className="font-semibold">{num(r.scans)}</span>
-                      <span className="block text-xs text-muted-foreground">scans</span>
+                      <span className="block text-xs text-muted-foreground">{plural(r.scans, "scan", "scans")}</span>
                     </span>
                     <span className="hidden text-right tabular-nums md:block">
                       <span className="font-semibold">{r.ratingAverage === null ? "–" : r.ratingAverage.toFixed(1)}</span>
                       <span className="block text-xs text-muted-foreground">
-                        {r.feedback ? `${num(r.feedback)} ratings` : "no ratings"}
+                        {r.feedback ? `${num(r.feedback)} ${plural(r.feedback, "rating", "ratings")}` : "no ratings"}
                       </span>
                     </span>
                     <ChevronRightIcon

@@ -31,7 +31,6 @@ import { cldUrl } from "@/lib/cloudinary-url"
 export const metadata: Metadata = { title: "Restaurants" }
 
 const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" })
-const joinedFmt = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "Asia/Karachi" })
 const DAY_MS = 86_400_000
 
 const PLAN_VIEWS = {
@@ -420,7 +419,7 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
                         <span className="block truncate text-xs text-muted-foreground">{sinceLabel(r.lastScanAt)}</span>
                       </td>
                       <td className="hidden px-3 py-3 text-muted-foreground xl:table-cell">
-                        {joinedFmt.format(new Date(r.createdAt))}
+                        {dayFmt.format(new Date(r.createdAt))}
                       </td>
                       <td className="px-2 py-3 text-right">
                         <div className="relative z-10 inline-flex">
