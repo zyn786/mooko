@@ -14,7 +14,8 @@ _Last updated: 2026-12-12_
 > open Restaurants filtered by `?plan=trial-ending|none` (before: an unfiltered Subscriptions list
 > that couldn't show plan-less restaurants). Owner: Feedback form button hidden when the plan has
 > lapsed; Analytics explains a rejected or clamped custom range; Home loads 3 feedback rows
-> without contact details. Open (owner to decide): "Mark all as read", CSV export.
+> without contact details. Then: Feedback "Mark all read" (owner/manager), Analytics "Download
+> CSV" (aggregate counts only). Open (owner to decide): feedback export (guest contact details).
 
 > **2026-12-10: marketing site rev 4 ("Direction B: editorial")**, see `docs/WEBSITE.md` §0.
 > - Home rebuilt: hero with the animated phone, an NFC mark on "tap" and an interactive
