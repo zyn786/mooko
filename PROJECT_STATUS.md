@@ -87,6 +87,15 @@ _Last updated: 2026-12-12_
 - [ ] **Test data cleanup (deferred by owner 2026-12-11):** delete 10 restaurants + 11 test
       accounts with `scripts/ops/2026-12-11-delete-test-data.sql` (keeps Caffé Praha). Snapshot
       of those rows already in private schema `backup_20261211`; refresh it if E2E ran since.
+- [ ] **Cron secret (2026-12-12, owner will do later):** fix migration `20261212100000` was run
+      by hand in the SQL editor (Vault row now named `app-cron-secret`, job posts to www). Still
+      to do: set its real value with `vault.update_secret` (docs/deployment.md step 3, same as
+      Vercel `CRON_SECRET`); until then every hourly subscription-email call gets 403. Then mark
+      it applied: `pnpm supabase migration repair --status applied 20261212100000`.
+- [ ] **Cloudflare proxy in front of Vercel (found 2026-12-12):** set DNS records to "DNS only".
+      Behind the proxy, per-IP rate limits see Cloudflare IPs (users share buckets); it also
+      injects Web Analytics (blocked by CSP) and email-decode.min.js (render-blocking).
+- [ ] Leaked-password protection off (Supabase advisor).
 - [ ] Docker Desktop (for local DB + pgTAP RLS tests) — optional if we test against a
       Supabase branch instead. Supabase CLI will be added as a dev dependency.
 - [x] Cloudinary, Resend, Turnstile keys in `.env.local` (2026-12-11). Turnstile keys still to
