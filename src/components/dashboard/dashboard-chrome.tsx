@@ -17,7 +17,12 @@ export async function DashboardChrome() {
   const { user, isAdmin, restaurants, active } = await getDashboardContext()
   const groups = navForRole(active?.role ?? null)
   const badges = active ? { feedback: await getUnreadFeedbackCount(active.restaurant.id) } : {}
-  const options = restaurants.map((r) => ({ id: r.restaurant.id, name: r.restaurant.name, role: r.role }))
+  const options = restaurants.map((r) => ({
+    id: r.restaurant.id,
+    name: r.restaurant.name,
+    role: r.role,
+    logoUrl: r.restaurant.logoUrl,
+  }))
 
   const switcher = active ? <RestaurantSwitcher options={options} activeId={active.restaurant.id} /> : null
   const adminLink = isAdmin ? (
