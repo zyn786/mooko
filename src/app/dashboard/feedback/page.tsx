@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input"
 import { SEGMENTED_TRACK, segmentClass } from "@/components/ui/segmented"
 import { FeedbackCard } from "@/features/feedback/components/feedback-card"
 import { FilterMenu } from "@/features/feedback/components/filter-menu"
+import { MarkAllReviewed } from "@/features/feedback/components/mark-all-reviewed"
 import { FEEDBACK_PAGE_SIZE, getFeedbackPage, getFeedbackSummary } from "@/features/feedback/queries"
 import { feedbackFilterSchema, type FeedbackFilter } from "@/features/feedback/schemas"
 import { getRestaurantAccess } from "@/features/restaurants/context"
@@ -120,12 +121,19 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
         }
         actionsClassName="max-sm:[&>*]:h-12 max-sm:[&>*]:flex-1 max-sm:[&>*]:text-sm"
         actions={
-          live ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
-              <Link href={`/feedback/${restaurant.slug}`} target="_blank" rel="noopener">
-                Feedback form <ExternalLinkIcon aria-hidden />
-              </Link>
-            </Button>
+          live || (!readOnly && summary.unread > 0) ? (
+            <>
+              {!readOnly && summary.unread > 0 ? (
+                <MarkAllReviewed restaurantId={restaurant.id} count={summary.unread} />
+              ) : null}
+              {live ? (
+                <Button asChild variant="outline" className="h-11 bg-white">
+                  <Link href={`/feedback/${restaurant.slug}`} target="_blank" rel="noopener">
+                    Feedback form <ExternalLinkIcon aria-hidden />
+                  </Link>
+                </Button>
+              ) : null}
+            </>
           ) : null
         }
       />

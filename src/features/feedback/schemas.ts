@@ -56,6 +56,8 @@ export const setStatusSchema = z.object({
   status: z.enum(FEEDBACK_STATUSES),
 })
 
+export const markAllReviewedSchema = z.object({ restaurantId: z.uuid() })
+
 export const feedbackFilterSchema = z.object({
   status: z.enum([...FEEDBACK_STATUSES, "all"]).catch("new"),
   rating: z.enum(["all", "low", "mid", "high"]).catch("all"),
