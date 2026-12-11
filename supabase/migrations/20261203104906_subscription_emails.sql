@@ -11,9 +11,9 @@ begin
 end $$;
 
 -- Cron secret lives in Vault. Set the real value in production:
---   update vault.decrypted_secrets is not allowed; use:
---   select vault.create_secret('app-cron-secret', '<same as CRON_SECRET on the app host>');
--- (replace the placeholder below after deploy)
+--   update vault.decrypted_secrets is not allowed; use vault.update_secret (see docs/deployment.md).
+-- NOTE: the call below has its arguments swapped (signature is create_secret(secret, name)) and
+-- the job URL hits the redirecting apex host; both fixed in 20261212100000_fix_cron_secret_and_url.
 select vault.create_secret('app-cron-secret', 'unset')
 where not exists (select 1 from vault.decrypted_secrets where name = 'app-cron-secret');
 

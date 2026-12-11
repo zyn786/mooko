@@ -105,10 +105,13 @@ node --env-file=.env.production.local scripts/check-env.mjs --production
    and users created by E2E runs) before launch.
 2. **Migrations:** all are already applied to PAYKARO. Check with
    `pnpm supabase migration list` (local and remote columns match).
-3. **Cron secret in Vault.** In the SQL editor:
+3. **Cron secret in Vault.** Needs migration `20261212100000_fix_cron_secret_and_url` first (before
+   it, the placeholder was saved under the wrong name, so this update matched nothing and every
+   cron email call got 403). Then, in the SQL editor:
    `select vault.update_secret((select id from vault.secrets where name = 'app-cron-secret'), '<CRON_SECRET>');`
 4. **Auth settings:**
-   - Site URL `https://mooko.app`; redirect URL `https://mooko.app/auth/callback`.
+   - Site URL `https://www.mooko.app`; redirect URL `https://www.mooko.app/auth/callback`
+     (www is canonical; the apex 308-redirects to it).
    - Email OTP templates use `{{ .Token }}`.
    - Custom SMTP as in section 1.
    - Turn on leaked-password protection (Authentication → Password security).
@@ -217,7 +220,7 @@ so rotating needs a re-encryption step first.
 - [ ] Cron jobs present: `subscriptions-maintenance`, `subscriptions-emails`, `rate-limits-purge`
 - [ ] No proxy in front of Vercel (per-IP rate limits trust `x-forwarded-for`)
 - [ ] `check-env.mjs --production` passes
-- [ ] Domain + HTTPS; `www` → apex
+- [ ] Domain + HTTPS; apex → `www`
 - [ ] Super Admin created and MFA enrolled
 - [ ] Plans reviewed; at least one payment method active
 - [ ] Backups / PITR confirmed
