@@ -105,10 +105,12 @@ const PILL =
 
 /**
  * Item rows. Phones: photo · (name + ⋯ / description / price … availability switch).
- * From lg one grid row per item: handle · photo · name · price · switch · ⋯ (same template as the header).
+ * From lg one grid row per item: handle · photo · name + description · labels (featured, sold out,
+ * hidden, tags) · price · switch · ⋯ (same template as the header). Labels get their own column so
+ * every row is two lines tall; the fixed columns on the right line up across rows and categories.
  */
 const ROW_GRID =
-  "grid grid-cols-[64px_minmax(0,1fr)] lg:grid-cols-[1.5rem_56px_minmax(0,1fr)_112px_84px_40px] lg:gap-x-3"
+  "grid grid-cols-[64px_minmax(0,1fr)] lg:grid-cols-[1.5rem_56px_minmax(0,1fr)_auto_10rem_84px_40px] lg:gap-x-3"
 
 /** Light lime, opaque (a dragged or selected row covers the rows under it). */
 const LIME_TINT = "bg-[color-mix(in_srgb,var(--color-brand-lime)_22%,white)]"
@@ -786,15 +788,12 @@ function CategoryBlock({
     </div>
   )
 
+  // Only on an empty category. A full one adds from ⋯ (and, on phones, the row under its items).
   const addButton = (
-    // Phones: only on an empty category (a full one has "Add item" in ⋯ and a row under its items).
     <Button
       variant="outline"
       size="sm"
-      className={cn(
-        "relative hit-target h-9 bg-white",
-        empty ? "max-lg:h-8 max-lg:rounded-full max-lg:px-3 max-lg:text-[13px] max-lg:font-semibold" : "max-lg:hidden",
-      )}
+      className="relative hit-target h-9 bg-white max-lg:h-8 max-lg:rounded-full max-lg:px-3 max-lg:text-[13px] max-lg:font-semibold"
       aria-label={`Add item to ${category.name}`}
       onClick={(e) => onAdd(category.id, e.currentTarget)}
     >
@@ -817,8 +816,7 @@ function CategoryBlock({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
-        {/* Phones: the header has no "Add item" button. */}
-        <DropdownMenuItem className="min-h-11 lg:hidden" onSelect={() => onAdd(category.id, menuTrigger.current)}>
+        <DropdownMenuItem className="min-h-11" onSelect={() => onAdd(category.id, menuTrigger.current)}>
           <PlusIcon aria-hidden /> Add item
         </DropdownMenuItem>
         <DropdownMenuItem className="min-h-11" onSelect={() => onEditCategory(category)}>
@@ -952,7 +950,7 @@ function CategoryBlock({
         </button>
       </div>
     ) : (
-      // Phones: [name + count] [Select] [Reorder] [⋯] on one row. Desktop: handle · name · Add item · ⋯.
+      // Phones: [name + count] [Select] [Reorder] [⋯] on one row. Desktop: handle · name · ⋯.
       <div className="flex min-h-[52px] items-center gap-1.5 ps-5 pe-2 pt-2 pb-1 lg:min-h-0 lg:gap-3 lg:ps-4">
         {dragHandle}
         {title}
@@ -968,7 +966,6 @@ function CategoryBlock({
             ) : null}
           </>
         ) : null}
-        {addButton}
         {menuButton}
       </div>
     )
@@ -999,8 +996,8 @@ function CategoryBlock({
       {/* Column headers (visual only: every control has its own label). */}
       <div aria-hidden className={cn(ROW_GRID, "hidden px-3 pb-1 text-xs text-muted-foreground lg:grid lg:pe-2")}>
         <span className="lg:col-start-3">Item</span>
-        <span className="lg:col-start-4">Price</span>
-        <span className="lg:col-start-5">Available</span>
+        <span className="lg:col-start-5">Price</span>
+        <span className="lg:col-start-6">Available</span>
       </div>
 
       <SortableList
@@ -1206,7 +1203,7 @@ const ItemRow = memo(function ItemRow({
   // ---- Normal row ----
   const chips =
     item.isFeatured || !available || !item.isVisible || item.tags.length ? (
-      <span className="contents lg:col-start-3 lg:row-start-3 lg:flex lg:flex-wrap lg:items-center lg:gap-1.5 lg:pt-0.5">
+      <span className="contents lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:flex lg:max-w-60 lg:flex-wrap lg:items-center lg:justify-end lg:gap-1.5">
         {/* Phones show a star on the photo and "Sold out" by the switch instead of these two pills. */}
         {item.isFeatured ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-brand-black bg-brand-lime px-2 py-0.5 text-xs font-semibold text-brand-black max-lg:hidden">
@@ -1246,11 +1243,11 @@ const ItemRow = memo(function ItemRow({
         <DragHandle
           handle={handle}
           label={`Reorder ${item.name}`}
-          className="z-10 col-start-1 row-span-3 self-center transition-opacity max-lg:hidden lg:opacity-0 lg:group-hover/row:opacity-100 motion-reduce:transition-none"
+          className="z-10 col-start-1 row-span-2 self-center transition-opacity max-lg:hidden lg:opacity-0 lg:group-hover/row:opacity-100 motion-reduce:transition-none"
         />
       ) : null}
 
-      <div className="relative col-start-1 row-span-3 row-start-1 lg:col-start-2 lg:self-center">
+      <div className="relative col-start-1 row-span-3 row-start-1 lg:col-start-2 lg:row-span-2 lg:self-center">
         {item.imageUrl ? (
           <div className="size-16 overflow-hidden rounded-xl bg-muted lg:size-14">
             {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary sizes and picks the format */}
@@ -1301,7 +1298,10 @@ const ItemRow = memo(function ItemRow({
       </button>
 
       {item.description ? (
-        <p className="col-start-2 row-start-2 line-clamp-1 text-sm text-muted-foreground max-lg:text-[14px] max-lg:leading-5 lg:col-start-3">
+        <p
+          title={item.description}
+          className="col-start-2 row-start-2 line-clamp-1 text-sm text-muted-foreground max-lg:text-[14px] max-lg:leading-5 lg:col-start-3 lg:self-start"
+        >
           {item.description}
         </p>
       ) : (
@@ -1320,12 +1320,12 @@ const ItemRow = memo(function ItemRow({
               "max-lg:bg-transparent max-lg:px-0 max-lg:py-0 max-lg:text-[15px]",
               available && "max-lg:text-brand-black",
             )}
-            className="lg:col-start-4 lg:row-span-3 lg:row-start-1 lg:justify-self-start"
+            className="lg:col-start-5 lg:row-span-2 lg:row-start-1 lg:flex-nowrap lg:justify-self-start"
           />
           {chips}
         </div>
         {/* 44px tall tap area without adding height (negative margin). Text and switch share the label. */}
-        <label className="relative z-10 -my-2.5 flex min-h-11 shrink-0 items-center gap-2 text-xs lg:col-start-5 lg:row-span-3 lg:row-start-1 lg:my-0 lg:min-h-9">
+        <label className="relative z-10 -my-2.5 flex min-h-11 shrink-0 items-center gap-2 text-xs lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:my-0 lg:min-h-9">
           {/* Both labels share one grid cell, so the switch doesn't jump sideways when toggled. */}
           <span className="inline-grid justify-items-end lg:sr-only">
             <span
@@ -1342,7 +1342,7 @@ const ItemRow = memo(function ItemRow({
         </label>
       </div>
 
-      <div className="z-10 max-lg:absolute max-lg:end-1 max-lg:top-1 lg:relative lg:col-start-6 lg:row-span-3 lg:row-start-1">
+      <div className="z-10 max-lg:absolute max-lg:end-1 max-lg:top-1 lg:relative lg:col-start-7 lg:row-span-2 lg:row-start-1">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button

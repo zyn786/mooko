@@ -8,6 +8,12 @@ async function noHorizontalOverflow(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
+/** A category with items adds from its ⋯ menu on every screen size (only empty ones have a button). */
+async function addItemTo(page: Page, category: string) {
+  await page.getByRole("button", { name: `More actions for ${category}` }).click()
+  await page.getByRole("menuitem", { name: "Add item" }).click()
+}
+
 test("owner builds a menu and guests see it with correct prices and availability", async ({ browser }, info) => {
   test.setTimeout(120_000)
   const tag = `${info.project.name}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -47,7 +53,7 @@ test("owner builds a menu and guests see it with correct prices and availability
   await expect(o.getByText(secret)).toBeVisible({ timeout: 15_000 })
 
   // Item with details. Sizes are hidden in the UI for now: one price only.
-  await o.getByRole("button", { name: `Add item to ${category}` }).click()
+  await addItemTo(o, category)
   itemDialog = o.getByRole("dialog")
   await fillStable(itemDialog.getByLabel("Name"), karahi)
   await expect(itemDialog.getByRole("button", { name: "Sizes", exact: true })).toHaveCount(0)
@@ -61,7 +67,7 @@ test("owner builds a menu and guests see it with correct prices and availability
   await expect(o.getByText(karahi)).toBeVisible({ timeout: 15_000 })
 
   // Invalid price is rejected with a field error
-  await o.getByRole("button", { name: `Add item to ${category}` }).click()
+  await addItemTo(o, category)
   itemDialog = o.getByRole("dialog")
   await fillStable(itemDialog.getByLabel("Name"), "Bad price")
   await fillStable(itemDialog.getByLabel(/^Price/), "12.345")
