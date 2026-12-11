@@ -27,8 +27,8 @@ _Last updated: 2026-12-12_
 > trip. Restaurants: table from tablet up (logo, owner, location, page & plan, all-time code
 > scans, joined), cards on phones, sort newest/oldest/A–Z. Feedback is numbers only for Super
 > Admin (owner decision). Platform activity fans out the owners' RPCs per restaurant (~0.6s for
-> 13); add a platform-wide RPC when there are hundreds. Test data skews it: `demo-cafe` has 815
-> seeded scan events, `e2e-cafe` 239 scans of deleted codes. Menu editor (desktop): wider
+> 13); add a platform-wide RPC when there are hundreds. The test data that skewed it (`demo-cafe`,
+> `e2e-cafe` etc.) was deleted the same day. Menu editor (desktop): wider
 > price column, labels in their own column, no per-category "Add item" (use ⋯ or the main
 > button). Note: commit 6e471c3 is the menu change but carries the Super Admin message by
 > mistake (not rewritten: it was already pushed).
@@ -108,9 +108,12 @@ _Last updated: 2026-12-12_
       empty **PAYKARO** project (`kriyplhzbsveafxbutew`, ap-northeast-1 Tokyo).
       **2026-12-11: owner decided PAYKARO is also production** (no Mumbai project). Data is
       live; clean test data (E2E Café etc.) before launch; no E2E runs without asking.
-- [ ] **Test data cleanup (deferred by owner 2026-12-11):** delete 10 restaurants + 11 test
-      accounts with `scripts/ops/2026-12-11-delete-test-data.sql` (keeps Caffé Praha). Snapshot
-      of those rows already in private schema `backup_20261211`; refresh it if E2E ran since.
+- [x] **Test data cleanup (done 2026-12-12, owner approved):** ran
+      `scripts/ops/2026-12-11-delete-test-data.sql`: 10 test restaurants + 11 test accounts gone.
+      Left: Caffé Praha, Cafe, Kaspas dessert; 9 accounts; 1 super admin. Backup in private
+      schema `backup_20261211` (verified complete before the delete); drop it a few weeks after
+      launch. Still open: 34 Storage files of the deleted restaurants (feedback photos, payment
+      proofs) were not removed.
 - [ ] **Cron secret (2026-12-12, owner will do later):** fix migration `20261212100000` was run
       by hand in the SQL editor (Vault row now named `app-cron-secret`, job posts to www). Still
       to do: set its real value with `vault.update_secret` (docs/deployment.md step 3, same as
