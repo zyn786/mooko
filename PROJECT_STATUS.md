@@ -2,6 +2,11 @@
 
 _Last updated: 2026-12-12_
 
+> **2026-12-12: guest page tablet + desktop (`/b/[slug]`, 7e24a66).** Phones unchanged
+> (320/390/640 screenshots pixel-identical). Tablet: wider column, two-column featured grid,
+> hours and contact side by side. Desktop (1024+): identity card pinned left, menu/actions/
+> featured/hours right, in `max-w-6xl`. Gates green (typecheck, lint, 236 tests, build).
+>
 > **2026-12-12: link previews (Open Graph).** Static 1200×630 cards for `/`, `/register`,
 > `/pricing`, `/install`, `/privacy`, `/terms`, `/b/mooko` in `public/og/` (copy in
 > `src/lib/og/pages.tsx`; rebuild with `pnpm og:build`, then bump `OG_IMAGE_VERSION` in
