@@ -1,6 +1,17 @@
 # Mooko — Project Status
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-15_
+
+> **2026-12-15: feedback CSV export (owner approved).** Feedback → "Download CSV"
+> (`/api/feedback/export`) exports the list as filtered (status, rating, sort, search), every
+> page, max 10,000 rows (button says so when there are more). Columns: received and reviewed
+> time (restaurant time zone), status, ratings, what stood out, comment, name, phone (PK numbers
+> as `0300 1234567`), email, photo yes/no. Owners and managers only (staff never see contacts;
+> Super Admin unchanged); RLS applies; private/no-store; 20 downloads/hour per user. Guest text
+> is guarded against spreadsheet formula injection (`src/lib/csv.ts`, shared with the analytics
+> CSV). Privacy policy and Settings → Privacy & data now say owners/managers can download it,
+> and that name + phone are required (the old "optional" wording was out of date). Not audit
+> logged (would need a migration on the live DB). Gates green (typecheck, lint, 250 tests, build).
 
 > **2026-12-12: guest page tablet + desktop (`/b/[slug]`, 7e24a66).** Phones unchanged
 > (320/390/640 screenshots pixel-identical). Tablet: wider column, two-column featured grid,
@@ -21,7 +32,7 @@ _Last updated: 2026-12-12_
 > that couldn't show plan-less restaurants). Owner: Feedback form button hidden when the plan has
 > lapsed; Analytics explains a rejected or clamped custom range; Home loads 3 feedback rows
 > without contact details. Then: Feedback "Mark all read" (owner/manager), Analytics "Download
-> CSV" (aggregate counts only). Open (owner to decide): feedback export (guest contact details).
+> CSV" (aggregate counts only). Feedback export: see 2026-12-15 above.
 >
 > **2026-12-12: Super Admin overhaul.** Shell: phone top bar + dark drawer, tablet icon rail,
 > desktop sidebar (a6beb88). Restaurant page tabs: Overview, Analytics (owner charts, 7/30/90),

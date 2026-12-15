@@ -5,6 +5,7 @@ import {
   CheckCheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  DownloadIcon,
   ExternalLinkIcon,
   InboxIcon,
   MailIcon,
@@ -23,7 +24,12 @@ import { SEGMENTED_TRACK, segmentClass } from "@/components/ui/segmented"
 import { FeedbackCard } from "@/features/feedback/components/feedback-card"
 import { FilterMenu } from "@/features/feedback/components/filter-menu"
 import { MarkAllReviewed } from "@/features/feedback/components/mark-all-reviewed"
-import { FEEDBACK_PAGE_SIZE, getFeedbackPage, getFeedbackSummary } from "@/features/feedback/queries"
+import {
+  FEEDBACK_EXPORT_MAX_ROWS,
+  FEEDBACK_PAGE_SIZE,
+  getFeedbackPage,
+  getFeedbackSummary,
+} from "@/features/feedback/queries"
 import { feedbackFilterSchema, type FeedbackFilter } from "@/features/feedback/schemas"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getEntitlement } from "@/lib/subscriptions/entitlement"
@@ -39,16 +45,26 @@ export default function FeedbackInboxPage({ searchParams }: PageProps<"/dashboar
   )
 }
 
-function hrefFor(filter: FeedbackFilter, patch: Partial<FeedbackFilter>) {
-  const next = { ...filter, page: 1, ...patch }
+/** Filters as query params, defaults left out. */
+function filterParams(filter: FeedbackFilter) {
   const params = new URLSearchParams()
-  if (next.status !== "new") params.set("status", next.status)
-  if (next.rating !== "all") params.set("rating", next.rating)
-  if (next.sort !== "newest") params.set("sort", next.sort)
-  if (next.page > 1) params.set("page", String(next.page))
-  if (next.q) params.set("q", next.q)
-  const qs = params.toString()
+  if (filter.status !== "new") params.set("status", filter.status)
+  if (filter.rating !== "all") params.set("rating", filter.rating)
+  if (filter.sort !== "newest") params.set("sort", filter.sort)
+  if (filter.page > 1) params.set("page", String(filter.page))
+  if (filter.q) params.set("q", filter.q)
+  return params.toString()
+}
+
+function hrefFor(filter: FeedbackFilter, patch: Partial<FeedbackFilter>) {
+  const qs = filterParams({ ...filter, page: 1, ...patch })
   return qs ? `/dashboard/feedback?${qs}` : "/dashboard/feedback"
+}
+
+/** The CSV route takes the same filters and returns every page. */
+function exportHref(filter: FeedbackFilter) {
+  const qs = filterParams({ ...filter, page: 1 })
+  return qs ? `/api/feedback/export?${qs}` : "/api/feedback/export"
 }
 
 /** Five stars with the average filled proportionally (decorative; the number is the label). */
@@ -109,6 +125,8 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
   const pages = Math.max(1, Math.ceil(total / FEEDBACK_PAGE_SIZE))
   // Same rule guests hit (see the dashboard home): otherwise the form opens "temporarily unavailable".
   const live = restaurant.status === "active" && restaurant.isPublished && entitlement === "active"
+  // Owners/managers only: the file holds guest names, phones and emails.
+  const canExport = !readOnly && total > 0
 
   return (
     <>
@@ -121,10 +139,25 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
         }
         actionsClassName="max-sm:[&>*]:h-12 max-sm:[&>*]:flex-1 max-sm:[&>*]:text-sm"
         actions={
-          live || (!readOnly && summary.unread > 0) ? (
+          live || canExport || (!readOnly && summary.unread > 0) ? (
             <>
               {!readOnly && summary.unread > 0 ? (
                 <MarkAllReviewed restaurantId={restaurant.id} count={summary.unread} />
+              ) : null}
+              {canExport ? (
+                <Button asChild variant="outline" className="h-11 bg-white">
+                  {/* The list as filtered, every page; a plain download link (no JS needed). */}
+                  <a href={exportHref(filter)} download>
+                    <DownloadIcon aria-hidden />
+                    {total > FEEDBACK_EXPORT_MAX_ROWS
+                      ? `Download CSV (first ${FEEDBACK_EXPORT_MAX_ROWS.toLocaleString("en-US")})`
+                      : "Download CSV"}
+                    <span className="sr-only">
+                      {" "}
+                      ({total} {total === 1 ? "message" : "messages"} with guest contact details)
+                    </span>
+                  </a>
+                </Button>
               ) : null}
               {live ? (
                 <Button asChild variant="outline" className="h-11 bg-white">

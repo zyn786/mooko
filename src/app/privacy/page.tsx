@@ -21,8 +21,8 @@ export default function PrivacyPage() {
           key. It can&apos;t be turned back into your address and changes every day.
         </li>
         <li>
-          If you send feedback, the restaurant receives your ratings and comment. Contact details are optional and only shared
-          with the restaurant if you choose to add them. Comments are never published.
+          If you send feedback, the restaurant receives your ratings, comment, name and phone number, so it can follow up with
+          you. The restaurant&apos;s owners and managers can download this to their own records. Comments are never published.
         </li>
         <li>
           Your star rating may count toward the average rating shown on the restaurant&apos;s Mooko page. Only the average and the
@@ -48,7 +48,8 @@ export default function PrivacyPage() {
       <h2>How long we keep data</h2>
       <p>
         Restaurant data is kept while the account is active. Guest feedback is kept for the restaurant until they delete it or
-        close their account. Anonymous visit counts are kept for reporting.
+        close their account; copies a restaurant downloads are its own responsibility. Anonymous visit counts are kept for
+        reporting.
       </p>
 
       <h2>Your choices</h2>

@@ -68,8 +68,12 @@ async function Content() {
 
       <Row icon={MessageSquareHeartIcon} title="Private feedback">
         <p>
-          Feedback goes only to {name}&apos;s team, never to a public page. Guests choose whether to add their name, email or
-          phone. Star ratings may count toward the average rating on your public page; comments are never shown there.
+          Feedback goes only to {name}&apos;s team, never to a public page. Guests leave a name and phone number so your
+          team can follow up. Star ratings may count toward the average rating on your public page; comments are never shown there.
+        </p>
+        <p>
+          Owners and managers can download feedback as a CSV, including guests&apos; contact details. Keep that file
+          private and only use it to follow up on the guest&apos;s feedback.
         </p>
       </Row>
 
