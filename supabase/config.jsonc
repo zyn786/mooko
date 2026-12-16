@@ -282,13 +282,14 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Sign-in email (signInWithOtp). Built from the shared mailer layout by
+      // `pnpm email:auth-templates`; production uses the same file (docs/v2/M2-mailer.md).
+      "template": {
+        "magic_link": {
+          "subject": "Your Mooko sign-in code",
+          "content_path": "./supabase/templates/magic_link.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

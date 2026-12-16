@@ -11,6 +11,9 @@ begin
     (u_other,'oth@t.mooko','authenticated','authenticated');
 
   insert into public.restaurants (name, slug, status) values ('Staff Cafe', 'staff-cafe-smoke', 'active') returning id into r;
+  -- Without a subscription a restaurant gets Starter limits (1 branch); this test needs two.
+  insert into public.restaurant_subscriptions (restaurant_id, plan_id, status)
+    select r, p.id, 'active' from public.plans p where p.slug = 'chain';
   insert into public.restaurant_branches (restaurant_id, name, is_default) values (r, 'Main', true) returning id into b_main;
   insert into public.restaurant_branches (restaurant_id, name, is_default) values (r, 'Two', false) returning id into b_two;
   insert into public.restaurant_members (restaurant_id, user_id, role, status, activated_at) values

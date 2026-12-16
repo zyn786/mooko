@@ -11,19 +11,21 @@ declare
   owner_a uuid := gen_random_uuid();
   owner_b uuid := gen_random_uuid();
   rest_a uuid; rest_b uuid; branch_a uuid; member_a uuid; menu_a uuid; cat_a uuid;
-  plan uuid; method uuid;
+  plan uuid; method uuid; device_a uuid; cust_a uuid; prog_a uuid; card_a uuid; reward_a uuid;
   t text; n int; ok text := '';
   tenant_tables text[] := array[
-    'access_points', 'audit_logs', 'engagement_events', 'feedback', 'member_branches',
-    'menu_categories', 'menu_items', 'menus', 'restaurant_branches', 'restaurant_members',
+    'access_points', 'analytics_customer_stats', 'analytics_daily', 'analytics_hourly', 'audit_logs', 'consents', 'devices', 'engagement_events', 'events', 'feedback', 'member_branches',
+    'loyalty_cards', 'loyalty_counter_codes', 'loyalty_programs', 'loyalty_rewards', 'loyalty_transactions',
+    'menu_categories', 'menu_import_runs', 'menu_items', 'menus', 'notification_rules', 'notification_user_prefs', 'notifications',
+    'analytics_item_daily', 'order_tables', 'orders', 'broadcasts', 'restaurant_branches', 'restaurant_members',
     'restaurant_settings', 'restaurant_social_links', 'restaurant_subscriptions', 'restaurant_wifi',
-    'subscription_notifications', 'subscription_payments'
+    'staff_pins', 'staff_sessions', 'subscription_notifications', 'subscription_payments'
   ];
   -- Public once published (guest pages read these through RLS).
   public_tables text[] := array['menu_categories', 'menu_items', 'menus', 'restaurant_branches', 'restaurant_social_links'];
   -- Owner-visible tables (positive control). Notifications are service-role only by design.
   owner_tables text[] := array[
-    'access_points', 'engagement_events', 'feedback', 'member_branches', 'menu_categories', 'menu_items',
+    'access_points', 'devices', 'engagement_events', 'feedback', 'loyalty_programs', 'member_branches', 'menu_categories', 'menu_items',
     'menus', 'restaurant_branches', 'restaurant_members', 'restaurant_settings', 'restaurant_social_links',
     'restaurant_subscriptions', 'restaurant_wifi', 'subscription_payments'
   ];
@@ -48,6 +50,10 @@ begin
   rest_b := public.register_restaurant('RLS B', 'rls-b-cafe', 'Lahore', '+923001110002', '', null);
   execute 'reset role';
 
+  -- Lift A's branch limit (plan triggers run before RLS checks): the outsider branch insert below
+  -- must be refused by RLS, not by the plan limit.
+  update public.restaurant_subscriptions set custom_limits = '{"branches": null}'::jsonb where restaurant_id = rest_a;
+
   -- Seed one row per tenant table for A (as postgres).
   select id into branch_a from public.restaurant_branches where restaurant_id = rest_a limit 1;
   select id into member_a from public.restaurant_members where restaurant_id = rest_a and user_id = owner_a;
@@ -57,6 +63,36 @@ begin
   insert into public.menu_items (restaurant_id, category_id, name, price_minor) values (rest_a, cat_a, 'Chai', 30000);
   insert into public.access_points (restaurant_id, code, label) values (rest_a, 'rsaxcdefgh', 'Table 1');
   insert into public.engagement_events (restaurant_id, type) values (rest_a, 'scan');
+  perform app.publish_event('rls.tested', 'rls-matrix:' || rest_a, '{}'::jsonb, rest_a);
+  insert into public.devices (restaurant_id, branch_id, label, secret_hash) values (rest_a, branch_a, 'Counter', repeat('c', 64)) returning id into device_a;
+  insert into public.staff_pins (member_id, restaurant_id, pin_hmac) values (member_a, rest_a, repeat('d', 64));
+  insert into public.staff_sessions (restaurant_id, member_id, device_id) values (rest_a, member_a, device_a);
+  cust_a := (public.customer_create(repeat('9', 64)) ->> 'id')::uuid;
+  perform public.customer_set_consent(repeat('9', 64), rest_a, 'push', true, 'prompt');
+  insert into public.loyalty_programs (restaurant_id, kind, template, stamps_required, reward_label)
+    values (rest_a, 'stamp_card', 'visit', 5, 'Free chai') returning id into prog_a;
+  card_a := public.loyalty_join(cust_a, rest_a);
+  perform public.loyalty_issue_counter_code(cust_a, rest_a, repeat('8', 64));
+  insert into public.loyalty_rewards (restaurant_id, program_id, customer_id, card_id, label, redeem_by)
+    values (rest_a, prog_a, cust_a, card_a, 'Free chai', now() + interval '30 days') returning id into reward_a;
+  insert into public.loyalty_transactions (restaurant_id, program_id, program_version, customer_id, reward_id, kind, amount,
+                                           actor_type, idempotency_key)
+    values (rest_a, prog_a, 1, cust_a, reward_a, 'reward_issued', 0, 'system', 'rls-matrix');
+  insert into public.menu_import_runs (restaurant_id) values (rest_a);
+  insert into public.analytics_daily (restaurant_id, day, visits) values (rest_a, current_date, 3);
+  insert into public.analytics_hourly (restaurant_id, day, hour, visits) values (rest_a, current_date, 12, 3);
+  insert into public.analytics_customer_stats (customer_id, restaurant_id, first_seen, last_seen) values (cust_a, rest_a, now(), now());
+  insert into public.notification_user_prefs (user_id, restaurant_id, rule_key, enabled) values (owner_a, rest_a, 'weekly_digest', false);
+  insert into public.analytics_item_daily (restaurant_id, day, menu_item_id, qty, orders) values (rest_a, current_date, gen_random_uuid(), 2, 1);
+  insert into public.order_tables (restaurant_id, branch_id, label, tag_code) values (rest_a, branch_a, 'Table 1', 'rsatabcdex');
+  insert into public.orders (restaurant_id, branch_id, table_id, customer_id, ticket, local_day, total_minor, currency, client_key)
+    select rest_a, branch_a, t.id, cust_a, 1, current_date, 30000, 'PKR', gen_random_uuid() from public.order_tables t where t.restaurant_id = rest_a;
+  insert into public.broadcasts (restaurant_id, segment, channels, template, scheduled_at)
+    values (rest_a, '{"kind": "all"}', array['push'], '{"title": "Hi", "body": "B", "url": "/b/a"}', now());
+  insert into public.notification_rules (restaurant_id, rule_key, event_type, template_key, channel, recipient, class, enabled)
+    values (rest_a, 'stamp_earned', 'stamp.earned', 'stamp_earned', 'push', 'customer', 'transactional', false);
+  insert into public.notifications (event_id, restaurant_id, rule_key, template_key, channel, class, recipient_kind, recipient_id)
+    values (gen_random_uuid(), rest_a, 'stamp_earned', 'stamp_earned', 'push', 'transactional', 'customer', cust_a);
   insert into public.feedback (restaurant_id, overall_rating, message) values (rest_a, 2, 'private complaint');
   insert into public.restaurant_social_links (restaurant_id, platform, url) values (rest_a, 'instagram', 'https://instagram.com/rlsa');
   insert into public.restaurant_wifi (restaurant_id, ssid, password_ciphertext) values (rest_a, 'RLS-A-WIFI', 'v1:secret');
@@ -127,6 +163,14 @@ begin
     raise exception 'FAIL outsider-insert feedback'; exception when insufficient_privilege then null; end;
   begin insert into public.engagement_events (restaurant_id, type) values (rest_a, 'scan');
     raise exception 'FAIL outsider-insert engagement_events'; exception when insufficient_privilege then null; end;
+  begin insert into public.events (type, restaurant_id, idempotency_key) values ('rls.evil', rest_a, 'rls-evil');
+    raise exception 'FAIL outsider-insert events'; exception when insufficient_privilege then null; end;
+  begin insert into public.devices (restaurant_id, branch_id, label, secret_hash) values (rest_a, branch_a, 'Evil', repeat('e', 64));
+    raise exception 'FAIL outsider-insert devices'; exception when insufficient_privilege then null; end;
+  begin insert into public.loyalty_programs (restaurant_id, kind, reward_label) values (rest_a, 'perk_profile', 'Evil');
+    raise exception 'FAIL outsider-insert loyalty_programs'; exception when insufficient_privilege then null; end;
+  begin update public.staff_pins set failed_attempts = 0 where restaurant_id = rest_a;
+    raise exception 'FAIL outsider-update staff_pins'; exception when insufficient_privilege then null; end;
   ok := ok || 'outsider_insert ';
 
   -- 3. Anon, A unpublished: nothing.
@@ -176,6 +220,20 @@ begin
   exception when insufficient_privilege then n := 0;
   end;
   if n <> 0 then raise exception 'FAIL notifications-visible'; end if;
+  -- The V2 event log is service role + Super Admin only, even for the restaurant's own owner.
+  select count(*) into n from public.events where restaurant_id = rest_a;
+  if n <> 0 then raise exception 'FAIL events-visible-to-owner'; end if;
+  -- PIN hashes and staff session rows are readable by nobody but the definer RPCs.
+  foreach t in array array['consents', 'loyalty_cards', 'loyalty_counter_codes', 'loyalty_rewards', 'loyalty_transactions',
+                           'menu_import_runs', 'notification_rules', 'notifications', 'staff_pins', 'staff_sessions',
+                           'analytics_daily', 'analytics_hourly', 'analytics_customer_stats', 'notification_user_prefs',
+                           'analytics_item_daily', 'order_tables', 'orders', 'broadcasts'] loop
+    begin
+      execute format('select count(*) from public.%I where restaurant_id = $1', t) into n using rest_a;
+      raise exception 'FAIL %-readable-by-owner', t;
+    exception when insufficient_privilege then null;
+    end;
+  end loop;
   ok := ok || 'owner_control ';
 
   raise exception 'ALL_PASSED: %', ok;
