@@ -19,7 +19,8 @@ export function FeedbackBars({ days }: { days: { day: string; count: number }[] 
   if (!days.length) return null
   const max = Math.max(1, ...days.map((d) => d.count))
   const total = days.reduce((s, d) => s + d.count, 0)
-  const fallback = `${total} in 30 days`
+  // The card states the count above the chart; at rest the middle label just names the span.
+  const fallback = "Last 30 days"
 
   const show = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect()

@@ -7,12 +7,15 @@
  *   - restaurant guest pages /b/<slug> and /b/<slug>/menu (network-first; the last copy is shown
  *     when the network is down or slower than 3.5 s). These pages carry no cookies or personal
  *     data; the Wi-Fi password comes from /api/wifi, which is never cached.
- * Never caches: /api, /dashboard, /super-admin, /auth, login/register/onboarding pages, scan links,
+ * Never caches: /api, /dashboard, /super-admin, /auth, /staff, login/register/onboarding pages, scan links,
  * React Server Component payloads, or any non-GET request. No offline queues.
+ *
+ * Web push (V2 notifications): shows the title and body the server sent and opens its link,
+ * which must be a path on this site. Nothing about the message is stored here.
  */
 // Bump on any change, including CSP header changes: browsers only re-install the worker (and pick up
 // its new CSP) when this file's bytes change.
-const VERSION = "v4"
+const VERSION = "v9"
 const STATIC_CACHE = `mooko-static-${VERSION}`
 const IMAGE_CACHE = `mooko-images-${VERSION}`
 const PAGE_CACHE = `mooko-pages-${VERSION}`
@@ -25,6 +28,14 @@ const GUEST_PAGE = /^\/b\/[a-z0-9-]+(\/menu)?\/?$/
 
 const PRIVATE_PREFIXES = [
   "/api/", "/dashboard", "/super-admin", "/auth/", "/login", "/forgot-password", "/t/", "/register", "/onboarding",
+  // V2 counter (PIN staff): per-device, signed-in screens.
+  "/staff",
+  // V2 customer profile: personal data behind the customer cookie ("/me/" so "/menu…" isn't caught).
+  "/me/",
+  // V2 table orders: the table menu with its cart, and a guest's live order status.
+  "/o/", "/orders/",
+  // V2 broadcasts: one-tap unsubscribe pages (the link is a personal token).
+  "/u/",
 ]
 
 self.addEventListener("install", (event) => {
@@ -155,4 +166,70 @@ self.addEventListener("fetch", (event) => {
 
   // Other public pages are not stored; show the offline page if unreachable.
   if (request.mode === "navigate") event.respondWith(networkWithOfflineFallback(request))
+})
+
+// ---------------------------------------------------------------------------------------------
+// Web push (V2 notifications)
+// ---------------------------------------------------------------------------------------------
+function pushPath(value) {
+  // Only paths on this site: a message can never open another origin.
+  return typeof value === "string" && /^\/(?!\/)[^\s\\]*$/.test(value) ? value : "/me"
+}
+
+self.addEventListener("push", (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    data = {}
+  }
+  const title = typeof data.title === "string" && data.title ? data.title.slice(0, 120) : "Mooko"
+  const body = typeof data.body === "string" ? data.body.slice(0, 300) : ""
+  // Broadcasts carry a one-tap unsubscribe path (only /api/unsubscribe/<id> on this site).
+  const unsubscribe =
+    typeof data.unsubscribe === "string" && /^\/api\/unsubscribe\/[0-9a-f-]{36}$/.test(data.unsubscribe) ? data.unsubscribe : null
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: typeof data.tag === "string" ? data.tag.slice(0, 100) : undefined,
+      data: { url: pushPath(data.url), unsubscribe },
+      actions: unsubscribe ? [{ action: "stop", title: "Stop offers" }] : [],
+    }),
+  )
+})
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close()
+  const data = event.notification.data || {}
+  if (event.action === "stop" && typeof data.unsubscribe === "string") {
+    // One tap: unsubscribe without opening the app, then say so.
+    event.waitUntil(
+      fetch(data.unsubscribe, { method: "POST", credentials: "omit" })
+        .then((res) =>
+          self.registration.showNotification(res.ok ? "Offers stopped" : "Couldn't stop offers", {
+            body: res.ok
+              ? `You won't get offers from ${event.notification.title.split(" · ")[0]} as notifications any more.`
+              : "Open the message and try again.",
+            icon: "/icons/icon-192.png",
+            badge: "/icons/icon-192.png",
+            tag: event.notification.tag || undefined,
+            data: { url: res.ok ? "/me" : pushPath(data.url) },
+          }),
+        )
+        .catch(() => undefined),
+    )
+    return
+  }
+  const target = new URL(pushPath(event.notification.data && event.notification.data.url), self.location.origin)
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true })
+      for (const client of windows) {
+        if (new URL(client.url).pathname === target.pathname && "focus" in client) return client.focus()
+      }
+      return self.clients.openWindow(target.href)
+    })(),
+  )
 })

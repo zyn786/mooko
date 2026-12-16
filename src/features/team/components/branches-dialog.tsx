@@ -21,17 +21,19 @@ export function branchSummary(selected: string[], total: number) {
   return `${selected.length} of ${total} branches`
 }
 
-/** Choose which branches a staff member covers. None ticked = all branches. */
+/** Choose which branches a staff member (or, with V2 analytics, a manager) covers. None ticked = all. */
 export function BranchesDialog({
   memberId,
   memberName,
   branches,
   selected,
+  description = "Leave everything unticked to cover all branches.",
 }: {
   memberId: string
   memberName: string
   branches: { id: string; name: string }[]
   selected: string[]
+  description?: string
 }) {
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<string[]>(selected)
@@ -65,7 +67,7 @@ export function BranchesDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Branches for {memberName}</DialogTitle>
-          <DialogDescription>Leave everything unticked to cover all branches.</DialogDescription>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <ul className="space-y-1">
           {branches.map((b) => {

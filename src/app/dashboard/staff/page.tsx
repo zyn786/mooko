@@ -9,6 +9,9 @@ import { getPlanUsage } from "@/features/subscriptions/queries"
 import { InviteDialog } from "@/features/team/components/invite-dialog"
 import { TeamList } from "@/features/team/components/team-list"
 import { getTeam } from "@/features/team/queries"
+import { CounterStaffSection } from "@/features/identity/components/counter-staff-section"
+import { isAnalyticsEnabled } from "@/lib/engines/analytics"
+import { isIdentityEnabled } from "@/lib/engines/identity"
 import { TeamListSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Team" }
@@ -52,7 +55,12 @@ async function Team() {
         currentUserId={access.ctx.user.id}
         canManage={isOwner}
         branches={branches.map((b) => ({ id: b.id, name: b.name }))}
+        managerBranches={isAnalyticsEnabled()}
       />
+      {/* V2 identity: owners and managers manage counter staff (staff.manage). */}
+      {isIdentityEnabled() ? (
+        <CounterStaffSection restaurantId={restaurantId} branches={branches.map((b) => ({ id: b.id, name: b.name }))} />
+      ) : null}
     </>
   )
 }

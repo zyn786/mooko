@@ -34,6 +34,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
         "/t-not-found",
         "/offline",
         "/unavailable",
+        "/u/",
       ],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,

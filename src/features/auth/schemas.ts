@@ -6,6 +6,9 @@ export const emailSchema = z
   .toLowerCase()
   .max(254, "Email is too long.")
   .pipe(z.email("Enter a valid email address."))
+  // Reserved, undeliverable domain (counter staff accounts use @staff.mooko.invalid): never sign in
+  // or invite with it.
+  .refine((v) => !v.endsWith(".invalid"), "Enter a valid email address.")
 
 export const requestCodeSchema = z.object({
   email: emailSchema,

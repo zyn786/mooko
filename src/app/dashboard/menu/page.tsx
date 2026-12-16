@@ -7,6 +7,8 @@ import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dash
 import { Button } from "@/components/ui/button"
 import { AvailabilityBoard } from "@/features/menu/components/availability-board"
 import { MenuEditor } from "@/features/menu/components/menu-editor"
+import { MenuScanDialog } from "@/features/menu-import/components/menu-scan-dialog"
+import { isMenuImportConfigured } from "@/lib/menu-import"
 import { getMenuForDashboard } from "@/features/menu/queries"
 import { parseSections } from "@/features/public-page/schemas"
 import { getRestaurantAccess } from "@/features/restaurants/context"
@@ -63,8 +65,13 @@ async function MenuContent() {
           menu={menu}
           currency={restaurant.currency}
           headerActions={
-            // The guest menu only exists once the page is public and the menu section is on.
-            live && menuSectionOn && menu.categories.length ? (
+            <>
+              {/* Scan a printed menu (shown only when the AI key is configured). */}
+              {isMenuImportConfigured() ? (
+                <MenuScanDialog restaurantId={restaurantId} currency={restaurant.currency} />
+              ) : null}
+              {/* The guest menu only exists once the page is public and the menu section is on. */}
+              {live && menuSectionOn && menu.categories.length ? (
               // Phones: icon only (the label stays for screen readers); 44px tap area.
               <Button
                 asChild
@@ -75,7 +82,8 @@ async function MenuContent() {
                   <ExternalLinkIcon aria-hidden /> <span className="max-sm:sr-only">View as guest</span>
                 </a>
               </Button>
-            ) : null
+              ) : null}
+            </>
           }
           notice={
             <PlanLimitNotice

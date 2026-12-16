@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { SignOutButton } from "@/components/pwa/sign-out-button"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ZodJitless } from "@/components/zod-jitless"
+import { isV2Enabled } from "@/config/flags"
 import { AdminDrawer, AdminNav, AdminRail } from "@/features/super-admin/components/admin-nav"
 import { MfaGate } from "@/features/super-admin/components/mfa-gate"
 import { getAdminGate } from "@/features/super-admin/guard"
@@ -67,6 +68,7 @@ const RAIL_ICON = "pressable grid size-11 place-items-center rounded-xl text-whi
  * Without `nav` (the MFA gate) there is only the top bar with Dashboard and Sign out.
  */
 function Shell({ children, nav = false }: { children: React.ReactNode; nav?: boolean }) {
+  const flags = { v2Events: isV2Enabled("EVENTS") }
   const footerLinks = (
     <div className="space-y-1">
       <Button asChild variant="ghost" className="h-11 w-full justify-start text-white/80 hover:bg-white/10 hover:text-white">
@@ -91,7 +93,7 @@ function Shell({ children, nav = false }: { children: React.ReactNode; nav?: boo
             <SearchIcon className="size-5" aria-hidden />
           </Link>
           <div className="flex-1">
-            <AdminRail />
+            <AdminRail flags={flags} />
           </div>
           <div className="flex flex-col items-center gap-1 border-t border-white/10 pt-3">
             <Link href="/dashboard" aria-label="Restaurant dashboard" className={RAIL_ICON}>
@@ -114,7 +116,7 @@ function Shell({ children, nav = false }: { children: React.ReactNode; nav?: boo
             <SearchBox dark />
           </div>
           <div className="flex-1 overflow-y-auto px-3 pb-4">
-            <AdminNav />
+            <AdminNav flags={flags} />
           </div>
           <div className="border-t border-white/10 p-3">{footerLinks}</div>
         </aside>
@@ -136,7 +138,7 @@ function Shell({ children, nav = false }: { children: React.ReactNode; nav?: boo
                 >
                   <SearchIcon className="size-5" aria-hidden />
                 </Link>
-                <AdminDrawer header={<SearchBox dark />} footer={footerLinks} />
+                <AdminDrawer flags={flags} header={<SearchBox dark />} footer={footerLinks} />
               </div>
             ) : (
               <div className="flex items-center gap-1">

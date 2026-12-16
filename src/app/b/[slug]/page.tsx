@@ -8,6 +8,8 @@ import { ScanIntro, ScanIntroGate } from "@/components/scan-intro"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tracker } from "@/features/engagement/components/tracker"
 import { FeedbackSheet } from "@/features/feedback/components/feedback-sheet"
+import { LoyaltyTeaser } from "@/features/loyalty/components/loyalty-teaser"
+import { getCachedOffer } from "@/features/loyalty/queries"
 import { FEATURED_BADGE_LABELS, MAX_FEATURED } from "@/features/menu/featured"
 import { Price, SoldOut } from "@/features/menu/components/public/menu-browser"
 import { getPublicMenu, type MenuItem } from "@/features/menu/queries"
@@ -26,6 +28,7 @@ import { SOCIAL_LABELS } from "@/features/public-page/schemas"
 import { cldSrcSet, cldUrl } from "@/lib/cloudinary-url"
 import { formatPhoneForDisplay } from "@/lib/phone"
 import { buildRestaurantMetadata } from "@/lib/seo/restaurant"
+import { isLoyaltyEnabled, offerHeadline } from "@/lib/engines/loyalty"
 
 export async function generateMetadata({ params }: PageProps<"/b/[slug]">): Promise<Metadata> {
   const { slug } = await params
@@ -53,6 +56,8 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
 
   const s = r.sections
   const menu = s.menu ? await getPublicMenu(r.id) : null
+  // V2 loyalty (M5): only while the flag is on, and only when the restaurant runs a stamp card.
+  const offer = isLoyaltyEnabled() ? await getCachedOffer(r.id) : null
   const hasMenu = Boolean(menu?.categories.some((c) => c.items.length > 0))
   const menuHref = `/b/${r.slug}/menu`
   const items = menu?.categories.flatMap((c) => c.items) ?? []
@@ -206,6 +211,10 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
           >
             {dock}
           </nav>
+        ) : null}
+
+        {offer ? (
+          <LoyaltyTeaser href={`/me/card/${r.slug}`} headline={offerHeadline(offer)} className="rise [--i:3] lg:col-start-2" />
         ) : null}
 
         {hasMenu && featured.length ? <FeaturedMenu

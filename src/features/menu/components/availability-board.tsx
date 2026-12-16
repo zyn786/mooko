@@ -1,23 +1,36 @@
 "use client"
 
 import { useDeferredValue, useMemo, useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
 import { SearchIcon, UtensilsIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { EmptyState } from "@/components/dashboard/page-states"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
+import { setCounterAvailabilityAction } from "@/features/identity/actions"
 import { itemPriceLabel } from "../format"
 import { setItemAvailability } from "../actions"
-import type { MenuCategory } from "../queries"
+import type { MenuItem } from "../queries"
+
+type BoardCategory = {
+  id: string
+  name: string
+  items: Pick<MenuItem, "id" | "name" | "isAvailable" | "priceMinor" | "currency">[]
+}
 
 const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
 /**
  * Staff view of the menu: mark items available / sold out. Nothing else is editable
- * (enforced server-side by set_menu_item_availability).
+ * (enforced server-side by set_menu_item_availability). `counter`: the V2 counter screen (/staff),
+ * where a PIN session is checked instead of a dashboard membership.
  */
-export function AvailabilityBoard({ restaurantId, categories }: { restaurantId: string; categories: MenuCategory[] }) {
+export function AvailabilityBoard(
+  props: { categories: BoardCategory[] } & ({ restaurantId: string; counter?: false } | { counter: true }),
+) {
+  const { categories } = props
+  const router = useRouter()
   const [query, setQuery] = useState("")
   const deferred = useDeferredValue(query)
   // Optimistic overrides by item id; cleared when the server confirms or rejects.
@@ -36,10 +49,14 @@ export function AvailabilityBoard({ restaurantId, categories }: { restaurantId: 
   function toggle(itemId: string, next: boolean) {
     setOverrides((o) => ({ ...o, [itemId]: next }))
     startTransition(async () => {
-      const result = await setItemAvailability({ restaurantId, itemId, isAvailable: next })
+      const result = props.counter
+        ? await setCounterAvailabilityAction({ itemId, isAvailable: next })
+        : await setItemAvailability({ restaurantId: props.restaurantId, itemId, isAvailable: next })
       if (result.ok) toast.success(result.message ?? "Saved.")
       else {
         toast.error(result.error)
+        // A counter shift that ended (idle, revoked device) falls back to the PIN screen.
+        if (props.counter) router.refresh()
         setOverrides((o) => Object.fromEntries(Object.entries(o).filter(([id]) => id !== itemId)))
       }
     })

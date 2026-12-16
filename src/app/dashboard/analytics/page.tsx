@@ -24,6 +24,7 @@ import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dash
 import { Button } from "@/components/ui/button"
 import { SEGMENTED_TRACK, segmentClass } from "@/components/ui/segmented"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { GuestSection } from "@/features/analytics/components/guest-section"
 import { LineChart } from "@/features/analytics/components/line-chart"
 import { RatingBars } from "@/features/analytics/components/rating-bars"
 import { StatTile } from "@/features/analytics/components/stat-tile"
@@ -40,6 +41,10 @@ import {
 } from "@/features/analytics/range"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getRestaurant } from "@/features/restaurants/queries"
+import { OrderSection } from "@/features/analytics/components/order-section"
+import { getGuestSummary, getOrderNumbers, isAnalyticsEnabled, type GuestSummary } from "@/lib/engines/analytics"
+import { isLoyaltyEnabled } from "@/lib/engines/loyalty"
+import { isOrdersEnabled } from "@/lib/engines/order"
 import { AnalyticsSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Analytics" }
@@ -63,6 +68,25 @@ const ACTION_ICONS: Record<EventMetric, LucideIcon> = {
 }
 
 const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Current and previous period; a branch the caller may not see falls back to all their branches. */
+async function guestNumbers(
+  restaurantId: string,
+  range: { from: string; to: string },
+  prevRange: { from: string; to: string },
+  branchId: string | null,
+): Promise<{ current: GuestSummary; previous: GuestSummary | null; branchId: string | null } | null> {
+  let branch = branchId
+  let current = await getGuestSummary(restaurantId, range, branch)
+  if (!current.ok && branch) {
+    branch = null
+    current = await getGuestSummary(restaurantId, range, null)
+  }
+  if (!current.ok) return null
+  const previous = await getGuestSummary(restaurantId, prevRange, branch)
+  return { current: current.data, previous: previous.ok ? previous.data : null, branchId: branch }
+}
 
 async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/analytics">, "searchParams">) {
   const access = await getRestaurantAccess()
@@ -77,13 +101,32 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
     range.preset ? `range=${range.preset}` : `from=${range.from}&to=${range.to}`
   }`
   const prevRange = previousRange(range)
+  // V2 (M7): guest and loyalty rollups, optionally for one branch (?branch=<id>).
+  const v2 = isAnalyticsEnabled()
+  const branchParam = typeof params.branch === "string" && UUID_RE.test(params.branch) ? params.branch : null
   // Restaurant row, current and previous period in one batch; the previous one only feeds the "vs" badges.
-  const [restaurant, data, prev] = await Promise.all([
+  const [restaurant, data, prev, guests] = await Promise.all([
     getRestaurant(id),
     getAnalytics(id, range),
     getAnalytics(id, prevRange),
+    v2 ? guestNumbers(id, range, prevRange, branchParam) : null,
   ])
   if (!restaurant) return <ForbiddenState />
+  // V2 (M8): table-order numbers for the same range and branch as the guest numbers.
+  const orderNumbers =
+    guests && isOrdersEnabled()
+      ? await Promise.all([
+          getOrderNumbers(id, range, guests.branchId),
+          getOrderNumbers(id, prevRange, guests.branchId),
+        ])
+      : null
+  const orders = orderNumbers?.[0].ok
+    ? { current: orderNumbers[0].data, previous: orderNumbers[1].ok ? orderNumbers[1].data : null }
+    : null
+  const orderWhere = guests
+    ? (guests.current.branches.find((b) => b.id === guests.branchId)?.name ??
+      (guests.current.scoped ? "your branches" : "all branches"))
+    : ""
   const t = data.totals
   const p = prev.totals
   const today = todayIn(restaurant.timezone)
@@ -144,7 +187,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
           {PRESETS.map((preset) => (
             <Link
               key={preset}
-              href={`/dashboard/analytics?range=${preset}`}
+              href={`/dashboard/analytics?range=${preset}${guests?.branchId ? `&branch=${guests.branchId}` : ""}`}
               aria-current={range.preset === preset ? "true" : undefined}
               className={segmentClass(range.preset === preset, "lg:flex-none")}
             >
@@ -157,6 +200,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
           className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 lg:w-[28rem]"
           aria-label="Custom date range"
         >
+          {guests?.branchId ? <input type="hidden" name="branch" value={guests.branchId} /> : null}
           {(
             [
               ["from", "From", range.from],
@@ -483,9 +527,27 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
         </div>
       </details>
 
+      {guests ? (
+        <GuestSection
+          summary={guests.current}
+          previous={guests.previous}
+          vsLabel={vs}
+          branchId={guests.branchId}
+          branchHref={(branch) =>
+            `/dashboard/analytics?${range.preset ? `range=${range.preset}` : `from=${range.from}&to=${range.to}`}${branch ? `&branch=${branch}` : ""}`
+          }
+          loyalty={isLoyaltyEnabled()}
+        />
+      ) : null}
+
+      {orders ? <OrderSection numbers={orders.current} previous={orders.previous} vsLabel={vs} where={orderWhere} /> : null}
+
       <p className="mt-6 flex items-start gap-2 text-xs text-muted-foreground">
-        Mooko counts anonymously: no cookies, no names, and IP addresses are never stored. Sales, revenue and repeat-visit numbers
-        aren&apos;t shown because Mooko doesn&apos;t have reliable data for them.
+        {orders
+          ? "Page numbers above are anonymous: no cookies, no names, and IP addresses are never stored. Guest numbers count only guests who chose a Mooko profile, and show counts, never people. Revenue counts only table orders placed in Mooko and marked paid at the counter, not your other sales."
+          : guests
+          ? "Page numbers above are anonymous: no cookies, no names, and IP addresses are never stored. Guest numbers count only guests who chose a Mooko profile, and show counts, never people. Sales and revenue aren't shown because Mooko doesn't have reliable data for them."
+          : "Mooko counts anonymously: no cookies, no names, and IP addresses are never stored. Sales, revenue and repeat-visit numbers aren't shown because Mooko doesn't have reliable data for them."}
       </p>
     </>
   )

@@ -101,12 +101,14 @@ export function CategoryChipBar({ categories, activeId, onAddCategory, scrollerR
             );
           })}
 
-          {/* Pinned "+ Category". The fade fades out at the end of the bar (group-data-[end=true]).
-              Sticky stops at the nav's 20px padding (px-5): -end-5 moves the stop to the edge and pe-5
-              adds the gap back; -me-5 gives the same 20px when scrolled to the end. */}
+          {/* Pinned "+ Category" at every size, so it stays in view however many categories there are.
+              The fade fades out at the end of the bar (group-data-[end=true]).
+              Phones: sticky stops at the nav's 20px padding (px-5): -end-5 moves the stop to the edge and
+              pe-5 adds the gap back; -me-5 gives the same 20px when scrolled to the end. Desktop has no
+              side padding, so it pins at the edge. */}
           <li
             data-chip-pinned="true"
-            className="z-10 bg-background max-lg:sticky max-lg:-end-5 max-lg:-me-5 max-lg:pe-5 max-lg:before:pointer-events-none max-lg:before:absolute max-lg:before:inset-y-0 max-lg:before:end-full max-lg:before:w-10 max-lg:before:bg-gradient-to-l max-lg:before:from-background max-lg:before:to-transparent max-lg:before:content-[''] max-lg:before:transition-opacity group-data-[end=true]/nav:before:opacity-0 rtl:max-lg:before:bg-gradient-to-r"
+            className="sticky -end-5 z-10 -me-5 bg-background pe-5 before:pointer-events-none before:absolute before:inset-y-0 before:end-full before:w-10 before:bg-gradient-to-l before:from-background before:to-transparent before:transition-opacity before:content-[''] group-data-[end=true]/nav:before:opacity-0 lg:end-0 lg:me-0 lg:pe-0 rtl:before:bg-gradient-to-r"
           >
             <button
               type="button"

@@ -22,6 +22,14 @@ const OVERRIDES: Record<string, string> = {
   "subscription.trial_extended": "Trial extended",
   "subscription.admin_set": "Subscription changed by admin",
   "brand_page.update": "Mooko page edited",
+  "event_delivery.replay": "Event delivery replayed",
+  "member.pin_staff_add": "Counter staff added",
+  "member.pin_staff_remove": "Counter staff removed",
+  "member.pin_reset": "Counter staff PIN changed",
+  "member.pin_unlock": "Counter staff unlocked",
+  "member.pin_locked": "Counter staff locked (wrong PINs)",
+  "device.register": "Counter device registered",
+  "device.revoke": "Counter device removed",
 }
 
 const VERBS: Record<string, string> = {

@@ -1,6 +1,8 @@
 import { after, NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
 import { EVENT_TYPES, recordEvent, visitorSessionHash } from "@/features/engagement/record"
+import { isAnalyticsEnabled } from "@/lib/engines/analytics"
+import { isCustomersEnabled, recordVisit } from "@/lib/engines/identity"
 import { isSameOrigin } from "@/lib/security/origin"
 
 const bodySchema = z.object({
@@ -18,6 +20,11 @@ export async function POST(request: NextRequest) {
     const { restaurantId, type } = parsed.data
     const session = await visitorSessionHash()
     after(() => recordEvent(restaurantId, type, session))
+    // V2 (M7): a guest with a Mooko profile opening the page counts as a visit (once a day).
+    // Anonymous guests have no profile cookie, so nothing is recorded for them.
+    if ((type === "profile_view" || type === "menu_view") && isAnalyticsEnabled() && isCustomersEnabled()) {
+      after(() => recordVisit(restaurantId, "page"))
+    }
   }
   return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } })
 }

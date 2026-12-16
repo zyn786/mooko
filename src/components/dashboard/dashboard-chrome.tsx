@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { SignOutButton } from "@/components/pwa/sign-out-button"
 import { getDashboardContext } from "@/features/restaurants/context"
+import { isLoyaltyEnabled } from "@/lib/engines/loyalty"
+import { isBroadcastsEnabled } from "@/lib/engines/notification"
+import { isOrdersEnabled } from "@/lib/engines/order"
 import { MobileNav } from "./mobile-nav"
 import { getUnreadFeedbackCount } from "./nav-badges"
 import { navForRole } from "./nav-config"
@@ -15,7 +18,11 @@ import { MoreTabButton, TabBar } from "./tab-bar"
 /** Sidebar (desktop) + top bar with drawer (mobile). Reads the session → render in <Suspense>. */
 export async function DashboardChrome() {
   const { user, isAdmin, restaurants, active } = await getDashboardContext()
-  const groups = navForRole(active?.role ?? null)
+  const groups = navForRole(active?.role ?? null, {
+    loyalty: isLoyaltyEnabled(),
+    orders: isOrdersEnabled(),
+    broadcasts: isBroadcastsEnabled(),
+  })
   const badges = active ? { feedback: await getUnreadFeedbackCount(active.restaurant.id) } : {}
   const options = restaurants.map((r) => ({
     id: r.restaurant.id,

@@ -12,6 +12,7 @@ import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { sendEmail } from "@/lib/email"
 import { friendlyDbError } from "@/lib/errors"
 import { createClient } from "@/lib/supabase/server"
+import type { Json } from "@/types/database"
 import {
   addOwnerSchema,
   categorySchema,
@@ -71,8 +72,19 @@ export async function savePlan(input: unknown): Promise<ActionResult> {
     return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
   }
   if (!(await requireAdminAal2())) return ADMIN_REQUIRED
-  const { id, slug, name, description, price, billingPeriod, priceYearly, limits, features, isActive, sortOrder } = parsed.data
-  const cleanLimits = Object.fromEntries(Object.entries(limits).filter(([, v]) => v !== null))
+  const { id, slug, name, description, price, billingPeriod, priceYearly, limits, v2Limits, features, isActive, sortOrder } =
+    parsed.data
+  const supabase = await createClient()
+  // Keys this form didn't show (V2 limits while their feature is off, keys added later) keep their
+  // stored value; shown keys are replaced, and a blank one removed (unlimited).
+  let stored: Record<string, Json> = {}
+  if (id) {
+    const { data: current } = await supabase.from("plans").select("limits").eq("id", id).maybeSingle()
+    stored = (current?.limits ?? {}) as Record<string, Json>
+  }
+  const shown = { ...limits, ...Object.fromEntries(Object.entries(v2Limits).filter(([, v]) => v !== undefined)) }
+  const kept = Object.fromEntries(Object.entries(stored).filter(([k]) => !(k in shown)))
+  const cleanLimits: Record<string, Json> = { ...kept, ...Object.fromEntries(Object.entries(shown).filter(([, v]) => v !== null)) }
   const values = {
     name,
     description,
@@ -84,7 +96,6 @@ export async function savePlan(input: unknown): Promise<ActionResult> {
     is_active: isActive,
     sort_order: sortOrder,
   }
-  const supabase = await createClient()
   const { error } = id
     ? await supabase.from("plans").update(values).eq("id", id)
     : await supabase.from("plans").insert({ ...values, slug })

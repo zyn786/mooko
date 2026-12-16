@@ -1,0 +1,96 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { Suspense } from "react"
+import { TableIcon } from "lucide-react"
+import { cn } from "cn"
+import { EmptyState, ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Button } from "@/components/ui/button"
+import { SEGMENTED_TRACK, segmentClass } from "@/components/ui/segmented"
+import { OrderBoard } from "@/features/orders/components/order-board"
+import { getRestaurantAccess } from "@/features/restaurants/context"
+import { getLiveOrders, isOrdersEnabled, listTables } from "@/lib/engines/order"
+
+export const metadata: Metadata = { title: "Orders" }
+
+/** V2 table orders (M8): the live board for owners and managers, one branch at a time. */
+export default function OrdersPage({ searchParams }: PageProps<"/dashboard/orders">) {
+  if (!isOrdersEnabled()) notFound()
+  return (
+    <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
+      <OrdersContent searchParams={searchParams} />
+    </Suspense>
+  )
+}
+
+async function OrdersContent({ searchParams }: Pick<PageProps<"/dashboard/orders">, "searchParams">) {
+  const access = await getRestaurantAccess()
+  if (access.kind === "no-restaurant") return <NoRestaurantState isAdmin={access.ctx.isAdmin} />
+  if (access.kind === "forbidden") return <ForbiddenState />
+
+  const { id } = access.active.restaurant
+  const overview = await listTables(id)
+  if (!overview) return <ForbiddenState />
+  const { branch } = await searchParams
+  const branchId = overview.branches.find((b) => b.id === branch)?.id ?? overview.branches[0]?.id ?? null
+
+  const header = (
+    <PageHeader
+      title="Orders"
+      description="Live table orders. New orders show up within a few seconds."
+      actions={
+        <Button asChild variant="outline" className="h-11 bg-white">
+          <Link href="/dashboard/orders/tables">
+            <TableIcon aria-hidden /> Tables
+          </Link>
+        </Button>
+      }
+    />
+  )
+  if (!branchId) return header
+
+  const board = await getLiveOrders(id, branchId)
+  const hasTables = overview.tables.some((t) => t.branchId === branchId && t.active)
+
+  return (
+    <>
+      {header}
+      {overview.branches.length > 1 ? (
+        <nav aria-label="Branch" className={cn(SEGMENTED_TRACK, "mb-6 flex-wrap")}>
+          {overview.branches.map((b) => (
+            <Link
+              key={b.id}
+              href={`/dashboard/orders?branch=${b.id}`}
+              aria-current={b.id === branchId ? "page" : undefined}
+              className={segmentClass(b.id === branchId, "flex-auto basis-auto")}
+            >
+              <span className="truncate">{b.name}</span>
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+      {!hasTables ? (
+        <div className="mb-6">
+          <EmptyState
+            icon={<TableIcon className="size-5" aria-hidden />}
+            title="No table tags yet"
+            body="Add your tables and put their QR codes on them. Guests scan, order from the menu, and pay at the counter."
+            action={
+              <Button asChild className="h-11">
+                <Link href="/dashboard/orders/tables">Add tables</Link>
+              </Button>
+            }
+          />
+        </div>
+      ) : null}
+      {board.ok && board.data ? (
+        <OrderBoard key={branchId} restaurantId={id} branchId={branchId} initial={board.data} />
+      ) : (
+        <p role="alert" className="rounded-2xl border bg-white p-4 text-sm">
+          {board.ok ? "Orders aren't available right now." : board.error}
+        </p>
+      )}
+    </>
+  )
+}

@@ -23,10 +23,12 @@ export async function getTeam(restaurantId: string): Promise<TeamMember[]> {
       "id, user_id, invited_email, role, status, activated_at, invite_expires_at, profile:profiles!restaurant_members_user_id_fkey(full_name, email), branches:member_branches(branch_id)",
     )
     .eq("restaurant_id", restaurantId)
+    // Counter staff (V2, name + PIN, no email) are listed separately on the Team page.
+    .neq("role", "pin_staff")
     .order("created_at", { ascending: true })
   if (error) throw new Error(`Failed to load team: ${error.message}`)
 
-  const roleOrder = { owner: 0, manager: 1, staff: 2 } as const
+  const roleOrder = { owner: 0, manager: 1, staff: 2, pin_staff: 3 } as const
   return (data ?? [])
     .map((m) => ({
       id: m.id,

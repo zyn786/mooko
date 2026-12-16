@@ -37,7 +37,7 @@ export function MenuToolbar({
 
   return (
     // No bottom border: a full-width rule on a sticky bar draws a line across the page.
-    <div ref={stickyRef} data-sticky-bar className="rise sticky top-[calc(3.25rem+1px+env(safe-area-inset-top))] z-20 -mx-5 space-y-2 bg-background px-5 pt-3 pb-2 lg:top-0 lg:mx-0 lg:bg-background lg:px-0 [--i:2]">
+    <div ref={stickyRef} data-sticky-bar className="rise sticky top-[calc(3.25rem+1px+env(safe-area-inset-top))] z-20 -mx-5 space-y-2 bg-background px-5 pt-3 pb-2 lg:top-16 lg:mx-0 lg:bg-background lg:px-0 [--i:2]">
       {itemCount > 0 ? (
         <div className="relative">
           <SearchIcon

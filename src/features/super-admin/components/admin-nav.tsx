@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
+  ActivityIcon,
   CreditCardIcon,
   InboxIcon,
   LinkIcon,
@@ -22,7 +23,19 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 // Customers are hidden until V2 (D20).
 // `also`: other routes that belong to the same entry (shown as tabs on those pages).
-const GROUPS: { label: string; links: { href: string; label: string; icon: LucideIcon; also?: string[] }[] }[] = [
+type Group = { label: string; links: { href: string; label: string; icon: LucideIcon; also?: string[] }[] }
+
+/** Flags read on the server (layout) and passed down: this is a client component. */
+export type AdminNavFlags = { v2Events: boolean }
+
+const EVENTS_LINK = { href: "/super-admin/events", label: "Event deliveries", icon: ActivityIcon }
+
+function groupsFor(flags: AdminNavFlags): Group[] {
+  if (!flags.v2Events) return GROUPS
+  return GROUPS.map((g) => (g.label === "Platform" ? { ...g, links: [...g.links, EVENTS_LINK] } : g))
+}
+
+const GROUPS: Group[] = [
   {
     label: "Platform",
     links: [
@@ -60,11 +73,11 @@ const isActive = (pathname: string, href: string, also: string[] = []) =>
   href === "/super-admin" ? pathname === href : [href, ...also].some((h) => matches(pathname, h))
 
 /** Grouped links on black: the desktop sidebar and the phone drawer share it. */
-function GroupedLinks({ onNavigate }: { onNavigate?: () => void }) {
+function GroupedLinks({ flags, onNavigate }: { flags: AdminNavFlags; onNavigate?: () => void }) {
   const pathname = usePathname()
   return (
     <nav aria-label="Super Admin" className="space-y-6">
-      {GROUPS.map((group) => (
+      {groupsFor(flags).map((group) => (
         <div key={group.label}>
           <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-white/60 uppercase">{group.label}</p>
           <ul className="space-y-0.5">
@@ -95,16 +108,16 @@ function GroupedLinks({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 /** Desktop (≥1024px): full sidebar. */
-export function AdminNav() {
-  return <GroupedLinks />
+export function AdminNav({ flags }: { flags: AdminNavFlags }) {
+  return <GroupedLinks flags={flags} />
 }
 
 /** Tablets (768–1023px): icon rail with a tooltip per link; groups split by hairlines. */
-export function AdminRail() {
+export function AdminRail({ flags }: { flags: AdminNavFlags }) {
   const pathname = usePathname()
   return (
     <nav aria-label="Super Admin" className="flex flex-col items-center gap-3">
-      {GROUPS.map((group, i) => (
+      {groupsFor(flags).map((group, i) => (
         <ul key={group.label} className={cn("flex flex-col items-center gap-1", i > 0 && "border-t border-white/10 pt-3")}>
           {group.links.map(({ href, label, icon: Icon, also }) => {
             const active = isActive(pathname, href, also)
@@ -136,7 +149,7 @@ export function AdminRail() {
 }
 
 /** Phones (<768px): menu button opening a dark drawer with search, the grouped links and the footer. */
-export function AdminDrawer({ header, footer }: { header?: ReactNode; footer?: ReactNode }) {
+export function AdminDrawer({ flags, header, footer }: { flags: AdminNavFlags; header?: ReactNode; footer?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   return (
@@ -161,7 +174,7 @@ export function AdminDrawer({ header, footer }: { header?: ReactNode; footer?: R
           {header}
         </SheetHeader>
         <div className="flex-1 p-3">
-          <GroupedLinks onNavigate={close} />
+          <GroupedLinks flags={flags} onNavigate={close} />
         </div>
         {footer ? (
           <div className="border-t border-white/10 p-3" onClick={(e) => (e.target as Element).closest("a[href]") && close()}>

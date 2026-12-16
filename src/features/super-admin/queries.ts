@@ -336,7 +336,7 @@ export async function getRestaurantDetailForAdmin(id: string) {
     supabase.from("restaurants").select("*, category:business_categories(name)").eq("id", id).maybeSingle(),
     supabase
       .from("restaurant_members")
-      .select("id, role, status, activated_at, profile:profiles!restaurant_members_user_id_fkey(email, full_name)")
+      .select("id, role, status, activated_at, display_name, profile:profiles!restaurant_members_user_id_fkey(email, full_name)")
       .eq("restaurant_id", id)
       .order("created_at"),
     supabase

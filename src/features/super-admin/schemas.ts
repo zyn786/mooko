@@ -71,6 +71,13 @@ const limit = z
 
 export const PLAN_LIMIT_KEYS = ["branches", "menu_items", "access_points", "team_members"] as const
 
+/**
+ * V2 limits, shown only while their feature is on (table tags: V2_ORDERS, broadcasts a month:
+ * V2_BROADCASTS). A save keeps the stored value of every key the form didn't show.
+ */
+export const V2_PLAN_LIMIT_KEYS = ["tables", "broadcasts_per_month"] as const
+export type V2PlanLimitKey = (typeof V2_PLAN_LIMIT_KEYS)[number]
+
 export const planSchema = z.object({
   id: z.uuid().optional(),
   slug: kebab,
@@ -107,6 +114,8 @@ export const planSchema = z.object({
   limits: z.object(
     Object.fromEntries(PLAN_LIMIT_KEYS.map((k) => [k, limit])) as Record<(typeof PLAN_LIMIT_KEYS)[number], typeof limit>,
   ),
+  /** Only the V2 keys the form showed; absent keys keep their stored value. */
+  v2Limits: z.object({ tables: limit.optional(), broadcasts_per_month: limit.optional() }).default({}),
   /** One feature per line; blank lines dropped. */
   features: z
     .string()

@@ -1,11 +1,13 @@
 "use client"
 
-import { useCallback, useEffect } from "react"
+import { useCallback, useEffect, useRef } from "react"
 
 /** iPhone 17 screen height in CSS px (402×874; 6.3", 1206×2622 @3x). The page renders at exactly this size. */
 const SCREEN_H = 874
-/** Vertical room the panel needs besides the screen: sticky top + bottom gap, bezel, gap, share card. */
-const RESERVED = 40 + 40 + 20 + 16 + 98
+/** Space kept under the panel at the bottom of the window. */
+const BOTTOM_GAP = 24
+/** Below this the page text is too small to judge; short windows still fit down to it. */
+const MIN_SCALE = 0.4
 
 const prepared = new WeakSet<Document>()
 
@@ -45,6 +47,7 @@ function prepare(frame: HTMLIFrameElement) {
  */
 export function PreviewFrame({ slug, version, page = "" }: { slug: string; version?: string; page?: "" | "/menu" }) {
   const path = `/b/${slug}${page}`
+  const screenRef = useRef<HTMLDivElement>(null)
   // The frame can finish loading before hydration attaches onLoad (slow devices, Safari):
   // prepare it on mount too if it's already loaded.
   const ref = useCallback((frame: HTMLIFrameElement | null) => {
@@ -54,7 +57,16 @@ export function PreviewFrame({ slug, version, page = "" }: { slug: string; versi
   useEffect(() => {
     const root = document.documentElement
     const fit = () => {
-      const scale = Math.min(1, Math.max(0.55, (window.innerHeight - RESERVED) / SCREEN_H))
+      const screen = screenRef.current
+      const panel = screen?.closest("aside")
+      if (!screen || !panel) return
+      // Measure, don't guess: where the panel starts on the page (below the top bar) and how much
+      // of it isn't the screen (bezel, share card). The whole panel then fits the window with no
+      // scrolling at the top of the page; once scrolled, it sticks higher and has room to spare.
+      const top = panel.getBoundingClientRect().top + window.scrollY
+      const besidesScreen = panel.offsetHeight - screen.offsetHeight
+      const room = window.innerHeight - top - besidesScreen - BOTTOM_GAP
+      const scale = Math.min(1, Math.max(MIN_SCALE, room / SCREEN_H))
       // CSSOM write (not a style attribute), so the strict style CSP still applies.
       root.style.setProperty("--preview-scale", scale.toFixed(3))
     }
@@ -68,7 +80,7 @@ export function PreviewFrame({ slug, version, page = "" }: { slug: string; versi
 
   return (
     <div className="relative mx-auto w-fit rounded-[calc(64px*var(--preview-scale,0.75))] bg-brand-black p-2.5">
-      <div className="relative h-[calc(874px*var(--preview-scale,0.75))] w-[calc(402px*var(--preview-scale,0.75))] overflow-hidden rounded-[calc(54px*var(--preview-scale,0.75))] bg-background">
+      <div ref={screenRef} className="relative h-[calc(874px*var(--preview-scale,0.75))] w-[calc(402px*var(--preview-scale,0.75))] overflow-hidden rounded-[calc(54px*var(--preview-scale,0.75))] bg-background">
         <iframe
           ref={ref}
           key={`${path}-${version ?? ""}`}

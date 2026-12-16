@@ -29,14 +29,18 @@ export function TeamList({
   currentUserId,
   canManage,
   branches,
+  managerBranches = false,
 }: {
   members: TeamMember[]
   currentUserId: string
   /** Owners manage the whole team. Managers see the list read-only in V1. */
   canManage: boolean
   branches: { id: string; name: string }[]
+  /** V2 analytics: managers can be limited to branches too. */
+  managerBranches?: boolean
 }) {
   const [pending, startTransition] = useTransition()
+  const hasBranches = (role: TeamMember["role"]) => role === "staff" || (managerBranches && role === "manager")
 
   function run(action: () => Promise<{ ok: boolean; error?: string; message?: string }>) {
     startTransition(async () => {
@@ -65,7 +69,7 @@ export function TeamList({
                   {member.name && member.email ? <p className="text-[0.9375rem] break-all text-muted-foreground sm:text-sm">{member.email}</p> : null}
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <Badge variant={member.status === "active" ? "secondary" : "outline"}>{STATUS_LABEL[member.status]}</Badge>
-                    {member.role === "staff" && !(editable && branches.length > 1) ? (
+                    {hasBranches(member.role) && !(editable && branches.length > 1) ? (
                       <Badge variant="outline">{branchSummary(member.branchIds, branches.length)}</Badge>
                     ) : null}
                   </div>
@@ -91,12 +95,17 @@ export function TeamList({
                     <span className="px-1 text-sm font-medium capitalize">{member.role}</span>
                   )}
 
-                  {editable && member.role === "staff" && member.status !== "deactivated" && branches.length > 1 ? (
+                  {editable && hasBranches(member.role) && member.status !== "deactivated" && branches.length > 1 ? (
                     <BranchesDialog
                       memberId={member.id}
                       memberName={displayName}
                       branches={branches}
                       selected={member.branchIds}
+                      description={
+                        member.role === "manager"
+                          ? "Managers see guest and loyalty numbers only for these branches. Leave everything unticked for all branches."
+                          : undefined
+                      }
                     />
                   ) : null}
 

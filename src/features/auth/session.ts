@@ -2,6 +2,7 @@ import "server-only"
 import { cache } from "react"
 import { redirect } from "next/navigation"
 import { connection } from "next/server"
+import { isHiddenStaffEmail } from "@/lib/engines/identity"
 import { createClient } from "@/lib/supabase/server"
 
 export type SessionUser = {
@@ -33,5 +34,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
 export async function requireUser(next = "/dashboard"): Promise<SessionUser> {
   const user = await getSessionUser()
   if (!user) redirect(`/login?next=${encodeURIComponent(next)}`)
+  // Counter staff (V2) sign in as hidden users; their only screen is the counter.
+  if (isHiddenStaffEmail(user.email)) redirect("/staff")
   return user
 }

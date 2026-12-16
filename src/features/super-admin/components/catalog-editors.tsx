@@ -14,7 +14,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { minorToMajorInput } from "@/lib/money"
 import { savePlan, saveCategory } from "../actions"
-import { PLAN_LIMIT_KEYS } from "../schemas"
+import { PLAN_LIMIT_KEYS, type V2PlanLimitKey } from "../schemas"
 
 type Category = { id?: string; slug: string; name: string; sortOrder: number; isActive: boolean; restaurants?: number }
 
@@ -251,14 +251,17 @@ type Plan = {
   subscriptions?: number
 }
 
-const LIMIT_LABELS: Record<(typeof PLAN_LIMIT_KEYS)[number], string> = {
+const LIMIT_LABELS: Record<(typeof PLAN_LIMIT_KEYS)[number] | V2PlanLimitKey, string> = {
   branches: "Branches",
   menu_items: "Menu items",
   access_points: "QR/NFC codes",
   team_members: "Team members",
+  tables: "Table tags",
+  broadcasts_per_month: "Broadcasts / month",
 }
 
-export function PlanCard({ plan }: { plan: Plan }) {
+/** `v2Keys`: V2 limits whose feature is on; the others aren't shown and keep their stored value. */
+export function PlanCard({ plan, v2Keys = [] }: { plan: Plan; v2Keys?: V2PlanLimitKey[] }) {
   const isNew = !plan.id
   const [billingPeriod, setBillingPeriod] = useState(plan.billing_period)
   const [isActive, setIsActive] = useState(plan.is_active)
@@ -277,6 +280,7 @@ export function PlanCard({ plan }: { plan: Plan }) {
         priceYearly: String(formData.get("priceYearly") ?? ""),
         billingPeriod,
         limits: Object.fromEntries(PLAN_LIMIT_KEYS.map((k) => [k, String(formData.get(k) ?? "")])),
+        v2Limits: Object.fromEntries(v2Keys.map((k) => [k, String(formData.get(k) ?? "")])),
         features: String(formData.get("features") ?? ""),
         isActive,
         sortOrder: String(formData.get("sortOrder") ?? "0"),
@@ -331,7 +335,7 @@ export function PlanCard({ plan }: { plan: Plan }) {
             />
           </FormField>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {PLAN_LIMIT_KEYS.map((k) => (
+            {[...PLAN_LIMIT_KEYS, ...v2Keys].map((k) => (
               <FormField key={k} id={`${prefix}-${k}`} label={LIMIT_LABELS[k]} error={errors[`limits.${k}`]}>
                 <Input
                   id={`${prefix}-${k}`}

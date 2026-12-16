@@ -27,7 +27,7 @@ export async function LivePreview({
   return (
     <aside
       aria-label="Live preview"
-      className="sticky top-10 hidden w-[max(300px,calc(402px*var(--preview-scale,0.75)+20px))] shrink-0 space-y-4 self-start xl:block"
+      className="sticky top-22 hidden w-[max(300px,calc(402px*var(--preview-scale,0.75)+20px))] shrink-0 space-y-4 self-start xl:block"
     >
       {live ? (
         <PreviewFrame slug={slug} version={version} page={page} />

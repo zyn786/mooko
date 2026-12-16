@@ -1,13 +1,14 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { BarChart3Icon, FileDownIcon, MessageSquareHeartIcon, WifiIcon, type LucideIcon } from "lucide-react"
+import { BarChart3Icon, FileDownIcon, MessageSquareHeartIcon, UserRoundIcon, WifiIcon, type LucideIcon } from "lucide-react"
 import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { SettingsBack } from "@/components/dashboard/settings-back"
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { SUPPORT_EMAIL } from "@/config/site"
 import { EVENT_METRICS, METRICS } from "@/features/analytics/metrics"
 import { getRestaurantAccess } from "@/features/restaurants/context"
+import { isCustomersEnabled } from "@/lib/engines/identity"
 import { PrivacySettingsSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Privacy & data" }
@@ -76,6 +77,19 @@ async function Content() {
           private and only use it to follow up on the guest&apos;s feedback.
         </p>
       </Row>
+
+      {isCustomersEnabled() ? (
+        <Row icon={UserRoundIcon} title="Guest profiles">
+          <p>
+            Guests can choose to create a Mooko profile with their name, an email, a birthday (day and month only) and a
+            WhatsApp number they confirm by sending Mooko one message. Mooko never sends WhatsApp messages.
+          </p>
+          <p>
+            A profile belongs to the guest: your team can&apos;t see or export it, and the guest can delete it at any time. A
+            profile sets one cookie on the guest&apos;s browser; browsing your page without one sets none.
+          </p>
+        </Row>
+      ) : null}
 
       <Row icon={WifiIcon} title="Wi-Fi password">
         <p>Stored encrypted and sent to a guest&apos;s phone only when they tap Wi-Fi. It is never saved for offline use.</p>

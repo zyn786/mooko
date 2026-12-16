@@ -8,7 +8,6 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   CircleIcon,
-  MapPinIcon,
   MessageSquareHeartIcon,
   QrCodeIcon,
   StarIcon,
@@ -23,18 +22,21 @@ import { FeedbackBars } from "@/components/dashboard/feedback-bars"
 import { HomeHero } from "@/components/dashboard/home-hero"
 import { InstallCard } from "@/components/pwa/install-card"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { METRICS } from "@/features/analytics/metrics"
 import { getAnalytics } from "@/features/analytics/queries"
 import { resolveRange } from "@/features/analytics/range"
-import { getBranches } from "@/features/branches/queries"
 import { countActiveAccessPoints } from "@/features/access-points/queries"
-import { getFeedbackPage, getFeedbackSummary } from "@/features/feedback/queries"
+import { getFeedbackSummary } from "@/features/feedback/queries"
 import { getMenuForDashboard } from "@/features/menu/queries"
 import { hasAnyHours, parseOpeningHours } from "@/features/public-page/hours"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getRestaurant, type RestaurantStatus } from "@/features/restaurants/queries"
-import { getBillingData, type BillingData } from "@/features/subscriptions/queries"
+import { limitNoun, type LimitKind, type Usage } from "@/features/subscriptions/limits"
+import { getBillingData, getPlanUsage, type BillingData } from "@/features/subscriptions/queries"
+import { CopyLinkButton } from "@/components/dashboard/copy-link-button"
+import { appUrl } from "@/config/env"
 import { getEntitlement } from "@/lib/subscriptions/entitlement"
 import { DashboardHomeSkeleton } from "@/components/dashboard/page-skeletons"
 
@@ -75,27 +77,20 @@ async function Overview() {
   const restaurantId = access.active.restaurant.id
   const isOwner = access.active.role === "owner"
   // The membership row carries the time zone, so analytics runs in the same batch as everything else.
-  const [restaurant, menu, branches, feedback, latest, entitlement, billing, month, qrCodes] = await Promise.all([
+  const [restaurant, menu, feedback, entitlement, billing, month, qrCodes, usage] = await Promise.all([
     getRestaurant(restaurantId),
     getMenuForDashboard(restaurantId),
-    getBranches(restaurantId),
     getFeedbackSummary(restaurantId),
-    // Only the 3 newest, without guest contact details (the card shows rating, date and comment).
-    getFeedbackPage(
-      restaurantId,
-      { status: "all", rating: "all", sort: "newest", page: 1, q: "" },
-      { includeContact: false, pageSize: 3 },
-    ),
     getEntitlement(restaurantId),
     // Billing rows are owner-only under RLS.
     isOwner ? getBillingData(restaurantId) : Promise.resolve(null),
     // One 30-day fetch: the hero uses its last 7 days, the feedback card all 30.
     getAnalytics(restaurantId, resolveRange({ range: "30" }, access.active.restaurant.timezone)),
     countActiveAccessPoints(restaurantId),
+    getPlanUsage(restaurantId),
   ])
   if (!restaurant) return <ForbiddenState />
   const menuItems = menu.categories.reduce((sum, c) => sum + c.items.length, 0)
-  const recent = latest.entries
 
   const steps = [
     { done: Boolean(restaurant.logo_url), label: "Upload your logo", href: "/dashboard/profile" },
@@ -237,75 +232,52 @@ async function Overview() {
           ))}
         </nav>
 
-        <div className="rise grid gap-4 md:grid-cols-2 [--i:3]">
+        <div className="rise grid grid-cols-1 gap-4 md:grid-cols-2 [--i:3]">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center justify-between gap-3">
-                <span>Latest feedback</span>
-                {feedback.last30Average !== null ? (
-                  <span className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground">
-                    <StarIcon className="size-4 fill-amber-400 stroke-amber-500" aria-hidden />
-                    {feedback.last30Average.toFixed(1)}
-                    <span className="sr-only">average rating</span> · 30 days
-                  </span>
-                ) : null}
-              </CardTitle>
+              <CardTitle>Feedback</CardTitle>
             </CardHeader>
             <CardContent>
+              {/* The 30-day average leads; the count is said once, here. */}
+              {feedback.last30Average !== null ? (
+                <div className="mb-4 flex items-end gap-3">
+                  <p className="font-heading text-4xl leading-none font-bold tabular-nums">
+                    {feedback.last30Average.toFixed(1)}
+                    <span className="sr-only"> out of 5 on average</span>
+                  </p>
+                  <div className="pb-0.5">
+                    <Stars value={Math.round(feedback.last30Average)} className="size-4" />
+                    <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                      from {feedback.last30Count} {feedback.last30Count === 1 ? "rating" : "ratings"} · last 30 days
+                    </p>
+                  </div>
+                </div>
+              ) : null}
               <FeedbackBars days={month.series.map((d) => ({ day: d.day, count: d.feedback }))} />
-              {recent.length ? (
-                <ul className="divide-y">
-                  {recent.map((f) => (
-                    <li key={f.id} className="py-3 first:pt-0 last:pb-0">
-                      <div className="flex items-center justify-between gap-3 text-sm">
-                        <span className="inline-flex items-center gap-0.5" aria-label={`${f.overall} out of 5`}>
-                          {[1, 2, 3, 4, 5].map((n) => (
-                            <StarIcon
-                              key={n}
-                              aria-hidden
-                              className={cn(
-                                "size-3.5",
-                                n <= f.overall ? "fill-amber-400 stroke-amber-500" : "fill-muted stroke-black/15",
-                              )}
-                            />
-                          ))}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {new Date(f.createdAt).toLocaleDateString("en-PK", {
-                            day: "numeric",
-                            month: "short",
-                            timeZone: restaurant.timezone,
-                          })}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
-                        {f.message || "No comment, rating only."}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-muted-foreground">No feedback yet. It appears here as guests send it.</p>
-              )}
-              <Link
-                href="/dashboard/feedback"
-                className="mt-4 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
-              >
-                Open inbox <ArrowRightIcon className="size-4" aria-hidden />
-              </Link>
+              {feedback.last30Average === null ? (
+                <p className="text-sm text-muted-foreground">No feedback in the last 30 days. It appears here as guests send it.</p>
+              ) : null}
+              {/* Individual comments live in the inbox; the card stays a summary. */}
+              <Button asChild className="mt-4 h-12 w-full lg:h-11">
+                <Link href="/dashboard/feedback">
+                  Open inbox
+                  {feedback.unread ? (
+                    <span className="rounded-full bg-brand-lime px-2 text-xs leading-5 font-bold text-brand-black tabular-nums">
+                      {feedback.unread > 99 ? "99+" : feedback.unread} new
+                    </span>
+                  ) : null}
+                  <ArrowRightIcon className="size-4" aria-hidden />
+                </Link>
+              </Button>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>At a glance</CardTitle>
+              <CardTitle>Plan &amp; usage</CardTitle>
             </CardHeader>
-            {/* Phones: rows split by hairlines, each 44px; a linked row is one link with a chevron. Public page,
-                Menu items and Web address repeat the hero and the Edit menu tile there, so phones skip them. */}
-            <CardContent className="space-y-3 text-sm max-sm:space-y-0 max-sm:[&>*]:border-t">
-              <Row label="Public page" className="max-sm:hidden">
-                <Badge variant={live ? "default" : "outline"}>{live ? "Live" : "Offline"}</Badge>
-              </Row>
+            {/* Phones: rows split by hairlines, each 44px; a linked row is one link with a chevron. */}
+            <CardContent className="space-y-4 text-sm">
               {restaurant.status !== "active" ? (
                 <Row label="Account">
                   <Badge variant="outline">{status.label}</Badge>
@@ -314,26 +286,24 @@ async function Overview() {
               {billing ? (
                 <LinkRow label="Plan" href="/dashboard/settings/billing" valueClassName="font-medium">
                   {planLabel(billing)}
+                  {planDate(billing) ? (
+                    <span className="font-normal text-muted-foreground">· {planDate(billing)}</span>
+                  ) : null}
                 </LinkRow>
               ) : null}
-              <LinkRow
-                label="Menu items"
-                href="/dashboard/menu"
-                valueClassName="font-semibold tabular-nums"
-                className="max-sm:hidden"
-              >
-                {menuItems}
-              </LinkRow>
-              <LinkRow label="Branches" href="/dashboard/branches" valueClassName="font-semibold tabular-nums">
-                <MapPinIcon className="size-3.5 text-muted-foreground" aria-hidden />
-                {branches.length}
-              </LinkRow>
-              <Row label="Your role">
-                <span className="font-medium capitalize">{access.active.role}</span>
-              </Row>
-              <div className="border-t pt-3 max-sm:hidden">
+              {usage ? (
+                <div className="space-y-3">
+                  <UsageMeter label="Menu items" kind="menu_items" usage={usage.menu_items} href="/dashboard/menu" />
+                  <UsageMeter label="Branches" kind="branches" usage={usage.branches} href="/dashboard/branches" />
+                  <UsageMeter label="QR / NFC codes" kind="access_points" usage={usage.access_points} href="/dashboard/qr" />
+                </div>
+              ) : null}
+              <div className="border-t pt-3">
                 <p className="text-muted-foreground">Web address</p>
-                <p className="mt-1 font-medium break-all">mooko.app/b/{restaurant.slug}</p>
+                <div className="mt-1 flex items-center gap-1">
+                  <p className="min-w-0 flex-1 truncate font-medium">mooko.app/b/{restaurant.slug}</p>
+                  <CopyLinkButton url={`${appUrl}/b/${restaurant.slug}`} />
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -587,6 +557,64 @@ function Row({ label, children, className }: { label: string; children: React.Re
       {children}
     </div>
   )
+}
+
+function Stars({ value, className, label }: { value: number; className: string; label?: string }) {
+  return (
+    <span className="inline-flex items-center gap-0.5" role={label ? "img" : undefined} aria-label={label} aria-hidden={!label}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <StarIcon
+          key={n}
+          aria-hidden
+          className={cn(className, n <= value ? "fill-amber-400 stroke-amber-500" : "fill-muted stroke-black/15")}
+        />
+      ))}
+    </span>
+  )
+}
+
+/** "106 of 150" with a bar; unlimited plans show the count only. Amber from 80%, red at the limit. */
+function UsageMeter({ label, kind, usage, href }: { label: string; kind: LimitKind; usage: Usage; href: string }) {
+  const { used, limit } = usage
+  const share = limit ? Math.min(1, used / limit) : 0
+  return (
+    <Link href={href} className="group block rounded-lg max-sm:min-h-11 max-sm:py-1">
+      <span className="flex items-center justify-between gap-2">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="font-semibold tabular-nums sm:group-hover:underline sm:underline-offset-4">
+          {used}
+          {limit !== null ? <span className="font-normal text-muted-foreground"> of {limit}</span> : null}
+          <span className="sr-only"> {limitNoun(kind, used)}{limit === null ? ", no limit" : ""}</span>
+        </span>
+      </span>
+      {limit !== null ? (
+        <span
+          role="progressbar"
+          aria-label={`${label} used`}
+          aria-valuemin={0}
+          aria-valuemax={limit}
+          aria-valuenow={used}
+          className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-muted"
+        >
+          <span
+            className={cn(
+              "block h-full rounded-full",
+              share >= 1 ? "bg-destructive" : share >= 0.8 ? "bg-warning" : "bg-brand-black",
+            )}
+            style={{ width: `${Math.max(share * 100, used ? 2 : 0)}%` }}
+          />
+        </span>
+      ) : null}
+    </Link>
+  )
+}
+
+/** "ends 20 Dec" for a trial, "renews 12 Jan" for a paid plan, else nothing. */
+function planDate(data: BillingData): string | null {
+  const s = data.subscription
+  if (s?.status === "trialing" && s.trialEndsAt) return `ends ${shortDate(s.trialEndsAt)}`
+  if ((s?.status === "active" || s?.status === "past_due") && s.currentPeriodEnd) return `renews ${shortDate(s.currentPeriodEnd)}`
+  return null
 }
 
 /** A row that is one link (whole row tappable on phones, with a chevron); desktop underlines the value. */

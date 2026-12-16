@@ -405,15 +405,20 @@ function TeamTab({ d }: { d: Detail }) {
             {d.team.map((m) => (
               <li key={m.id} className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <span className="min-w-0">
-                  <span className="block font-medium break-words">{m.profile?.full_name || m.profile?.email || "Unknown"}</span>
-                  {m.profile?.full_name && m.profile.email ? (
+                  <span className="block font-medium break-words">
+                    {m.role === "pin_staff" ? m.display_name : m.profile?.full_name || m.profile?.email || "Unknown"}
+                  </span>
+                  {/* Counter staff have a hidden, undeliverable address: never show or link it. */}
+                  {m.role !== "pin_staff" && m.profile?.full_name && m.profile.email ? (
                     <a href={`mailto:${m.profile.email}`} className="block break-all text-muted-foreground hover:underline">
                       {m.profile.email}
                     </a>
                   ) : null}
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5 text-xs">
-                  <span className="rounded-full bg-muted px-2 py-0.5 font-semibold capitalize">{m.role}</span>
+                  <span className="rounded-full bg-muted px-2 py-0.5 font-semibold capitalize">
+                    {m.role === "pin_staff" ? "counter staff" : m.role}
+                  </span>
                   <span
                     className={cn(
                       "rounded-full px-2 py-0.5 font-semibold capitalize",

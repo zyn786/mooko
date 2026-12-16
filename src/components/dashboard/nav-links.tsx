@@ -4,11 +4,14 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   ChartLineIcon,
+  GiftIcon,
   ChevronRightIcon,
   LayoutDashboardIcon,
   MapPinIcon,
   MessageSquareHeartIcon,
   QrCodeIcon,
+  MegaphoneIcon,
+  ReceiptTextIcon,
   SettingsIcon,
   StoreIcon,
   UsersIcon,
@@ -27,6 +30,9 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   qr: QrCodeIcon,
   feedback: MessageSquareHeartIcon,
   analytics: ChartLineIcon,
+  loyalty: GiftIcon,
+  orders: ReceiptTextIcon,
+  broadcasts: MegaphoneIcon,
   settings: SettingsIcon,
 }
 

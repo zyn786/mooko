@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { cn } from "cn"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { cldUrl } from "@/lib/cloudinary-url"
@@ -90,18 +90,21 @@ function Price({ item, showDiscountTag }: { item: MenuItem; showDiscountTag: boo
 const PHOTO_WIDTHS = [480, 800, 1200]
 
 /**
- * Menu item details: photo, name, price, description, availability. No ordering. Phones: grab
- * handle and swipe down to close (useSheetSwipe); only the inner area scrolls, so the handle stays put.
+ * Menu item details: photo, name, price, description, availability. Phones: grab handle and
+ * swipe down to close (useSheetSwipe); only the inner area scrolls, so the handle stays put.
+ * `action` (V2 table orders) adds a pinned footer, e.g. the option picker and "Add".
  */
 export function ItemSheet({
   item,
   onOpenChange,
   showDiscountTag = true,
+  action,
 }: {
   item: MenuItem | null
   onOpenChange: (open: boolean) => void
   /** False when the menu shows its single "N% off every item" banner. */
   showDiscountTag?: boolean
+  action?: (item: MenuItem, close: () => void) => ReactNode
 }) {
   // Radix mounts the content in a later commit, so keep the element in state, not in a ref.
   const [el, setEl] = useState<HTMLElement | null>(null)
@@ -159,7 +162,12 @@ export function ItemSheet({
                   <Price item={item} showDiscountTag={showDiscountTag} />
                 </div>
               </div>
-              <div className="space-y-4 px-5 pt-3 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-6">
+              <div
+                className={cn(
+                  "space-y-4 px-5 pt-3 sm:px-6",
+                  action ? "pb-4" : "pb-[calc(2rem+env(safe-area-inset-bottom))]",
+                )}
+              >
                 {item.description ? (
                   <SheetDescription className="text-base leading-relaxed whitespace-pre-line text-pretty text-muted-foreground">
                     {item.description}
@@ -189,6 +197,11 @@ export function ItemSheet({
                 ) : null}
               </div>
             </div>
+            {action ? (
+              <div className="shrink-0 border-t bg-white px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6">
+                {action(item, () => onOpenChange(false))}
+              </div>
+            ) : null}
           </>
         ) : null}
       </SheetContent>

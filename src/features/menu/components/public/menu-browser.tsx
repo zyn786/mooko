@@ -1,6 +1,6 @@
 "use client"
 
-import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import {
   ArrowLeftIcon,
@@ -49,10 +49,13 @@ export function MenuBrowser({
   categories,
   restaurantName,
   restaurantSlug,
+  itemAction,
 }: {
   categories: MenuCategory[]
   restaurantName: string
   restaurantSlug: string
+  /** V2 table orders: the item sheet's footer (option picker and "Add"). */
+  itemAction?: (item: MenuItem, close: () => void) => ReactNode
 }) {
   const [query, setQuery] = useState("")
   const [selected, setSelected] = useState<MenuItem | null>(null)
@@ -306,6 +309,7 @@ export function MenuBrowser({
         item={selected}
         onOpenChange={(open) => !open && setSelected(null)}
         showDiscountTag={offer === null}
+        action={itemAction}
       />
     </>
   )
