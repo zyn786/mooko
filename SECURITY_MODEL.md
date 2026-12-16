@@ -185,8 +185,204 @@ has no effect today; enable it in the Supabase dashboard anyway before productio
   explicitly. Admins can't revoke themselves or the last admin.
 - Owners can read only the plan their own restaurant is on.
 
+## 10e. V2 event engine (M1)
+
+- Event tables are invisible to restaurant members and anon (RLS, no grants); Super Admins
+  with AAL2 may read them. Writes go only through SECURITY DEFINER RPCs granted to
+  `service_role` (`events_publish`, `events_claim`, `events_complete`, `events_run_scheduler`)
+  or called inside other RPCs (`app.publish_event`).
+- Payloads carry ids and numbers only: `validate.ts` refuses secret-named keys, free text over
+  200 characters and payloads over 8 KB; the database caps size and shape again. Auth emails
+  never go through events.
+- `/api/cron/tick` needs `Authorization: Bearer <CRON_SECRET>` (compared in constant time) and
+  answers 404 while `V2_EVENTS` is off. pg_cron sends the Vault secret `app-cron-secret`.
+- Replaying a dead delivery re-checks Super Admin + AAL2 in the server action and in the RPC,
+  and is audited (`event_delivery.replay`).
+
+## 10f. V2 counter staff and devices (M3)
+
+- Counter staff have no email. Each has a hidden Supabase user at the reserved, undeliverable
+  domain `staff.mooko.invalid`; the sign-in/invite schema and the mailer refuse `*.invalid`,
+  and `requireUser` sends these users to `/staff` only.
+- A session is minted only after `identity_pin_login` (service role, one transaction) accepts a
+  registered, unrevoked device (httpOnly cookie, SHA-256 of a 32-byte secret stored) and the
+  PIN; it is bound once to a `staff_sessions` row via the JWT `session_id`. Tenant isolation
+  stays in RLS: the role `pin_staff` matches no V1 policy, and every V2 grant goes through
+  `app.can`, which needs a live session (30 min idle, 12 h max, device not revoked, member
+  active). Revoking a device, changing a PIN or removing a member takes effect on the next
+  request.
+- PINs: 4 digits, trivial ones refused, unique per restaurant, stored as
+  HMAC-SHA256(`STAFF_PIN_PEPPER`, restaurant_id:pin). The pepper lives only in the app
+  environment. Five wrong PINs lock the member for 15 minutes (`staff.pin_locked`); attempts
+  are also rate limited per device (20 / 15 min).
+- Adding staff, setting PINs and registering devices need a sign-in in the last 15 minutes
+  (JWT `amr`), checked in the action and again in the RPC. Revoking a device does not, so a
+  lost device can be cut off at once.
+- Session rows and PIN hashes are never readable through the API.
+
+## 10g. V2 customer profiles and WhatsApp verification (M4)
+
+- Opt-in only: no cookie and no row until the guest taps "Create my profile" on `/me`. The
+  cookie `mooko_customer` is httpOnly, SameSite=Lax, 400 days, and holds a 32-byte random
+  secret; the database stores only its SHA-256.
+- `customers`, `customer_devices`, `verification_requests` and `consents` have RLS on and no
+  grants to `anon` or `authenticated`. All access is through service-role RPCs keyed by the
+  cookie hash, so a browser can only read or change its own profile; owners and staff cannot
+  see customers.
+- WhatsApp is inbound only. The webhook checks `X-Hub-Signature-256` (HMAC-SHA256 of the raw
+  body with `WHATSAPP_APP_SECRET`, constant-time compare) and the phone-number id, caps the body
+  at 256 KB, and ignores everything but text messages. The message text is never stored; only
+  the sender number of a matching, unexpired code is. Meta's message id makes redelivery a
+  no-op. Senders are rate limited (10/hour, hashed key); code requests 5 / 15 min per customer.
+- Codes: 6 characters from a 31-letter alphabet, valid 10 minutes, single use, stored hashed.
+  A new request cancels the previous one.
+- Merge keeps the profile that already owns the verified number; the other row is wiped.
+- Self-service delete erases personal fields, revokes consents and forgets every device at once.
+- Event payloads carry ids and field names, never values.
+
+## 10h. V2 loyalty (M5)
+
+- Stamps and rewards change only in SECURITY DEFINER RPCs that write a `loyalty_transactions`
+  row in the same transaction; the ledger is append-only (trigger) and every row has a unique
+  idempotency key. The counter's "Add stamp" sends one key per opened card, so retries never
+  double-stamp.
+- The counter needs `loyalty.counter`. A PIN session acts at its registered device's branch; the
+  RPC re-checks the live session and device, not just the app. Owners and managers name a branch
+  they can access. Server Actions re-check the PIN session or the owner/manager role first.
+  Counter RPCs are rate limited (120 per minute per user).
+- The card's counter code: 6 characters, 5 minutes, one stamp, stored as SHA-256; a new code ends
+  the older ones. Staff see only the card's stamps and rewards, never the customer's name or
+  number. Redeeming needs the live code and a WhatsApp-verified customer.
+- Cards, rewards, ledger and codes have no grants; guests reach their own card only through
+  service-role RPCs keyed by the customer the cookie resolves to.
+- Camera: `Permissions-Policy` keeps `camera=()` everywhere except `/staff` and `/dashboard`,
+  which get `camera=(self)` only while `V2_LOYALTY=on` (decided at build time; all of
+  `/dashboard` because client-side navigation keeps the first document's policy). Frames are
+  decoded in the browser and never uploaded.
+- Event payloads carry ids, counts and month strings only.
+
+## 10i. Menu scan (AI import)
+
+Details: `docs/menu-import.md`.
+
+- `ANTHROPIC_API_KEY` is a server-only secret (`optionalServerEnv`), read only in
+  `src/lib/menu-import` (`server-only`). Without it the button is hidden and the route returns 503.
+- `/api/menu-import`: same-origin check, owner/manager of the active restaurant, `restaurantId`
+  must match it. Files are checked by their bytes (JPG/PNG/WebP/PDF), at most 6 files, 4 MB in
+  all. Nothing is stored; the draft goes back to the browser only.
+- Cost control: `menu_import_start` re-checks the role and allows `MENU_IMPORT_DAILY_LIMIT`
+  scans per restaurant per 24 h (advisory lock, so parallel requests can't race past it); a 55 s
+  deadline aborts the AI call.
+- Prompt injection: menu text is data. The system prompt says so, the answer is constrained to a
+  JSON schema, and `normalize.ts` drops anything outside known shapes and limits. The worst a
+  hostile menu can do is put wrong text in a draft the owner reviews before adding.
+- Adding: server action re-checks auth, role and Zod; `menu_import_apply` (SECURITY DEFINER,
+  `search_path = ''`) re-checks the role, and the table checks, caps and plan trigger apply.
+  Add only: no update or delete of existing rows.
+- Errors shown to owners are fixed messages; provider errors are logged server-side only.
+- Anthropic is listed as a processor on `/privacy` while the scan is configured.
+
+## 10j. V2 notifications (M6)
+
+Details: `docs/v2/M6-notifications.md`.
+
+- `VAPID_PRIVATE_KEY` is a server-only secret. The public key goes to the browser as a prop
+  from the server, never as `NEXT_PUBLIC_`.
+- Engine tables (`notification_templates`, `notification_rules`, `push_subscriptions`,
+  `notifications`) have RLS on and no client grants. The engine RPCs are service-role only.
+  Owners reach only `notification_guest_rules` and `notification_set_rule`; both re-check
+  owner/manager inside the RPC, and the second is audited.
+- Guests add or remove a browser only through server actions that resolve the customer from the
+  httpOnly cookie. Zod checks the subscription: https endpoint, base64url keys. Rate limited to
+  20 per hour per guest. Consent for offers is the identity engine's `push` consent per
+  restaurant, unticked by default.
+- Payloads carry the restaurant name, reward label and a same-site path, never contact details.
+  The service worker opens only paths on this origin, and nothing about the message is cached.
+- Engagement messages need consent, a weekly cap (2 per guest per restaurant) and quiet hours
+  (22:00 to 08:00 local). Events older than 24 hours send nothing.
+- One decision per event, recipient and channel, enforced by a unique index. Resends use the same
+  push topic or email idempotency key, so retries never show twice.
+- Deleting a guest profile revokes its browsers (via `consent.changed`). A merge moves them to the
+  surviving profile.
+- The push service of the browser maker (Google, Apple, Mozilla) is listed on `/privacy` while
+  notifications are on.
+## 10k. V2 analytics (M7)
+
+Details: `docs/v2/M7-analytics.md`.
+
+- Rollup tables (`analytics_daily`, `analytics_hourly`, `analytics_customer_stats`) and
+  `notification_user_prefs` have RLS on and no client grants. Rebuild and digest RPCs are
+  service-role only.
+- Dashboards read only `analytics_guest_summary`, which re-checks owner or manager and limits a
+  manager with assigned branches to them. It returns counts only, never customer ids or contacts.
+- Visits are recorded only for a guest who chose a Mooko profile, resolved from the httpOnly
+  cookie on the server; anonymous visitors are never linked to a profile. The beacon keeps its
+  same-origin check and the visit runs after the response.
+- `set_member_branches` now accepts managers too; it still re-checks the owner and is audited.
+- The weekly summary switch is per person: `notification_set_my_pref` only changes the caller's
+  own row and needs the owner role. Digest payloads are numbers only.
+
+## 10l. V2 table orders (M8)
+
+Details: `docs/v2/M8-orders.md`.
+
+- `order_tables`, `orders`, `order_items`, `order_status_history` and `analytics_item_daily`
+  have RLS on and no client grants (`revoke all` from public, anon, authenticated). Clients
+  only call RPCs.
+- Guests act through the server: `order_place`, `order_for_customer` and
+  `order_cancel_by_customer` are service-role only, and the customer id comes from the httpOnly
+  profile cookie, never from the browser. An order opens only for the customer who placed it.
+  Placing an order creates the anonymous profile cookie when missing (owner decision; privacy
+  page updated).
+- Abuse limits: a real table tag (10 characters from a 31-letter alphabet, rotatable); 3 open
+  orders per table; 6 orders per guest per 10 minutes (in the RPC); 30 per network address per
+  10 minutes (server action, hashed address); one order per client key; staff must accept
+  every order, so spam stays visible.
+- Prices and names are read from the menu inside the RPC (visible, available items of the
+  table's restaurant only); the browser's prices are never trusted. Money is bigint minor units.
+- Staff moves (`order_live`, `order_advance`, `order_void`) re-check `app.can` per permission.
+  A live PIN session is bound to its registered device's restaurant and branch inside the RPC;
+  owners and managers must pass a branch they can access. Only owners and managers void, with a
+  reason, audited (`order.void`). Table changes are audited too.
+- Counter alerts: `push_subscriptions` rows now belong to exactly one of a customer or a device
+  (check constraint). `push_subscribe_device` is service-role only and the action needs a live PIN
+  session on the registered device cookie. Push text comes from config templates; event payloads
+  carry ids and numbers only, never item names or notes.
+- `/o/` and `/orders/` are in the service worker's private list (never cached, version v8).
+
+## 10m. V2 broadcasts (M9)
+
+Details: `docs/v2/M9-broadcasts.md`. Approved by the owner on 2026-12-17 for web push and email
+only; no WhatsApp, nothing automatic.
+
+- `broadcasts` has RLS on and no client grants. Owners and managers use `broadcast_list`
+  (`broadcasts.view`); only owners use `broadcast_create` and `broadcast_cancel`
+  (`broadcasts.send`). Every RPC re-checks `app.can`, the server actions re-check the owner role
+  and Zod, and creates and cancels are audited.
+- Abuse limits: the plan's monthly quota `broadcasts_per_month`, checked under an advisory lock;
+  sends at most 14 days ahead; 10 creates per user per hour (server action); the per-guest weekly
+  engagement cap of 2 per restaurant; quiet hours 22:00–08:00.
+- Consent: a guest receives a broadcast only with that restaurant's consent for the channel
+  (`push`, or the new `email_marketing`, which is off by default and needs an email address). The
+  engine checks consent again just before each message is sent.
+- Privacy: owners see counts per segment and per broadcast, never who. Segment data comes
+  through the Identity, Loyalty and Analytics read APIs as ids and flags. A guest's email address
+  is read only at send time (`identity_broadcast_contact`, service role) and is never stored on
+  the message or in an event.
+- One-tap unsubscribe: the token is the message's random id.
+  - `POST /api/unsubscribe/<id>` (RFC 8058 `List-Unsubscribe-Post`, and the push "Stop offers"
+    action) revokes that restaurant's consent for that channel.
+  - `GET` only redirects to `/u/<id>`, so mail scanners never unsubscribe anyone.
+  - Both are rate limited per hashed network address and return 404 for unknown ids or while the
+    flag is off.
+- The service worker accepts only `/api/unsubscribe/<uuid>` as an action target and keeps `/u/`
+  private (never cached, version v9).
+- Email goes through the shared mailer; test addresses are never sent.
+
 ## 11. Known open items
 
 - CAPTCHA provider decision (Turnstile recommended).
 - Error monitoring vendor (Sentry recommended) — must scrub PII.
-- Data retention / deletion policy for customer accounts (right-to-delete flow).
+- Data retention / deletion policy for customer accounts. Self-service delete exists (M4,
+  §10g); still open: how long wiped and merged rows are kept, and deleting profiles left
+  unused for a long time.

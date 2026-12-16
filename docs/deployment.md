@@ -91,6 +91,24 @@ Set these in Vercel (Production). Values marked secret must **never** start with
 | `CLOUDINARY_API_SECRET`                |  yes   | Cloudinary dashboard                                                  |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`       |        | Cloudflare Turnstile widget for `mooko.app`                           |
 | `TURNSTILE_SECRET_KEY`                 |  yes   | Same Turnstile widget                                                 |
+| `V2_EVENTS`, `V2_IDENTITY`             |        | V2 flags, `off` until go-live (`docs/v2/M1-events.md`, `docs/v2/M3-identity.md`). `V2_IDENTITY=on` needs `V2_EVENTS=on` |
+| `STAFF_PIN_PEPPER`                     |  yes   | Only with `V2_IDENTITY=on`: `openssl rand -hex 32`. Never in the database; changing it means every counter-staff PIN must be set again |
+| `V2_CUSTOMERS`                         |        | V2 customer profiles (`docs/v2/M4-customers.md`), `off` until go-live. Needs `V2_EVENTS=on` and the four WhatsApp values |
+| `WHATSAPP_APP_SECRET`                  |  yes   | Meta app → Settings → Basic → App secret (32 hex). Checks webhook signatures |
+| `WHATSAPP_VERIFY_TOKEN`                |  yes   | Any random string (16+ chars), entered again in the Meta webhook setup |
+| `WHATSAPP_PHONE_NUMBER_ID`             |        | Meta → WhatsApp → API setup → Phone number ID (digits) |
+| `WHATSAPP_BUSINESS_NUMBER`             |        | The number guests message, E.164 (`+92…`) |
+| `V2_LOYALTY`                           |        | V2 loyalty (`docs/v2/M5-loyalty.md`), `off` until go-live. Needs `V2_EVENTS`, `V2_IDENTITY` and `V2_CUSTOMERS` on. Redeploy after changing it (the camera permission header is set at build time) |
+| `ANTHROPIC_API_KEY`                    | secret | Menu scan (`docs/menu-import.md`). Optional: without it the Scan menu button is hidden. Server-only |
+| `MENU_IMPORT_MODEL`                    |        | Optional Claude model id for the menu scan (default `claude-opus-5-5`) |
+| `MENU_IMPORT_DAILY_LIMIT`              |        | Optional scans per restaurant per 24 h, 1–100 (default 10) |
+| `V2_NOTIFICATIONS`                     |        | V2 notifications (`docs/v2/M6-notifications.md`), `off` until go-live. Needs `V2_EVENTS` on and the three VAPID values |
+| `VAPID_PUBLIC_KEY`                     |        | Web push public key (`pnpm exec web-push generate-vapid-keys`). Required while `V2_NOTIFICATIONS=on`. Sent to browsers by the server; never `NEXT_PUBLIC_` |
+| `VAPID_PRIVATE_KEY`                    | Secret | Web push private key. Required while `V2_NOTIFICATIONS=on`. Changing the pair orphans every guest subscription |
+| `VAPID_SUBJECT`                        |        | `mailto:` address (or https URL) push services can contact. Required while `V2_NOTIFICATIONS=on` |
+| `V2_ANALYTICS`                         |        | V2 analytics (`docs/v2/M7-analytics.md`), `off` until go-live. Needs `V2_EVENTS` on. Guest numbers come from `V2_CUSTOMERS` and `V2_LOYALTY` |
+| `V2_ORDERS`                            |        | V2 table orders (`docs/v2/M8-orders.md`), `off` until go-live. Needs `V2_EVENTS`, `V2_IDENTITY` and `V2_CUSTOMERS` on. Stamps per paid order need `V2_LOYALTY`; alerts need `V2_NOTIFICATIONS` |
+| `V2_BROADCASTS`                        |        | V2 broadcasts (`docs/v2/M9-broadcasts.md`), `off` until go-live. Needs `V2_EVENTS`, `V2_CUSTOMERS` and `V2_NOTIFICATIONS` on. Push needs the VAPID keys, email needs `RESEND_API_KEY`; the cron tick sends them |
 
 Check them before deploying (prints names only, never values):
 
@@ -112,7 +130,10 @@ node --env-file=.env.production.local scripts/check-env.mjs --production
 4. **Auth settings:**
    - Site URL `https://www.mooko.app`; redirect URL `https://www.mooko.app/auth/callback`
      (www is canonical; the apex 308-redirects to it).
-   - Email OTP templates use `{{ .Token }}`.
+   - Email OTP templates use `{{ .Token }}`. Magic Link template: subject
+     `Your Mooko sign-in code`, body = `supabase/templates/magic_link.html` (built from the shared
+     mailer layout by `pnpm email:auth-templates`; shows the code and a one-tap link that works in
+     any browser). Site URL must be the app URL: the link is `{{ .SiteURL }}/auth/callback?…`.
    - Custom SMTP as in section 1.
    - Turn on leaked-password protection (Authentication → Password security).
 5. **Vercel:** set the env vars (section 2), add domains `mooko.app` and `www.mooko.app`

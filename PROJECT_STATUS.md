@@ -1,6 +1,151 @@
 # Mooko — Project Status
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-17_
+
+> **2026-12-17: V2 milestone M9 (broadcasts) built, behind `V2_BROADCASTS` (needs `V2_EVENTS`,
+> `V2_CUSTOMERS`, `V2_NOTIFICATIONS`).** The owner approved web push and email only: no WhatsApp,
+> nothing automatic.
+> - **Owners** (Dashboard → Broadcasts) write a title and a message and pick a group: everyone
+>   who said yes, visited in 30 days, not visited in 30 days, reward waiting, or birthday this
+>   month. They see how many guests each group reaches, counts only. They send now or schedule
+>   up to 14 days ahead, and can cancel a scheduled one. A new plan quota
+>   `broadcasts_per_month` applies: Starter 2, Growth 8, Chain 30. Managers see the history only.
+> - **Guests** get broadcasts only from restaurants they said yes to: by notification, or by
+>   email through a new "Offers by email" switch, off by default, on the card and order pages.
+>   The weekly cap of 2 is counted per message, and messages sent between 22:00 and 08:00 wait
+>   until 08:00. Every message has a one-tap way to stop offers: a "Stop offers" action on the
+>   notification, and in email a link plus `List-Unsubscribe` headers.
+> - **Also fixed:**
+>   - Saving a plan in Super Admin dropped M8's `tables` limit; it now keeps limits the form
+>     doesn't show.
+>   - The error logger used `new Date()` during prerender, which hid the real error.
+>   - The dev server ran against PAYKARO with V2 flags on but without the V2 migrations;
+>     `.env.local` now has the V2 flags off.
+> - **Gates green:** typecheck, lint, 477 unit tests, `test:db` 16/16, production build of a
+>   local copy. Checked in a browser on the local stack at 320 px and desktop, including quiet
+>   hours. Migration `20261218100000_v2_broadcasts.sql` (local only). **Production untouched.**
+>   New env: `V2_BROADCASTS`. See `docs/v2/M9-broadcasts.md`.> **2026-12-17: V2 milestone M8 (table orders) built, behind `V2_ORDERS` (needs `V2_EVENTS`,
+> `V2_IDENTITY`, `V2_CUSTOMERS`).** Owners and managers add tables per branch (Orders → Tables),
+> each with its own QR/NFC tag, and print a tag sheet; new plan limit `tables` (Starter 15,
+> Growth 50, Chain unlimited). Guests scan, add items with options and notes, and place the
+> order; no payment, they pay at the counter. The first order quietly creates their Mooko
+> profile so the paid order earns one stamp. Guests follow the order live and can cancel while it
+> is new. Staff run the board on the counter (`/staff`): new, preparing, served, refreshed every
+> 5 seconds, with a chime, a late highlight after 2 minutes and new-order push alerts per device.
+> Owners and managers get the same board on Dashboard → Orders and alone can void a paid order
+> (stamp taken back, audited). Analytics gains "Table orders": paid revenue, paid and placed
+> orders, orders per day, top items. Privacy page updated. Gates green: typecheck, lint, 453
+> unit tests, build (local production copy), `test:db` 15/15. Checked in a browser on the local
+> stack at 320 px, tablet and desktop. Migration `20261217100000_v2_orders.sql` (local only).
+> **Production untouched.** New env: `V2_ORDERS`. See `docs/v2/M8-orders.md`.
+> **2026-12-16: V2 milestone M7 (analytics) built, behind `V2_ANALYTICS` (needs `V2_EVENTS`).**
+> Guests with a Mooko profile count as a visit when they open the page, menu or their card, or
+> get a stamp (once a day). Daily and hourly rollups are rebuilt per restaurant-day from the
+> event log, so retries and late events give the same numbers. Analytics now has a "Guests &
+> loyalty" section: today, guest visits, new and returning guests, stamps, cards completed,
+> rewards used, visits per day and busiest times, with a branch filter. Owners can limit a
+> manager to branches on the Team page; that manager then sees only those branches. Owners get a
+> weekly summary email on Mondays (on by default, own switch in Settings → Notifications &
+> region). Gates green: typecheck, lint, 434 unit tests, build, `test:db` 14/14. Checked in a
+> browser on the local stack at 320 px and desktop. Migration
+> `20261216180000_v2_analytics.sql` (local only). **Production untouched.** New env:
+> `V2_ANALYTICS`. See `docs/v2/M7-analytics.md`.
+> **2026-12-16: V2 milestone M6 (notifications) built, behind `V2_NOTIFICATIONS` (needs
+> `V2_EVENTS` and the three `VAPID_*` values).** Guests turn on notifications from their loyalty
+> card after the first stamp. They get "Stamp added", "One stamp to go", "Reward ready" and the
+> birthday treat as web push. Offers and reminders need a separate yes, are capped at 2 a week
+> per restaurant and wait until 08:00 if they fall at night. Owners get an email when a staff
+> PIN locks. New owners get the welcome email: `register_restaurant` now publishes
+> `owner.signed_up`. Owners switch each guest message on or off with a preview in Settings →
+> Notifications & region. Rules and push text are config rows, and the push provider sits behind
+> an interface. Gates green: typecheck, lint, 423 unit tests, build, `test:db` 13/13. Checked in a
+> browser on the local stack at 320 px; headless Chromium has no push service, so a real push to
+> a phone is still to do. Migration `20261216170000_v2_notifications.sql` (local only).
+> **Production untouched.** New env: `V2_NOTIFICATIONS`, `VAPID_PUBLIC_KEY`,
+> `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. New dependency: `web-push` (MPL-2.0). See
+> `docs/v2/M6-notifications.md`.
+> **2026-12-16: Menu scan (AI menu import) built, hidden until `ANTHROPIC_API_KEY` is set.**
+> Owners and managers press **Scan menu** on Dashboard → Menu, take photos or upload up to 6
+> photos or a PDF, check the draft Claude reads (names, prices, sizes, tags, flags for
+> missing or unclear prices), and add the ticked items. Add only: same-named categories are
+> reused, nothing existing changes, plan limits apply. 10 scans per restaurant per day.
+> Migration `20261216160000_menu_import.sql` (local only, not on PAYKARO yet). Details:
+> `docs/menu-import.md`. Same session, dashboard UI: the desktop top bar stays pinned and shows
+> the page status plus one next step (payment review, trial days left, next setup step). The
+> phone preview is measured to fit the window. "+ Category" stays pinned on desktop. The home
+> page shows a cleaner feedback summary with an Open inbox button, and "At a glance" became
+> "Plan & usage" (usage bars, copyable web address). Gates green: typecheck, lint, 394 unit
+> tests, build, `test:db` 12/12; checked in a browser on the local stack at 320 px and desktop
+> (scan answer stubbed, so no live AI call yet).
+
+> **2026-12-16: V2 milestone M5 (loyalty) built, behind `V2_LOYALTY` (needs `V2_EVENTS`,
+> `V2_IDENTITY`, `V2_CUSTOMERS`).** Owners set up a stamp card (stamp per visit or buy X get 1,
+> 2–30 stamps, cooldown, daily cap, optional expiry, branches) and birthday / welcome perks at
+> Dashboard → Loyalty, with a live preview and pause. Guests get the card from a teaser on their
+> restaurant page (`/me/card/<slug>`, profile created on that tap) and show a 5-minute QR + code;
+> counter staff (`/staff`) and owners/managers (`/dashboard/loyalty/scan`, branch picked) scan it
+> with the camera or type the code, add a stamp, and redeem rewards (verified guests only).
+> Ledger `loyalty_transactions` is append-only with idempotency keys; perks, merges and expiry run
+> on events. Wallet on `/me`. Gates green: typecheck, lint, 368 unit tests, build, `test:db`
+> 11/11; whole flow checked in a browser on the local stack at 320 px (camera tested by typed
+> code). **Production untouched.** New env: `V2_LOYALTY`. New dependency: `jsqr`. See
+> `docs/v2/M5-loyalty.md`.
+> **2026-12-16: V2 milestone M4 (customer identity) built, behind `V2_CUSTOMERS` (needs
+> `V2_EVENTS`).** Opt-in guest profile at `/me` (httpOnly cookie only after "Create my profile"):
+> name, email, birthday (day + month), WhatsApp number verified by the guest sending a code to
+> Mooko's number (Meta webhook `/api/whatsapp/webhook`, signature checked, no reply ever sent).
+> Same number from another browser merges profiles (`customer.merged`). Consents per restaurant
+> (profile data platform-wide); self-service delete. Customer tables have no grants: restaurants
+> can't see them. Privacy policy and Settings → Privacy get a guest-profile section while the flag
+> is on. Gates green: typecheck, lint, 337 unit tests, build, `test:db` 10/10; flow checked in a
+> browser on the local stack with a signed fake webhook. **Production untouched.** New env:
+> `V2_CUSTOMERS`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
+> `WHATSAPP_BUSINESS_NUMBER`. See `docs/v2/M4-customers.md`.
+
+> **2026-12-16: V2 milestone M3 (business identity) built, behind `V2_IDENTITY` (needs
+> `V2_EVENTS`).** Counter staff sign in with a name tile + 4-digit PIN on a registered device:
+> hidden Supabase user per person, session minted server-side and bound to a `staff_sessions`
+> row; 30 min idle, 12 h max, End shift; 5 wrong PINs lock 15 min (`staff.pin_locked`).
+> PIN = HMAC with `STAFF_PIN_PEPPER`. New role `pin_staff` gets nothing from V1 policies; M3
+> grants only menu availability. `role_permissions` + `app.can` + `my_permissions`; recent
+> sign-in (15 min, JWT `amr`) for adding staff, PINs and devices. Screens: Team → Counter staff,
+> Settings → Devices, `/staff`. Gates green: typecheck, lint, 312 unit tests, build, `test:db`
+> 9/9; full flow checked in a browser on the local stack at 320 px. **Production untouched.**
+> New env: `V2_IDENTITY`, `STAFF_PIN_PEPPER`. See `docs/v2/M3-identity.md`.
+
+> **2026-12-16: V2 milestone M2 (mailer) done.** `src/lib/mailer`: provider interface (Resend),
+> `sendMail` (never throws, idempotency key → Resend `Idempotency-Key`), one escaped layout that
+> renders HTML + plain text, templates for sign-in, welcome, staff lockout and weekly digest.
+> V1 `sendEmail` delegates to it unchanged (V1 email tests pass as before). Owner decisions:
+> sign-in stays on Supabase SMTP; typed HTML shell, no React Email. `pnpm email:auth-templates`
+> builds `supabase/templates/magic_link.html` (code + one-tap token-hash link); checked end to
+> end on the local stack via Mailpit (code and link both sign in) and at 320 px (no overflow).
+> No DB change. Owner: paste the template into Supabase (Magic Link). Gates green: typecheck,
+> lint, 288 unit tests, build, `test:db` 8/8. See `docs/v2/M2-mailer.md`.
+
+> **2026-12-16: V2 milestone M1 (event engine) built, behind `V2_EVENTS` (default off).**
+> Docker Desktop works; local Supabase runs all migrations. New: `events`, `event_subscriptions`,
+> `event_deliveries` (RLS: Super Admin AAL2 read only), transactional-outbox publish
+> (`app.publish_event` in SQL, `events.publish` in the app), claim with lease + `SKIP LOCKED`,
+> retries 1m/5m/30m/2h/12h then dead, scheduler (`schedule.daily` 00:05 / `schedule.weekly`
+> Monday 07:00 local), 13-month retention, `/api/cron/tick`, Super Admin → Event deliveries
+> (replay, audited). Tick and purge jobs start only with `app.set_event_tick(true, …)`.
+> `pnpm test:db` runs the SQL smoke tests on the local DB (8/8; `rls_tenant_matrix` and
+> `staff_smoke` had stale fixtures since plan limits landed and are fixed). Gates green:
+> typecheck, lint, 275 unit tests, build. **Production untouched:** migration not pushed. Before
+> pushing: confirm which project is production (CLI is linked to `mihajvxpedzdtkdofuoz`
+> "mooko-production", docs say PAYKARO `kriyplhzbsveafxbutew`), dump, repair `20261212100000`,
+> fix the cron secret. Details: `docs/v2/M1-events.md`.
+
+> **2026-12-16: V2 milestone M0 (audit) done**, see `docs/v2/M0-audit.md`. Spec moved to
+> `docs/v2/SPEC.md`. No loyalty or booking code exists (design docs only), so M5 and M8 are
+> new builds; rate limiter and idempotency helpers are reused. **M1 is blocked** until: a
+> local database is possible (Docker not installed, so no `supabase start` or `db dump`),
+> backups are solved (Supabase org is on the free plan), and the Vault `app-cron-secret`
+> matches Vercel's `CRON_SECRET` (hourly subscription cron gets 403 on every run, so trial
+> and renewal reminders are not sent). Also: production migration history lacks
+> `20261212100000` though its effects are live (repair before the next push). Docs only; no
+> code, schema or data changed.
 
 > **2026-12-15: feedback CSV export (owner approved).** Feedback → "Download CSV"
 > (`/api/feedback/export`) exports the list as filtered (status, rating, sort, search), every

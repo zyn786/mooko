@@ -225,6 +225,233 @@ Index `(restaurant_id, created_at desc)`, `(actor_id, created_at desc)`,
 **rate_limits** (schema `app`) — `bucket text`, `window_start timestamptz`,
 `count int`; pk `(bucket, window_start)`. Used by `app.check_rate_limit()`.
 
+### V2 event engine (M1, `20261216120000_v2_event_engine.sql`)
+
+Owned by the event engine; details and decisions in `docs/v2/M1-events.md`.
+**events** — `id uuid` (v7, `app.uuid_v7()`), `type`, `restaurant_id` (FK, cascade),
+`branch_id` (FK, set null), `actor_type` (system/user/staff/customer), `actor_id`, `subject_id`,
+`payload jsonb` (object ≤ 8 KB, ids and numbers only), `schema_version`, `occurred_at`,
+`recorded_at`, `idempotency_key unique`. Append-only (trigger), 13-month retention.
+**event_subscriptions** — pk `(event_type, handler)`, `active`. Config rows per engine.
+**event_deliveries** — `id uuid`, `event_id`, `handler`, unique `(event_id, handler)`, `status`
+(pending/failed/done/dead), `attempts`, `next_attempt_at`, `locked_until`, `claim_token`,
+`last_error`, `last_attempt_at`, `done_at`.
+RPCs: `app.publish_event` (inside other RPCs, same transaction), `events_publish`,
+`events_claim`, `events_complete`, `events_run_scheduler` (service role only),
+`admin_replay_event_delivery` (Super Admin AAL2, audited), `app.purge_events`,
+`app.set_event_tick` (owner, SQL editor).
+
+### V2 business identity (M3, `20261216130000_v2_identity_role.sql`, `20261216130100_v2_identity.sql`)
+
+Owned by the identity engine; design in `docs/v2/M3-identity-plan.md`, build notes in
+`docs/v2/M3-identity.md`.
+**restaurant_members** (additive) — role value `pin_staff` (counter staff, hidden auth user
+`pin-<uuid>@staff.mooko.invalid`), `display_name` (required for `pin_staff`).
+**role_permissions** — pk `(role, permission)`; M3 rows: `staff.manage`, `device.manage`
+(owner, manager), `menu.availability` (owner, manager, staff, pin_staff). Readable by all
+signed-in users.
+**devices** — `restaurant_id`, `branch_id` (composite FK to the branch), `label`, `secret_hash`
+(SHA-256 hex, unique; not granted to anyone), `registered_by`, `last_seen_at`, `revoked_at`,
+`revoked_by`. Owners/managers read their devices.
+**staff_pins** — pk `member_id`, `restaurant_id`, `pin_hmac` (HMAC-SHA256 hex, unique per
+restaurant), `failed_attempts` 0–5, `locked_until`. No grants.
+**staff_sessions** — `restaurant_id`, `member_id`, `device_id`, `auth_session_id` (JWT
+`session_id`, unique), `started_at`, `last_seen_at`, `ended_at`, `end_reason`. No grants.
+Helpers: `app.can(restaurant, permission)` (pin_staff only with a live session),
+`app.pin_session_id()` (30 min idle, 12 h max, device not revoked, member active),
+`app.recent_auth(seconds)` (JWT `amr`), `app.end_staff_sessions`.
+RPCs (authenticated, re-check the caller): `my_permissions`, `identity_add_pin_staff`,
+`identity_set_pin`, `identity_unlock_staff`, `identity_remove_pin_staff`,
+`identity_counter_staff`, `identity_register_device`, `identity_revoke_device`,
+`identity_bind_staff_session`, `identity_staff_session`, `identity_end_staff_session`,
+`identity_staff_menu`, `identity_staff_set_availability`. Service role only:
+`identity_device_tiles`, `identity_pin_login`. Events: `staff.invited`, `staff.pin_locked`,
+`device.registered`, `device.revoked`.
+
+### V2 customer identity (M4, `20261216140000_v2_customers.sql`)
+
+Owned by the identity engine; design in `docs/v2/M4-customers-plan.md`, build notes in
+`docs/v2/M4-customers.md`. All four tables: RLS on, **no grants**; service-role RPCs only.
+**customers** — UUID v7 id, `name` (1–60), `whatsapp_e164` (unique, set only together with
+`verified_at`), `email` (lower case), `birth_month` + `birth_day` (both or neither, real day,
+29 Feb allowed; no year), `merged_into`, `deleted_at` (deleted or merged rows hold no personal
+data, enforced by a check). Stage is computed: anonymous / identified / verified / complete.
+**customer_devices** — `customer_id`, `secret_hash` (SHA-256 of the cookie secret, unique),
+`last_seen_at`.
+**verification_requests** — `customer_id`, `code_hash` (unique), `status`
+pending/verified/cancelled, `expires_at` (10 min), `message_id` (Meta id, unique: idempotency).
+**consents** — `customer_id`, `restaurant_id` (null only for `profile_data`), `type`
+push/whatsapp_marketing/profile_data, `source` profile/prompt/merge, `granted_at`, `revoked_at`;
+one active row per (customer, type, restaurant).
+RPCs (service role): `customer_create`, `customer_get`, `customer_update_profile`,
+`customer_delete`, `customer_set_consent`, `customer_has_consent`,
+`customer_start_verification`, `customer_verification_status`,
+`customer_complete_verification` (verified / merged / already / duplicate / no_match /
+expired). Events: `customer.created`, `customer.profile_updated`, `customer.verified`,
+`customer.merged`, `consent.changed`.
+
+### V2 loyalty (M5, `20261216150000_v2_identity_api.sql`, `20261216150100_v2_loyalty.sql`)
+
+Owned by the loyalty engine; design in `docs/v2/M5-loyalty-plan.md`, build notes in
+`docs/v2/M5-loyalty.md`. This replaces the V1-era loyalty sketch below (`join_loyalty`,
+`award_stamps` …): none of that was built. Customer state comes only from the identity engine's
+SQL API (`app.customer_is_verified`, `app.customer_is_live`, `app.counter_context`,
+`app.my_member_id`). Permissions in `role_permissions`: `loyalty.manage` (owner, manager),
+`loyalty.counter` (owner, manager, pin_staff).
+**loyalty_programs** — one per (restaurant, kind): `stamp_card` / `perk_birthday` /
+`perk_profile`; `template` visit/buy_x, `stamps_required` 2–30, `reward_label`, `item_label`
+(buy_x), `cooldown_hours` 0–72, `daily_cap` 1–10, `stamp_expiry_days` 30–730 or null,
+`reward_valid_days` 1–365, `branch_ids` (empty = all), `status` active/paused, `version`.
+Owners and managers may select; writes only via `loyalty_save_program`.
+**loyalty_cards** — one active card per (program, customer); `stamps` (cache of the ledger),
+`completed_count`, `last_stamp_at`, `status` active/closed.
+**loyalty_rewards** — `label`, `status` available/redeemed/expired, `redeem_by`, `perk_key`
+(unique: once-only perks), who/where redeemed.
+**loyalty_transactions** — the ledger: `kind` stamp_earned / reward_issued / reward_redeemed /
+reward_expired / stamps_expired / merged_in / merged_out, `amount`, `stamps_after` (null iff no
+card), `program_version`, `actor_type` staff/user/system, actor user, device, branch,
+`source_event_id`, `idempotency_key` (unique, not null). Append-only trigger.
+**loyalty_counter_codes** — `code_hash` (SHA-256), card, customer, `expires_at` (5 min),
+`stamped_at` (one stamp per code).
+Cards, rewards, ledger and codes: RLS on, no grants (RPCs only).
+RPCs: authenticated `loyalty_save_program`, `loyalty_counter_open`, `loyalty_counter_stamp`,
+`loyalty_counter_redeem`; service role `loyalty_public_offer`, `loyalty_card_view`,
+`loyalty_join`, `loyalty_wallet`, `loyalty_issue_counter_code`, `loyalty_card_ledger_stamps`
+and the handlers `loyalty_on_customer_verified`, `loyalty_on_customer_birthday`,
+`loyalty_on_customer_merged`, `loyalty_on_daily`; identity's `customer_publish_birthdays`.
+Events: `stamp.earned`, `card.completed`, `reward.issued`, `reward.redeemed`,
+`customer.birthday`.
+
+### Menu scan (`20261216160000_menu_import.sql`, see `docs/menu-import.md`)
+
+`menu_import_runs` (restaurant_id, user_id, status `started|ok|error`, pages, items_found,
+error_code, created_at, finished_at): one row per scan, drives the daily limit. RLS on, no grants.
+RPCs (authenticated, owner/manager re-checked): `menu_import_start(restaurant, daily_limit)`,
+`menu_import_finish(run, status, pages, items, error)` (starter only, once) and
+`menu_import_apply(restaurant, menu jsonb)`, which adds categories and items to the first menu in
+one transaction (add only; same-named categories reused; caps 50/500; plan trigger applies;
+audit `menu.imported`).
+
+### V2 notifications (`20261216170000_v2_notifications.sql`, see `docs/v2/M6-notifications.md`)
+
+Notification engine tables (RLS on, no grants):
+- `notification_templates (key, channel, locale, title, body)`.
+- `notification_rules`: `restaurant_id` null = platform default, otherwise an owner override of
+  `enabled`. Columns: rule_key, event_type, template_key, channel, recipient
+  customer|owners|actor, class transactional|engagement, conditions jsonb, priority,
+  owner_can_toggle. Unique on (restaurant_id, rule_key), nulls not distinct.
+- `push_subscriptions (customer_id, endpoint unique, p256dh, auth, platform, last_success_at,
+  revoked_at)`.
+- `notifications (event_id, restaurant_id, rule_key, template_key, channel, class,
+  recipient_kind, recipient_id, status queued|sent|failed|suppressed, reason, payload, not_before,
+  attempts, provider_message_id)`. Unique on (event_id, recipient_kind, recipient_id, channel).
+
+Service-role RPCs:
+- `notification_rules_for`, `notification_templates_for`.
+- `notification_record`: idempotent, enforces the 7-day engagement cap under an advisory lock.
+- `notification_finish`, `notification_claim_due` (a 10-minute lease).
+- `push_subscribe`, `push_unsubscribe`, `push_subscriptions_for`, `push_mark`.
+- `notification_on_customer_merged`, `notification_forget_customer`.
+
+Owner RPCs (role re-checked): `notification_guest_rules`, `notification_set_rule` (audit
+`notification_rule.set`).
+
+Read helpers for the engine:
+- Identity: `identity_customer_has_consent`, `identity_owner_contacts`,
+  `identity_pin_lock_details`.
+- Loyalty: `loyalty_card_progress`, `loyalty_reward_summary`.
+
+`register_restaurant` is redefined with the same body and now also publishes `owner.signed_up`
+(key `owner.signed_up:<restaurant>`).
+### V2 analytics (`20261216180000_v2_analytics.sql`, see `docs/v2/M7-analytics.md`)
+
+Analytics engine tables (RLS on, no grants):
+- `analytics_daily (restaurant_id, branch_id null = restaurant total, day, visits,
+  new_customers, returning_customers, stamps_earned, rewards_issued, rewards_redeemed,
+  cards_completed)`, unique (restaurant_id, branch_id, day) nulls not distinct.
+- `analytics_hourly (restaurant_id, branch_id, day, hour, visits)`.
+- `analytics_customer_stats (customer_id, restaurant_id, first_seen, last_seen)`.
+- `notification_user_prefs (user_id, restaurant_id, rule_key, enabled)` (notification engine).
+
+RPCs:
+- Identity: `identity_record_visit(secret_hash, restaurant, source)` publishes `visit.recorded`
+  once per guest, restaurant and local day.
+- Service role: `analytics_recompute_day`, `analytics_apply_event`, `analytics_weekly_digest`
+  (publishes `analytics.weekly_digest_ready`), `notification_opted_out`.
+- Owner/manager: `analytics_guest_summary(restaurant, from, to, branch)` (managers scoped to
+  `member_branches`, max 366 days). Owners: `notification_my_prefs`, `notification_set_my_pref`.
+- `set_member_branches` redefined to accept managers as well as staff.
+
+Seed: rule `weekly_digest` (email, owners, transactional).
+
+### V2 table orders (`20261217100000_v2_orders.sql`, see `docs/v2/M8-orders.md`)
+
+Order engine tables (RLS on, no grants):
+- `order_tables (restaurant_id, branch_id, label, tag_code unique, active)`; label unique per
+  branch (case-insensitive). Trigger `app.order_tables_limit` enforces plan limit `tables`
+  (active tables only; Starter 15, Growth 50, Chain unlimited).
+- `orders (restaurant_id, branch_id, table_id, customer_id, ticket, local_day, status, total_minor
+  bigint, currency, note, client_key unique, placed/accepted/served/paid/closed timestamps,
+  close_reason)`. `ticket` counts per branch and business-local day.
+- `order_items (order_id, position, menu_item_id, name, variant_label, unit_price_minor, qty,
+  line_total_minor, note)`: snapshot at order time.
+- `order_status_history (order_id, from_status, to_status, actor_type, actor_user, device_id, at)`.
+- Analytics: `analytics_daily` gains `orders_placed`, `orders_paid`, `revenue_paid_minor`;
+  new `analytics_item_daily (restaurant_id, branch_id, day, menu_item_id, qty, orders)`.
+- Notifications: `push_subscriptions.customer_id` nullable plus `device_id` (exactly one set);
+  rule recipient `devices`; notification `recipient_kind` `branch`.
+- Loyalty: ledger kind `stamp_reversed`.
+
+RPCs:
+- Service role (guests via server): `order_table_lookup(tag)`, `order_place(tag, customer,
+  client_key, items, note)`, `order_for_customer`, `order_cancel_by_customer`, `order_summary`,
+  `order_on_customer_merged`; `loyalty_on_order_paid`, `loyalty_on_order_voided`;
+  `push_subscribe_device`, `push_unsubscribe_device`, `push_device_targets`;
+  `identity_branch_devices`, `identity_device_check`.
+- Staff, managers, owners: `order_live(restaurant, branch)`, `order_advance(order, to, reason)`,
+  `order_void(order, reason)` (owners, managers).
+- Owners, managers: `order_tables_list`, `order_table_create`, `order_table_update`,
+  `order_table_delete`, `analytics_order_summary(restaurant, from, to, branch)`.
+- `app.usage_count` knows `tables`; `analytics_recompute_day` adds the order columns.
+
+Seed: permissions `orders.handle` (owner, manager, pin_staff), `orders.void`, `orders.tables`
+(owner, manager); plan limits `tables`; templates and rules `order_placed` (devices),
+`order_preparing`, `order_served`, `order_cancelled` (guest push, transactional).
+
+### V2 broadcasts (`20261218100000_v2_broadcasts.sql`, see `docs/v2/M9-broadcasts.md`)
+
+Notification engine table (RLS on, no grants):
+- `broadcasts (restaurant_id, segment jsonb {kind}, channels text[] push|email, template jsonb
+  {title, body, url}, status scheduled|sending|sent|cancelled|failed, reason, scheduled_at,
+  audience_count, capped_count, sent_count, failed_count, skipped_count, created_by,
+  claimed/enqueued/finished/cancelled timestamps, cancelled_by)`.
+- Each broadcast creates `notifications` rows: `rule_key = 'broadcast'`,
+  `event_id = broadcasts.id`, one per guest and channel, class `engagement`. The weekly cap now
+  counts distinct `event_id`s, so one message sent on two channels counts once.
+
+Changed:
+- `consents.type` adds `email_marketing` (per restaurant). `customer_set_consent` accepts it and
+  raises `email_required` without an email address.
+- `app.usage_count` knows `broadcasts_per_month`, using `app.broadcasts_in_month(restaurant, at)`:
+  non-cancelled broadcasts by the month of their send time, in the restaurant's time zone.
+
+RPCs:
+- Owners: `broadcast_create(restaurant, segment, channels, title, body, scheduled_at)`,
+  `broadcast_cancel(id)`.
+- Owners and managers: `broadcast_list(restaurant)`.
+- Service role:
+  - broadcasts: `broadcast_claim_due`, `broadcast_enqueue(broadcast, recipients, not_before)`,
+    `broadcast_settle`, `broadcast_fail`, `broadcast_unsubscribe_target(message)`;
+  - push: `push_customers_with_device`;
+  - Identity: `identity_marketing_audience`, `identity_broadcast_contact`,
+    `identity_revoke_marketing_consent`;
+  - Loyalty: `loyalty_reward_waiting_customers`;
+  - Analytics: `analytics_customer_recency`.
+
+Seed:
+- Permissions: `broadcasts.send` (owner) and `broadcasts.view` (owner, manager).
+- Plan limit `broadcasts_per_month`: Starter 2, Growth 8, Chain 30.
+
 ## Helper functions (schema `app`, SECURITY DEFINER, `search_path = ''`)
 
 - `app.is_super_admin() → bool` — active `user_roles` row **and**
