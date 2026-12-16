@@ -14,7 +14,9 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
   console.error(
     JSON.stringify({
       type: "server_error",
-      time: new Date().toISOString(),
+      // A timing API, not `new Date()`: this also runs while a page prerenders, where reading the
+      // clock directly is refused (Next.js "unstable value" error) and hides the real error.
+      time: new Date(performance.timeOrigin + performance.now()).toISOString(),
       digest: err.digest,
       name: err.name,
       message: (err.message ?? "").slice(0, 500),

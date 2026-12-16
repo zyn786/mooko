@@ -44,6 +44,30 @@ const VARS = [
   { name: "CLOUDINARY_API_SECRET", required: true, secret: true },
   { name: "NEXT_PUBLIC_TURNSTILE_SITE_KEY", required: true },
   { name: "TURNSTILE_SECRET_KEY", required: true, secret: true },
+  // V2 feature flags: optional, default off. Anything but "on" or "off" is a typo that silently means off.
+  { name: "V2_EVENTS", required: false, check: (v) => v === "on" || v === "off" || 'use "on" or "off"' },
+  { name: "V2_IDENTITY", required: false, check: (v) => v === "on" || v === "off" || 'use "on" or "off"' },
+  // HMAC key for counter-staff PINs (V2 identity). Never stored in the database.
+  { name: "STAFF_PIN_PEPPER", required: false, secret: true, check: (v) => v.length >= 32 || "use at least 32 characters" },
+  { name: "V2_CUSTOMERS", required: false, check: (v) => v === "on" || v === "off" || 'use "on" or "off"' },
+  // Meta WhatsApp Cloud API, inbound verification only (V2 customers).
+  { name: "WHATSAPP_APP_SECRET", required: false, secret: true, check: (v) => /^[0-9a-f]{32}$/i.test(v) || "expected the 32-hex Meta app secret" },
+  { name: "WHATSAPP_VERIFY_TOKEN", required: false, secret: true, check: (v) => v.length >= 16 || "use at least 16 characters" },
+  { name: "WHATSAPP_PHONE_NUMBER_ID", required: false, check: (v) => /^\d{5,20}$/.test(v) || "expected the numeric phone number id" },
+  { name: "WHATSAPP_BUSINESS_NUMBER", required: false, check: (v) => /^\+[1-9]\d{7,14}$/.test(v) || "use E.164, e.g. +923001234567" },
+  { name: "V2_LOYALTY", required: false, check: (v) => v === "on" || v === "off" || 'use "on" or "off"' },
+  { name: "V2_NOTIFICATIONS", required: false, check: (v) => v === "on" || v === "off" || 'use "on" or "off"' },
+  { name: "V2_ANALYTICS", required: false, check: (v) => v === "on" || v === "off" || 'use "on" or "off"' },
+  { name: "V2_ORDERS", required: false, check: (v) => v === "on" || v === "off" || 'use "on" or "off"' },
+  { name: "V2_BROADCASTS", required: false, check: (v) => v === "on" || v === "off" || 'use "on" or "off"' },
+  // Web push (V2 notifications). Generate with `pnpm exec web-push generate-vapid-keys`. The public key is sent to browsers by the server (not NEXT_PUBLIC_).
+  { name: "VAPID_PUBLIC_KEY", required: false, check: (v) => /^[A-Za-z0-9_-]{80,100}$/.test(v) || "expected the base64url VAPID public key" },
+  { name: "VAPID_PRIVATE_KEY", required: false, secret: true, check: (v) => /^[A-Za-z0-9_-]{40,50}$/.test(v) || "expected the base64url VAPID private key" },
+  { name: "VAPID_SUBJECT", required: false, check: (v) => /^(mailto:|https:\/\/)/.test(v) || "use mailto:you@domain or an https URL" },
+  // Menu scan (AI reads a menu photo). Optional: without a key the "Scan menu" button is hidden.
+  { name: "ANTHROPIC_API_KEY", required: false, secret: true, check: (v) => v.startsWith("sk-ant-") || "expected sk-ant-…" },
+  { name: "MENU_IMPORT_MODEL", required: false, check: (v) => /^claude-[a-z0-9-]+$/.test(v) || "expected a Claude model id, e.g. claude-opus-5-5" },
+  { name: "MENU_IMPORT_DAILY_LIMIT", required: false, check: (v) => (/^\d+$/.test(v) && +v >= 1 && +v <= 100) || "use a whole number from 1 to 100" },
 ]
 
 let errors = 0
@@ -76,6 +100,76 @@ for (const name of Object.keys(process.env)) {
     errors++
   }
 }
+// V2 identity needs the event engine (it publishes staff/device events) and the PIN pepper.
+if (process.env.V2_IDENTITY === "on") {
+  if (process.env.V2_EVENTS !== "on") {
+    console.log("INVALID  V2_IDENTITY=on needs V2_EVENTS=on")
+    errors++
+  }
+  if (!process.env.STAFF_PIN_PEPPER) {
+    console.log("MISSING  STAFF_PIN_PEPPER (needed while V2_IDENTITY=on)")
+    errors++
+  }
+}
+
+// V2 customers need the event engine and the WhatsApp settings.
+if (process.env.V2_CUSTOMERS === "on") {
+  if (process.env.V2_EVENTS !== "on") {
+    console.log("INVALID  V2_CUSTOMERS=on needs V2_EVENTS=on")
+    errors++
+  }
+  for (const name of ["WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_BUSINESS_NUMBER"]) {
+    if (!process.env[name]) {
+      console.log(`MISSING  ${name} (needed while V2_CUSTOMERS=on)`)
+      errors++
+    }
+  }
+}
+
+// V2 loyalty needs the counter (identity) and customers, which need events.
+// V2 orders: staff on the counter (identity) and guest profiles (customers), which need events.
+if (process.env.V2_ORDERS === "on") {
+  for (const dep of ["V2_EVENTS", "V2_IDENTITY", "V2_CUSTOMERS"]) {
+    if (process.env[dep] !== "on") {
+      console.log(`INVALID  V2_ORDERS=on needs ${dep}=on`)
+      errors++
+    }
+  }
+}
+// V2 broadcasts: guest consents (customers) and the notification engine, which need events.
+if (process.env.V2_BROADCASTS === "on") {
+  for (const dep of ["V2_EVENTS", "V2_CUSTOMERS", "V2_NOTIFICATIONS"]) {
+    if (process.env[dep] !== "on") {
+      console.log(`INVALID  V2_BROADCASTS=on needs ${dep}=on`)
+      errors++
+    }
+  }
+}
+if (process.env.V2_ANALYTICS === "on" && process.env.V2_EVENTS !== "on") {
+  console.log("INVALID  V2_ANALYTICS=on needs V2_EVENTS=on")
+  errors++
+}
+if (process.env.V2_NOTIFICATIONS === "on") {
+  if (process.env.V2_EVENTS !== "on") {
+    console.log("INVALID  V2_NOTIFICATIONS=on needs V2_EVENTS=on")
+    errors++
+  }
+  for (const name of ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"]) {
+    if (!process.env[name]) {
+      console.log(`MISSING  ${name} (needed while V2_NOTIFICATIONS=on)`)
+      errors++
+    }
+  }
+}
+if (process.env.V2_LOYALTY === "on") {
+  for (const dep of ["V2_EVENTS", "V2_IDENTITY", "V2_CUSTOMERS"]) {
+    if (process.env[dep] !== "on") {
+      console.log(`INVALID  V2_LOYALTY=on needs ${dep}=on`)
+      errors++
+    }
+  }
+}
+
 // Owner decision 2026-12-11: PAYKARO (kriyplhzbsveafxbutew) is the production database; there is no
 // separate staging DB. Any other project ref in production is a mistake worth flagging.
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""

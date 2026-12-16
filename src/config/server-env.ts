@@ -9,6 +9,17 @@ type ServerSecret =
   | "CLOUDINARY_API_SECRET"
   | "TURNSTILE_SECRET_KEY"
   | "CRON_SECRET"
+  | "STAFF_PIN_PEPPER"
+  | "WHATSAPP_APP_SECRET"
+  | "WHATSAPP_VERIFY_TOKEN"
+  | "WHATSAPP_PHONE_NUMBER_ID"
+  | "WHATSAPP_BUSINESS_NUMBER"
+  | "ANTHROPIC_API_KEY"
+  | "MENU_IMPORT_MODEL"
+  | "MENU_IMPORT_DAILY_LIMIT"
+  | "VAPID_PUBLIC_KEY"
+  | "VAPID_PRIVATE_KEY"
+  | "VAPID_SUBJECT"
 
 /** Returns a server secret or null when it is not configured. */
 export function optionalServerEnv(name: ServerSecret): string | null {

@@ -38,11 +38,14 @@ function csp(frameAncestors: "'none'" | "'self'") {
   return policy.join("; ")
 }
 
+const permissions = (camera: string) =>
+  `camera=${camera}, microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()`
+
 const baseHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
+  { key: "Permissions-Policy", value: permissions("()") },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ]
 // Everything (dashboard, admin, auth, API) refuses to be framed.
@@ -51,6 +54,10 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Content-Security-Policy", value: csp("'none'") },
 ]
+// V2 loyalty (M5): the counter and the dashboard scan guests' card QR codes with the camera.
+// All of /dashboard, because a client-side navigation keeps the first document's policy.
+const cameraPaths = process.env.V2_LOYALTY === "on" ? ["/staff", "/staff/:path*", "/dashboard", "/dashboard/:path*"] : []
+
 // Public guest pages may be framed by Mooko itself only — the dashboard's live preview.
 const guestPageHeaders = [
   ...baseHeaders,
@@ -98,6 +105,8 @@ const nextConfig: NextConfig = {
       { source: "/((?!b/|feedback/).*)", headers: securityHeaders },
       { source: "/b/:path*", headers: guestPageHeaders },
       { source: "/feedback/:path*", headers: guestPageHeaders },
+      // Later rules win for the same header key: this only widens the camera on the paths above.
+      ...cameraPaths.map((source) => ({ source, headers: [{ key: "Permissions-Policy", value: permissions("(self)") }] })),
       {
         // Browsers must always re-check the service worker so updates roll out.
         source: "/sw.js",
