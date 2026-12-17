@@ -1,16 +1,26 @@
 "use client"
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
-import { ChevronDownIcon, ClockIcon, LayoutListIcon, MapPinIcon, StoreIcon, WifiIcon, type LucideIcon } from "lucide-react"
+import {
+  AtSignIcon,
+  ChevronDownIcon,
+  ClockIcon,
+  LayoutListIcon,
+  MapPinIcon,
+  StoreIcon,
+  WifiIcon,
+  type LucideIcon,
+} from "lucide-react"
 import { cn } from "cn"
 import { PROFILE_SECTIONS, type ProfileSectionKey } from "../schemas"
 
 const META: Record<ProfileSectionKey, { label: string; hint: string; icon: LucideIcon }> = {
   details: { label: "Details", hint: "Name, photos, contact and publishing", icon: StoreIcon },
+  socials: { label: "Socials", hint: "WhatsApp, Instagram, Facebook, YouTube", icon: AtSignIcon },
   hours: { label: "Hours", hint: "When you're open, and your time zone", icon: ClockIcon },
   wifi: { label: "Wi-Fi", hint: "Guest network and password", icon: WifiIcon },
   locations: { label: "Locations", hint: "Your branches, addresses and phone numbers", icon: MapPinIcon },
-  sections: { label: "Page sections", hint: "What guests see, and your social links", icon: LayoutListIcon },
+  sections: { label: "Page sections", hint: "What guests see on your page", icon: LayoutListIcon },
 }
 
 /** Keeps ?tab= in the address bar without a server round trip (reload/share keeps the section). */
@@ -73,8 +83,8 @@ export function ProfileSections({
 
   return (
     <>
-      {/* Wide screens: tabs. */}
-      <div role="tablist" aria-label="Profile sections" className="rise mb-6 flex gap-1.5 max-lg:hidden [--i:1]">
+      {/* Wide screens: tabs. Six of them (D45) wrap rather than run under the phone preview at 1280px. */}
+      <div role="tablist" aria-label="Profile sections" className="rise mb-6 flex flex-wrap gap-1.5 max-lg:hidden [--i:1]">
         {PROFILE_SECTIONS.map((key) => {
           const { label, icon: Icon } = META[key]
           return (
@@ -100,7 +110,9 @@ export function ProfileSections({
         })}
       </div>
 
-      <div className="flex max-w-3xl flex-col gap-3 lg:block">
+      {/* Details and Socials fill the content column (as wide as the Publish banner and the tabs);
+          the other panels keep a 768px reading width. */}
+      <div className="flex flex-col gap-3 lg:block">
         {PROFILE_SECTIONS.map((key, i) => {
           const { label, hint, icon: Icon } = META[key]
           const expanded = open === key
@@ -118,7 +130,7 @@ export function ProfileSections({
                 aria-controls={`profile-panel-${key}`}
                 onClick={() => toggle(key)}
                 className={cn(
-                  "pressable flex min-h-16 w-full items-center gap-3 rounded-2xl border bg-white px-4 py-3 text-left transition-colors lg:hidden",
+                  "pressable flex min-h-16 w-full max-w-3xl items-center gap-3 rounded-2xl border bg-white px-4 py-3 text-left transition-colors lg:hidden",
                   expanded && "border-foreground/25",
                 )}
               >
@@ -149,6 +161,7 @@ export function ProfileSections({
                 aria-label={label}
                 className={cn(
                   "max-lg:pt-3",
+                  key === "details" || key === "socials" ? "w-full" : "max-w-3xl",
                   expanded ? "max-lg:block" : "max-lg:hidden",
                   tab === key ? "lg:block" : "lg:hidden",
                 )}

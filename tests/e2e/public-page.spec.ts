@@ -62,23 +62,29 @@ test.describe("owner → visitor", () => {
     test.skip(info.project.name !== "desktop", "shared fixture row; one project is enough")
     const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
     const o = await owner.newPage()
-    await o.goto("/dashboard/profile?tab=sections")
+    // Socials have their own tab with the same "Save changes" bar as Details.
+    await o.goto("/dashboard/profile?tab=socials")
     const instagram = o.getByLabel("Instagram", { exact: true })
+    const save = o.getByRole("button", { name: "Save changes" })
 
-    // Clear first so the next save takes the insert path.
-    await fillStable(instagram, "")
-    await o.getByRole("button", { name: "Save links" }).click()
-    await expect(o.getByText("Social links saved.")).toBeVisible({ timeout: 15_000 })
+    // Clear first so the next save takes the insert path (skip the save when it's already empty).
+    if (await instagram.inputValue()) {
+      await fillStable(instagram, "")
+      await save.click()
+      await expect(o.getByText("Social links saved.")).toBeVisible({ timeout: 15_000 })
+    }
 
     await fillStable(instagram, "@e2ecafe")
-    await o.getByRole("button", { name: "Save links" }).click()
+    await save.click()
     await expect(o.getByText("Social links saved.").first()).toBeVisible({ timeout: 15_000 })
+    // Normalised on save: the handle becomes the full link.
+    await expect(instagram).toHaveValue("https://instagram.com/e2ecafe")
 
     // Second save of an existing row takes the update path (this used to fail with
     // "You don't have permission to do that." because of an upsert).
     await o.reload()
     await fillStable(o.getByLabel("Instagram", { exact: true }), "@e2ecafe.lahore")
-    await o.getByRole("button", { name: "Save links" }).click()
+    await o.getByRole("button", { name: "Save changes" }).click()
     await expect(o.getByText("Social links saved.").first()).toBeVisible({ timeout: 15_000 })
     await expect(o.getByText("You don't have permission to do that.")).toHaveCount(0)
     await owner.close()

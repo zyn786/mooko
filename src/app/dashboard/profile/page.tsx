@@ -69,7 +69,8 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
 
   return (
     <div className="flex gap-8">
-      <div className="min-w-0 flex-1">
+      {/* Bottom room so the sticky save bar never covers the last field (phones: plus the tab bar). */}
+      <div className="min-w-0 flex-1 pb-24 lg:pb-10">
         <SettingsBack />
         <PageHeader title="Restaurant profile" description="What guests see when they scan your QR code." />
 
@@ -86,10 +87,11 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
               opened={picked !== null}
               status={{
                 details: missing ? `${missing} ${missing === 1 ? "field" : "fields"} to fill in` : "All filled in",
+                socials: socials ? `${socials} ${socials === 1 ? "link" : "links"}` : "No links yet",
                 hours: openDays === 0 ? "Not set" : openDays === 7 ? "Open every day" : `Open ${openDays} days a week`,
                 wifi: extras.wifi ? `${extras.wifi.ssid}${extras.wifi.isVisible ? "" : " · hidden"}` : "Not set",
                 locations: branches.length === 1 ? "1 branch" : `${branches.length} branches`,
-                sections: `${shown} of ${SECTION_KEYS.length} shown · ${socials ? `${socials} social ${socials === 1 ? "link" : "links"}` : "no social links"}`,
+                sections: `${shown} of ${SECTION_KEYS.length} shown`,
               }}
               panels={{
                 details: (
@@ -113,6 +115,7 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
                     }}
                   />
                 ),
+                socials: <SocialsForm restaurantId={restaurant.id} initial={extras.socials} />,
                 hours: (
                   <div className="space-y-6">
                     <HoursForm restaurantId={restaurant.id} initial={hours} />
@@ -150,10 +153,7 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
                   </div>
                 ),
                 sections: (
-                  <div className="space-y-6">
-                    <SectionsForm restaurantId={restaurant.id} initial={sections} />
-                    <SocialsForm restaurantId={restaurant.id} initial={extras.socials} />
-                  </div>
+                  <SectionsForm restaurantId={restaurant.id} initial={sections} />
                 ),
               }}
             />

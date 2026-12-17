@@ -33,7 +33,7 @@ const GROUPS: { label: string; entries: Entry[] }[] = [
       {
         href: "/dashboard/profile",
         label: "Restaurant profile",
-        hint: "Details, hours, Wi-Fi, locations, page sections",
+        hint: "Details, socials, hours, Wi-Fi, locations, page sections",
         icon: StoreIcon,
       },
       {

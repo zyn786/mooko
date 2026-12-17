@@ -3,12 +3,12 @@
 import { useTransition } from "react"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2Icon, StarIcon } from "lucide-react"
+import { StarIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { describedBy, FormField } from "@/components/form-field"
 import { BrandImages } from "./brand-images"
-import { Button } from "@/components/ui/button"
+import { SaveBar } from "./save-bar"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -19,6 +19,7 @@ import { restaurantProfileSchema, type RestaurantProfileInput } from "../schemas
 
 type Output = z.output<typeof restaurantProfileSchema>
 
+/** Details tab: Brand, Contact, Location and Google reviews, full width, one save bar. */
 export function ProfileForm({
   defaults,
   categories,
@@ -82,7 +83,7 @@ export function ProfileForm({
     "Lowercase letters, numbers and hyphens. Changing it changes your page link; printed QR and NFC codes keep working."
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6" noValidate>
+    <form onSubmit={onSubmit} className="w-full space-y-6" noValidate>
       <Card className="rise [--i:2]">
         <CardHeader>
           <CardTitle>Brand</CardTitle>
@@ -234,32 +235,7 @@ export function ProfileForm({
         </CardContent>
       </Card>
 
-      <div
-        className={cn(
-          // Below lg, sit just above the fixed tab bar (3.5rem + its safe-area padding + border).
-          "sticky bottom-[calc(49px+max(0.25rem,env(safe-area-inset-bottom))+1px)] z-10 -mx-5 flex items-center gap-3 border-t border-brand-lime-strong/40 bg-brand-lime px-5 py-3 text-brand-black",
-          "lg:bottom-4 lg:mx-0 lg:rounded-2xl lg:border-0 lg:px-6 lg:shadow-[0_8px_30px_rgb(0_0_0/0.12)] lg:ring-1 lg:ring-brand-lime-strong/40",
-        )}
-      >
-        <p className="hidden min-w-0 flex-1 text-sm sm:block" aria-live="polite">
-          {formState.isDirty ? (
-            <span className="font-medium">You have unsaved changes</span>
-          ) : (
-            <span className="text-brand-black/70">
-              All changes saved
-            </span>
-          )}
-        </p>
-        {formState.isDirty ? (
-          <Button type="button" variant="ghost" className="h-12" disabled={pending} onClick={() => form.reset()}>
-            Discard
-          </Button>
-        ) : null}
-        <Button type="submit" size="lg" className="h-12 flex-1 sm:flex-none" disabled={pending || !formState.isDirty}>
-          {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
-          Save changes
-        </Button>
-      </div>
+      <SaveBar dirty={formState.isDirty} pending={pending} onDiscard={() => form.reset()} />
     </form>
   )
 }

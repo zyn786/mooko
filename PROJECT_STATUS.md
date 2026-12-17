@@ -2,7 +2,23 @@
 
 _Last updated: 2026-12-18_
 
-> **2026-12-18: UX audit Step 14 (Orders, tables, print), built, not committed.** No database
+> **2026-12-18: Restaurant profile layout and Socials tab (owner request, D45), done.** No
+> database change.
+> - **Socials tab** after Details (6 tabs; lifts the D44 cap of 5): WhatsApp, Instagram, Facebook,
+>   YouTube, plus TikTok (saving deletes any platform not sent). Removed from Page sections.
+>   Same save bar, dirty tracking and Discard as Details (shared `SaveBar`); handles and numbers
+>   are normalised on save; blank hides the icon. `?tab=social` opens it.
+> - **Full width:** Details and Socials fill the content column (885px at 1920, the same as the
+>   Publish banner and tabs; was 768). Other tabs keep 768px. The tab row wraps when needed.
+> - **Save bar:** page bottom padding, so the last field's hint is never under the bar.
+> - **Found and fixed while checking:** with socials in the Details form, an invalid saved review
+>   link (`https://g.google.com`) blocked saving socials; the separate tab avoids it. Socials
+>   inputs now carry their value in the server HTML, so nothing looks empty before hydration.
+> - **Checks:** typecheck, lint, 503 unit tests, build green. Local: save, normalise, reload and
+>   Discard on Socials; widths at 1920; tabs at 1024-1366; 320/390 no sideways scroll, last
+>   hint above the bar. Local Caffé Praha social links restored afterwards.
+
+> **2026-12-18: UX audit Step 14 (Orders, tables, print), committed `8619405`.** No database
 > change. Owner choices: keep `/o` (uncached) but make it open like `/b`'s menu; move Tables.
 > - **Tables → QR & NFC:** a "Table ordering tags" section (V2_ORDERS only) on `/dashboard/qr#tables`.
 >   `/dashboard/orders/tables` 308s there (404 with orders off, as before).

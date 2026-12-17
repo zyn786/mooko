@@ -1,78 +1,107 @@
 "use client"
 
-import { useState, useTransition } from "react"
-import { Loader2Icon } from "lucide-react"
+import { useTransition } from "react"
+import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { describedBy, FormField } from "@/components/form-field"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { SaveBar } from "@/features/restaurants/components/save-bar"
 import { saveSocialLinks } from "../actions"
-import { SOCIAL_LABELS, SOCIAL_PLATFORMS, type SocialPlatform } from "../schemas"
+import { normalizeSocial, SOCIAL_LABELS, SOCIAL_PLATFORMS, type SocialPlatform } from "../schemas"
+
+type Links = Record<SocialPlatform, string>
+
+// WhatsApp, Instagram, Facebook and YouTube first (the icons under the name on the page), then
+// TikTok: saving sends every platform and deletes any that's missing, so TikTok stays editable.
+const ORDER: SocialPlatform[] = ["whatsapp", "instagram", "facebook", "youtube", "tiktok"]
 
 const PLACEHOLDERS: Record<SocialPlatform, string> = {
-  instagram: "@yourcafe or https://instagram.com/yourcafe",
-  facebook: "https://facebook.com/yourcafe",
-  tiktok: "@yourcafe",
   whatsapp: "0300 1234567",
+  instagram: "@yourcafe or instagram.com/yourcafe",
+  facebook: "facebook.com/yourcafe",
   youtube: "@yourcafe",
+  tiktok: "@yourcafe",
 }
 
-export function SocialsForm({
-  restaurantId,
-  initial,
-}: {
-  restaurantId: string
-  initial: Partial<Record<SocialPlatform, string>>
-}) {
-  const [values, setValues] = useState<Record<SocialPlatform, string>>(
-    () => Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p, initial[p] ?? ""])) as Record<SocialPlatform, string>,
-  )
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [pending, startTransition] = useTransition()
+const invalid = (platform: SocialPlatform) =>
+  platform === "whatsapp"
+    ? "Enter a WhatsApp number (e.g. 0300 1234567) or a wa.me link."
+    : `Enter a ${SOCIAL_LABELS[platform]} link or @handle.`
 
-  function save() {
-    startTransition(async () => {
-      const result = await saveSocialLinks({ restaurantId, links: values })
-      setErrors(result.ok ? {} : (result.fieldErrors ?? {}))
-      if (result.ok) toast.success(result.message ?? "Saved.")
-      else toast.error(result.error)
-    })
-  }
+/** What the server stores for an input: blank stays blank, a handle or number becomes a full link. */
+const stored = (platform: SocialPlatform, value: string) => (value.trim() ? (normalizeSocial(platform, value) ?? value) : "")
+
+/**
+ * Profile → Socials tab (owner 2026-12-18): the links shown as icons under the restaurant's name.
+ * Same save bar, dirty tracking and Discard as Details; saving refreshes the page, so the live
+ * preview reloads. Stored in restaurant_social_links via saveSocialLinks (one transaction).
+ */
+export function SocialsForm({ restaurantId, initial }: { restaurantId: string; initial: Partial<Links> }) {
+  const [pending, startTransition] = useTransition()
+  const form = useForm<Links>({
+    mode: "onBlur",
+    defaultValues: Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p, initial[p] ?? ""])) as Links,
+  })
+  const { register, formState, handleSubmit, setError, reset } = form
+
+  const onSubmit = handleSubmit(
+    (links) => {
+      startTransition(async () => {
+        const result = await saveSocialLinks({ restaurantId, links })
+        if (!result.ok) {
+          for (const [field, message] of Object.entries(result.fieldErrors ?? {})) {
+            setError(field as SocialPlatform, { message })
+          }
+          toast.error(result.error)
+          return
+        }
+        // Show what was saved: "@yourcafe" becomes https://instagram.com/yourcafe.
+        reset(Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p, stored(p, links[p])])) as Links)
+        toast.success(result.message ?? "Saved.")
+      })
+    },
+    () => toast.error("Check the highlighted links."),
+  )
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Social links</CardTitle>
-        <CardDescription>Paste a link or an @handle. Leave blank to hide.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        <div className="grid gap-5 sm:grid-cols-2">
-          {SOCIAL_PLATFORMS.map((platform) => {
+    <form onSubmit={onSubmit} className="w-full space-y-6" noValidate>
+      <Card className="rise [--i:2]">
+        <CardHeader>
+          <CardTitle>Socials</CardTitle>
+          <CardDescription>Links shown as icons on your page. Paste a link or an @handle; leave a field blank to hide its icon.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-6 sm:grid-cols-2 [&>*]:min-w-0">
+          {ORDER.map((platform) => {
             const id = `social-${platform}`
+            const message = formState.errors[platform]?.message
             return (
-              <FormField key={platform} id={id} label={SOCIAL_LABELS[platform]} error={errors[platform]}>
+              <FormField key={platform} id={id} label={SOCIAL_LABELS[platform]} error={message}>
                 <Input
                   id={id}
-                  value={values[platform]}
-                  onChange={(e) => setValues((v) => ({ ...v, [platform]: e.target.value }))}
-                  placeholder={PLACEHOLDERS[platform]}
+                  type={platform === "whatsapp" ? "tel" : "text"}
                   inputMode={platform === "whatsapp" ? "tel" : "url"}
+                  placeholder={PLACEHOLDERS[platform]}
                   autoComplete="off"
                   autoCapitalize="none"
+                  spellCheck={false}
                   className="h-11 bg-white"
-                  aria-invalid={errors[platform] ? true : undefined}
-                  aria-describedby={describedBy(id, errors[platform])}
+                  aria-invalid={message ? true : undefined}
+                  aria-describedby={describedBy(id, message)}
+                  // Rendered in the server HTML too, so the field never looks empty before hydration.
+                  defaultValue={formState.defaultValues?.[platform]}
+                  {...register(platform, {
+                    maxLength: { value: 2048, message: "That link is too long." },
+                    validate: (value) => !value.trim() || normalizeSocial(platform, value) !== null || invalid(platform),
+                  })}
                 />
               </FormField>
             )
           })}
-        </div>
-        <Button type="button" className="h-11" onClick={save} disabled={pending}>
-          {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
-          Save links
-        </Button>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+
+      <SaveBar dirty={formState.isDirty} pending={pending} onDiscard={() => reset()} />
+    </form>
   )
 }
