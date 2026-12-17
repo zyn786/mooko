@@ -136,6 +136,14 @@ async function statValue(page: Page, label: string) {
   return Number(text.replace(/[^\d]/g, "") || "0")
 }
 
+/** A number from the analytics "Guest actions" list (Wi-Fi, review taps and the other actions). */
+async function actionValue(page: Page, label: string) {
+  const card = page.locator("[data-slot='card']").filter({ has: page.getByText("Guest actions", { exact: true }) })
+  const row = card.locator("li").filter({ has: page.getByText(label, { exact: true }) }).first()
+  const text = (await row.locator("span.font-heading").textContent()) ?? ""
+  return Number(text.replace(/[^\d]/g, "") || "0")
+}
+
 /**
  * The V1 critical journey (IMPLEMENTATION_PLAN.md), chained in one test on a fresh restaurant:
  * admin creates restaurant → owner invited & signs in → completes profile → builds menu →
@@ -290,8 +298,8 @@ test("V1 journey: admin creates → owner sets up → guest scans and gives feed
       expect(await statValue(o, "Visitors")).toBeGreaterThan(0)
       expect(await statValue(o, "QR & NFC scans")).toBeGreaterThan(0)
       expect(await statValue(o, "Menu views")).toBeGreaterThan(0)
-      expect(await statValue(o, "Wi-Fi shown")).toBeGreaterThan(0)
-      expect(await statValue(o, "Google review taps")).toBeGreaterThan(0)
+      expect(await actionValue(o, "Wi-Fi shown")).toBeGreaterThan(0)
+      expect(await actionValue(o, "Google review taps")).toBeGreaterThan(0)
       await expect(
         o.locator("section[aria-label='Totals'] [data-slot='card']").filter({ hasText: "Average rating" }),
       ).toContainText("4.0", { timeout: 1_000 })

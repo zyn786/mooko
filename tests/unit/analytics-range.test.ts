@@ -3,7 +3,10 @@ import {
   addDays,
   eachDay,
   percentChange,
+  presetLabel,
+  PRESETS,
   previousRange,
+  RANGE_PRESETS,
   rangeNotice,
   resolveRange,
   todayIn,
@@ -74,6 +77,20 @@ describe("previousRange", () => {
   it("works across a month boundary for custom ranges", () => {
     const prev = previousRange(resolveRange({ from: "2026-11-01", to: "2026-11-15" }, TZ, NOW))
     expect(prev).toMatchObject({ from: "2026-10-17", to: "2026-10-31", days: 15 })
+  })
+})
+
+describe("Today preset", () => {
+  it("range=1 is today alone (local), labelled Today, compared with yesterday", () => {
+    const r = resolveRange({ range: "1" }, TZ, NOW)
+    expect(r).toMatchObject({ from: "2026-12-02", to: "2026-12-02", days: 1, preset: 1, label: "Today" })
+    expect(previousRange(r)).toMatchObject({ from: "2026-12-01", to: "2026-12-01", days: 1, label: "yesterday" })
+  })
+  it("labels presets and single custom days plainly", () => {
+    expect(RANGE_PRESETS.map(presetLabel)).toEqual(["Today", "7 days", "30 days", "90 days"])
+    expect(PRESETS).toEqual([7, 30, 90])
+    expect(resolveRange({ from: "2026-11-20", to: "2026-11-20" }, TZ, NOW).label).toBe("20 Nov")
+    expect(previousRange(resolveRange({ from: "2026-11-20", to: "2026-11-20" }, TZ, NOW)).label).toBe("19 Nov")
   })
 })
 

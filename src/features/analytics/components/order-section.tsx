@@ -3,7 +3,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import type { OrderNumbers } from "@/lib/engines/analytics"
 import { formatMoney } from "@/lib/money"
 import { LineChart } from "./line-chart"
+import type { Term } from "./metric-glossary"
 import { StatTile } from "./stat-tile"
+
+/** Definitions of the order numbers, for the page's "What the numbers mean". */
+export const ORDER_TERMS: Term[] = [
+  { term: "Paid revenue", definition: "The total of orders marked paid at the counter. Voided orders are taken out." },
+  { term: "Paid orders", definition: "Orders marked paid, without voided ones." },
+  { term: "Orders placed", definition: "Every order guests sent, including ones cancelled later." },
+]
 
 function change(now: number, before: number | undefined): number | null {
   if (before === undefined || before === 0) return null
@@ -47,7 +55,6 @@ export function OrderSection({
           icon={BanknoteIcon}
           label="Paid revenue"
           value={money(t.revenueMinor)}
-          definition="The total of orders marked paid at the counter. Voided orders are taken out."
           change={change(t.revenueMinor, p?.revenueMinor)}
           changeLabel={vsLabel}
           spark={numbers.series.map((s) => s.revenueMinor)}
@@ -56,7 +63,6 @@ export function OrderSection({
           icon={ReceiptTextIcon}
           label="Paid orders"
           value={t.paid}
-          definition="Orders marked paid, without voided ones."
           change={change(t.paid, p?.paid)}
           changeLabel={vsLabel}
           spark={numbers.series.map((s) => s.orders)}
@@ -65,7 +71,6 @@ export function OrderSection({
           icon={ShoppingBagIcon}
           label="Orders placed"
           value={t.placed}
-          definition="Every order guests sent, including ones cancelled later."
           change={change(t.placed, p?.placed)}
           changeLabel={vsLabel}
         />

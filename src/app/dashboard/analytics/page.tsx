@@ -33,12 +33,16 @@ import { getAnalytics } from "@/features/analytics/queries"
 import {
   formatDay,
   percentChange,
-  PRESETS,
+  presetLabel,
   previousRange,
+  RANGE_PRESETS,
   rangeNotice,
   resolveRange,
   todayIn,
 } from "@/features/analytics/range"
+import { MetricGlossary, type Term } from "@/features/analytics/components/metric-glossary"
+import { guestTerms } from "@/features/analytics/components/guest-section"
+import { ORDER_TERMS } from "@/features/analytics/components/order-section"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getRestaurant } from "@/features/restaurants/queries"
 import { OrderSection } from "@/features/analytics/components/order-section"
@@ -140,8 +144,9 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
   )
   const topCode = data.topAccessPoints[0]
   const menuShare = t.profile_view ? Math.round((t.menu_view / t.profile_view) * 100) : null
+  const multiDay = range.days > 1
   const insights = [
-    busiest
+    busiest && multiDay
       ? {
           icon: CalendarIcon,
           title: "Busiest day",
@@ -163,6 +168,16 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
         }
       : null,
   ].filter((x) => x !== null)
+  // Every definition once, in "What the numbers mean" (guest actions explain themselves inline).
+  const terms: Term[] = [
+    ...(["visitors", "scans", "menu_view"] as const).map((k) => ({ term: METRICS[k].label, definition: METRICS[k].definition })),
+    {
+      term: METRICS.rating.label,
+      definition: `${METRICS.rating.definition} Based on ${t.feedback} feedback ${t.feedback === 1 ? "form" : "forms"}.`,
+    },
+    ...(guests ? guestTerms(guests.current, isLoyaltyEnabled()) : []),
+    ...(orders ? ORDER_TERMS : []),
+  ]
   const maxAction = Math.max(1, ...EVENT_METRICS.map((m) => t[m]))
   const maxCode = Math.max(1, ...data.topAccessPoints.map((a) => a.scans))
 
@@ -184,14 +199,14 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
       {/* Filters: segmented presets + custom dates, one bar. */}
       <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-2 border lg:flex-row lg:items-center lg:justify-between lg:pr-3">
         <nav aria-label="Date range" className={SEGMENTED_TRACK}>
-          {PRESETS.map((preset) => (
+          {RANGE_PRESETS.map((preset) => (
             <Link
               key={preset}
               href={`/dashboard/analytics?range=${preset}${guests?.branchId ? `&branch=${guests.branchId}` : ""}`}
               aria-current={range.preset === preset ? "true" : undefined}
               className={segmentClass(range.preset === preset, "lg:flex-none")}
             >
-              {preset} days
+              {presetLabel(preset)}
             </Link>
           ))}
         </nav>
@@ -235,13 +250,13 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
         </p>
       ) : null}
 
-      <section aria-label="Totals" className="rise grid grid-cols-2 gap-3 md:grid-cols-3 [--i:1]">
+      {/* Headline numbers only; Wi-Fi, reviews and the other guest actions are in "Guest actions". */}
+      <section aria-label="Totals" className="rise grid grid-cols-2 gap-3 md:grid-cols-4 [--i:1]">
         <StatTile
           highlight
           icon={UsersIcon}
           label={METRICS.visitors.label}
           value={t.visitors}
-          definition={METRICS.visitors.definition}
           change={percentChange(t.visitors, p.visitors)}
           changeLabel={vs}
           spark={spark("visitors")}
@@ -250,7 +265,6 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
           icon={ScanLineIcon}
           label={METRICS.scans.label}
           value={t.scans}
-          definition={METRICS.scans.definition}
           change={percentChange(t.scans, p.scans)}
           changeLabel={vs}
           spark={spark("scans")}
@@ -259,40 +273,20 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
           icon={UtensilsIcon}
           label={METRICS.menu_view.label}
           value={t.menu_view}
-          definition={METRICS.menu_view.definition}
           change={percentChange(t.menu_view, p.menu_view)}
           changeLabel={vs}
           spark={spark("menu_view")}
-        />
-        <StatTile
-          icon={WifiIcon}
-          label={METRICS.wifi_reveal.label}
-          value={t.wifi_reveal}
-          definition={METRICS.wifi_reveal.definition}
-          change={percentChange(t.wifi_reveal, p.wifi_reveal)}
-          changeLabel={vs}
-          spark={spark("wifi_reveal")}
-        />
-        <StatTile
-          icon={StarIcon}
-          label={METRICS.review_click.label}
-          value={t.review_click}
-          definition={METRICS.review_click.definition}
-          change={percentChange(t.review_click, p.review_click)}
-          changeLabel={vs}
-          spark={spark("review_click")}
         />
         <StatTile
           icon={MessageSquareHeartIcon}
           label={METRICS.rating.label}
           value={t.ratingAverage === null ? null : t.ratingAverage.toFixed(1)}
           suffix=" / 5"
-          definition={`${METRICS.rating.definition} Based on ${t.feedback} feedback ${t.feedback === 1 ? "form" : "forms"}.`}
         />
       </section>
 
-      {[t.visitors, t.scans, t.menu_view, t.wifi_reveal, t.review_click].every(
-        (v, i) => percentChange(v, [p.visitors, p.scans, p.menu_view, p.wifi_reveal, p.review_click][i]!) === null,
+      {[t.visitors, t.scans, t.menu_view].every(
+        (v, i) => percentChange(v, [p.visitors, p.scans, p.menu_view][i]!) === null,
       ) ? (
         <p className="mt-3 text-xs text-muted-foreground">
           No data from {prevRange.label} yet, so changes against the previous period will show up later.
@@ -315,6 +309,8 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
         </ul>
       ) : null}
 
+      {/* Per-day charts need more than one day. */}
+      {multiDay ? (
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -343,6 +339,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
           </CardContent>
         </Card>
       </div>
+      ) : null}
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
@@ -474,6 +471,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
           </ul>
         </CardContent>
       </Card>
+      {multiDay ? (
       <details className="mt-4 rounded-2xl bg-white border">
         <summary className="flex min-h-12 cursor-pointer items-center px-4 font-medium">Daily table</summary>
         <div className="overflow-x-auto border-t">
@@ -526,6 +524,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
           </table>
         </div>
       </details>
+      ) : null}
 
       {guests ? (
         <GuestSection
@@ -541,6 +540,8 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
       ) : null}
 
       {orders ? <OrderSection numbers={orders.current} previous={orders.previous} vsLabel={vs} where={orderWhere} /> : null}
+
+      <MetricGlossary terms={terms} />
 
       <p className="mt-6 flex items-start gap-2 text-xs text-muted-foreground">
         {orders

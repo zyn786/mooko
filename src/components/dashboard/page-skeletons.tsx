@@ -226,7 +226,7 @@ export function AnalyticsSkeleton() {
         <Skeleton className="h-14 w-full rounded-xl lg:w-48" />
         <Skeleton className="hidden h-14 w-48 rounded-xl lg:block" />
       </div>
-      <StatTiles count={6} className="grid-cols-2 md:grid-cols-3" sparkline />
+      <StatTiles count={4} className="grid-cols-2 md:grid-cols-4" sparkline />
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         {Array.from({ length: 3 }, (_, i) => (
           <Skeleton key={i} className="h-16 rounded-2xl" />

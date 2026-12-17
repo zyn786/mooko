@@ -30,7 +30,10 @@ function Sparkline({ values, highlight }: { values: number[]; highlight: boolean
   )
 }
 
-/** Headline number + label; the definition is one tap away (and in the page footer). */
+/**
+ * Headline number + label. With `definition`, an info button shows it (Super Admin); the owner's
+ * Analytics page leaves it out and lists every definition once, in "What the numbers mean".
+ */
 export function StatTile({
   label,
   value,
@@ -44,7 +47,7 @@ export function StatTile({
 }: {
   label: string
   value: number | string | null
-  definition: string
+  definition?: string
   suffix?: string
   /** Percent change vs a previous period; null = no baseline (hidden). */
   change?: number | null
@@ -75,6 +78,7 @@ export function StatTile({
               {label}
             </span>
           </span>
+          {definition ? (
           <Tooltip>
             <TooltipTrigger
               className={cn(
@@ -87,6 +91,7 @@ export function StatTile({
             </TooltipTrigger>
             <TooltipContent className="max-w-64">{definition}</TooltipContent>
           </Tooltip>
+          ) : null}
         </div>
         <p className="mt-2 font-heading text-2xl font-extrabold sm:mt-3 sm:text-3xl tracking-tight tabular-nums">
           {display}

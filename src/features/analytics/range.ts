@@ -1,5 +1,9 @@
+/** Multi-day presets (Super Admin offers these). */
 export const PRESETS = [7, 30, 90] as const
-export type Preset = (typeof PRESETS)[number]
+/** The owner's Analytics presets: Today (1) plus the multi-day ones. */
+export const RANGE_PRESETS = [1, ...PRESETS] as const
+export type Preset = (typeof RANGE_PRESETS)[number]
+export const presetLabel = (preset: Preset) => (preset === 1 ? "Today" : `${preset} days`)
 export const MAX_SPAN_DAYS = 366
 
 export type DateRange = {
@@ -43,12 +47,15 @@ function isRealDate(value: unknown): value is string {
 
 const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
 export const formatDay = (date: string) => shortDate.format(new Date(`${date}T00:00:00Z`))
+/** "3 Dec – 9 Dec", or "3 Dec" for a single day. */
+const spanLabel = (from: string, to: string) => (from === to ? formatDay(from) : `${formatDay(from)} – ${formatDay(to)}`)
 
 /** The same-length period right before `range` (for "vs previous period" comparisons). */
 export function previousRange(range: DateRange): DateRange {
   const to = addDays(range.from, -1)
   const from = addDays(range.from, -range.days)
-  return { from, to, days: range.days, preset: null, label: `${formatDay(from)} – ${formatDay(to)}` }
+  const label = range.preset === 1 ? "yesterday" : spanLabel(from, to)
+  return { from, to, days: range.days, preset: null, label }
 }
 
 /** Percent change from `before` to `now`, rounded; null when there's no baseline. */
@@ -58,7 +65,8 @@ export function percentChange(now: number, before: number): number | null {
 }
 
 /**
- * Resolves the analytics range from URL params. Presets end today (restaurant time);
+ * Resolves the analytics range from URL params. Presets end today (restaurant time; `range=1` is
+ * today alone);
  * custom ranges are clamped to today and to MAX_SPAN_DAYS. Invalid input → 30 days.
  */
 export function resolveRange(
@@ -78,13 +86,14 @@ export function resolveRange(
         to: end,
         days: daysBetween(start, end) + 1,
         preset: null,
-        label: `${formatDay(start)} – ${formatDay(end)}`,
+        label: spanLabel(start, end),
       }
     }
   }
   const raw = Number(typeof params.range === "string" ? params.range : 30)
-  const preset: Preset = (PRESETS as readonly number[]).includes(raw) ? (raw as Preset) : 30
-  return { from: addDays(today, -(preset - 1)), to: today, days: preset, preset, label: `Last ${preset} days` }
+  const preset: Preset = (RANGE_PRESETS as readonly number[]).includes(raw) ? (raw as Preset) : 30
+  const label = preset === 1 ? "Today" : `Last ${preset} days`
+  return { from: addDays(today, -(preset - 1)), to: today, days: preset, preset, label }
 }
 
 /**

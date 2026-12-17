@@ -6,12 +6,36 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { topSlots, type GuestSummary } from "@/lib/engines/analytics"
 import { LineChart } from "./line-chart"
 import { PeakHours, hourLabel } from "./peak-hours"
+import type { Term } from "./metric-glossary"
 import { StatTile } from "./stat-tile"
 
 // Branch names vary in number and length: content-width segments that wrap onto new lines.
 const BRANCH_SEGMENT = "flex-auto basis-auto"
 
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+/** Definitions of the guest numbers, for the page's "What the numbers mean". */
+export function guestTerms(summary: GuestSummary, loyalty: boolean): Term[] {
+  const t = summary.totals
+  return [
+    {
+      term: "Guest visits",
+      definition: "Guests with a Mooko profile who opened your page or card, or got a stamp. Each guest counts once a day.",
+    },
+    { term: "New guests", definition: "Guests on their first visit to your restaurant." },
+    { term: "Returning guests", definition: "Visits by guests who had been before." },
+    ...(loyalty
+      ? [
+          { term: "Stamps earned", definition: "Stamps staff added to guests' loyalty cards." },
+          { term: "Cards completed", definition: "Stamp cards that were filled and turned into a reward." },
+          {
+            term: "Rewards used",
+            definition: `Rewards guests used at the counter. ${t.rewardsIssued.toLocaleString("en-PK")} ${t.rewardsIssued === 1 ? "reward was" : "rewards were"} given out in this period, including birthday and welcome perks.`,
+          },
+        ]
+      : []),
+  ]
+}
 
 function change(now: number, before: number | undefined): number | null {
   if (before === undefined || before === 0) return null
@@ -104,7 +128,6 @@ export function GuestSection({
           icon={UsersRoundIcon}
           label="Guest visits"
           value={t.visits}
-          definition="Guests with a Mooko profile who opened your page or card, or got a stamp. Each guest counts once a day."
           change={change(t.visits, p?.visits)}
           changeLabel={vsLabel}
           spark={summary.series.map((s) => s.visits)}
@@ -113,7 +136,6 @@ export function GuestSection({
           icon={UserPlusIcon}
           label="New guests"
           value={t.newCustomers}
-          definition="Guests on their first visit to your restaurant."
           change={change(t.newCustomers, p?.newCustomers)}
           changeLabel={vsLabel}
         />
@@ -121,7 +143,6 @@ export function GuestSection({
           icon={RepeatIcon}
           label="Returning guests"
           value={t.returningCustomers}
-          definition="Visits by guests who had been before."
           change={change(t.returningCustomers, p?.returningCustomers)}
           changeLabel={vsLabel}
         />
@@ -131,7 +152,6 @@ export function GuestSection({
               icon={StampIcon}
               label="Stamps earned"
               value={t.stampsEarned}
-              definition="Stamps staff added to guests' loyalty cards."
               change={change(t.stampsEarned, p?.stampsEarned)}
               changeLabel={vsLabel}
             />
@@ -139,7 +159,6 @@ export function GuestSection({
               icon={TrophyIcon}
               label="Cards completed"
               value={t.cardsCompleted}
-              definition="Stamp cards that were filled and turned into a reward."
               change={change(t.cardsCompleted, p?.cardsCompleted)}
               changeLabel={vsLabel}
             />
@@ -147,7 +166,6 @@ export function GuestSection({
               icon={GiftIcon}
               label="Rewards used"
               value={t.rewardsRedeemed}
-              definition={`Rewards guests used at the counter. ${t.rewardsIssued.toLocaleString("en-PK")} ${t.rewardsIssued === 1 ? "reward was" : "rewards were"} given out in this period, including birthday and welcome perks.`}
               change={change(t.rewardsRedeemed, p?.rewardsRedeemed)}
               changeLabel={vsLabel}
             />

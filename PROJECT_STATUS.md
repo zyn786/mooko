@@ -2,7 +2,20 @@
 
 _Last updated: 2026-12-18_
 
-> **2026-12-18: UX audit Step 4 (Home), built, not committed.** No database change.
+> **2026-12-18: UX audit Step 5 (Analytics), built, not committed.** No database change.
+> - **Today:** a "Today" preset (`range=1`) beside 7, 30 and 90 days, compared with yesterday. Today
+>   hides the per-day charts, the daily table and "Busiest day" (one point each). CSV export follows.
+>   Super Admin keeps its 7/30/90 presets (`PRESETS`); the owner page uses `RANGE_PRESETS`. A single
+>   custom day is labelled "20 Nov", not "20 Nov – 20 Nov".
+> - **Fewer numbers twice:** totals 6 → 4 tiles (Visitors, Scans, Menu views, Average rating). Wi-Fi
+>   and review taps stay in "Guest actions", which already lists every guest action with its meaning.
+> - **15 "What is …?" buttons → 1 expander:** "What the numbers mean" at the bottom lists each
+>   definition once (core, guest and order numbers when their flags are on). `StatTile`'s
+>   `definition` is now optional; Super Admin still passes it.
+> - **Gates:** typecheck, lint, 485 unit tests (2 new), build green. e2e `journeys` reads Wi-Fi and
+>   review taps from Guest actions now (not run). Loyalty and order blocks move in Step 13.
+
+> **2026-12-18: UX audit Step 4 (Home), committed `300bf2c`.** No database change.
 > - **Wayfinding:** Home's H1 and browser title now say "Home" (small label in the black strip);
 >   the restaurant name is the strip's h2 and no longer a link.
 > - **Page link once:** below xl the strip's pill (open, copy, share); from xl the live preview's
