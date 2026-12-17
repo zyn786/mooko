@@ -10,11 +10,18 @@ import { InviteDialog } from "@/features/team/components/invite-dialog"
 import { TeamList } from "@/features/team/components/team-list"
 import { getTeam } from "@/features/team/queries"
 import { CounterStaffSection } from "@/features/identity/components/counter-staff-section"
+import { DevicesSection } from "@/features/identity/components/devices-section"
+import { RecentAuthNotice } from "@/features/identity/components/recent-auth-notice"
 import { isAnalyticsEnabled } from "@/lib/engines/analytics"
-import { isIdentityEnabled } from "@/lib/engines/identity"
+import { hasRecentAuth, isIdentityEnabled } from "@/lib/engines/identity"
 import { TeamListSkeleton } from "@/components/dashboard/page-skeletons"
 
-export const metadata: Metadata = { title: "Team" }
+/** "Team & devices" while V2 identity is on (counter staff and devices live here, Step 12). */
+const pageTitle = () => (isIdentityEnabled() ? "Team & devices" : "Team")
+
+export function generateMetadata(): Metadata {
+  return { title: pageTitle() }
+}
 
 export default function TeamPage() {
   return (
@@ -31,17 +38,20 @@ async function Team() {
 
   const restaurantId = access.active.restaurant.id
   const isOwner = access.active.role === "owner"
-  const [members, branches, usage] = await Promise.all([
+  const identity = isIdentityEnabled()
+  const [members, branches, usage, recent] = await Promise.all([
     getTeam(restaurantId),
     getBranches(restaurantId),
     getPlanUsage(restaurantId),
+    identity ? hasRecentAuth() : false,
   ])
+  const branchList = branches.map((b) => ({ id: b.id, name: b.name }))
 
   return (
     <>
       <SettingsBack />
       <PageHeader
-        title="Team"
+        title={pageTitle()}
         description={
           isOwner
             ? "Invite owners, managers and staff. Staff can only mark menu items sold out and read feedback."
@@ -54,12 +64,21 @@ async function Team() {
         members={members}
         currentUserId={access.ctx.user.id}
         canManage={isOwner}
-        branches={branches.map((b) => ({ id: b.id, name: b.name }))}
+        branches={branchList}
         managerBranches={isAnalyticsEnabled()}
       />
-      {/* V2 identity: owners and managers manage counter staff (staff.manage). */}
-      {isIdentityEnabled() ? (
-        <CounterStaffSection restaurantId={restaurantId} branches={branches.map((b) => ({ id: b.id, name: b.name }))} />
+      {/* V2 identity: owners and managers manage counter staff and devices (staff.manage). One
+          emailed code unlocks both: adding staff, changing PINs and registering this device. */}
+      {identity ? (
+        <>
+          {recent ? null : (
+            <div className="mt-10">
+              <RecentAuthNotice next="/dashboard/staff" what="add counter staff, change PINs or register this device" />
+            </div>
+          )}
+          <CounterStaffSection restaurantId={restaurantId} branches={branchList} recent={recent} />
+          <DevicesSection restaurantId={restaurantId} branches={branchList} recent={recent} />
+        </>
       ) : null}
     </>
   )

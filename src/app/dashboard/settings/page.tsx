@@ -6,11 +6,20 @@ import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dash
 import { InstallCard } from "@/components/pwa/install-card"
 import type { MemberRole } from "@/features/restaurants/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
+import { isIdentityEnabled } from "@/lib/engines/identity"
 import { SettingsHubSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Settings" }
 
-type Entry = { href: string; label: string; hint: string; icon: LucideIcon; roles?: MemberRole[] }
+type Entry = {
+  href: string
+  label: string
+  hint: string
+  icon: LucideIcon
+  roles?: MemberRole[]
+  /** Label and hint while V2 identity is on. */
+  identity?: { label: string; hint: string }
+}
 
 /**
  * Four entries (UX audit Step 8, 2026-12-18). Branches → Profile Locations; time zone → Profile
@@ -27,7 +36,14 @@ const GROUPS: { label: string; entries: Entry[] }[] = [
         hint: "Details, hours, Wi-Fi, locations, page sections",
         icon: StoreIcon,
       },
-      { href: "/dashboard/staff", label: "Team", hint: "Invite people and choose what they can do", icon: UsersIcon },
+      {
+        href: "/dashboard/staff",
+        label: "Team",
+        hint: "Invite people and choose what they can do",
+        icon: UsersIcon,
+        // Step 12: Devices merged in.
+        identity: { label: "Team & devices", hint: "People, counter PINs and counter devices" },
+      },
       {
         href: "/dashboard/settings/billing",
         label: "Plan & billing",
@@ -61,6 +77,7 @@ async function Hub() {
   if (access.kind === "no-restaurant") return <NoRestaurantState isAdmin={access.ctx.isAdmin} />
   if (access.kind === "forbidden") return <ForbiddenState />
   const role = access.active.role
+  const identity = isIdentityEnabled()
 
   return (
     <div className="max-w-2xl space-y-8">
@@ -74,6 +91,7 @@ async function Hub() {
           <ul className="divide-y overflow-hidden rounded-2xl border bg-white">
             {group.entries
               .filter((e) => !e.roles || e.roles.includes(role))
+              .map((e) => ({ ...e, ...(identity && e.identity ? e.identity : {}) }))
               .map(({ href, label, hint, icon: Icon }) => (
                 <li key={href}>
                   <Link href={href} className="pressable flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-muted/50">

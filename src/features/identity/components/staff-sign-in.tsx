@@ -174,6 +174,7 @@ export function StaffSignIn({ staff }: { staff: Tile[] }) {
           <DeleteIcon className="size-6" aria-hidden />
         </button>
       </div>
+      <p className="text-center text-sm text-muted-foreground">Forgot your PIN? Ask a manager to reset it in Team.</p>
     </div>
   )
 }

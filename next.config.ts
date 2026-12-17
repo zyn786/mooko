@@ -100,6 +100,8 @@ const nextConfig: NextConfig = {
       { source: "/dashboard/settings/notifications", destination: "/dashboard/profile?tab=hours", permanent: true },
       { source: "/dashboard/settings/security", destination: "/dashboard/settings/account", permanent: true },
       { source: "/dashboard/settings/privacy", destination: "/dashboard/settings/account", permanent: true },
+      // Step 12: Devices merged into Team & devices.
+      { source: "/dashboard/settings/devices", destination: "/dashboard/staff#devices", permanent: true },
       // Next also serves the home page at /index: never a duplicate, always 301 to the root.
       { source: "/index", destination: "/", statusCode: 301 },
     ]

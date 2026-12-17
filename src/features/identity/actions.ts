@@ -107,7 +107,7 @@ export async function removeCounterStaffAction(input: unknown): Promise<ActionRe
   return toAction(result)
 }
 
-// --- Devices (Settings → Devices) --------------------------------------------------------------
+// --- Devices (Settings → Team & devices) -------------------------------------------------------
 
 export async function registerDeviceAction(input: unknown): Promise<ActionResult> {
   if (!isIdentityEnabled()) return OFF

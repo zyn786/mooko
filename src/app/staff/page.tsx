@@ -162,10 +162,10 @@ async function Counter() {
             <h1 className="font-heading text-xl font-bold tracking-tight">This device isn&apos;t registered</h1>
             <p className="text-sm text-muted-foreground">
               Staff sign in here only on a counter device. An owner or manager registers it once: on this device, open Settings →
-              Devices in the dashboard.
+              Team &amp; devices in the dashboard.
             </p>
             <Link
-              href="/dashboard/settings/devices"
+              href="/dashboard/staff#devices"
               className="pressable inline-flex min-h-12 items-center justify-center rounded-xl bg-brand-black px-5 font-semibold text-white"
             >
               Owner or manager sign-in

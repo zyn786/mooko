@@ -2,7 +2,24 @@
 
 _Last updated: 2026-12-18_
 
-> **2026-12-18: UX audit Step 10 (wayfinding and trial wording), built, not committed.** No database
+> **2026-12-18: UX audit Step 12 (Team & devices, counter), built, not committed.** No database
+> change. Step 11 (Feedback) was covered by Step 6; owner agreed to skip it.
+> - **Devices merged into Team:** with V2 identity on, Team is "Team & devices" (title, H1 and
+>   Settings entry) with Counter staff, then Devices (register this device, the device list).
+>   `/dashboard/settings/devices` 308 → `/dashboard/staff#devices`; the counter's "not registered"
+>   screen links there.
+> - **One emailed code:** a single "Confirm it's you" notice at the top of the counter part now
+>   unlocks adding staff, changing PINs and registering this device (it was two notices, one per
+>   page, each asking for its own code).
+> - **Counter PIN screen:** "Forgot your PIN? Ask a manager to reset it in Team." The 15-minute
+>   lock after 5 wrong PINs is unchanged.
+> - **Local checks were wrong before:** my scratch env set V2 flags to "true", but flags need "on",
+>   so the Step 8 checks covered the V1 view only. Re-checked with V2 on: Team & devices, Settings,
+>   Account (Emails shows), Loyalty (guest messages show), Profile Hours at 320/390px, no sideways
+>   scroll; the 308; the sidebar has 9 items with every flag on (Step 13 takes it to 8).
+> - **Gates:** typecheck, lint, 502 unit tests, build green.
+
+> **2026-12-18: UX audit Step 10 (wayfinding and trial wording), committed `016208b`.** No database
 > change. Scope chosen by the owner (the step plan isn't in the repo).
 > - **Titles "Page · Mooko":** dashboard pages drop "· Mooko Dashboard"; `/register` is "Register
 >   your restaurant · Mooko"; the counter is "Counter · Mooko" before and after sign-in (reading
