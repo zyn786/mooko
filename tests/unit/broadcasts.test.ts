@@ -299,4 +299,12 @@ describe("navigation", () => {
     expect(hrefs("staff", true)).not.toContain("/dashboard/broadcasts")
     expect(hrefs("owner", false)).not.toContain("/dashboard/broadcasts")
   })
+
+  it("folds Broadcasts into Loyalty while loyalty is on (UX audit Step 13)", async () => {
+    const { navForRole } = await import("@/components/dashboard/nav-config")
+    const all = navForRole("owner", { loyalty: true, orders: true, broadcasts: true }).flatMap((g) => g.items.map((i) => i.href))
+    expect(all).not.toContain("/dashboard/broadcasts")
+    expect(all).toContain("/dashboard/loyalty")
+    expect(all).toHaveLength(8)
+  })
 })

@@ -2,7 +2,25 @@
 
 _Last updated: 2026-12-18_
 
-> **2026-12-18: UX audit Step 12 (Team & devices, counter), built, not committed.** No database
+> **2026-12-18: UX audit Step 13 (Loyalty tabs, Broadcasts merge), built, not committed.** No
+> database change.
+> - **Loyalty is four tabs** (`?tab=`): Card (scan link + stamp card), Treats, Messages, Results.
+>   Panels stay mounted, so unsaved edits survive a tab switch. Messages shows only when guest
+>   messages or broadcasts are on; Results only with V2_ANALYTICS.
+> - **Broadcasts → Loyalty → Messages** (owner decision 5): with V2_LOYALTY on, the Broadcasts
+>   sidebar item hides and `/dashboard/broadcasts` 308s to `/dashboard/loyalty?tab=messages`;
+>   broadcasts come first there, then the automatic guest messages. Broadcasts don't need loyalty,
+>   so with loyalty off they keep their own page. Sidebar with every flag on: 8 items.
+> - **Results:** stamps and rewards today, then last 30 days vs the 30 before (stamps earned, cards
+>   completed, rewards given, rewards used). Analytics' guest block is now "Guests" (visits, new,
+>   returning) with a link to Results.
+> - **Not moved:** the table-orders block stays on Analytics. It needs Analytics' date range and
+>   branch picker, and the Orders page is the live board (Step 14 territory).
+> - **Checks:** typecheck, lint, 503 unit tests, build green. Local, V2 on, 320/390px: every tab, no
+>   sideways scroll (the tab row itself scrolls at 320, as designed); the 308; sidebar 8 items with
+>   Loyalty highlighted.
+
+> **2026-12-18: UX audit Step 12 (Team & devices, counter), committed `0e94438`.** No database
 > change. Step 11 (Feedback) was covered by Step 6; owner agreed to skip it.
 > - **Devices merged into Team:** with V2 identity on, Team is "Team & devices" (title, H1 and
 >   Settings entry) with Counter staff, then Devices (register this device, the device list).

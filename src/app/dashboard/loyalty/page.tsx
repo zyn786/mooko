@@ -5,14 +5,19 @@ import { Suspense } from "react"
 import { ChevronRightIcon, ScanLineIcon } from "lucide-react"
 import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { TeamListSkeleton } from "@/components/dashboard/page-skeletons"
+import type { TabItem } from "@/components/ui/tabs"
 import { getBranches } from "@/features/branches/queries"
+import { BroadcastsPanel } from "@/features/broadcasts/components/broadcasts-panel"
+import { LoyaltyResults } from "@/features/loyalty/components/loyalty-results"
+import { LoyaltyTabs } from "@/features/loyalty/components/loyalty-tabs"
 import { PerkForm } from "@/features/loyalty/components/perk-form"
 import { StampCardForm } from "@/features/loyalty/components/stamp-card-form"
 import { getCachedOffer } from "@/features/loyalty/queries"
 import { GuestMessages, type GuestMessage } from "@/features/notifications/components/guest-messages"
 import { getRestaurantAccess } from "@/features/restaurants/context"
+import { isAnalyticsEnabled } from "@/lib/engines/analytics"
 import { getPrograms, isLoyaltyEnabled } from "@/lib/engines/loyalty"
-import { getGuestRules, isNotificationsEnabled, renderTemplate } from "@/lib/engines/notification"
+import { getGuestRules, isBroadcastsEnabled, isNotificationsEnabled, renderTemplate } from "@/lib/engines/notification"
 
 export const metadata: Metadata = { title: "Loyalty" }
 
@@ -20,7 +25,10 @@ export default function LoyaltyPage() {
   if (!isLoyaltyEnabled()) notFound()
   return (
     <>
-      <PageHeader title="Loyalty" description="A stamp card guests keep on their phone, plus birthday and welcome treats." />
+      <PageHeader
+        title="Loyalty"
+        description="A stamp card guests keep on their phone, treats, the messages guests get, and how it's going."
+      />
       <Suspense fallback={<TeamListSkeleton />}>
         <Content />
       </Suspense>
@@ -42,7 +50,16 @@ async function Content() {
   const birthday = programs.find((p) => p.kind === "perk_birthday")
   const profile = programs.find((p) => p.kind === "perk_profile")
 
-  return (
+  const broadcasts = isBroadcastsEnabled()
+  const results = isAnalyticsEnabled()
+  const items: TabItem[] = [
+    { value: "card", label: "Card" },
+    { value: "treats", label: "Treats" },
+    ...(messages?.length || broadcasts ? [{ value: "messages", label: "Messages" }] : []),
+    ...(results ? [{ value: "results", label: "Results" }] : []),
+  ]
+
+  const cardPanel = (
     <div className="max-w-5xl space-y-8">
       {card ? (
         <Link
@@ -82,16 +99,19 @@ async function Content() {
           }}
         />
       </section>
+    </div>
+  )
 
-      <section aria-labelledby="loyalty-perks" className="max-w-2xl space-y-4">
-        <div className="space-y-1">
-          <h2 id="loyalty-perks" className="font-heading text-lg font-semibold tracking-tight">
-            Extra treats
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            For guests who joined your stamp card. Staff hand them over by scanning the guest&apos;s card.
-          </p>
-        </div>
+  const treatsPanel = (
+    <section aria-labelledby="loyalty-perks" className="max-w-2xl space-y-4">
+      <div className="space-y-1">
+        <h2 id="loyalty-perks" className="font-heading text-lg font-semibold tracking-tight">
+          Extra treats
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          For guests who joined your stamp card. Staff hand them over by scanning the guest&apos;s card.
+        </p>
+      </div>
         <PerkForm
           restaurantId={restaurantId}
           kind="perk_birthday"
@@ -106,15 +126,30 @@ async function Content() {
           rewardValidDays={profile?.rewardValidDays ?? 30}
           status={profile?.status ?? null}
         />
-      </section>
+    </section>
+  )
 
-      {/* Moved from Settings → Notifications & region (UX audit Step 8). */}
-      {messages?.length ? (
-        <section aria-label="Guest messages" className="max-w-2xl">
-          <GuestMessages restaurantId={restaurantId} messages={messages} />
-        </section>
-      ) : null}
+  // Broadcasts (from their own page, Step 13) first: sending is the action here. Then the automatic
+  // guest messages (from Settings, Step 8).
+  const messagesPanel = (
+    <div className="max-w-3xl space-y-10">
+      {broadcasts ? <BroadcastsPanel restaurant={access.active.restaurant} wide={false} /> : null}
+      {messages?.length ? <GuestMessages restaurantId={restaurantId} messages={messages} /> : null}
     </div>
+  )
+
+  return (
+    <LoyaltyTabs
+      items={items}
+      panels={{
+        card: cardPanel,
+        treats: treatsPanel,
+        messages: messagesPanel,
+        results: results ? (
+          <LoyaltyResults restaurantId={restaurantId} timezone={access.active.restaurant.timezone || "Asia/Karachi"} />
+        ) : null,
+      }}
+    />
   )
 }
 

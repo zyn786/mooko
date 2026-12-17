@@ -41,7 +41,7 @@ import {
   todayIn,
 } from "@/features/analytics/range"
 import { MetricGlossary, type Term } from "@/features/analytics/components/metric-glossary"
-import { guestTerms } from "@/features/analytics/components/guest-section"
+import { GUEST_TERMS } from "@/features/analytics/components/guest-section"
 import { ORDER_TERMS } from "@/features/analytics/components/order-section"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getRestaurant } from "@/features/restaurants/queries"
@@ -175,7 +175,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
       term: METRICS.rating.label,
       definition: `${METRICS.rating.definition} Based on ${t.feedback} feedback ${t.feedback === 1 ? "form" : "forms"}.`,
     },
-    ...(guests ? guestTerms(guests.current, isLoyaltyEnabled()) : []),
+    ...(guests ? GUEST_TERMS : []),
     ...(orders ? ORDER_TERMS : []),
   ]
   const maxAction = Math.max(1, ...EVENT_METRICS.map((m) => t[m]))

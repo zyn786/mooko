@@ -13,6 +13,8 @@ export type NavItem = {
   also?: string[]
   /** Shown only while this V2 feature is on. */
   v2?: "loyalty" | "orders" | "broadcasts"
+  /** Hidden while this V2 feature is on (its page moved there). */
+  hiddenWith?: "loyalty"
 }
 export type NavGroup = { label: string; items: NavItem[] }
 
@@ -24,7 +26,7 @@ const ALL_ROLES: MemberRole[] = ["owner", "manager", "staff"]
  * Main navigation (owner decision 2026-12-04: Analytics stays a top-level page). UX audit Step 8
  * (2026-12-18): Team left the sidebar for Settings; Profile and Team count as Settings.
  * Loyalty (V2) appears only while V2_LOYALTY is on, Orders (V2) while V2_ORDERS is on, Broadcasts
- * (V2) while V2_BROADCASTS is on.
+ * (V2) while V2_BROADCASTS is on and loyalty is off (Step 13: otherwise Loyalty → Messages).
  */
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -37,7 +39,15 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/dashboard/orders", label: "Orders", icon: "orders", roles: STAFF_UP, v2: "orders" },
       { href: "/dashboard/analytics", label: "Analytics", icon: "analytics", roles: STAFF_UP },
       { href: "/dashboard/loyalty", label: "Loyalty", icon: "loyalty", roles: STAFF_UP, v2: "loyalty" },
-      { href: "/dashboard/broadcasts", label: "Broadcasts", icon: "broadcasts", roles: STAFF_UP, v2: "broadcasts" },
+      {
+        href: "/dashboard/broadcasts",
+        label: "Broadcasts",
+        icon: "broadcasts",
+        roles: STAFF_UP,
+        v2: "broadcasts",
+        // UX audit Step 13: with loyalty on, broadcasts live on Loyalty → Messages.
+        hiddenWith: "loyalty",
+      },
       {
         href: "/dashboard/settings",
         label: "Settings",
@@ -60,6 +70,8 @@ export function navForRole(role: MemberRole | null, v2: { loyalty?: boolean; ord
   if (!role) return []
   return NAV_GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter((i) => i.roles.includes(role) && (!i.v2 || v2[i.v2] === true)),
+    items: g.items.filter(
+      (i) => i.roles.includes(role) && (!i.v2 || v2[i.v2] === true) && (!i.hiddenWith || v2[i.hiddenWith] !== true),
+    ),
   })).filter((g) => g.items.length > 0)
 }

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { CalendarClockIcon, GiftIcon, RepeatIcon, StampIcon, TrophyIcon, UserPlusIcon, UsersRoundIcon } from "lucide-react"
+import { CalendarClockIcon, RepeatIcon, UserPlusIcon, UsersRoundIcon } from "lucide-react"
 import { cn } from "cn"
 import { SEGMENTED_TRACK, segmentClass } from "@/components/ui/segmented"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -15,27 +15,14 @@ const BRANCH_SEGMENT = "flex-auto basis-auto"
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 /** Definitions of the guest numbers, for the page's "What the numbers mean". */
-export function guestTerms(summary: GuestSummary, loyalty: boolean): Term[] {
-  const t = summary.totals
-  return [
-    {
-      term: "Guest visits",
-      definition: "Guests with a Mooko profile who opened your page or card, or got a stamp. Each guest counts once a day.",
-    },
-    { term: "New guests", definition: "Guests on their first visit to your restaurant." },
-    { term: "Returning guests", definition: "Visits by guests who had been before." },
-    ...(loyalty
-      ? [
-          { term: "Stamps earned", definition: "Stamps staff added to guests' loyalty cards." },
-          { term: "Cards completed", definition: "Stamp cards that were filled and turned into a reward." },
-          {
-            term: "Rewards used",
-            definition: `Rewards guests used at the counter. ${t.rewardsIssued.toLocaleString("en-PK")} ${t.rewardsIssued === 1 ? "reward was" : "rewards were"} given out in this period, including birthday and welcome perks.`,
-          },
-        ]
-      : []),
-  ]
-}
+export const GUEST_TERMS: Term[] = [
+  {
+    term: "Guest visits",
+    definition: "Guests with a Mooko profile who opened your page or card, or got a stamp. Each guest counts once a day.",
+  },
+  { term: "New guests", definition: "Guests on their first visit to your restaurant." },
+  { term: "Returning guests", definition: "Visits by guests who had been before." },
+]
 
 function change(now: number, before: number | undefined): number | null {
   if (before === undefined || before === 0) return null
@@ -43,8 +30,9 @@ function change(now: number, before: number | undefined): number | null {
 }
 
 /**
- * V2 guest and loyalty numbers (M7): guests with a Mooko profile, from the analytics rollups.
- * Counts only, never people. Shown under the V1 numbers while V2_ANALYTICS is on.
+ * V2 guest numbers (M7): guests with a Mooko profile, from the analytics rollups. Counts only,
+ * never people. Shown under the V1 numbers while V2_ANALYTICS is on. Stamp and reward numbers moved
+ * to Loyalty → Results (UX audit Step 13); `loyalty` only adds a link there.
  */
 export function GuestSection({
   summary,
@@ -59,7 +47,7 @@ export function GuestSection({
   vsLabel: string
   branchId: string | null
   branchHref: (branchId: string | null) => string
-  /** Show stamp and reward numbers (the loyalty engine is on). */
+  /** The loyalty engine is on: link to its numbers. */
   loyalty: boolean
 }) {
   const t = summary.totals
@@ -73,10 +61,20 @@ export function GuestSection({
     <section aria-labelledby="guests-heading" className="mt-10 space-y-4">
       <div>
         <h2 id="guests-heading" className="font-heading text-xl font-bold tracking-tight">
-          Guests &amp; loyalty
+          Guests
         </h2>
         <p className="text-sm text-muted-foreground">
           Guests with a Mooko profile who opened your page or card, or got a stamp. Each guest counts once a day.
+          {loyalty ? (
+            <>
+              {" "}
+              Stamps and rewards are on{" "}
+              <Link href="/dashboard/loyalty?tab=results" className="font-medium text-foreground underline underline-offset-2">
+                Loyalty → Results
+              </Link>
+              .
+            </>
+          ) : null}
         </p>
       </div>
 
@@ -101,23 +99,9 @@ export function GuestSection({
           <CardDescription>So far today at {where}.</CardDescription>
         </CardHeader>
         <CardContent>
-          <dl className="grid grid-cols-3 gap-3 text-center">
-            <div className="rounded-xl bg-muted p-3">
-              <dt className="text-xs text-muted-foreground">Visits</dt>
-              <dd className="font-heading text-2xl font-bold tabular-nums">{summary.today.visits.toLocaleString("en-PK")}</dd>
-            </div>
-            {loyalty ? (
-              <>
-                <div className="rounded-xl bg-muted p-3">
-                  <dt className="text-xs text-muted-foreground">Stamps</dt>
-                  <dd className="font-heading text-2xl font-bold tabular-nums">{summary.today.stampsEarned.toLocaleString("en-PK")}</dd>
-                </div>
-                <div className="rounded-xl bg-muted p-3">
-                  <dt className="text-xs text-muted-foreground">Rewards used</dt>
-                  <dd className="font-heading text-2xl font-bold tabular-nums">{summary.today.rewardsRedeemed.toLocaleString("en-PK")}</dd>
-                </div>
-              </>
-            ) : null}
+          <dl className="rounded-xl bg-muted p-3 text-center">
+            <dt className="text-xs text-muted-foreground">Guest visits</dt>
+            <dd className="font-heading text-2xl font-bold tabular-nums">{summary.today.visits.toLocaleString("en-PK")}</dd>
           </dl>
         </CardContent>
       </Card>
@@ -146,31 +130,6 @@ export function GuestSection({
           change={change(t.returningCustomers, p?.returningCustomers)}
           changeLabel={vsLabel}
         />
-        {loyalty ? (
-          <>
-            <StatTile
-              icon={StampIcon}
-              label="Stamps earned"
-              value={t.stampsEarned}
-              change={change(t.stampsEarned, p?.stampsEarned)}
-              changeLabel={vsLabel}
-            />
-            <StatTile
-              icon={TrophyIcon}
-              label="Cards completed"
-              value={t.cardsCompleted}
-              change={change(t.cardsCompleted, p?.cardsCompleted)}
-              changeLabel={vsLabel}
-            />
-            <StatTile
-              icon={GiftIcon}
-              label="Rewards used"
-              value={t.rewardsRedeemed}
-              change={change(t.rewardsRedeemed, p?.rewardsRedeemed)}
-              changeLabel={vsLabel}
-            />
-          </>
-        ) : null}
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
