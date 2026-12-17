@@ -35,8 +35,15 @@ function Stars({ value, label, size = "size-4" }: { value: number; label: string
   )
 }
 
-/** wa.me wants digits only, with the country code and no "+". */
-const whatsappUrl = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "")}`
+/**
+ * Opens the owner's own WhatsApp with the reply started (Mooko sends nothing). wa.me wants digits
+ * only, with the country code and no "+".
+ */
+function whatsappUrl(phone: string, guest: string | null, restaurant: string) {
+  const hello = guest ? `Hi ${guest.trim().split(/\s+/)[0]}` : "Hi"
+  const text = `${hello}, thank you for your feedback for ${restaurant}. `
+  return `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`
+}
 
 export function FeedbackCard({
   restaurantId,
@@ -164,8 +171,12 @@ export function FeedbackCard({
               {contact && entry.contactPhone ? (
                 <>
                   <Button asChild size="sm" variant="outline" className="h-10 bg-white lg:h-9">
-                    <a href={whatsappUrl(entry.contactPhone)} target="_blank" rel="noopener noreferrer">
-                      <MessageCircleIcon aria-hidden /> WhatsApp
+                    <a
+                      href={whatsappUrl(entry.contactPhone, entry.contactName, restaurantName)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <MessageCircleIcon aria-hidden /> Reply on WhatsApp
                     </a>
                   </Button>
                   <Button asChild size="sm" variant="outline" className="h-10 bg-white lg:h-9">

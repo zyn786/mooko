@@ -48,7 +48,7 @@ const GROUPS: { label: string; entries: Entry[] }[] = [
       {
         href: "/dashboard/settings/notifications",
         label: "Notifications & region",
-        hint: "Feedback emails and time zone",
+        hint: "Time zone and the messages Mooko sends",
         icon: BellIcon,
       },
       {

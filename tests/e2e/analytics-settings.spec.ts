@@ -75,15 +75,23 @@ test.describe("settings", () => {
 
     await o.goto("/dashboard/settings/notifications")
     await o.getByLabel("Time zone").selectOption("Asia/Dubai")
-    await o.getByRole("switch", { name: "Only for 1–3 star feedback" }).click()
     await o.getByRole("button", { name: "Save settings" }).click()
     await expect(o.getByText("Settings saved.")).toBeVisible({ timeout: 15_000 })
     await o.reload()
     await expect(o.getByLabel("Time zone")).toHaveValue("Asia/Dubai")
     await o.getByLabel("Time zone").selectOption("Asia/Karachi")
-    await o.getByRole("switch", { name: "Only for 1–3 star feedback" }).click()
     await o.getByRole("button", { name: "Save settings" }).click()
     await expect(o.getByText("Settings saved.")).toBeVisible({ timeout: 15_000 })
+
+    // Feedback emails live on the Feedback page and save on each switch.
+    await o.goto("/dashboard/feedback")
+    await o.getByRole("button", { name: /Email alerts/ }).click()
+    const lowOnly = o.getByRole("switch", { name: "Only for 1–3 star feedback" })
+    await lowOnly.click()
+    await expect(o.getByText("You'll get an email for 1–3 star feedback.")).toBeVisible({ timeout: 15_000 })
+    await lowOnly.click()
+    await expect(o.getByText("You'll get an email for all new feedback.")).toBeVisible({ timeout: 15_000 })
+    await o.keyboard.press("Escape")
 
     await o.goto("/dashboard/settings/account")
     await fillStable(o.getByLabel("Your name"), "E2E Owner")

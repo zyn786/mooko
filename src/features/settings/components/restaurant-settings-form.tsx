@@ -1,16 +1,15 @@
 "use client"
 
 import { useEffect, useState, useTransition } from "react"
-import { BellIcon, ClockIcon, GlobeIcon, Loader2Icon, LockIcon, MailIcon, MailWarningIcon, StarIcon } from "lucide-react"
+import Link from "next/link"
+import { ArrowRightIcon, BellIcon, ClockIcon, GlobeIcon, Loader2Icon, LockIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Switch } from "@/components/ui/switch"
 import { SUPPORT_EMAIL } from "@/config/site"
 import { saveRestaurantSettings } from "../actions"
-import type { NotificationPrefs } from "../schemas"
 
 const COUNTRY_NAMES: Record<string, string> = { PK: "Pakistan" }
 
@@ -49,43 +48,34 @@ export function RestaurantSettingsForm({
   timezone: initialTz,
   currency,
   country,
-  notifications: initialPrefs,
-  emailConfigured,
   zones,
 }: {
   restaurantId: string
   timezone: string
   currency: string
   country: string
-  notifications: NotificationPrefs
-  emailConfigured: boolean
   /** Computed on the server so SSR and hydration render the same options. */
   zones: string[]
 }) {
-  // `saved` is the last state the server accepted; the form is dirty when it differs.
-  const [saved, setSaved] = useState({ timezone: initialTz, prefs: initialPrefs })
+  // `saved` is the last time zone the server accepted; the form is dirty when it differs.
+  const [saved, setSaved] = useState(initialTz)
   const [timezone, setTimezone] = useState(initialTz)
-  const [prefs, setPrefs] = useState(initialPrefs)
   const [pending, startTransition] = useTransition()
   const clock = useZoneClock(timezone)
-  const dirty =
-    timezone !== saved.timezone ||
-    prefs.feedbackEmail !== saved.prefs.feedbackEmail ||
-    prefs.feedbackLowOnly !== saved.prefs.feedbackLowOnly
+  const dirty = timezone !== saved
 
   function save() {
     startTransition(async () => {
-      const result = await saveRestaurantSettings({ restaurantId, timezone, notifications: prefs })
+      const result = await saveRestaurantSettings({ restaurantId, timezone })
       if (result.ok) {
-        setSaved({ timezone, prefs })
+        setSaved(timezone)
         toast.success(result.message ?? "Saved.")
       } else toast.error(result.error)
     })
   }
 
   function discard() {
-    setTimezone(saved.timezone)
-    setPrefs(saved.prefs)
+    setTimezone(saved)
   }
 
   return (
@@ -155,55 +145,20 @@ export function RestaurantSettingsForm({
             <BellIcon className="size-4" aria-hidden />
           </SectionIcon>
           <div>
-            <CardTitle>Notifications</CardTitle>
-            <CardDescription>Emails go to every active owner and manager of this restaurant.</CardDescription>
+            <CardTitle>Feedback emails</CardTitle>
+            <CardDescription>Choose when Mooko emails you about new feedback.</CardDescription>
           </div>
         </CardHeader>
-        <CardContent className="space-y-3">
-          {!emailConfigured ? (
-            <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-950 ring-1 ring-amber-200">
-              <MailWarningIcon className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
-              Email delivery isn&apos;t set up on this server yet, so nothing is sent for now. Your choices are still saved.
-            </p>
-          ) : null}
-          <div className="overflow-hidden rounded-xl border">
-            <label className="flex min-h-16 cursor-pointer items-center gap-3 bg-white px-4 py-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted">
-                <MailIcon className="size-4" aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">Email me when guests send feedback</span>
-                <span className="block text-xs text-muted-foreground">New feedback always shows in your dashboard.</span>
-              </span>
-              <Switch
-                checked={prefs.feedbackEmail}
-                onCheckedChange={(v) => setPrefs((p) => ({ ...p, feedbackEmail: v }))}
-                aria-label="Email me when guests send feedback"
-              />
-            </label>
-            <label
-              className={cn(
-                "flex min-h-16 items-center gap-3 border-t bg-muted/40 py-3 pr-4 pl-4 sm:pl-16",
-                prefs.feedbackEmail ? "cursor-pointer" : "opacity-60",
-              )}
-            >
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white border sm:hidden">
-                <StarIcon className="size-4" aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">Only for 1–3 star feedback</span>
-                <span className="block text-xs text-muted-foreground">
-                  {prefs.feedbackEmail ? "Skip emails for 4 and 5 star feedback." : "Turn on feedback emails to use this."}
-                </span>
-              </span>
-              <Switch
-                checked={prefs.feedbackLowOnly}
-                disabled={!prefs.feedbackEmail}
-                onCheckedChange={(v) => setPrefs((p) => ({ ...p, feedbackLowOnly: v }))}
-                aria-label="Only for 1–3 star feedback"
-              />
-            </label>
-          </div>
+        <CardContent>
+          <Link
+            href="/dashboard/feedback"
+            className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-muted/60 px-4 py-3 text-sm hover:bg-muted"
+          >
+            <span>
+              Feedback emails are now on the Feedback page, under <span className="font-semibold">Email alerts</span>.
+            </span>
+            <ArrowRightIcon className="size-4 shrink-0" aria-hidden />
+          </Link>
         </CardContent>
       </Card>
 

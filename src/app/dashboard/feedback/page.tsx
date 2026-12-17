@@ -5,11 +5,7 @@ import {
   CheckCheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  DownloadIcon,
-  ExternalLinkIcon,
   InboxIcon,
-  MailIcon,
-  MessageSquareTextIcon,
   QrCodeIcon,
   SearchIcon,
   StarIcon,
@@ -20,10 +16,16 @@ import { EmptyState, ForbiddenState, NoRestaurantState, PageHeader } from "@/com
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { SEGMENTED_TRACK, segmentClass } from "@/components/ui/segmented"
+import type { TabItem } from "@/components/ui/tabs"
+import { optionalServerEnv } from "@/config/server-env"
+import { FeedbackAlerts } from "@/features/feedback/components/feedback-alerts"
 import { FeedbackCard } from "@/features/feedback/components/feedback-card"
+import { FeedbackMoreMenu } from "@/features/feedback/components/feedback-more-menu"
 import { FilterMenu } from "@/features/feedback/components/filter-menu"
 import { MarkAllReviewed } from "@/features/feedback/components/mark-all-reviewed"
+import { StatusTabs } from "@/features/feedback/components/status-tabs"
+import { parseNotificationPrefs } from "@/features/settings/schemas"
+import { createClient } from "@/lib/supabase/server"
 import {
   FEEDBACK_EXPORT_MAX_ROWS,
   FEEDBACK_PAGE_SIZE,
@@ -85,29 +87,19 @@ function Stars({ value }: { value: number }) {
   )
 }
 
-/** One option in a segmented control (muted track, black active pill). Links keep filters in the URL. */
-function Segment({
-  href,
-  active,
-  label,
-  children,
-}: {
-  href: string
-  active: boolean
-  label?: string
-  children: React.ReactNode
-}) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "true" : undefined}
-      aria-label={label}
-      className={segmentClass(active, "gap-1 px-1 min-[360px]:gap-1.5 min-[360px]:px-2.5 lg:flex-none")}
-    >
-      {children}
-    </Link>
-  )
+/** Feedback email switches (fetched for owners and managers only; staff never see them). */
+async function getAlertPrefs(restaurantId: string) {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from("restaurant_settings")
+    .select("notification_prefs")
+    .eq("restaurant_id", restaurantId)
+    .maybeSingle()
+  return parseNotificationPrefs(data?.notification_prefs)
 }
+
+const STATUS_TABS = "feedback-status"
+
 async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "searchParams">) {
   const access = await getRestaurantAccess(["owner", "manager", "staff"])
   if (access.kind === "no-restaurant") return <NoRestaurantState isAdmin={access.ctx.isAdmin} />
@@ -117,16 +109,23 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
 
   const filter = feedbackFilterSchema.parse(await searchParams)
   const restaurant = access.active.restaurant
-  const [{ entries, total }, summary, entitlement] = await Promise.all([
+  const [{ entries, total }, summary, entitlement, alertPrefs] = await Promise.all([
     getFeedbackPage(restaurant.id, filter, { includeContact: !readOnly }),
     getFeedbackSummary(restaurant.id),
     getEntitlement(restaurant.id),
+    readOnly ? null : getAlertPrefs(restaurant.id),
   ])
   const pages = Math.max(1, Math.ceil(total / FEEDBACK_PAGE_SIZE))
   // Same rule guests hit (see the dashboard home): otherwise the form opens "temporarily unavailable".
   const live = restaurant.status === "active" && restaurant.isPublished && entitlement === "active"
   // Owners/managers only: the file holds guest names, phones and emails.
   const canExport = !readOnly && total > 0
+  const statusTabs: TabItem[] = [
+    { value: "new", label: "New", ...(summary.unread ? { count: summary.unread } : {}) },
+    { value: "reviewed", label: "Reviewed" },
+    { value: "archived", label: "Archived" },
+    { value: "all", label: "All" },
+  ]
 
   return (
     <>
@@ -137,43 +136,39 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
             ? "Private messages from your guests. Read-only for staff."
             : "Private messages from your guests. Never published."
         }
-        actionsClassName="max-sm:[&>*]:h-12 max-sm:[&>*]:flex-1 max-sm:[&>*]:text-sm"
+        actionsClassName="max-sm:[&>*:not(:last-child)]:flex-1 max-sm:[&>*]:text-sm"
         actions={
-          live || canExport || (!readOnly && summary.unread > 0) ? (
+          readOnly && !live ? null : (
             <>
               {!readOnly && summary.unread > 0 ? (
                 <MarkAllReviewed restaurantId={restaurant.id} count={summary.unread} />
               ) : null}
-              {canExport ? (
-                <Button asChild variant="outline" className="h-11 bg-white">
-                  {/* The list as filtered, every page; a plain download link (no JS needed). */}
-                  <a href={exportHref(filter)} download>
-                    <DownloadIcon aria-hidden />
-                    {total > FEEDBACK_EXPORT_MAX_ROWS
-                      ? `Download CSV (first ${FEEDBACK_EXPORT_MAX_ROWS.toLocaleString("en-US")})`
-                      : "Download CSV"}
-                    <span className="sr-only">
-                      {" "}
-                      ({total} {total === 1 ? "message" : "messages"} with guest contact details)
-                    </span>
-                  </a>
-                </Button>
+              {alertPrefs ? (
+                <FeedbackAlerts
+                  restaurantId={restaurant.id}
+                  prefs={alertPrefs}
+                  emailConfigured={Boolean(optionalServerEnv("RESEND_API_KEY"))}
+                />
               ) : null}
-              {live ? (
-                <Button asChild variant="outline" className="h-11 bg-white">
-                  <Link href={`/feedback/${restaurant.slug}`} target="_blank" rel="noopener">
-                    Feedback form <ExternalLinkIcon aria-hidden />
-                  </Link>
-                </Button>
-              ) : null}
+              <FeedbackMoreMenu
+                exportHref={canExport ? exportHref(filter) : undefined}
+                exportLabel={
+                  total > FEEDBACK_EXPORT_MAX_ROWS
+                    ? `Download CSV (first ${FEEDBACK_EXPORT_MAX_ROWS.toLocaleString("en-US")})`
+                    : "Download CSV"
+                }
+                exportNote={`${total} ${total === 1 ? "message" : "messages"} with guest contact details`}
+                formHref={live ? `/feedback/${restaurant.slug}` : undefined}
+              />
             </>
-          ) : null
+          )
         }
       />
 
       <section aria-label="Summary" className="rise mb-5 [--i:1]">
         <Card className="gap-0 border-0 bg-brand-black py-0 text-white ring-0">
-          <CardContent className="grid gap-5 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8">
+          {/* Average and breakdown only: the New count is on its tab, the 30-day count under the average. */}
+          <CardContent className="p-4 sm:p-5">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-4 sm:gap-x-8">
               <div className="min-w-24 shrink-0 text-center">
                 <p className="font-heading text-5xl leading-none font-extrabold tracking-tight text-brand-lime tabular-nums">
@@ -211,79 +206,21 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
                 })}
               </ul>
             </div>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2 md:w-80 md:border-l md:border-white/15 md:pl-8">
-              <Link
-                href={hrefFor(filter, { status: "new", rating: "all" })}
-                className={cn(
-                  "pressable flex flex-col justify-between gap-3 rounded-xl p-3.5 max-sm:flex-row max-sm:items-center max-sm:justify-start max-sm:gap-3 max-sm:p-3",
-                  summary.unread ? "bg-brand-lime text-brand-black" : "bg-white/10 hover:bg-white/15",
-                )}
-              >
-                <MailIcon className="size-4" aria-hidden />
-                <span>
-                  <span className="block font-heading text-2xl leading-none font-extrabold tabular-nums">{summary.unread}</span>
-                  <span className={cn("mt-1 block text-xs", summary.unread ? "text-brand-black/70" : "text-white/60")}>
-                    New to read
-                  </span>
-                </span>
-              </Link>
-              <div className="flex flex-col justify-between gap-3 rounded-xl bg-white p-3.5 text-brand-black max-sm:flex-row max-sm:items-center max-sm:justify-start max-sm:gap-3 max-sm:p-3">
-                <MessageSquareTextIcon className="size-4" aria-hidden />
-                <span>
-                  <span className="block font-heading text-2xl leading-none font-extrabold tabular-nums">
-                    {summary.last30Count}
-                  </span>
-                  <span className="mt-1 block text-xs text-muted-foreground">Last 30 days</span>
-                </span>
-              </div>
-            </div>
           </CardContent>
         </Card>
       </section>
 
-      <div className="rise mb-5 flex flex-wrap items-center gap-2 rounded-2xl bg-white p-2 border max-sm:gap-2.5 max-sm:p-2.5 [--i:2]">
-        <nav aria-label="Filter by status" className={cn(SEGMENTED_TRACK, "basis-full gap-0.5 min-[360px]:gap-1 lg:basis-auto")}>
-          <Segment href={hrefFor(filter, { status: "new" })} active={filter.status === "new"}>
-            New
-            {summary.unread ? (
-              <span className="rounded-full bg-brand-black px-1.5 text-xs font-bold text-white tabular-nums">
-                {summary.unread}
-              </span>
-            ) : null}
-          </Segment>
-          <Segment href={hrefFor(filter, { status: "reviewed" })} active={filter.status === "reviewed"}>
-            Reviewed
-          </Segment>
-          <Segment href={hrefFor(filter, { status: "archived" })} active={filter.status === "archived"}>
-            Archived
-          </Segment>
-          <Segment href={hrefFor(filter, { status: "all" })} active={filter.status === "all"}>
-            All
-          </Segment>
-        </nav>
-        <FilterMenu
-          label="Rating"
-          options={(
-            [
-              ["all", "All"],
-              ["low", "1–2 ★"],
-              ["mid", "3 ★"],
-              ["high", "4–5 ★"],
-            ] as const
-          ).map(([value, text]) => ({ href: hrefFor(filter, { rating: value }), label: text, active: filter.rating === value }))}
+      {/* Status tabs, then one row: search and Filters (rating, sort). */}
+      <div className="rise mb-5 space-y-3 [--i:2]">
+        <StatusTabs
+          idBase={STATUS_TABS}
+          value={filter.status}
+          items={statusTabs}
+          hrefs={Object.fromEntries(statusTabs.map((t) => [t.value, hrefFor(filter, { status: t.value as FeedbackFilter["status"] })]))}
         />
-        <FilterMenu
-          label="Sort"
-          options={(
-            [
-              ["newest", "Newest"],
-              ["oldest", "Oldest"],
-              ["lowest", "Lowest rating"],
-            ] as const
-          ).map(([value, text]) => ({ href: hrefFor(filter, { sort: value }), label: text, active: filter.sort === value }))}
-        />{" "}
+      <div className="flex items-center gap-2">
         {/* Plain GET form: works without JS; keeps the other filters. */}
-        <form role="search" action="/dashboard/feedback" className="relative min-w-0 flex-1 basis-full sm:basis-48">
+        <form role="search" action="/dashboard/feedback" className="relative min-w-0 flex-1">
           <SearchIcon
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden
@@ -295,7 +232,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
             placeholder="Search comments"
             aria-label="Search comments"
             maxLength={80}
-            className="h-12 rounded-xl bg-muted/40 pr-11 pl-9 max-sm:h-11 sm:h-11"
+            className="h-11 rounded-xl bg-white pr-11 pl-9"
           />
           {filter.status !== "new" ? <input type="hidden" name="status" value={filter.status} /> : null}
           {filter.rating !== "all" ? <input type="hidden" name="rating" value={filter.rating} /> : null}
@@ -310,8 +247,35 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
             </Link>
           ) : null}
         </form>
+        <FilterMenu
+          groups={[
+            {
+              label: "Rating",
+              options: (
+                [
+                  ["all", "All ratings"],
+                  ["low", "1–2 ★"],
+                  ["mid", "3 ★"],
+                  ["high", "4–5 ★"],
+                ] as const
+              ).map(([value, text]) => ({ href: hrefFor(filter, { rating: value }), label: text, active: filter.rating === value })),
+            },
+            {
+              label: "Sort",
+              options: (
+                [
+                  ["newest", "Newest first"],
+                  ["oldest", "Oldest first"],
+                  ["lowest", "Lowest rating first"],
+                ] as const
+              ).map(([value, text]) => ({ href: hrefFor(filter, { sort: value }), label: text, active: filter.sort === value })),
+            },
+          ]}
+        />
+      </div>
       </div>
 
+      <div role="tabpanel" id={`${STATUS_TABS}-panel`} aria-labelledby={`${STATUS_TABS}-tab-${filter.status}`}>
       {entries.length === 0 ? (
         <EmptyState
           compactOnPhone
@@ -399,6 +363,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
           )}
         </nav>
       ) : null}
+      </div>
     </>
   )
 }

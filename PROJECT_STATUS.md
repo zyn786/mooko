@@ -2,7 +2,25 @@
 
 _Last updated: 2026-12-18_
 
-> **2026-12-18: UX audit Step 5 (Analytics), built, not committed.** No database change.
+> **2026-12-18: UX audit Step 6 (Feedback), built, not committed.** No database change.
+> - **Status tabs:** New (with its count) · Reviewed · Archived · All are the shared Tabs; the list
+>   is their tab panel. The tab switches at once and the list follows the URL as before.
+> - **One Filters button:** Rating and Sort are two groups in one menu; the button shows how many
+>   differ from the default. Search sits beside it.
+> - **Removed duplicates:** the "New to read" tile (same as the New tab's count) and the "Last 30
+>   days" tile (same as "N ratings · 30 days" under the average).
+> - **Email alerts:** the two feedback-email switches moved from Settings → Notifications & region
+>   to an "Email alerts" sheet on Feedback (owners and managers). Each switch saves at once with
+>   the new `saveFeedbackAlerts` action; `saveRestaurantSettings` now saves the time zone only. The
+>   Settings page points to the new place.
+> - **Header:** Mark all reviewed · Email alerts · ⋯ (Download CSV, which already used
+>   `/api/feedback/export`, and the guest feedback form).
+> - **Reply on WhatsApp:** the WhatsApp button is now "Reply on WhatsApp" and opens the owner's own
+>   WhatsApp with a greeting filled in. Mooko sends nothing (no outbound WhatsApp).
+> - **Gates:** typecheck, lint, 489 unit tests (4 new), build green. e2e settings test now flips
+>   the switch on Feedback (not run).
+
+> **2026-12-18: UX audit Step 5 (Analytics), committed `6970ff9`.** No database change.
 > - **Today:** a "Today" preset (`range=1`) beside 7, 30 and 90 days, compared with yesterday. Today
 >   hides the per-day charts, the daily table and "Busiest day" (one point each). CSV export follows.
 >   Super Admin keeps its 7/30/90 presets (`PRESETS`); the owner page uses `RANGE_PRESETS`. A single

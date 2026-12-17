@@ -16,8 +16,10 @@ export function parseNotificationPrefs(value: unknown): NotificationPrefs {
 export const restaurantSettingsSchema = z.object({
   restaurantId: z.uuid(),
   timezone: z.string().min(1).max(64),
-  notifications: notificationPrefsSchema,
 })
+
+/** Feedback email alerts (Feedback page). */
+export const feedbackAlertsSchema = notificationPrefsSchema.extend({ restaurantId: z.uuid() })
 
 export const accountSchema = z.object({
   fullName: z.string().trim().min(1, "Enter your name.").max(120),

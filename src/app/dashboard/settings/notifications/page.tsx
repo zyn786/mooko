@@ -9,10 +9,8 @@ import { WeeklyDigestSwitch } from "@/features/notifications/components/weekly-d
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getRestaurant } from "@/features/restaurants/queries"
 import { RestaurantSettingsForm } from "@/features/settings/components/restaurant-settings-form"
-import { parseNotificationPrefs } from "@/features/settings/schemas"
 import { isAnalyticsEnabled } from "@/lib/engines/analytics"
 import { getGuestRules, getMyNotificationPrefs, isNotificationsEnabled, renderTemplate } from "@/lib/engines/notification"
-import { createClient } from "@/lib/supabase/server"
 import { NotificationsSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Notifications & region" }
@@ -21,7 +19,7 @@ export default function NotificationsPage() {
   return (
     <>
       <SettingsBack />
-      <PageHeader title="Notifications & region" description="Time zone, and when we email you about feedback." />
+      <PageHeader title="Notifications & region" description="Time zone, and the messages Mooko sends." />
       <Suspense fallback={<NotificationsSkeleton />}>
         <Content />
       </Suspense>
@@ -34,15 +32,7 @@ async function Content() {
   if (access.kind === "no-restaurant") return <NoRestaurantState isAdmin={access.ctx.isAdmin} />
   if (access.kind === "forbidden") return <ForbiddenState />
 
-  const supabase = await createClient()
-  const [restaurant, { data: settings }] = await Promise.all([
-    getRestaurant(access.active.restaurant.id),
-    supabase
-      .from("restaurant_settings")
-      .select("notification_prefs")
-      .eq("restaurant_id", access.active.restaurant.id)
-      .maybeSingle(),
-  ])
+  const restaurant = await getRestaurant(access.active.restaurant.id)
   if (!restaurant) return <ForbiddenState />
 
   const zones = Intl.supportedValuesOf("timeZone")
@@ -58,13 +48,11 @@ async function Content() {
       {prefs ? <WeeklyDigestSwitch restaurantId={restaurant.id} enabled={prefs.weeklyDigest} emailConfigured={emailConfigured} /> : null}
       {guest?.length ? <GuestMessages restaurantId={restaurant.id} messages={guest} /> : null}
       <RestaurantSettingsForm
-      restaurantId={restaurant.id}
-      timezone={restaurant.timezone}
-      currency={restaurant.currency}
-      country={restaurant.country}
-      notifications={parseNotificationPrefs(settings?.notification_prefs)}
-      emailConfigured={emailConfigured}
-      zones={zones.includes(restaurant.timezone) ? zones : [restaurant.timezone, ...zones]}
+        restaurantId={restaurant.id}
+        timezone={restaurant.timezone}
+        currency={restaurant.currency}
+        country={restaurant.country}
+        zones={zones.includes(restaurant.timezone) ? zones : [restaurant.timezone, ...zones]}
       />
     </div>
   )

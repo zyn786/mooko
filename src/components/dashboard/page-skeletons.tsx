@@ -271,7 +271,7 @@ export function FeedbackSkeleton() {
   return (
     <Region>
       <HeaderSkeleton action />
-      <BlackCard className="grid gap-5 md:grid-cols-[1fr_auto]">
+      <BlackCard>
         <div className="flex gap-5">
           <Skeleton className={cn("h-14 w-20 rounded-xl", onBlack)} />
           <div className="flex-1 space-y-2">
@@ -280,16 +280,18 @@ export function FeedbackSkeleton() {
             ))}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 md:w-80">
-          <Skeleton className={cn("h-24 rounded-2xl", onBlack)} />
-          <Skeleton className={cn("h-24 rounded-2xl", onBlack)} />
-        </div>
       </BlackCard>
-      <div className="my-4 flex flex-wrap gap-2 rounded-2xl border bg-white p-2">
-        <Skeleton className="h-11 w-full rounded-xl sm:w-72" />
-        <Skeleton className="h-11 w-28 rounded-xl" />
-        <Skeleton className="h-11 w-28 rounded-xl" />
-        <Skeleton className="h-11 flex-1 rounded-xl max-sm:basis-full" />
+      {/* Status tabs, then search + Filters. */}
+      <div className="my-4 space-y-3">
+        <div className="flex gap-1.5">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-9 w-20 rounded-full" />
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <Skeleton className="h-11 flex-1 rounded-xl" />
+          <Skeleton className="h-11 w-28 rounded-xl" />
+        </div>
       </div>
       <div className="space-y-2">
         {Array.from({ length: 3 }, (_, i) => (
