@@ -3,7 +3,7 @@ import { Logo } from "@/components/brand/logo"
 const KEY = "mooko-site-intro"
 
 /**
- * Home page intro, first visit of a session only (~2.8s; styles in editorial.css `.ed-intro`):
+ * Home page intro, first visit of a session only (~1.3s; styles in editorial.css `.ed-intro`):
  * the static logo rises out of a mask, a tagline and a 00→100 counter run along
  * the bottom with a lime progress hairline, the content lifts away, then a two-layer wipe (black,
  * then lime) reveals the page and the hero animates in.

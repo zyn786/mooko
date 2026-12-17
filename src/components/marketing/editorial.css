@@ -421,11 +421,11 @@
     opacity: 0.35;
   }
 }
-/* First visit of a session (~2.8s): logo rises out of a mask while its rings trace, tagline and a
+/* First visit of a session (~1.3s; was 2.8s until UX audit Step 17, owner 2026-12-18): logo rises out of a mask while its rings trace, tagline and a
    00→100 counter run along the bottom with a lime hairline, the content lifts away, then a
    two-layer wipe (black panel, then lime) reveals the page. html[data-site-intro="play"] is set
-   by an inline script before paint (see SiteIntro). Timeline: 0–1.9s load, 1.9–2.2s content
-   out, 2.1–2.85s wipe; the hero starts at 2.45s. */
+   by an inline script before paint (see SiteIntro). Timeline: 0–0.65s load, 0.62–0.84s content
+   out, 0.75–1.3s wipe; the hero starts at 1s, so its headline (the LCP) is no longer held ~2.5s. */
 @property --ed-n {
   syntax: "<integer>";
   inherits: false;
@@ -442,17 +442,17 @@
     display: block;
     pointer-events: none;
     /* Hide the whole layer once the wipe is done. */
-    animation: ed-intro-off 1ms linear 2.9s both;
+    animation: ed-intro-off 1ms linear 1.3s both;
   }
   html[data-site-intro="play"] .ed {
-    --intro: 2.45s;
+    --intro: 1s;
   }
   html[data-site-intro="play"] .ed-h1-line > span,
   html[data-site-intro="play"] .ed-up {
-    animation-delay: calc(var(--d, 0s) + 2.45s);
+    animation-delay: calc(var(--d, 0s) + 1s);
   }
   html[data-site-intro="play"] .ed-h1 .ed-mark {
-    animation-delay: 3.45s;
+    animation-delay: 2s;
   }
 
   .ed-intro-lime,
@@ -462,19 +462,19 @@
   }
   .ed-intro-lime {
     background: var(--ed-lime);
-    animation: ed-wipe 750ms cubic-bezier(0.76, 0, 0.24, 1) 2.22s both;
+    animation: ed-wipe 450ms cubic-bezier(0.76, 0, 0.24, 1) 0.85s both;
   }
   .ed-intro-panel {
     display: grid;
     grid-template-rows: 1fr auto;
     background: #111;
     color: #fff;
-    animation: ed-wipe 750ms cubic-bezier(0.76, 0, 0.24, 1) 2.08s both;
+    animation: ed-wipe 450ms cubic-bezier(0.76, 0, 0.24, 1) 0.75s both;
   }
   .ed-intro-center {
     display: grid;
     place-items: center;
-    animation: ed-intro-out 320ms cubic-bezier(0.4, 0, 1, 1) 1.9s both;
+    animation: ed-intro-out 220ms cubic-bezier(0.4, 0, 1, 1) 0.62s both;
   }
   .ed-intro-mask {
     overflow: hidden;
@@ -482,7 +482,7 @@
   }
   .ed-intro-logo {
     width: min(300px, 62vw);
-    animation: ed-intro-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+    animation: ed-intro-rise 500ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both;
   }
   .ed-intro-foot {
     display: flex;
@@ -490,14 +490,14 @@
     justify-content: space-between;
     gap: 16px;
     padding: 0 clamp(20px, 4vw, 40px) calc(clamp(20px, 4vw, 36px) + env(safe-area-inset-bottom));
-    animation: ed-intro-out 320ms cubic-bezier(0.4, 0, 1, 1) 1.9s both;
+    animation: ed-intro-out 220ms cubic-bezier(0.4, 0, 1, 1) 0.62s both;
   }
   .ed-intro-tag {
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.01em;
     color: rgb(255 255 255 / 0.6);
-    animation: ed-intro-fade 600ms var(--ed-ease) 500ms both;
+    animation: ed-intro-fade 300ms var(--ed-ease) 150ms both;
   }
   .ed-intro-count {
     font-family: var(--font-heading);
@@ -507,7 +507,7 @@
     letter-spacing: -0.04em;
     font-variant-numeric: tabular-nums;
     counter-reset: n var(--ed-n);
-    animation: ed-count 1.6s cubic-bezier(0.65, 0, 0.35, 1) 200ms both;
+    animation: ed-count 600ms cubic-bezier(0.65, 0, 0.35, 1) 50ms both;
   }
   .ed-intro-count::after {
     content: counter(n, decimal-leading-zero);
@@ -520,7 +520,7 @@
     height: 3px;
     background: var(--ed-lime);
     transform-origin: left;
-    animation: ed-intro-bar 1.6s cubic-bezier(0.65, 0, 0.35, 1) 200ms both;
+    animation: ed-intro-bar 600ms cubic-bezier(0.65, 0, 0.35, 1) 50ms both;
   }
 }
 @keyframes ed-wipe {

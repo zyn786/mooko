@@ -2,7 +2,21 @@
 
 _Last updated: 2026-12-18_
 
-> **2026-12-18: UX audit Steps 1-2 (marketing pages, register), committed.** No database change.
+> **2026-12-18: UX audit Step 17 (home hero speed, small text), committed.** No database change.
+> - **Intro shortened (owner choice "~1.2s"):** the first-visit-of-session brand intro runs ~1.3s
+>   instead of ~2.9s (same logo, 00→100 counter and wipe), and the hero starts at 1s instead of
+>   2.45s. Local filmstrip at 390px, 4× CPU: the headline starts moving at ~2.1-2.4s from
+>   navigation instead of ~3.5s. Lighthouse is re-run in Step 18.
+> - **Text under 12px:** the 19 nodes were all in the decorative hero phone mock (aria-hidden);
+>   11px → 12px. Count now 0; the mock still fits at 320.
+> - **Found, not changed (needs an owner decision):** the root `app/loading.tsx` wraps every page,
+>   so React sends large pages (home, 270KB HTML) as a hidden chunk behind the loading spinner and
+>   swaps them in by script. First paint on `/` is the spinner (~1s at 4× CPU), then the intro.
+>   Fix would be moving the loading screen off the static marketing pages, which changes route
+>   transitions app-wide.
+> - **Checks:** typecheck, lint, 506 unit tests green; intro frames checked at normal speed.
+
+> **2026-12-18: UX audit Steps 1-2 (marketing pages, register), committed `ed06da3`.** No database change.
 > - **Header:** 4 section links in the bar (How it works, Features, Pricing, Contact); FAQ and
 >   Updates stay in the phone menu and footer. Footer "Install the app" reads "Add to home screen
 >   (optional)".

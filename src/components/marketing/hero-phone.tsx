@@ -98,7 +98,7 @@ function PriceLine({ dish, size = "md" }: { dish: SampleDish; size?: "md" | "sm"
           dish.soldOut && "text-[#6B6B6B] line-through",
         )}
       >
-        <span className="text-[11px] font-semibold tracking-wide text-[#6B6B6B]">PKR</span> {dish.price}
+        <span className="text-[12px] font-semibold tracking-wide text-[#6B6B6B]">PKR</span> {dish.price}
       </span>
       {dish.was ? <s className="text-[12px] font-medium text-[#6B6B6B] tabular-nums">{dish.was}</s> : null}
       {dish.off ? (
@@ -197,7 +197,7 @@ function Profile() {
 
         {/* "Explore the menu" lime card (MenuHero) */}
         <div className="hp-menu-card relative rounded-2xl bg-linear-to-b from-[#D6FA66] to-brand-lime ring-1 ring-black/10 ring-inset">
-          <span className="block px-4 pt-3 text-[11px] leading-none font-bold tracking-[0.1em] text-brand-black/60 uppercase">
+          <span className="block px-4 pt-3 text-[12px] leading-none font-bold tracking-[0.1em] text-brand-black/60 uppercase">
             Good afternoon <span className="mx-0.5">·</span> Lunch time
           </span>
           <span className="flex min-h-[60px] items-center justify-between gap-3 px-4 pt-2.5 pb-3.5">
@@ -222,7 +222,7 @@ function Profile() {
                   sizes="32px"
                   className="size-8 rounded-full border-2 border-brand-lime [&_svg]:size-3.5"
                 />
-                <span className="grid h-8 min-w-8 place-items-center rounded-full border-2 border-brand-lime bg-brand-black px-1.5 text-[11px] leading-none font-bold text-brand-lime tabular-nums">
+                <span className="grid h-8 min-w-8 place-items-center rounded-full border-2 border-brand-lime bg-brand-black px-1.5 text-[12px] leading-none font-bold text-brand-lime tabular-nums">
                   +4
                 </span>
               </span>
@@ -245,7 +245,7 @@ function Profile() {
               <span className="grid size-12 place-items-center rounded-2xl bg-brand-black text-brand-lime [&_svg]:size-5">{d.icon}</span>
               <span className="flex w-full min-w-0 flex-col gap-0.5">
                 <span className="truncate text-[13px] leading-tight font-semibold tracking-tight">{d.label}</span>
-                <span className="truncate text-[11px] leading-tight text-[#6B6B6B]">{d.hint}</span>
+                <span className="truncate text-[12px] leading-tight text-[#6B6B6B]">{d.hint}</span>
               </span>
               {d.wifi ? <span className="hp-tap hp-tap-wifi !top-6" /> : null}
             </span>
