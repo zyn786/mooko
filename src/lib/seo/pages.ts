@@ -22,7 +22,7 @@ export const homeMetadata: Metadata = buildPageMetadata({
 
 export const registerMetadata: Metadata = buildPageMetadata({
   path: "/register",
-  title: "Get Your Restaurant on Mooko | Register Free",
+  title: "Register your restaurant · Mooko",
   description:
     "Create your restaurant's digital experience with Mooko. Set up your digital menu, Wi-Fi access, location, Google Reviews and private guest feedback — all in one place.",
   og: {

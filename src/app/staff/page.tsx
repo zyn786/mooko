@@ -25,7 +25,9 @@ import { counterHasPushDevice, getPushPublicKey } from "@/lib/engines/notificati
 import { getLiveOrders, isOrdersEnabled } from "@/lib/engines/order"
 import { CounterTabs, type CounterTab } from "./counter-tabs"
 
-export const metadata: Metadata = { title: "Counter sign-in", robots: { index: false, follow: false } }
+// "Counter" before and after sign-in (the H1 says which); not per session, because reading the
+// session also touches its idle timer.
+export const metadata: Metadata = { title: "Counter", robots: { index: false, follow: false } }
 
 /**
  * V2 counter (M3): on a registered device, staff tap their name and enter a PIN. Signed in, they

@@ -43,7 +43,7 @@ export function StickyCta() {
         href="/register"
         className="flex h-12 flex-1 items-center justify-center rounded-full bg-brand-lime text-base font-semibold text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        Get 1 month free trial
+        Start 30-day free trial
       </Link>
       <a
         href={SUPPORT_WHATSAPP_URL}

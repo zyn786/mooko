@@ -9,7 +9,7 @@ import { getAccessPoints } from "@/features/access-points/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { QrPrintSkeleton } from "@/components/dashboard/page-skeletons"
 
-export const metadata: Metadata = { title: "Print QR codes" }
+export const metadata: Metadata = { title: "Print table cards" }
 
 export default function PrintQrPage({ searchParams }: PageProps<"/dashboard/qr/print">) {
   return (

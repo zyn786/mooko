@@ -6,7 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { ZodJitless } from "@/components/zod-jitless"
 
 export const metadata: Metadata = {
-  title: { default: "Dashboard", template: "%s · Mooko Dashboard" },
+  title: { default: "Dashboard", template: "%s · Mooko" },
   robots: { index: false, follow: false },
 }
 

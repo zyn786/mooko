@@ -2,7 +2,21 @@
 
 _Last updated: 2026-12-18_
 
-> **2026-12-18: UX audit Step 9 (Profile page link), built, not committed.** No database change.
+> **2026-12-18: UX audit Step 10 (wayfinding and trial wording), built, not committed.** No database
+> change. Scope chosen by the owner (the step plan isn't in the repo).
+> - **Titles "Page · Mooko":** dashboard pages drop "· Mooko Dashboard"; `/register` is "Register
+>   your restaurant · Mooko"; the counter is "Counter · Mooko" before and after sign-in (reading
+>   the session for a per-state title would touch its idle timer twice). QR print's title now
+>   matches its H1, "Print table cards". Every dashboard title now matches its H1.
+> - **Trial wording:** "Get 1 month free trial" (hero and sticky phone CTA) → "Start 30-day free
+>   trial", the phrase used everywhere else.
+> - **Left as is:** Super Admin keeps "· Mooko Admin" and the Plans tab under the Subscriptions H1
+>   (Step 15 reshapes Super Admin); `/b/mooko`'s H1 is the logo image with alt "Mooko", so it
+>   has a name. Header links, small text and the hero's paint stay with Steps 1 and 17.
+> - **Checked locally:** `/`, `/register`, `/staff` at 320 and 390px: no sideways scroll; titles.
+> - **Gates:** typecheck, lint, 502 unit tests, build green.
+
+> **2026-12-18: UX audit Step 9 (Profile page link), committed `28b338a`.** No database change.
 > - The page link showed twice on wide screens: the Publish card's "View public page" + copy, and
 >   the Live preview's QR, Copy link and Preview. From xl (1280px, where the preview shows) the
 >   card's link row hides, as on Home (Step 4). Below xl the card keeps it.

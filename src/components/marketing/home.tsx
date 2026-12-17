@@ -115,7 +115,7 @@ export function Hero() {
               style={delay(0.55)}
             >
               <Link href="/register" className="ed-pill ed-pill-lime ed-pill-lg">
-                Get 1 month free trial <ArrowRightIcon className="size-[18px]" aria-hidden />
+                Start 30-day free trial <ArrowRightIcon className="size-[18px]" aria-hidden />
               </Link>
               {LIVE_DEMO_URL ? (
                 <a href={LIVE_DEMO_URL} className="ed-pill ed-pill-outline ed-pill-lg">
