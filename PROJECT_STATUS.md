@@ -2,6 +2,28 @@
 
 _Last updated: 2026-12-17_
 
+> **2026-12-17: UX audit Step 3 (menu), built, not committed.** See `docs/ui-inventory.md` rows
+> for `/dashboard/menu` and the counter Menu tab.
+> - **Dashboard Menu:** the 17 anchor chips are now real tabs (shared `src/components/ui/tabs.tsx`):
+>   All, Sold out (filter) and one tab per category, kept in `?tab=`. It opens on the first category.
+>   Search looks through every category. "+ Category" opens the Add category sheet. Browser title
+>   and H1 are now both "Menu".
+> - **Category sold out:** "Mark category sold out" (asks first) and "Mark all available" in the
+>   category ⋯ menu now make one database call: new RPC `set_menu_category_availability`
+>   (owner, manager, staff, re-checked in the action and in the RPC, audited). The toast offers an
+>   undo that restores exactly the items that changed.
+> - **Staff Menu and counter Menu tab (`AvailabilityBoard`):** category tabs and a Sold out filter
+>   instead of one long list. An item switched back on stays in Sold out until the tab changes,
+>   so a mis-tap can be undone in place. No bulk action on the counter: a PIN session is not a
+>   membership, so the category RPC doesn't apply there.
+> - **Gates:** typecheck, lint, 483 unit tests (6 new), build green. `test:db` 11/17 on the local
+>   stack: the new `menu_category_availability_smoke.sql` passes; the 6 failures (broadcasts,
+>   events, loyalty, menu_import, notifications, rls_foundation) come from data left in the local
+>   database (Step 0's Caffé Praha copy and rows from earlier smoke runs), not from this change. A
+>   clean `supabase db reset` would clear them but also the copy Step 18 needs. Not yet checked
+>   in a browser at 320 px. Migration `20261219100000_menu_category_availability.sql` is
+>   **local only; production untouched.**
+
 > **2026-12-17: V2 screen polish (no database change, all behind the existing V2 flags).**
 > - **Counter (`/staff`):** Orders, Loyalty and Menu are now tabs instead of one long page. Every
 >   tab stays loaded, so the order board keeps refreshing and chiming on the other tabs.

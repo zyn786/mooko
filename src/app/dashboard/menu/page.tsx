@@ -17,7 +17,7 @@ import { PlanLimitNotice } from "@/features/subscriptions/components/plan-limit-
 import { getPlanUsage } from "@/features/subscriptions/queries"
 import { MenuEditorSkeleton } from "@/components/dashboard/page-skeletons"
 
-export const metadata: Metadata = { title: "Digital menu" }
+export const metadata: Metadata = { title: "Menu" }
 
 export default function MenuPage() {
   return (

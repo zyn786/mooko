@@ -8,6 +8,7 @@ import { cn } from "cn"
 import { EmptyState } from "@/components/dashboard/page-states"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
+import { Tabs, tabPanelProps, useTabsId, type TabItem } from "@/components/ui/tabs"
 import { setCounterAvailabilityAction } from "@/features/identity/actions"
 import { itemPriceLabel } from "../format"
 import { setItemAvailability } from "../actions"
@@ -36,15 +37,44 @@ export function AvailabilityBoard(
   // Optimistic overrides by item id; cleared when the server confirms or rejects.
   const [overrides, setOverrides] = useState<Record<string, boolean>>({})
   const [, startTransition] = useTransition()
+  const isAvailable = (i: { id: string; isAvailable: boolean }) => overrides[i.id] ?? i.isAvailable
 
+  /** One category at a time, every category ("all"), or what is sold out right now ("sold-out"). */
+  const firstWithItems = categories.find((c) => c.items.length > 0)?.id ?? "all"
+  const [picked, setTab] = useState(firstWithItems)
+  const tab = picked === "all" || picked === "sold-out" || categories.some((c) => c.id === picked) ? picked : firstWithItems
+  const tabsId = useTabsId()
+  const q = fold(deferred.trim())
+  const searching = q.length > 0
+
+  // Searching looks through every category; otherwise the open tab decides. An item that is
+  // switched back on stays in "Sold out" until the tab changes, so a mis-tap can be undone in place.
+  const [soldOutShown, setSoldOutShown] = useState<ReadonlySet<string>>(new Set())
   const visible = useMemo(() => {
-    const q = fold(deferred.trim())
-    return categories
-      .map((c) => ({ ...c, items: q ? c.items.filter((i) => fold(`${i.name} ${c.name}`).includes(q)) : c.items }))
-      .filter((c) => c.items.length > 0)
-  }, [categories, deferred])
+    if (searching)
+      return categories
+        .map((c) => ({ ...c, items: c.items.filter((i) => fold(`${i.name} ${c.name}`).includes(q)) }))
+        .filter((c) => c.items.length > 0)
+    if (tab === "all") return categories.filter((c) => c.items.length > 0)
+    if (tab === "sold-out")
+      return categories
+        .map((c) => ({ ...c, items: c.items.filter((i) => soldOutShown.has(i.id)) }))
+        .filter((c) => c.items.length > 0)
+    return categories.filter((c) => c.id === tab)
+  }, [categories, q, searching, tab, soldOutShown])
 
-  const soldOut = categories.flatMap((c) => c.items).filter((i) => !(overrides[i.id] ?? i.isAvailable)).length
+  const soldOut = categories.flatMap((c) => c.items).filter((i) => !isAvailable(i)).length
+  const tabs: TabItem[] = [
+    { value: "all", label: "All", count: categories.reduce((n, c) => n + c.items.length, 0) },
+    { value: "sold-out", label: "Sold out", count: soldOut, filter: true },
+    ...categories.filter((c) => c.items.length > 0).map((c) => ({ value: c.id, label: c.name, count: c.items.length })),
+  ]
+
+  function changeTab(next: string) {
+    if (next === "sold-out")
+      setSoldOutShown(new Set(categories.flatMap((c) => c.items).filter((i) => !isAvailable(i)).map((i) => i.id)))
+    setTab(next)
+  }
 
   function toggle(itemId: string, next: boolean) {
     setOverrides((o) => ({ ...o, [itemId]: next }))
@@ -94,15 +124,27 @@ export function AvailabilityBoard(
         </p>
       </div>
 
-      {visible.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">No items match &ldquo;{deferred.trim()}&rdquo;.</p>
-      ) : (
-        visible.map((category) => (
+      {searching ? null : <Tabs label="Menu categories" items={tabs} value={tab} onChange={changeTab} idBase={tabsId} />}
+
+      <div {...(searching ? {} : tabPanelProps(tabsId, tab))} className="space-y-5">
+        {visible.length === 0 ? (
+          searching ? (
+            <p className="py-10 text-center text-sm text-muted-foreground">No items match &ldquo;{deferred.trim()}&rdquo;.</p>
+          ) : (
+            <div className="rounded-2xl border bg-white p-8 text-center">
+              <p className="font-heading font-semibold">Nothing is sold out</p>
+              <p className="mt-1 text-sm text-muted-foreground">When something runs out, turn off its switch and it shows here.</p>
+            </div>
+          )
+        ) : (
+          visible.map((category) => (
           <section key={category.id} aria-label={category.name} className="space-y-2">
-            <h2 className="px-1 text-sm font-semibold text-muted-foreground">{category.name}</h2>
+            {searching || tab === "all" || tab === "sold-out" ? (
+              <h2 className="px-1 text-sm font-semibold text-muted-foreground">{category.name}</h2>
+            ) : null}
             <ul className="divide-y overflow-hidden rounded-2xl bg-white border">
               {category.items.map((item) => {
-                const available = overrides[item.id] ?? item.isAvailable
+                const available = isAvailable(item)
                 const id = `avail-${item.id}`
                 return (
                   <li key={item.id} className="flex min-h-16 items-center justify-between gap-4 px-4 py-2">
@@ -126,8 +168,9 @@ export function AvailabilityBoard(
               })}
             </ul>
           </section>
-        ))
-      )}
+          ))
+        )}
+      </div>
     </div>
   )
 }

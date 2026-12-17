@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server"
 import { MAX_FEATURED } from "./featured"
 import {
   availabilitySchema,
+  categoryAvailabilitySchema,
   categoryBulkSchema,
   categorySchema,
   deleteSchema,
@@ -452,39 +453,34 @@ export async function reorderCategories(input: unknown): Promise<ActionResult> {
 }
 
 /**
- * Mark every item in a category sold out (value false) or available (true). Goes through the
- * audited availability RPC per item, so each change is logged like a single toggle.
+ * Mark every item of one category sold out (or available) in one transaction. Same roles as a
+ * single item's switch (owner, manager, staff), re-checked here and inside the RPC, which only
+ * touches that category of that restaurant. Returns the ids it changed; passing them back as
+ * `itemIds` with the opposite value is the undo, so items that were already sold out stay so.
  */
-export async function setCategoryAvailability(input: unknown): Promise<ActionResult> {
-  const parsed = categoryBulkSchema.safeParse(input)
+export async function setCategoryAvailability(input: unknown): Promise<ActionResult<{ itemIds: string[] }>> {
+  const parsed = categoryAvailabilitySchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Invalid request." }
-  const { restaurantId, categoryId, value } = parsed.data
-  const membership = await requireManagerOf(restaurantId)
-  if (!membership) return DENIED
+  const { restaurantId, categoryId, value, itemIds } = parsed.data
+  const user = await requireUser()
+  const membership = (await getMyRestaurants(user.id)).find((m) => m.restaurant.id === restaurantId)
+  if (!membership || !["owner", "manager", "staff"].includes(membership.role)) return DENIED
   const supabase = await createClient()
-  const { data: items, error } = await supabase
-    .from("menu_items")
-    .select("id")
-    .eq("category_id", categoryId)
-    .eq("restaurant_id", restaurantId)
-    .eq("is_available", !value)
+  const { data, error } = await supabase.rpc("set_menu_category_availability", {
+    p_restaurant: restaurantId,
+    p_category: categoryId,
+    p_available: value,
+    ...(itemIds ? { p_items: itemIds } : {}),
+  })
   if (error) return { ok: false, error: friendlyDbError(error, "menu.category.availability") }
-
-  let failed = 0
-  const list = items ?? []
-  for (let i = 0; i < list.length; i += 10) {
-    const results = await Promise.all(
-      list
-        .slice(i, i + 10)
-        .map((item) => supabase.rpc("set_menu_item_availability", { p_item: item.id, p_available: value })),
-    )
-    failed += results.filter((r) => r.error).length
+  const changed = data ?? []
+  if (changed.length > 0) done(restaurantId, membership.restaurant.slug, "")
+  const noun = changed.length === 1 ? "item" : "items"
+  return {
+    ok: true,
+    data: { itemIds: changed },
+    message: value ? `${changed.length} ${noun} back on the menu.` : `${changed.length} ${noun} marked sold out.`,
   }
-  const changed = (items?.length ?? 0) - failed
-  if (changed > 0) done(restaurantId, membership.restaurant.slug, "")
-  if (failed) return { ok: false, error: `${failed} ${failed === 1 ? "item" : "items"} couldn't be updated. Try again.` }
-  const noun = changed === 1 ? "item" : "items"
-  return { ok: true, message: value ? `${changed} ${noun} back on the menu.` : `${changed} ${noun} marked sold out.` }
 }
 
 /** Show or hide a whole category from guests (its items keep their own settings). */

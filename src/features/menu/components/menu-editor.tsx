@@ -57,6 +57,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Switch } from "@/components/ui/switch"
+import { tabPanelProps, useTabParam, useTabsId, type TabItem } from "@/components/ui/tabs"
 import { thumb } from "@/lib/cloudinary-url"
 import {
   deleteCategory,
@@ -74,8 +75,7 @@ import {
 import { itemPriceLabel } from "../format"
 import type { Menu, MenuCategory, MenuItem } from "../queries"
 import { CategoryDialog } from "./category-dialog"
-import { useCategoryBarSync } from "./category-chip-bar"
-import { MenuToolbar } from "./menu-toolbar"
+import { MenuSearch, MenuTabsBar } from "./menu-toolbar"
 import { PricePill } from "./price-pill"
 import { DragHandle, SortableList, useSortableRow } from "./sortable"
 import { TagPills } from "./tag-pills"
@@ -175,15 +175,17 @@ export function MenuEditor({
 }) {
   const [pending, startTransition] = useTransition()
   const [query, setQuery] = useState("")
-  /** Category chip bar (scroll-spy, tap-to-jump). The category on screen is where "Add item" adds. */
-  const {
-    scrollerRef,
-    stickyRef,
-    activeId: onScreenId,
-    jumpTo,
-  } = useCategoryBarSync(menu.categories[0]?.id, menu.categories.length > 0)
-  /** Category ids when the Add category sheet opened: the first new id after that gets jumped to. */
+  /**
+   * One category at a time (`?tab=<id>`), or every category (`all`), or the sold-out items of every
+   * category (`sold-out`). Opens on the first category. "Add item" adds to the open category.
+   */
+  const tabValues = useMemo(() => ["all", "sold-out", ...menu.categories.map((c) => c.id)], [menu.categories])
+  const [tab, setTab] = useTabParam("tab", tabValues, menu.categories[0]?.id ?? "all")
+  const tabsId = useTabsId()
+  /** Category ids when the Add category sheet opened: the first new id after that gets opened. */
   const jumpToNew = useRef<ReadonlySet<string> | null>(null)
+  /** "Mark category sold out" waiting for its confirmation. */
+  const [bulkConfirm, setBulkConfirm] = useState<MenuCategory | null>(null)
   /** Open item form: an item being edited (optionally starting on its photo), or a new item for a category. */
   const [form, setForm] = useState<
     { kind: "edit"; id: string; focus?: "photo" } | { kind: "new"; categoryId: string } | null
@@ -201,14 +203,14 @@ export function MenuEditor({
   // Reorders and bulk edits show at once; the server's version replaces them when saved.
   const [view, apply] = useOptimistic(menu.categories, applyChange)
 
-  // A category was just added: scroll to it (jumpTo waits for its chip and section to render).
+  // A category was just added: open its tab.
   useEffect(() => {
     const before = jumpToNew.current
     const added = before && menu.categories.find((c) => !before.has(c.id))
     if (!added) return
     jumpToNew.current = null
-    jumpTo(added.id)
-  }, [menu.categories, jumpTo])
+    setTab(added.id)
+  }, [menu.categories, setTab])
 
   function openNewCategory() {
     jumpToNew.current = new Set(menu.categories.map((c) => c.id))
@@ -217,22 +219,26 @@ export function MenuEditor({
   const deferred = useDeferredValue(query)
   const q = fold(deferred.trim())
   const searching = q.length > 0
-  // While searching, show only matching items (categories match by name too) and hide reordering.
-  const categories = useMemo(
-    () =>
-      !searching
-        ? view
-        : view
-            .map((c) =>
-              fold(c.name).includes(q)
-                ? c
-                : { ...c, items: c.items.filter((i) => fold(`${i.name} ${i.description ?? ""}`).includes(q)) },
-            )
-            .filter((c) => c.items.length > 0 || fold(c.name).includes(q)),
-    [view, q, searching],
-  )
+  // Searching looks through every category (categories match by name too). Otherwise the open tab
+  // decides: one category, all of them, or only the sold-out items of each.
+  const categories = useMemo(() => {
+    if (searching)
+      return view
+        .map((c) =>
+          fold(c.name).includes(q)
+            ? c
+            : { ...c, items: c.items.filter((i) => fold(`${i.name} ${i.description ?? ""}`).includes(q)) },
+        )
+        .filter((c) => c.items.length > 0 || fold(c.name).includes(q))
+    if (tab === "all") return view
+    if (tab === "sold-out")
+      return view.map((c) => ({ ...c, items: c.items.filter((i) => !i.isAvailable) })).filter((c) => c.items.length > 0)
+    return view.filter((c) => c.id === tab)
+  }, [view, q, searching, tab])
+  /** Lists that show only part of a category can't be reordered. */
+  const partial = searching || tab === "sold-out"
   // Modes are a phone layout and need the full (unfiltered) list.
-  const activeMode = searching ? null : mode
+  const activeMode = partial ? null : mode
 
   // Reorder and select modes are phone-only: leave them when the window grows to desktop.
   useEffect(() => {
@@ -337,6 +343,45 @@ export function MenuEditor({
   }
 
   /**
+   * A whole category sold out (after its confirmation) or back on, in one server call. The switches
+   * flip at once; the toast's action undoes exactly the items that changed (`only`).
+   */
+  const setCategoryItems = useCallback(
+    (categoryId: string, value: boolean) => {
+      const category = menu.categories.find((c) => c.id === categoryId)
+      if (!category) return
+      const send = (to: boolean, only?: string[]) => {
+        const ids = only ?? category.items.filter((i) => i.isAvailable !== to).map((i) => i.id)
+        if (ids.length === 0) return
+        startTransition(async () => {
+          apply({ kind: "availability", ids, value: to })
+          const result = await setCategoryAvailability({ restaurantId, categoryId, value: to, ...(only ? { itemIds: only } : {}) })
+          if (!result.ok) return void toast.error(result.error)
+          const changed = result.data?.itemIds ?? []
+          if (only || changed.length === 0) return
+          toast.success(
+            `${plural(changed.length, "item", "items")} in ${category.name} marked ${to ? "available" : "sold out"}.`,
+            {
+              action: { label: to ? "Mark sold out" : "Mark available", onClick: () => send(!to, changed) },
+              duration: 8000,
+            },
+          )
+        })
+      }
+      send(value)
+    },
+    [menu.categories, restaurantId, apply],
+  )
+  const onCategoryAvailability = useCallback(
+    (category: MenuCategory, value: boolean) => {
+      // Sold out asks first (guests see every item of the category as sold out); back on doesn't.
+      if (value) setCategoryItems(category.id, true)
+      else setBulkConfirm(menu.categories.find((c) => c.id === category.id) ?? category)
+    },
+    [menu.categories, setCategoryItems],
+  )
+
+  /**
    * Move items to another category, at its end. Undo moves each back and restores the order of
    * the categories they came from (snapshots taken now).
    */
@@ -389,7 +434,8 @@ export function MenuEditor({
 
   const categoryOptions = useMemo(() => menu.categories.map((c) => ({ id: c.id, name: c.name })), [menu.categories])
   const editing = form?.kind === "edit" ? allItems.find((i) => i.id === form.id) : undefined
-  const addTarget = menu.categories.find((c) => c.id === onScreenId)?.id ?? menu.categories[0]?.id
+  const addTarget = menu.categories.find((c) => c.id === tab)?.id ?? menu.categories[0]?.id
+  const bulkCount = bulkConfirm ? bulkConfirm.items.filter((i) => i.isAvailable).length : 0
   const selectCategory = activeMode?.kind === "select" ? view.find((c) => c.id === activeMode.categoryId) : undefined
 
   const dialogs = (
@@ -434,6 +480,30 @@ export function MenuEditor({
           onOpenChange={(open) => !open && setCategoryForm(null)}
         />
       ) : null}
+      <AlertDialog open={bulkConfirm !== null} onOpenChange={(open) => !open && setBulkConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-heading">Mark {bulkConfirm?.name} sold out?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Guests see {plural(bulkCount, "item", "items")} in {bulkConfirm?.name} as sold out until you mark them
+              available. You can undo this right after.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="h-12 lg:h-11">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="h-12 lg:h-11"
+              onClick={() => {
+                const id = bulkConfirm?.id
+                setBulkConfirm(null)
+                if (id) setCategoryItems(id, false)
+              }}
+            >
+              Mark {plural(bulkCount, "item", "items")} sold out
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -459,7 +529,7 @@ export function MenuEditor({
   const header = (actions?: ReactNode) => (
     <>
       <PageHeader
-        title="Digital menu"
+        title="Menu"
         description="Categories and items guests see when they open your menu."
         compact
         actions={headerActions || actions ? <>{headerActions}{actions}</> : undefined}
@@ -502,6 +572,14 @@ export function MenuEditor({
     .filter(Boolean)
     .join(" · ")
 
+  // Tabs: every category, then each category on its own. "Sold out" filters across the menu.
+  const soldOutNow = view.reduce((n, c) => n + c.items.filter((i) => !i.isAvailable).length, 0)
+  const tabs: TabItem[] = [
+    { value: "all", label: "All", count: view.reduce((n, c) => n + c.items.length, 0) },
+    { value: "sold-out", label: "Sold out", count: soldOutNow, filter: true },
+    ...view.map((c) => ({ value: c.id, label: c.name, count: c.items.length })),
+  ]
+
   // The first 4 rows (in menu order) load their photos eagerly; the rest lazily.
   let rowIndex = 0
   const eagerIds = new Set<string>()
@@ -512,7 +590,11 @@ export function MenuEditor({
   return (
     <>
       {header(
-        <Button className={cn(ADD_ITEM, "max-lg:hidden")} onClick={(e) => addTarget && onAdd(addTarget, e.currentTarget)}>
+        // Same place at every width: the page header (phones: beside Scan menu, never over the list).
+        <Button
+          className={cn(ADD_ITEM, "relative hit-target max-sm:h-10 max-sm:px-3.5")}
+          onClick={(e) => addTarget && onAdd(addTarget, e.currentTarget)}
+        >
           <PlusIcon aria-hidden /> Add item
         </Button>,
       )}
@@ -522,73 +604,70 @@ export function MenuEditor({
           {summary}
         </p>
 
-        {/* Pinned toolbar: search, jump to a category, add a category. */}
-        <MenuToolbar
-          query={query}
-          onQuery={setQuery}
-          itemCount={itemCount}
-          categories={view.map((c) => ({ id: c.id, name: c.name, count: c.items.length }))}
-          showChips={!searching}
-          activeId={onScreenId}
-          scrollerRef={scrollerRef}
-          stickyRef={stickyRef}
-          onAddCategory={openNewCategory}
-        />
+        <MenuSearch query={query} onQuery={setQuery} itemCount={itemCount} />
+        {searching ? null : (
+          <MenuTabsBar tabs={tabs} value={tab} onChange={setTab} idBase={tabsId} onAddCategory={openNewCategory} />
+        )}
 
-        {searching && categories.length === 0 ? (
-          <p className="rounded-2xl border bg-white p-8 text-center text-sm text-muted-foreground">
-            No items match &ldquo;{deferred.trim()}&rdquo;.
-          </p>
-        ) : null}
-        <SortableList
-          ids={categories.map((c) => c.id)}
-          names={Object.fromEntries(categories.map((c) => [c.id, c.name]))}
-          onReorder={(ids) => reorder({ kind: "categories", ids })}
-        >
-          <div className="space-y-3">
-            {categories.map((category, ci) => (
-              <CategoryBlock
-                key={category.id}
-                category={category}
-                restaurantId={restaurantId}
-                isFirst={ci === 0}
-                isLast={ci === categories.length - 1}
-                canDrag={!searching && !activeMode && categories.length > 1}
-                sortable={!searching}
-                eagerIds={eagerIds}
-                pending={pending}
-                mode={activeMode?.categoryId === category.id ? activeMode.kind : null}
-                selected={selected}
-                run={run}
-                onReorder={reorder}
-                onEdit={onEdit}
-                onAdd={onAdd}
-                onMove={onMove}
-                onDuplicate={onDuplicate}
-                onDelete={setDeleting}
-                onEditCategory={(c) => setCategoryForm({ category: c })}
-                onStartMode={startMode}
-                onExitMode={exitMode}
-                onToggleSelect={onToggleSelect}
-                onSelectAll={(ids) => setSelected(new Set(ids))}
-                onAnnounce={setAnnouncement}
-              />
-            ))}
-          </div>
-        </SortableList>
+        <div {...(searching ? {} : tabPanelProps(tabsId, tab))} className="space-y-3">
+          {searching && categories.length === 0 ? (
+            <p className="rounded-2xl border bg-white p-8 text-center text-sm text-muted-foreground">
+              No items match &ldquo;{deferred.trim()}&rdquo;.
+            </p>
+          ) : null}
+          {searching ? (
+            <p className="text-sm text-muted-foreground">Results from every category.</p>
+          ) : null}
+          {!searching && tab === "sold-out" && categories.length === 0 ? (
+            <div className="rounded-2xl border bg-white p-8 text-center">
+              <p className="font-heading font-semibold">Nothing is sold out</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                When something runs out, turn off its switch and it shows here.
+              </p>
+            </div>
+          ) : null}
+          <SortableList
+            ids={categories.map((c) => c.id)}
+            names={Object.fromEntries(categories.map((c) => [c.id, c.name]))}
+            onReorder={(ids) => reorder({ kind: "categories", ids })}
+          >
+            <div className="space-y-3">
+              {categories.map((category) => (
+                <CategoryBlock
+                  key={category.id}
+                  category={category}
+                  restaurantId={restaurantId}
+                  isFirst={view.findIndex((c) => c.id === category.id) === 0}
+                  isLast={view.findIndex((c) => c.id === category.id) === view.length - 1}
+                  canDrag={tab === "all" && !partial && !activeMode && categories.length > 1}
+                  sortable={!partial}
+                  eagerIds={eagerIds}
+                  pending={pending}
+                  mode={activeMode?.categoryId === category.id ? activeMode.kind : null}
+                  selected={selected}
+                  run={run}
+                  onReorder={reorder}
+                  onEdit={onEdit}
+                  onAdd={onAdd}
+                  onMove={onMove}
+                  onDuplicate={onDuplicate}
+                  onDelete={setDeleting}
+                  onEditCategory={(c) => setCategoryForm({ category: c })}
+                  onCategoryAvailability={onCategoryAvailability}
+                  onStartMode={startMode}
+                  onExitMode={exitMode}
+                  onToggleSelect={onToggleSelect}
+                  onSelectAll={(ids) => setSelected(new Set(ids))}
+                  onAnnounce={setAnnouncement}
+                />
+              ))}
+            </div>
+          </SortableList>
+        </div>
 
         <p aria-live="polite" className="sr-only">
           {announcement}
         </p>
-
-        {activeMode ? null : (
-          // Phones: Add item pinned above the tab bar (main already pads for it).
-          <div className="fixed end-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 lg:hidden">
-            <Button className={ADD_ITEM} onClick={(e) => addTarget && onAdd(addTarget, e.currentTarget)}>
-              <PlusIcon aria-hidden /> Add item
-            </Button>
-          </div>
-        )}
 
         {/* Select mode: bulk actions pinned to the bottom (over the tab bar). */}
         {activeMode?.kind === "select" ? (
@@ -708,6 +787,7 @@ function CategoryBlock({
   onReorder,
   onAdd,
   onEditCategory,
+  onCategoryAvailability,
   onStartMode,
   onExitMode,
   onSelectAll,
@@ -719,7 +799,7 @@ function CategoryBlock({
   isFirst: boolean
   isLast: boolean
   canDrag: boolean
-  /** False while searching: the list is filtered, so its order can't be changed. */
+  /** False while searching or filtering: the list is partial, so its order can't be changed. */
   sortable: boolean
   eagerIds: Set<string>
   pending: boolean
@@ -730,6 +810,8 @@ function CategoryBlock({
   onReorder: (order: Order) => void
   onAdd: (categoryId: string, from: HTMLElement | null) => void
   onEditCategory: (category: MenuCategory) => void
+  /** Whole category sold out (asks first) or available. */
+  onCategoryAvailability: (category: MenuCategory, value: boolean) => void
   onStartMode: (kind: Mode["kind"], categoryId: string) => void
   onExitMode: () => void
   onSelectAll: (ids: string[]) => void
@@ -823,18 +905,12 @@ function CategoryBlock({
           <PencilIcon aria-hidden /> Edit category
         </DropdownMenuItem>
         {available ? (
-          <DropdownMenuItem
-            className="min-h-11"
-            onSelect={() => run(() => setCategoryAvailability({ restaurantId, categoryId: category.id, value: false }))}
-          >
-            <CircleSlashIcon aria-hidden /> Mark all sold out
+          <DropdownMenuItem className="min-h-11" onSelect={() => onCategoryAvailability(category, false)}>
+            <CircleSlashIcon aria-hidden /> Mark category sold out
           </DropdownMenuItem>
         ) : null}
         {soldOut ? (
-          <DropdownMenuItem
-            className="min-h-11"
-            onSelect={() => run(() => setCategoryAvailability({ restaurantId, categoryId: category.id, value: true }))}
-          >
+          <DropdownMenuItem className="min-h-11" onSelect={() => onCategoryAvailability(category, true)}>
             <CircleCheckIcon aria-hidden /> Mark all available
           </DropdownMenuItem>
         ) : null}

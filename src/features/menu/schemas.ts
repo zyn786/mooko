@@ -138,6 +138,11 @@ export const categoryBulkSchema = z.object({
   value: z.boolean(),
 })
 
+/** Mark one category sold out or available. `itemIds` (undo) limits the change to those items. */
+export const categoryAvailabilitySchema = categoryBulkSchema.extend({
+  itemIds: z.array(z.uuid()).min(1).max(500).optional(),
+})
+
 export const availabilitySchema = z.object({
   restaurantId: z.uuid(),
   itemId: z.uuid(),

@@ -1876,6 +1876,9 @@ isOneToOne: false
 "set_member_branches":
 { Args: { "p_branches": (string)[],"p_member": string }; Returns: undefined
                            },
+"set_menu_category_availability":
+{ Args: { "p_available": boolean,"p_category": string,"p_items"?: (string)[],"p_restaurant": string }; Returns: (string)[]
+                           },
 "set_menu_item_availability":
 { Args: { "p_available": boolean,"p_item": string }; Returns: undefined
                            },
