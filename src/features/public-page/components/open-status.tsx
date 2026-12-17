@@ -42,14 +42,13 @@ export function CoverStatusPill({ hours, timeZone }: { hours: OpeningHours; time
   return (
     <span
       role="status"
-      className="relative z-10 inline-flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-black/65 px-2.5 text-[0.6875rem] font-medium text-white ring-1 ring-white/20 backdrop-blur-md"
+      // No blur and no pulsing dot (house rules: borders over blur, no idle loops); a solid dark pill.
+      className="relative z-10 inline-flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-black/80 px-2.5 text-[0.75rem] font-medium text-white ring-1 ring-white/20"
     >
-      <span aria-hidden className="relative flex size-1.5 shrink-0">
-        {status.open ? (
-          <span className="absolute inline-flex size-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />
-        ) : null}
-        <span className={cn("relative inline-flex size-1.5 rounded-full", status.open ? "bg-emerald-400" : "bg-white/45")} />
-      </span>
+      <span
+        aria-hidden
+        className={cn("inline-flex size-1.5 shrink-0 rounded-full", status.open ? "bg-emerald-400" : "bg-white/45")}
+      />
       <span className="truncate">{status.text}</span>
     </span>
   )

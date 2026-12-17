@@ -72,7 +72,7 @@ export function MenuHero({
           aria-hidden="true"
           className="anim-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/35 to-transparent"
         />
-        <span className="mh-late relative z-10 block min-h-[0.6875rem] px-4 pt-3 text-[0.6875rem] leading-none font-bold tracking-[0.1em] text-brand-black/60 uppercase">
+        <span className="mh-late relative z-10 block min-h-3 px-4 pt-3 text-[0.75rem] leading-none font-bold tracking-[0.1em] text-brand-black/60 uppercase">
           {s && (
             <>
               {s.hi} 👋{" "}

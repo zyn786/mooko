@@ -2,7 +2,20 @@
 
 _Last updated: 2026-12-18_
 
-> **2026-12-18: UX audit Step 6 (Feedback), built, not committed.** No database change.
+> **2026-12-18: UX audit Step 7 (guest pages), built, not committed.** No database change.
+> - **Review link:** a Google review link must be https and open a page (a path or query), so a
+>   bare `https://g.google.com` is refused with a fix-it message on Profile. Saved bare links are
+>   treated as "no link": the guest page hides the Reviews tile and Home keeps the setup step open.
+> - **Dietary chips:** the guest menu shows "Vegetarian" and "Spicy" toggles under search, only for
+>   tags some item carries. They combine with search and hide the category chips while on.
+> - **Small text:** guest-page text under 12px raised to 12px (action tile hints, open/closed pill,
+>   currency prefix, hero greeting). The open pill lost its blur and pulsing dot (house rules).
+> - **Feedback:** `/feedback/[slug]` and the guest-page sheet already share one form; unchanged.
+> - **Checked:** `/b`, `/b/…/menu`, `/feedback/…` at 320 and 390px on the local stack: no sideways
+>   scroll, no text under 12px. Profile shows the review-link error for a bare domain.
+> - **Gates:** typecheck, lint, 500 unit tests (11 new), build green.
+
+> **2026-12-18: UX audit Step 6 (Feedback), committed `c3b2df0`.** No database change.
 > - **Status tabs:** New (with its count) · Reviewed · Archived · All are the shared Tabs; the list
 >   is their tab panel. The tab switches at once and the list follows the URL as before.
 > - **One Filters button:** Rating and Sort are two groups in one menu; the button shows how many

@@ -4,6 +4,7 @@ import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type Reac
 import Link from "next/link"
 import {
   ArrowLeftIcon,
+  CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   FlameIcon,
@@ -21,7 +22,8 @@ import { cldUrl } from "@/lib/cloudinary-url"
 import { formatMoney } from "@/lib/money"
 import { itemPriceLabel, servingLabel } from "../../format"
 import type { MenuCategory, MenuItem } from "../../queries"
-import { TAG_LABEL } from "../../tags"
+import { dietaryOptions, matchesMenuFilter } from "../../diet"
+import { TAG_LABEL, type MenuTag } from "../../tags"
 import { useCategoryBarSync } from "../category-chip-bar"
 import { TagPills } from "../tag-pills"
 import { ItemSheet } from "./item-sheet"
@@ -102,19 +104,28 @@ export function MenuBrowser({
     return first > 0 && allItems.every(({ item }) => percentOff(item) === first) ? first : null
   }, [allItems])
 
+  // Dietary chips: only for tags some item on this menu carries (no chip that would find nothing).
+  const dietOptions = useMemo(() => dietaryOptions(allItems.map(({ item }) => item)), [allItems])
+  const [diet, setDiet] = useState<MenuTag | null>(null)
+
   const q = fold(deferred.trim())
-  const searching = q !== ""
+  // Search and the dietary chip narrow the same list; either one hides the category chips.
+  const searching = q !== "" || diet !== null
+  const matches = useMemo(
+    () => (item: MenuItem) => matchesMenuFilter(item, haystack.get(item.id)!, q, diet),
+    [q, diet, haystack],
+  )
   const counts = useMemo(() => {
-    if (!q) return null
+    if (!searching) return null
     const perSection = new Map<string, number>()
     let total = 0
     for (const c of sections) {
-      const n = c.items.filter((i) => haystack.get(i.id)!.includes(q)).length
+      const n = c.items.filter(matches).length
       perSection.set(c.id, n)
       total += n
     }
     return { perSection, total }
-  }, [q, sections, haystack])
+  }, [searching, sections, matches])
 
   const hasItems = allItems.length > 0
   const hasChips = sections.length > 1
@@ -123,6 +134,7 @@ export function MenuBrowser({
 
   function clearSearch() {
     setQuery("")
+    setDiet(null)
     searchRef.current?.focus()
   }
 
@@ -218,9 +230,34 @@ export function MenuBrowser({
               </button>
             ) : null}
           </div>
+          {dietOptions.length ? (
+            <div role="group" aria-label="Show only" className="flex flex-wrap gap-2 pt-3">
+              {dietOptions.map((t) => {
+                const on = diet === t
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      if (!on) window.scrollTo({ top: 0, behavior: "instant" })
+                      setDiet(on ? null : t)
+                    }}
+                    className={cn(CHIP, on ? "border-brand-black bg-brand-black text-white" : "bg-white hover:bg-muted")}
+                  >
+                    {on ? <CheckIcon className="-ml-0.5 mr-1 size-4" aria-hidden /> : null}
+                    {TAG_LABEL[t]}
+                  </button>
+                )
+              })}
+            </div>
+          ) : null}
           <p role="status" aria-live="polite" hidden={!searching} className="px-1 pt-2 text-sm text-muted-foreground">
             {counts && counts.total > 0
-              ? `${counts.total} ${counts.total === 1 ? "dish" : "dishes"} match “${deferred.trim()}”`
+              ? [
+                  `${counts.total} ${diet ? `${TAG_LABEL[diet].toLowerCase()} ` : ""}${counts.total === 1 ? "dish" : "dishes"}`,
+                  q ? ` match “${deferred.trim()}”` : "",
+                ].join("")
               : ""}
           </p>
         </form>
@@ -280,7 +317,7 @@ export function MenuBrowser({
                       item={item}
                       eager={ci === 0 && ii < 2}
                       tag={offer === null}
-                      hidden={searching && !haystack.get(item.id)!.includes(q)}
+                      hidden={searching && !matches(item)}
                       onSelect={setSelected}
                       inOrder={orderCounts ? (orderCounts.get(item.id) ?? 0) : undefined}
                     />
@@ -299,7 +336,7 @@ export function MenuBrowser({
                 onClick={clearSearch}
                 className="pressable inline-flex h-11 items-center rounded-full border bg-white px-5 text-sm font-semibold hover:bg-muted"
               >
-                Clear search
+                {diet ? "Clear search and filter" : "Clear search"}
               </button>
             </div>
           ) : null}
@@ -465,7 +502,7 @@ export function Price({ item, tag }: { item: MenuItem; tag: boolean }) {
           !item.isAvailable && "text-muted-foreground line-through",
         )}
       >
-        <span className="text-[11px] font-semibold tracking-wide text-muted-foreground">{currency}</span> {amount}
+        <span className="text-[0.75rem] font-semibold tracking-wide text-muted-foreground">{currency}</span> {amount}
       </span>
       {percent ? (
         <>

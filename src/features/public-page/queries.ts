@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache"
 import { notFound, redirect } from "next/navigation"
 import { getEntitlement } from "@/lib/subscriptions/entitlement"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { isReviewLink } from "@/lib/validation"
 import { parseOpeningHours, type OpeningHours } from "./hours"
 import { parseSections, type SectionVisibility, type SocialPlatform } from "./schemas"
 import { restaurantSlugTag, restaurantTag } from "./tags"
@@ -90,7 +91,8 @@ export async function getPublicRestaurant(slug: string): Promise<PublicRestauran
       timezone: data.timezone,
       hours: parseOpeningHours(data.opening_hours),
       googleMapsUrl: data.google_maps_url,
-      googleReviewUrl: data.google_review_url,
+      // A saved site address without a review page (e.g. "https://g.google.com") shows no Reviews tile.
+      googleReviewUrl: data.google_review_url && isReviewLink(data.google_review_url) ? data.google_review_url : null,
       sections: parseSections(data.section_visibility),
       hasWifi: Boolean(wifi.data),
       wifiName: wifi.data || null,

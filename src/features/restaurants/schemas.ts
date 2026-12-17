@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { requestIdSchema } from "@/lib/idempotency"
-import { optionalEmail, optionalHttpsUrl, optionalPhone, optionalText } from "@/lib/validation"
+import { optionalEmail, optionalHttpsUrl, optionalPhone, optionalReviewUrl, optionalText } from "@/lib/validation"
 import { isValidSlug, SLUG_PATTERN, RESERVED_SLUGS } from "./slug"
 
 /**
@@ -36,7 +36,7 @@ export const restaurantProfileSchema = z.object({
   address: optionalText(300, "Address"),
   city: optionalText(80, "City"),
   googleMapsUrl: optionalHttpsUrl("Google Maps link"),
-  googleReviewUrl: optionalHttpsUrl("Google review link"),
+  googleReviewUrl: optionalReviewUrl("Google review link"),
   logoUrl: optionalHttpsUrl("Logo"),
   coverUrl: optionalHttpsUrl("Cover image"),
   /** Not sent by the profile form: publishing saves on its own (setRestaurantPublished). */

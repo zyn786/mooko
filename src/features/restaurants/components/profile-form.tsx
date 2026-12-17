@@ -229,7 +229,7 @@ export function ProfileForm({
             type: "url",
             inputMode: "url",
             placeholder: "https://g.page/r/…/review",
-            hint: "Google Business Profile → Ask for reviews → copy the link.",
+            hint: "Google Business Profile → Ask for reviews → copy the link. It opens your review page, not just google.com.",
           })}
         </CardContent>
       </Card>

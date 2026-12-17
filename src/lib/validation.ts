@@ -17,6 +17,26 @@ export const optionalHttpsUrl = (label = "Link") =>
     .transform((v) => (v.length === 0 ? null : v))
     .refine((v) => v === null || isHttpsUrl(v), `${label} must start with https://`)
 
+/**
+ * A review link points at a page, not just a site: it has a path or a query
+ * ("https://g.page/r/abc/review" yes, "https://g.google.com" no).
+ */
+export function isReviewLink(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === "https:" && (url.pathname.replace(/\/+$/, "").length > 0 || url.search.length > 1)
+  } catch {
+    return false
+  }
+}
+
+/** Optional Google review link: https and a link to the review page itself. */
+export const optionalReviewUrl = (label = "Google review link") =>
+  optionalHttpsUrl(label).refine(
+    (v) => v === null || isReviewLink(v),
+    `${label} must open your review page, e.g. https://g.page/r/…/review. Copy it from Google Business Profile → Ask for reviews.`,
+  )
+
 export const optionalPhone = z
   .string()
   .trim()

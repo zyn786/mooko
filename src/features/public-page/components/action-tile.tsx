@@ -18,7 +18,7 @@ function DockBody({ icon, label, hint }: { icon: ReactNode; label: string; hint?
       <span className="flex w-full min-w-0 flex-col gap-0.5">
         <span className="truncate text-xs leading-tight font-semibold tracking-tight text-foreground">{label}</span>
         {/* Always rendered (a space when empty) so every slot keeps the same height. */}
-        <span className="min-h-[0.875rem] truncate text-[0.6875rem] leading-tight text-muted-foreground">
+        <span className="min-h-4 truncate text-[0.75rem] leading-4 text-muted-foreground">
           {hint ? (
             <>
               <span className="sr-only">: </span>

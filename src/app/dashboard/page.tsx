@@ -24,6 +24,7 @@ import { getRestaurant, type RestaurantStatus } from "@/features/restaurants/que
 import { limitNoun, type LimitKind, type Usage } from "@/features/subscriptions/limits"
 import { getBillingData, getPlanUsage, type BillingData } from "@/features/subscriptions/queries"
 import { getEntitlement } from "@/lib/subscriptions/entitlement"
+import { isReviewLink } from "@/lib/validation"
 import { DashboardHomeSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Home" }
@@ -91,7 +92,11 @@ async function Overview() {
       href: "/dashboard/profile?tab=hours",
     },
     { done: menuItems > 0, label: "Build your menu", href: "/dashboard/menu" },
-    { done: Boolean(restaurant.google_review_url), label: "Add your Google review link", href: "/dashboard/profile" },
+    {
+      done: Boolean(restaurant.google_review_url && isReviewLink(restaurant.google_review_url)),
+      label: "Add your Google review link",
+      href: "/dashboard/profile",
+    },
     { done: restaurant.is_published, label: "Publish your profile", href: "/dashboard/profile" },
   ]
   const completed = steps.filter((s) => s.done).length
