@@ -2,6 +2,30 @@
 
 _Last updated: 2026-12-17_
 
+> **2026-12-17: V2 screen polish (no database change, all behind the existing V2 flags).**
+> - **Counter (`/staff`):** Orders, Loyalty and Menu are now tabs instead of one long page. Every
+>   tab stays loaded, so the order board keeps refreshing and chiming on the other tabs.
+> - **Order boards:** show how long an order has waited ("Just now", "5 min", "1 h 05 min"; new
+>   `waitLabel` in the order engine, unit tested).
+> - **Other V2 screens:** reworked table ordering (`/o/<tag>`, wider on desktop), order status,
+>   tables manager, guest profile and card pages, stamp card form, broadcast history and the
+>   email offers switch.
+> - **Install page:** step-by-step guide for iPhone, Android and desktop, picked from the
+>   device (`install-guide.tsx` replaces `install-button.tsx`).
+> - **Privacy and terms pages:** new shared legal page layout.
+> - **Error logger:** logs `timeMs` (epoch ms) instead of an ISO `time`, because even
+>   `new Date(number)` is refused during prerender.
+> - **Gates green:** typecheck, lint, 477 unit tests, build. Lint passes only with the scratch copy
+>   `.e2e-ui-tmp/` excluded, because that folder holds a copy of the project with its own `.next`
+>   output. Not yet rechecked in a browser at 320 px.
+
+> **2026-12-17: V2 database changes applied to production (PAYKARO).** Owner approved. Backup
+> first: `backups/paykaro-20261217-0452/` (schema + data, complete). Applied 12 migrations:
+> `20261212100000_fix_cron_secret_and_url` and the V2 set `20261216120000` … `20261218100000`.
+> Checked: nothing pending, every public table has RLS, V2 tables and `loyalty_public_offer`
+> exist. The every-minute tick (`app.events_cron`) is **not** switched on yet. V2 flags in
+> Vercel are still off, so the live site is unchanged.
+
 > **2026-12-17: V2 milestone M9 (broadcasts) built, behind `V2_BROADCASTS` (needs `V2_EVENTS`,
 > `V2_CUSTOMERS`, `V2_NOTIFICATIONS`).** The owner approved web push and email only: no WhatsApp,
 > nothing automatic.

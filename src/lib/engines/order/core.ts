@@ -61,6 +61,14 @@ export function waitedSeconds(placedAt: string, now: Date): number {
   return Math.max(0, Math.floor((now.getTime() - new Date(placedAt).getTime()) / 1000))
 }
 
+/** How long an order has waited, as staff read it at a glance: "Just now", "5 min", "1 h 05 min". */
+export function waitLabel(seconds: number): string {
+  if (seconds < 60) return "Just now"
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes} min`
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`
+}
+
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   new: "Sent",
   preparing: "Preparing",

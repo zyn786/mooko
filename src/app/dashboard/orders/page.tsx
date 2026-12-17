@@ -35,23 +35,21 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/dashboard/orders
   const { branch } = await searchParams
   const branchId = overview.branches.find((b) => b.id === branch)?.id ?? overview.branches[0]?.id ?? null
 
-  const header = (
-    <PageHeader
-      title="Orders"
-      description="Live table orders. New orders show up within a few seconds."
-      actions={
-        <Button asChild variant="outline" className="h-11 bg-white">
-          <Link href="/dashboard/orders/tables">
-            <TableIcon aria-hidden /> Tables
-          </Link>
-        </Button>
-      }
-    />
+  const tablesButton = (
+    <Button asChild variant="outline" className="h-11 bg-white">
+      <Link href="/dashboard/orders/tables">
+        <TableIcon aria-hidden /> Tables
+      </Link>
+    </Button>
   )
-  if (!branchId) return header
+  const description = "Live table orders. New orders show up within a few seconds."
+  if (!branchId) return <PageHeader title="Orders" description={description} actions={tablesButton} />
 
   const board = await getLiveOrders(id, branchId)
   const hasTables = overview.tables.some((t) => t.branchId === branchId && t.active)
+  const live = board.ok && board.data
+  // With the board on screen, the Tables button sits in its toolbar (one row with the day's numbers).
+  const header = <PageHeader title="Orders" description={description} actions={live ? undefined : tablesButton} />
 
   return (
     <>
@@ -85,7 +83,7 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/dashboard/orders
         </div>
       ) : null}
       {board.ok && board.data ? (
-        <OrderBoard key={branchId} restaurantId={id} branchId={branchId} initial={board.data} />
+        <OrderBoard key={branchId} restaurantId={id} branchId={branchId} initial={board.data} actions={tablesButton} />
       ) : (
         <p role="alert" className="rounded-2xl border bg-white p-4 text-sm">
           {board.ok ? "Orders aren't available right now." : board.error}

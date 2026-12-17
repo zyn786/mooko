@@ -46,7 +46,7 @@ async function TableMenu({ params }: Pick<PageProps<"/o/[code]">, "params">) {
   const r = await requirePublicRestaurant(table.slug)
   const menu = await getPublicMenu(r.id)
   return (
-    <article className="push-in mx-auto min-h-dvh max-w-xl bg-background lg:max-w-5xl sm:min-h-0 sm:overflow-clip sm:rounded-3xl sm:border">
+    <article className="push-in mx-auto min-h-dvh max-w-xl bg-background sm:min-h-0 sm:overflow-clip sm:rounded-3xl sm:border lg:max-w-6xl">
       <Tracker restaurantId={r.id} view="menu_view" />
       <TableOrder
         tag={code.toLowerCase()}
@@ -67,7 +67,11 @@ async function TableMenu({ params }: Pick<PageProps<"/o/[code]">, "params">) {
 
 function OrderSkeleton() {
   return (
-    <div className="mx-auto max-w-xl space-y-4 px-4 py-4 sm:rounded-3xl sm:border lg:max-w-5xl" aria-busy="true" aria-label="Loading menu">
+    <div
+      className="mx-auto max-w-xl space-y-4 px-4 py-4 sm:rounded-3xl sm:border lg:max-w-6xl"
+      aria-busy="true"
+      aria-label="Loading menu"
+    >
       <Skeleton className="h-11 w-full rounded-xl" />
       <Skeleton className="h-6 w-32" />
       {Array.from({ length: 4 }).map((_, i) => (

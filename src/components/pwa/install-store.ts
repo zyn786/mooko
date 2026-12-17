@@ -10,7 +10,11 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>
 }
 
+export type InstallPlatform = "ios" | "android" | "desktop"
+
 export type InstallState = {
+  /** Which install steps fit this device. */
+  platform: InstallPlatform
   /** Browser offered a native install prompt (Android/desktop Chromium). */
   canPrompt: boolean
   /** iPhone/iPad: installation is manual via Share → Add to Home Screen. */
@@ -23,8 +27,20 @@ export type InstallState = {
 const DISMISS_KEY = "mooko-install-dismissed"
 let deferred: BeforeInstallPromptEvent | null = null
 const listeners = new Set<() => void>()
-let snapshot: InstallState = { canPrompt: false, isIOS: false, standalone: false, dismissed: false }
-const SERVER_SNAPSHOT: InstallState = { canPrompt: false, isIOS: false, standalone: true, dismissed: true }
+let snapshot: InstallState = {
+  platform: "android",
+  canPrompt: false,
+  isIOS: false,
+  standalone: false,
+  dismissed: false,
+}
+const SERVER_SNAPSHOT: InstallState = {
+  platform: "android",
+  canPrompt: false,
+  isIOS: false,
+  standalone: true,
+  dismissed: true,
+}
 
 function compute(): InstallState {
   const ua = navigator.userAgent
@@ -38,7 +54,14 @@ function compute(): InstallState {
   } catch {
     // storage blocked
   }
-  return { canPrompt: deferred !== null, isIOS, standalone, dismissed }
+  const platform: InstallPlatform = isIOS ? "ios" : /Android/i.test(ua) ? "android" : "desktop"
+  return {
+    platform,
+    canPrompt: deferred !== null,
+    isIOS,
+    standalone,
+    dismissed,
+  }
 }
 
 function emit() {

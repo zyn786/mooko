@@ -7,6 +7,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   FlameIcon,
+  PlusIcon,
   SearchIcon,
   TimerIcon,
   UsersIcon,
@@ -50,12 +51,15 @@ export function MenuBrowser({
   restaurantName,
   restaurantSlug,
   itemAction,
+  orderCounts,
 }: {
   categories: MenuCategory[]
   restaurantName: string
   restaurantSlug: string
   /** V2 table orders: the item sheet's footer (option picker and "Add"). */
   itemAction?: (item: MenuItem, close: () => void) => ReactNode
+  /** V2 table orders: how many of each item are in the order. Cards then show "+" or the count. */
+  orderCounts?: ReadonlyMap<string, number>
 }) {
   const [query, setQuery] = useState("")
   const [selected, setSelected] = useState<MenuItem | null>(null)
@@ -278,6 +282,7 @@ export function MenuBrowser({
                       tag={offer === null}
                       hidden={searching && !haystack.get(item.id)!.includes(q)}
                       onSelect={setSelected}
+                      inOrder={orderCounts ? (orderCounts.get(item.id) ?? 0) : undefined}
                     />
                   ))}
                 </ul>
@@ -663,12 +668,15 @@ const MenuCard = memo(function MenuCard({
   tag,
   hidden,
   onSelect,
+  inOrder,
 }: {
   item: MenuItem
   eager?: boolean
   tag: boolean
   hidden: boolean
   onSelect: (item: MenuItem) => void
+  /** Table ordering only: this item's count in the order (0 shows a "+"). */
+  inOrder?: number
 }) {
   const meta = itemMeta(item)
   return (
@@ -722,6 +730,18 @@ const MenuCard = memo(function MenuCard({
                 {text}
               </span>
             ))}
+            {inOrder !== undefined && item.isAvailable ? (
+              inOrder > 0 ? (
+                <span className="ml-auto inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-brand-lime px-2 text-xs font-bold text-brand-black tabular-nums">
+                  <span className="sr-only">In your order: </span>
+                  {inOrder}
+                </span>
+              ) : (
+                <span className="ml-auto grid size-7 place-items-center rounded-full bg-brand-black text-white" aria-hidden>
+                  <PlusIcon className="size-4" />
+                </span>
+              )
+            ) : null}
           </span>
         </span>
       </button>

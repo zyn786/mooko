@@ -30,10 +30,10 @@ export default function MePage() {
   if (!isCustomersEnabled()) notFound()
   return (
     <div className="min-h-dvh bg-background">
-      <header className="safe-px mx-auto flex max-w-xl items-center py-4">
+      <header className="safe-px mx-auto flex max-w-xl items-center py-4 lg:max-w-5xl">
         <Logo className="text-[22px]" />
       </header>
-      <main className="safe-px mx-auto max-w-xl space-y-4 pt-2 pb-10">
+      <main className="safe-px mx-auto max-w-xl pt-2 pb-10 lg:max-w-5xl">
         <Suspense fallback={<ProfileSkeleton />}>
           <Profile />
         </Suspense>
@@ -53,75 +53,86 @@ async function Profile() {
   // Per request only (customer cookie): never part of a prerender.
   await connection()
   const customer = await getCurrentCustomer()
-  if (!customer) return <CreateProfileCard />
+  if (!customer) {
+    return (
+      <div className="mx-auto max-w-xl">
+        <CreateProfileCard />
+      </div>
+    )
+  }
 
   const reached = STAGE_ORDER.indexOf(customer.stage)
   const whatsappReady = isWhatsAppConfigured()
   const wallet = isLoyaltyEnabled() ? await getWallet(customer.id) : null
 
+  // Phones and tablets: one column. Desktop: progress and cards left, details and settings right.
   return (
-    <>
-      <section className="space-y-4 rounded-2xl border bg-white p-6">
-        <h1 className="font-heading text-2xl font-bold tracking-tight">
-          {customer.name ? `Hi, ${customer.name}` : "Your profile"}
-        </h1>
-        <ol className="space-y-2" aria-label="Profile progress">
-          {STAGE_ORDER.map((stage, i) => {
-            const done = i <= reached
-            return (
-              <li key={stage} className="flex items-center gap-3 text-sm">
-                <span
-                  className={
-                    done
-                      ? "grid size-6 shrink-0 place-items-center rounded-full bg-brand-lime text-brand-black"
-                      : "grid size-6 shrink-0 place-items-center rounded-full border border-input"
-                  }
-                >
-                  {done ? <CheckIcon className="size-4" aria-hidden /> : null}
-                </span>
-                <span className={done ? "font-medium" : "text-muted-foreground"}>
-                  {STAGE_LABELS[stage]}
-                  <span className="sr-only">{done ? " (done)" : " (not yet)"}</span>
-                </span>
-              </li>
-            )
-          })}
-        </ol>
-      </section>
-
-      {wallet?.length ? <WalletList cards={wallet} /> : null}
-
-      <section className="space-y-4 rounded-2xl border bg-white p-6">
-        <h2 className="font-heading text-lg font-semibold tracking-tight">Your details</h2>
-        <ProfileForm
-          name={customer.name}
-          email={customer.email}
-          birthMonth={customer.birthMonth}
-          birthDay={customer.birthDay}
-        />
-      </section>
-
-      {whatsappReady || customer.whatsapp ? (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div className="space-y-4">
         <section className="space-y-4 rounded-2xl border bg-white p-6">
-          <h2 className="font-heading text-lg font-semibold tracking-tight">WhatsApp number</h2>
-          <WhatsAppVerify whatsapp={customer.whatsapp ? formatWhatsapp(customer.whatsapp) : null} />
+          <h1 className="font-heading text-2xl font-bold tracking-tight">
+            {customer.name ? `Hi, ${customer.name}` : "Your profile"}
+          </h1>
+          <ol className="space-y-2" aria-label="Profile progress">
+            {STAGE_ORDER.map((stage, i) => {
+              const done = i <= reached
+              return (
+                <li key={stage} className="flex items-center gap-3 text-sm">
+                  <span
+                    className={
+                      done
+                        ? "grid size-6 shrink-0 place-items-center rounded-full bg-brand-lime text-brand-black"
+                        : "grid size-6 shrink-0 place-items-center rounded-full border border-input"
+                    }
+                  >
+                    {done ? <CheckIcon className="size-4" aria-hidden /> : null}
+                  </span>
+                  <span className={done ? "font-medium" : "text-muted-foreground"}>
+                    {STAGE_LABELS[stage]}
+                    <span className="sr-only">{done ? " (done)" : " (not yet)"}</span>
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
         </section>
-      ) : null}
 
-      <section className="space-y-3 rounded-2xl border bg-white p-6">
-        <h2 className="font-heading text-lg font-semibold tracking-tight">Delete profile</h2>
-        <p className="text-sm text-muted-foreground">
-          Erases everything above on every browser you used. Restaurants never see your profile.
-        </p>
-        <DeleteProfileButton />
-      </section>
-    </>
+        {wallet?.length ? <WalletList cards={wallet} /> : null}
+      </div>
+
+      <div className="space-y-4">
+        <section className="space-y-4 rounded-2xl border bg-white p-6">
+          <h2 className="font-heading text-lg font-semibold tracking-tight">Your details</h2>
+          <ProfileForm
+            name={customer.name}
+            email={customer.email}
+            birthMonth={customer.birthMonth}
+            birthDay={customer.birthDay}
+          />
+        </section>
+
+        {whatsappReady || customer.whatsapp ? (
+          <section className="space-y-4 rounded-2xl border bg-white p-6">
+            <h2 className="font-heading text-lg font-semibold tracking-tight">WhatsApp number</h2>
+            <WhatsAppVerify whatsapp={customer.whatsapp ? formatWhatsapp(customer.whatsapp) : null} />
+          </section>
+        ) : null}
+
+        <section className="space-y-3 rounded-2xl border bg-white p-6">
+          <h2 className="font-heading text-lg font-semibold tracking-tight">Delete profile</h2>
+          <p className="text-sm text-muted-foreground">
+            Erases everything above on every browser you used. Restaurants never see your profile.
+          </p>
+          <DeleteProfileButton />
+        </section>
+      </div>
+    </div>
   )
 }
 
 function ProfileSkeleton() {
   return (
-    <div className="space-y-4" aria-hidden>
+    <div className="grid gap-4 lg:grid-cols-2" aria-hidden>
       <Skeleton className="h-48 rounded-2xl" />
       <Skeleton className="h-72 rounded-2xl" />
     </div>

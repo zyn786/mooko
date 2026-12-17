@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState, useTransition } from "react"
+import { useId, useMemo, useState, useTransition, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { Loader2Icon, MinusIcon, PlusIcon, ShoppingBagIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
@@ -88,29 +88,64 @@ export function TableOrder({
     })
   }
 
-  return (
-    <div className={cn(count > 0 && "pb-24")}>
-      <p className="mx-4 mt-3 flex min-h-11 items-center justify-center rounded-xl bg-brand-lime px-4 text-center text-sm font-semibold text-brand-black">
-        Ordering for {tableLabel} · pay at the counter
-      </p>
-      <MenuBrowser
-        categories={categories}
-        restaurantName={restaurantName}
-        restaurantSlug={restaurantSlug}
-        itemAction={(item, close) => (
-          <AddToOrder
-            item={item}
-            onAdd={(line) => {
-              setCart((c) => addToCart(c, line))
-              toast.success(`Added ${item.name}.`)
-              close()
-            }}
-          />
-        )}
-      />
+  const orderCounts = new Map<string, number>()
+  for (const { line } of lines) orderCounts.set(line.menuItemId, (orderCounts.get(line.menuItemId) ?? 0) + line.qty)
 
+  const about = `${tableLabel} · ${restaurantName}. Staff confirm it, and you pay at the counter.`
+  const panel = (title: ReactNode, description: ReactNode) => (
+    <CartPanel
+      title={title}
+      description={description}
+      lines={lines}
+      currency={currency}
+      total={total}
+      note={note}
+      onNote={setNote}
+      onQty={(index, qty) => setCart((c) => setQty(c, index, qty))}
+      pending={pending}
+      onPlace={place}
+    />
+  )
+
+  return (
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className={cn("min-w-0", count > 0 && "max-lg:pb-24")}>
+        <p className="mx-4 mt-3 flex min-h-11 items-center justify-center rounded-xl bg-brand-lime px-4 text-center text-sm font-semibold text-brand-black">
+          Ordering for {tableLabel} · pay at the counter
+        </p>
+        <MenuBrowser
+          categories={categories}
+          restaurantName={restaurantName}
+          restaurantSlug={restaurantSlug}
+          orderCounts={orderCounts}
+          itemAction={(item, close) => (
+            <AddToOrder
+              item={item}
+              onAdd={(line) => {
+                setCart((c) => addToCart(c, line))
+                toast.success(`Added ${item.name}.`)
+                close()
+              }}
+            />
+          )}
+        />
+      </div>
+
+      {/* Desktop: the order stays open beside the menu. */}
+      <aside aria-labelledby="order-panel-title" className="hidden border-l bg-white lg:block">
+        <div className="sticky top-0 flex max-h-dvh flex-col">
+          {panel(
+            <h2 id="order-panel-title" className="font-heading text-xl font-bold">
+              Your order
+            </h2>,
+            <p className="mt-1 text-sm text-muted-foreground">{about}</p>,
+          )}
+        </div>
+      </aside>
+
+      {/* Phones and tablets: a bar at the bottom opens the order. */}
       {count > 0 ? (
-        <div className="safe-px fixed inset-x-0 bottom-0 z-40 border-t bg-white pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="safe-px fixed inset-x-0 bottom-0 z-40 border-t bg-white pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
           <Button className="mx-auto flex h-12 w-full max-w-xl justify-between rounded-xl px-5" onClick={() => setOpen(true)}>
             <span className="flex items-center gap-2">
               <ShoppingBagIcon aria-hidden /> View order · {count} {count === 1 ? "item" : "items"}
@@ -122,64 +157,106 @@ export function TableOrder({
 
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="bottom" className="mx-auto flex max-h-[92dvh] max-w-xl flex-col overflow-hidden rounded-t-3xl">
-          <div className="px-5 pt-5 sm:px-6">
-            <SheetTitle className="font-heading text-xl font-bold">Your order</SheetTitle>
-            <SheetDescription>
-              {tableLabel} · {restaurantName}. Staff confirm it, and you pay at the counter.
-            </SheetDescription>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3 sm:px-6">
-            {lines.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">Your order is empty.</p>
-            ) : (
-              <ul className="divide-y">
-                {lines.map(({ line, item, price, index }) => (
-                  <li key={`${line.menuItemId}:${line.variant}:${line.note}`} className="flex items-start gap-3 py-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium break-words">
-                        {item.name}
-                        {line.variant ? <span className="text-muted-foreground"> · {line.variant}</span> : null}
-                      </p>
-                      {line.note ? <p className="text-sm break-words text-muted-foreground">“{line.note}”</p> : null}
-                      <p className="text-sm tabular-nums text-muted-foreground">{formatMoney(price * line.qty, currency)}</p>
-                    </div>
-                    <Stepper
-                      value={line.qty}
-                      label={item.name}
-                      onChange={(qty) => setCart((c) => setQty(c, index, qty))}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-            <label className="mt-3 block text-sm font-medium" htmlFor="order-note">
-              Note for the staff <span className="font-normal text-muted-foreground">(optional)</span>
-            </label>
-            <textarea
-              id="order-note"
-              value={note}
-              maxLength={NOTE_MAX}
-              onChange={(e) => setNote(e.target.value)}
-              rows={2}
-              className="mt-1.5 w-full rounded-xl border bg-white px-3 py-2 text-base outline-none focus:border-brand-black focus:ring-2 focus:ring-ring/30"
-              placeholder="E.g. bring the chai first"
-            />
-          </div>
-          <div className="shrink-0 border-t bg-white px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6">
-            <Button className="h-12 w-full justify-between rounded-xl px-5" disabled={pending || lines.length === 0} onClick={place}>
-              <span className="flex items-center gap-2">
-                {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
-                Place order
-              </span>
-              <span className="tabular-nums">{formatMoney(total, currency)}</span>
-            </Button>
-          </div>
+          {panel(
+            <SheetTitle className="font-heading text-xl font-bold">Your order</SheetTitle>,
+            <SheetDescription className="mt-1">{about}</SheetDescription>,
+          )}
         </SheetContent>
       </Sheet>
     </div>
   )
 }
 
+type Line = { line: CartLine; item: MenuItem; price: number; index: number }
+
+/** The order: lines with quantity steppers, a note, and "Place order". Used in the sheet and the desktop panel. */
+function CartPanel({
+  title,
+  description,
+  lines,
+  currency,
+  total,
+  note,
+  onNote,
+  onQty,
+  pending,
+  onPlace,
+}: {
+  title: ReactNode
+  description: ReactNode
+  lines: Line[]
+  currency: string
+  total: number
+  note: string
+  onNote: (note: string) => void
+  onQty: (index: number, qty: number) => void
+  pending: boolean
+  onPlace: () => void
+}) {
+  const noteId = useId()
+  return (
+    <>
+      <div className="px-5 pt-5 sm:px-6">
+        {title}
+        {description}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3 sm:px-6">
+        {lines.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 py-10 text-center">
+            <span className="grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground" aria-hidden>
+              <ShoppingBagIcon className="size-5" />
+            </span>
+            <p className="font-medium">Your order is empty</p>
+            <p className="max-w-56 text-sm text-muted-foreground">Tap a dish to add it.</p>
+          </div>
+        ) : (
+          <>
+            <ul className="divide-y">
+              {lines.map(({ line, item, price, index }) => (
+                <li key={`${line.menuItemId}:${line.variant}:${line.note}`} className="flex items-start gap-3 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium break-words">
+                      {item.name}
+                      {line.variant ? <span className="text-muted-foreground"> · {line.variant}</span> : null}
+                    </p>
+                    {line.note ? <p className="text-sm break-words text-muted-foreground">“{line.note}”</p> : null}
+                    <p className="text-sm tabular-nums text-muted-foreground">{formatMoney(price * line.qty, currency)}</p>
+                  </div>
+                  <Stepper value={line.qty} label={item.name} onChange={(qty) => onQty(index, qty)} />
+                </li>
+              ))}
+            </ul>
+            <label className="mt-3 block text-sm font-medium" htmlFor={noteId}>
+              Note for the staff <span className="font-normal text-muted-foreground">(optional)</span>
+            </label>
+            <textarea
+              id={noteId}
+              value={note}
+              maxLength={NOTE_MAX}
+              onChange={(e) => onNote(e.target.value)}
+              rows={2}
+              className="mt-1.5 w-full rounded-xl border bg-white px-3 py-2 text-base outline-none focus:border-brand-black focus:ring-2 focus:ring-ring/30"
+              placeholder="E.g. bring the chai first"
+            />
+          </>
+        )}
+      </div>
+      <div className="shrink-0 border-t bg-white px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6">
+        <Button
+          className="h-12 w-full justify-between rounded-xl px-5"
+          disabled={pending || lines.length === 0}
+          onClick={onPlace}
+        >
+          <span className="flex items-center gap-2">
+            {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
+            Place order
+          </span>
+          <span className="tabular-nums">{formatMoney(total, currency)}</span>
+        </Button>
+      </div>
+    </>
+  )
+}
 function AddToOrder({ item, onAdd }: { item: MenuItem; onAdd: (line: CartLine) => void }) {
   const [variant, setVariant] = useState<string | null>(item.variants[0]?.label ?? null)
   const [qty, setQtyState] = useState(1)

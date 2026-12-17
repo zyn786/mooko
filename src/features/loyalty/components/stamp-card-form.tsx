@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { Loader2Icon, MinusIcon, PlusIcon } from "lucide-react"
+import { ChevronDownIcon, Loader2Icon, MinusIcon, PlusIcon, SlidersHorizontalIcon } from "lucide-react"
 import { toast } from "sonner"
 import { describedBy, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
@@ -169,7 +169,22 @@ export function StampCardForm({
         </FormField>
 
         <details className="group rounded-2xl border bg-white">
-          <summary className="flex min-h-12 cursor-pointer items-center px-4 font-medium">Rules</summary>
+          <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 hover:bg-muted/40 [&::-webkit-details-marker]:hidden">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted" aria-hidden>
+              <SlidersHorizontalIcon className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Rules</span>
+              <span className="block text-sm text-muted-foreground">
+                {v.cooldownHours === 0 ? "No wait between stamps" : `${v.cooldownHours} h between stamps`} · up to {v.dailyCap} a
+                day · rewards last {v.rewardValidDays} {v.rewardValidDays === 1 ? "day" : "days"}
+              </span>
+            </span>
+            <ChevronDownIcon
+              className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+              aria-hidden
+            />
+          </summary>
           <div className="space-y-4 border-t p-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField id="lp-cooldown" label="Time between stamps" hint="Stops a second stamp for the same visit">
@@ -247,7 +262,11 @@ export function StampCardForm({
                           onCheckedChange={(c) =>
                             set(
                               "branchIds",
-                              c ? [...v.branchIds, b.id] : v.branchIds.filter((id) => id !== b.id).length ? v.branchIds.filter((id) => id !== b.id) : [],
+                              c
+                                ? [...v.branchIds, b.id]
+                                : v.branchIds.filter((id) => id !== b.id).length
+                                  ? v.branchIds.filter((id) => id !== b.id)
+                                  : [],
                             )
                           }
                         />
@@ -292,8 +311,8 @@ export function StampCardForm({
             <StampDots stamps={Math.min(2, v.stampsRequired - 1)} total={v.stampsRequired} />
           </div>
           <p className="text-sm text-white/70">
-            One stamp per {v.template === "buy_x" ? (unit === "visits" ? "item" : unit.replace(/s$/, "")) : "visit"}, added
-            by staff at the counter.
+            One stamp per {v.template === "buy_x" ? (unit === "visits" ? "item" : unit.replace(/s$/, "")) : "visit"}, added by
+            staff at the counter.
           </p>
         </div>
       </aside>

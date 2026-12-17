@@ -25,13 +25,13 @@ export default function CardPage({ params }: PageProps<"/me/card/[slug]">) {
   if (!isLoyaltyEnabled()) notFound()
   return (
     <div className="min-h-dvh bg-background">
-      <header className="safe-px mx-auto flex max-w-xl items-center justify-between gap-3 py-4">
+      <header className="safe-px mx-auto flex max-w-xl items-center justify-between gap-3 py-4 md:max-w-4xl">
         <Logo className="text-[22px]" />
         <Link href="/me" className="pressable inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground">
           My profile
         </Link>
       </header>
-      <main className="safe-px mx-auto max-w-xl space-y-4 pt-2 pb-10">
+      <main className="safe-px mx-auto max-w-xl space-y-4 pt-2 pb-10 md:max-w-4xl">
         <Suspense fallback={<CardSkeleton />}>
           <Card params={params} />
         </Suspense>
@@ -70,20 +70,20 @@ async function Card({ params }: Pick<PageProps<"/me/card/[slug]">, "params">) {
   if (!view?.card) {
     if (!offer) {
       return (
-        <>
+        <div className="max-w-xl space-y-4">
           {back}
           <section className="space-y-2 rounded-2xl border bg-white p-6">
             <h1 className="font-heading text-2xl font-bold tracking-tight">No loyalty card right now</h1>
             <p className="text-sm text-muted-foreground">{r.name} isn&apos;t running a stamp card at the moment.</p>
           </section>
-        </>
+        </div>
       )
     }
     return (
-      <>
+      <div className="max-w-xl space-y-4">
         {back}
         <JoinCard name={r.name} slug={r.slug} offer={offer} hasProfile={!!customer} />
-      </>
+      </div>
     )
   }
 
@@ -99,83 +99,91 @@ async function Card({ params }: Pick<PageProps<"/me/card/[slug]">, "params">) {
   // V2 (M9): offers by email, off until the guest turns them on.
   const emailOffers = customer && isBroadcastsEnabled() ? await customerHasConsent(customer.id, "email_marketing", r.id) : null
 
+  // Phones: one column. From 768px: the card and rewards left, the counter code and settings right.
   return (
     <>
       {back}
-      <section className="space-y-4 rounded-3xl bg-brand-black p-5 text-white">
-        <div>
-          <p className="text-xs font-semibold text-white/70">{r.name}</p>
-          <h1 className="font-heading text-xl font-bold tracking-tight break-words">
-            {offer ? offerHeadline(offer) : "Loyalty card"}
-          </h1>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start md:gap-6">
+        <div className="space-y-4">
+          <section className="space-y-4 rounded-3xl bg-brand-black p-5 text-white sm:p-6">
+            <div>
+              <p className="text-xs font-semibold text-white/70">{r.name}</p>
+              <h1 className="font-heading text-xl font-bold tracking-tight break-words">
+                {offer ? offerHeadline(offer) : "Loyalty card"}
+              </h1>
+            </div>
+            {offer ? (
+              <div className="rounded-2xl bg-white p-4 text-brand-black">
+                <StampDots stamps={card.stamps} total={required} />
+                <p className="mt-3 text-sm">
+                  <span className="font-semibold">{card.stamps}</span> of {required} stamps
+                  {card.completedCount > 0 ? (
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {card.completedCount} card{card.completedCount === 1 ? "" : "s"} filled
+                    </span>
+                  ) : null}
+                </p>
+              </div>
+            ) : null}
+            {paused ? (
+              <p className="text-sm text-white/80">{r.name} has paused its stamp card. You keep your stamps and rewards.</p>
+            ) : null}
+          </section>
+
+          {view.rewards.length ? (
+            <section aria-labelledby="rewards" className="space-y-3 rounded-2xl border bg-white p-5">
+              <h2 id="rewards" className="font-heading text-lg font-semibold tracking-tight">
+                Your rewards
+              </h2>
+              <ul className="space-y-2">
+                {view.rewards.map((w) => (
+                  <li key={w.id} className="flex items-center gap-3 rounded-xl bg-muted p-3">
+                    <GiftIcon className="size-5 shrink-0" aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium break-words">{w.label}</span>
+                      <span className="block text-xs text-muted-foreground">Use by {dateLabel(w.redeemBy)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {!view.verified ? (
+                <p className="flex gap-2 text-sm">
+                  <MessageCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <span>
+                    To use a reward, first{" "}
+                    <Link href="/me" className="font-medium underline underline-offset-4">
+                      confirm your WhatsApp number
+                    </Link>
+                    .
+                  </span>
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">Show the code below at the counter to use a reward.</p>
+              )}
+            </section>
+          ) : null}
         </div>
-        {offer ? (
-          <div className="rounded-2xl bg-white p-4 text-brand-black">
-            <StampDots stamps={card.stamps} total={required} />
-            <p className="mt-3 text-sm">
-              <span className="font-semibold">{card.stamps}</span> of {required} stamps
-              {card.completedCount > 0 ? (
-                <span className="text-muted-foreground"> · {card.completedCount} card{card.completedCount === 1 ? "" : "s"} filled</span>
-              ) : null}
+
+        <div className="space-y-4">
+          <section aria-labelledby="show-code" className="space-y-3 rounded-2xl border bg-white p-5">
+            <h2 id="show-code" className="font-heading text-lg font-semibold tracking-tight">
+              At the counter
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Show this to staff after you order. They add your stamp. The code changes every few minutes.
             </p>
-          </div>
-        ) : null}
-        {paused ? (
-          <p className="text-sm text-white/80">
-            {r.name} has paused its stamp card. You keep your stamps and rewards.
-          </p>
-        ) : null}
-      </section>
+            <LiveCode slug={r.slug} />
+          </section>
 
-      {view.rewards.length ? (
-        <section aria-labelledby="rewards" className="space-y-3 rounded-2xl border bg-white p-5">
-          <h2 id="rewards" className="font-heading text-lg font-semibold tracking-tight">
-            Your rewards
-          </h2>
-          <ul className="space-y-2">
-            {view.rewards.map((w) => (
-              <li key={w.id} className="flex items-center gap-3 rounded-xl bg-muted p-3">
-                <GiftIcon className="size-5 shrink-0" aria-hidden />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium break-words">{w.label}</span>
-                  <span className="block text-xs text-muted-foreground">Use by {dateLabel(w.redeemBy)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          {!view.verified ? (
-            <p className="flex gap-2 text-sm">
-              <MessageCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-              <span>
-                To use a reward, first{" "}
-                <Link href="/me" className="font-medium underline underline-offset-4">
-                  confirm your WhatsApp number
-                </Link>
-                .
-              </span>
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground">Show the code below at the counter to use a reward.</p>
-          )}
-        </section>
-      ) : null}
-
-      <section aria-labelledby="show-code" className="space-y-3 rounded-2xl border bg-white p-5">
-        <h2 id="show-code" className="font-heading text-lg font-semibold tracking-tight">
-          At the counter
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Show this to staff after you order. They add your stamp. The code changes every few minutes.
-        </p>
-        <LiveCode slug={r.slug} />
-      </section>
-
-      {pushKey ? (
-        <PushOptIn restaurantId={r.id} restaurantName={r.name} publicKey={pushKey} hasDevice={hasDevice} offers={offers} />
-      ) : null}
-      {customer && emailOffers !== null ? (
-        <EmailOffers restaurantId={r.id} restaurantName={r.name} hasEmail={!!customer.email} on={emailOffers} />
-      ) : null}
+          {pushKey ? (
+            <PushOptIn restaurantId={r.id} restaurantName={r.name} publicKey={pushKey} hasDevice={hasDevice} offers={offers} />
+          ) : null}
+          {customer && emailOffers !== null ? (
+            <EmailOffers restaurantId={r.id} restaurantName={r.name} hasEmail={!!customer.email} on={emailOffers} />
+          ) : null}
+        </div>
+      </div>
     </>
   )
 }
@@ -211,7 +219,7 @@ function JoinCard({ name, slug, offer, hasProfile }: { name: string; slug: strin
 
 function CardSkeleton() {
   return (
-    <div className="space-y-4" aria-hidden>
+    <div className="grid gap-4 md:grid-cols-2" aria-hidden>
       <Skeleton className="h-48 rounded-3xl" />
       <Skeleton className="h-80 rounded-2xl" />
     </div>

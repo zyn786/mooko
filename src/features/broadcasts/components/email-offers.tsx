@@ -37,10 +37,10 @@ export function EmailOffers({
         Offers by email
       </h2>
       {hasEmail ? (
-        <div className="flex items-center justify-between gap-4 rounded-xl bg-muted p-3">
-          <Label htmlFor="email-offers-switch" className="min-w-0 flex-1 text-sm leading-snug font-normal">
-            Offers and news from {restaurantName} by email
-            <span className="block text-xs text-muted-foreground">At most 2 a week. Unsubscribe with one tap.</span>
+        <div className="flex items-center justify-between gap-4 rounded-xl bg-muted p-3 sm:p-4">
+          <Label htmlFor="email-offers-switch" className="block min-w-0 flex-1 text-sm leading-snug font-normal">
+            <span className="block font-medium break-words">Offers and news from {restaurantName}</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">At most 2 emails a week. Unsubscribe with one tap.</span>
           </Label>
           <Switch id="email-offers-switch" checked={on} disabled={pending} onCheckedChange={set} />
         </div>

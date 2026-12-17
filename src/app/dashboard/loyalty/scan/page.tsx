@@ -47,7 +47,7 @@ async function Content() {
     )
   }
   return (
-    <div className="max-w-md">
+    <div className="mx-auto max-w-md rounded-3xl border bg-white p-4 sm:p-6">
       <CounterLoyalty branches={branches.map((b) => ({ id: b.id, name: b.name }))} />
     </div>
   )

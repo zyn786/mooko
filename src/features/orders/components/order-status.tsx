@@ -1,7 +1,16 @@
 "use client"
 
 import { useEffect, useState, useTransition } from "react"
-import { CheckIcon, Loader2Icon } from "lucide-react"
+import {
+  CheckIcon,
+  ChefHatIcon,
+  CircleCheckIcon,
+  Loader2Icon,
+  SendIcon,
+  UtensilsIcon,
+  XIcon,
+  type LucideIcon,
+} from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
@@ -16,6 +25,15 @@ const STEPS: { status: OrderStatus; label: string }[] = [
   { status: "served", label: "Served" },
   { status: "paid", label: "Paid" },
 ]
+
+const STATUS_ICON: Record<OrderStatus, LucideIcon> = {
+  new: SendIcon,
+  preparing: ChefHatIcon,
+  served: UtensilsIcon,
+  paid: CircleCheckIcon,
+  cancelled: XIcon,
+  voided: XIcon,
+}
 
 /** The guest's order, refreshed every few seconds while it is open. */
 export function OrderStatusView({ initial }: { initial: GuestOrder }) {
@@ -42,19 +60,40 @@ export function OrderStatusView({ initial }: { initial: GuestOrder }) {
 
   const reached = STEPS.findIndex((s) => s.status === order.status)
   const ended = order.status === "cancelled" || order.status === "voided"
+  const StatusIcon = STATUS_ICON[order.status]
 
   return (
-    <section aria-labelledby="order-title" className="space-y-5 rounded-2xl border bg-white p-5">
-      <div>
-        <p className="text-sm text-muted-foreground">
-          {order.restaurantName} · {order.table}
-        </p>
-        <h1 id="order-title" className="font-heading text-2xl font-bold tracking-tight">
-          Order #{order.ticket}
-        </h1>
-        <p role="status" aria-live="polite" className={cn("mt-2 font-medium", ended && "text-destructive")}>
-          {GUEST_STATUS[order.status]}
-        </p>
+    <section aria-labelledby="order-title" className="space-y-5 rounded-2xl border bg-white p-5 sm:p-6">
+      <div className="flex items-start gap-4">
+        <span
+          className={cn(
+            "grid size-14 shrink-0 place-items-center rounded-2xl",
+            ended
+              ? "bg-destructive/10 text-destructive"
+              : order.status === "paid"
+                ? "bg-brand-lime text-brand-black"
+                : "bg-brand-black text-brand-lime",
+          )}
+          aria-hidden
+        >
+          <StatusIcon className="size-7" />
+        </span>
+        <div className="min-w-0">
+          <h1 id="order-title" className="text-sm text-muted-foreground">
+            Order #{order.ticket} · {order.table}
+          </h1>
+          <p
+            role="status"
+            aria-live="polite"
+            className={cn(
+              "mt-0.5 font-heading text-xl leading-tight font-bold tracking-tight sm:text-2xl",
+              ended && "text-destructive",
+            )}
+          >
+            {GUEST_STATUS[order.status]}
+          </p>
+          <p className="mt-1 truncate text-sm text-muted-foreground">{order.restaurantName}</p>
+        </div>
       </div>
 
       {!ended ? (

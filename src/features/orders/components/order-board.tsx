@@ -1,20 +1,13 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react"
+import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react"
 import { BellRingIcon, ClockIcon, Loader2Icon, Volume2Icon, VolumeXIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { LiveBoard, OrderView } from "@/lib/engines/order"
-import { POLL_MS, STATUS_LABEL, waitedSeconds, type OrderStatus } from "@/lib/engines/order/core"
+import { POLL_MS, STATUS_LABEL, waitLabel, waitedSeconds, type OrderStatus } from "@/lib/engines/order/core"
 import { formatMoney } from "@/lib/money"
 import { advanceOrderAction, liveOrdersAction, voidOrderAction } from "../actions"
 import { useStoredString } from "./browser-store"
@@ -58,11 +51,14 @@ export function OrderBoard({
   restaurantId,
   branchId,
   initial,
+  actions,
 }: {
   restaurantId: string
   /** null on the counter: the PIN session's device decides the branch. */
   branchId: string | null
   initial: LiveBoard
+  /** Page buttons shown in the board's toolbar, next to the sound switch (one row). */
+  actions?: ReactNode
 }) {
   const [board, setBoard] = useState(initial)
   const [now, setNow] = useState(() => new Date(initial.now))
@@ -134,30 +130,38 @@ export function OrderBoard({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-          <div className="flex gap-1.5">
+        <dl className="flex flex-wrap gap-2 text-sm">
+          <div className="flex min-h-11 items-center gap-1.5 rounded-full border bg-white px-4">
             <dt className="text-muted-foreground">Today</dt>
             <dd className="font-semibold tabular-nums">
               {board.today.placed} {board.today.placed === 1 ? "order" : "orders"}
             </dd>
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex min-h-11 items-center gap-1.5 rounded-full border bg-white px-4">
             <dt className="text-muted-foreground">Paid</dt>
             <dd className="font-semibold tabular-nums">
-              {board.today.paid} · {formatMoney(board.today.paidMinor, board.open[0]?.currency ?? board.closed[0]?.currency ?? "PKR")}
+              {board.today.paid} ·{" "}
+              {formatMoney(board.today.paidMinor, board.open[0]?.currency ?? board.closed[0]?.currency ?? "PKR")}
             </dd>
           </div>
         </dl>
-        <Button variant="outline" className="h-11 bg-white" onClick={toggleSound} aria-pressed={sound}>
-          {sound ? <Volume2Icon aria-hidden /> : <VolumeXIcon aria-hidden />}
-          {sound ? "Sound on" : "Sound off"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {actions}
+          <Button variant="outline" className="h-11 bg-white" onClick={toggleSound} aria-pressed={sound}>
+            {sound ? <Volume2Icon aria-hidden /> : <VolumeXIcon aria-hidden />}
+            {sound ? "Sound on" : "Sound off"}
+          </Button>
+        </div>
       </div>
 
       {lateCount ? (
-        <p role="alert" className="flex items-center gap-2 rounded-xl bg-brand-lime px-4 py-3 text-sm font-semibold text-brand-black">
+        <p
+          role="alert"
+          className="flex items-center gap-2 rounded-xl bg-brand-lime px-4 py-3 text-sm font-semibold text-brand-black"
+        >
           <BellRingIcon className="size-4 shrink-0" aria-hidden />
-          {lateCount === 1 ? "1 new order is waiting" : `${lateCount} new orders are waiting`} over {Math.round(lateAfter / 60)} minutes.
+          {lateCount === 1 ? "1 new order is waiting" : `${lateCount} new orders are waiting`} over {Math.round(lateAfter / 60)}{" "}
+          minutes.
         </p>
       ) : null}
 
@@ -179,16 +183,25 @@ export function OrderBoard({
                   <article
                     key={o.id}
                     aria-label={`Order ${o.ticket}, ${o.table}`}
-                    className={cn("space-y-3 rounded-2xl border bg-white p-4", late && "border-brand-black ring-2 ring-brand-lime")}
+                    className={cn(
+                      "space-y-3 rounded-2xl border bg-white p-4",
+                      late && "border-brand-black ring-2 ring-brand-lime",
+                    )}
                   >
                     <header className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="font-heading text-lg font-bold">#{o.ticket}</p>
                         <p className="truncate text-sm font-medium">{o.table}</p>
                       </div>
-                      <span className={cn("flex shrink-0 items-center gap-1 text-sm tabular-nums", late ? "font-semibold" : "text-muted-foreground")}>
+                      <span
+                        className={cn(
+                          "flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-sm tabular-nums",
+                          late ? "bg-brand-lime font-semibold text-brand-black" : "text-muted-foreground",
+                        )}
+                        title="Time since the order was placed"
+                      >
                         <ClockIcon className="size-3.5" aria-hidden />
-                        {Math.floor(waited / 60)}:{String(waited % 60).padStart(2, "0")}
+                        {waitLabel(waited)}
                       </span>
                     </header>
                     <ul className="space-y-1 text-sm">
@@ -213,7 +226,12 @@ export function OrderBoard({
                         </Button>
                       ) : null}
                       {o.status !== "served" ? (
-                        <Button variant="outline" className="h-11 bg-white" disabled={busy === o.id} onClick={() => setCancelFor(o)}>
+                        <Button
+                          variant="outline"
+                          className="h-11 bg-white"
+                          disabled={busy === o.id}
+                          onClick={() => setCancelFor(o)}
+                        >
                           Cancel
                         </Button>
                       ) : null}
@@ -333,7 +351,9 @@ function ReasonDialog({
           <Button
             className="h-11"
             disabled={!valid || pending || !order}
-            onClick={() => startTransition(() => (order ? onConfirm(order, reason.trim()).then(() => setReason("")) : Promise.resolve()))}
+            onClick={() =>
+              startTransition(() => (order ? onConfirm(order, reason.trim()).then(() => setReason("")) : Promise.resolve()))
+            }
           >
             {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
             {confirm}

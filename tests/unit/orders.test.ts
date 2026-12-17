@@ -85,6 +85,15 @@ describe("order rules (core)", () => {
     expect(core.canMove("paid", "voided")).toBe(false)
     expect(core.waitedSeconds("2026-12-17T10:00:00Z", new Date("2026-12-17T10:02:05Z"))).toBe(125)
     expect(core.waitedSeconds("2026-12-17T10:00:10Z", new Date("2026-12-17T10:00:00Z"))).toBe(0)
+    expect([0, 59, 60, 125, 3599, 3600, 3900].map(core.waitLabel)).toEqual([
+      "Just now",
+      "Just now",
+      "1 min",
+      "2 min",
+      "59 min",
+      "1 h 00 min",
+      "1 h 05 min",
+    ])
   })
 })
 
@@ -95,7 +104,10 @@ describe("placing an order", () => {
     getCurrentCustomer.mockResolvedValue(null)
     createCustomerProfile.mockResolvedValue({ ok: true, data: { id: C } })
     adminRpc.mockResolvedValueOnce({ data: { order_id: O, repeat: false }, error: null })
-    expect(await engine.placeOrder({ tag: "ABCDEFGHJK", clientKey: KEY, items, note: "  " })).toEqual({ ok: true, data: { orderId: O } })
+    expect(await engine.placeOrder({ tag: "ABCDEFGHJK", clientKey: KEY, items, note: "  " })).toEqual({
+      ok: true,
+      data: { orderId: O },
+    })
     expect(createCustomerProfile).toHaveBeenCalledOnce()
     expect(adminRpc).toHaveBeenCalledWith("order_place", {
       p_tag: "abcdefghjk",
@@ -134,7 +146,9 @@ describe("placing an order", () => {
 
   it("rejects bad input and a bad tag in the action, and is off with the flag", async () => {
     expect(await actions.placeOrderAction({ tag: "short", clientKey: KEY, note: null, items })).toMatchObject({ ok: false })
-    expect(await actions.placeOrderAction({ tag: "abcdefghjk", clientKey: KEY, note: null, items: [] })).toMatchObject({ ok: false })
+    expect(await actions.placeOrderAction({ tag: "abcdefghjk", clientKey: KEY, note: null, items: [] })).toMatchObject({
+      ok: false,
+    })
     expect(
       await actions.placeOrderAction({ tag: "abcdefghjk", clientKey: KEY, note: null, items: [{ ...items[0], qty: 21 }] }),
     ).toMatchObject({ ok: false })

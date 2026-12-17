@@ -4,7 +4,6 @@ import { notFound } from "next/navigation"
 import { connection } from "next/server"
 import { Suspense, type ReactNode } from "react"
 import { MonitorSmartphoneIcon } from "lucide-react"
-import { cn } from "cn"
 import { Logo } from "@/components/brand/logo"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EndShiftButton } from "@/features/identity/components/end-shift-button"
@@ -24,6 +23,7 @@ import {
 import { isLoyaltyEnabled } from "@/lib/engines/loyalty"
 import { counterHasPushDevice, getPushPublicKey } from "@/lib/engines/notification"
 import { getLiveOrders, isOrdersEnabled } from "@/lib/engines/order"
+import { CounterTabs, type CounterTab } from "./counter-tabs"
 
 export const metadata: Metadata = { title: "Counter sign-in", robots: { index: false, follow: false } }
 
@@ -62,43 +62,68 @@ async function Counter() {
     const pushKey = orders?.ok ? getPushPublicKey() : null
     const deviceId = pushKey ? await getCounterDeviceId() : null
     const alertsOn = deviceId ? await counterHasPushDevice(deviceId) : false
+
+    const tabs: CounterTab[] = []
+    if (orders?.ok && orders.data) {
+      tabs.push({
+        id: "orders",
+        label: "Orders",
+        panel: (
+          <section aria-labelledby="counter-orders" className="space-y-4">
+            <SectionTitle id="counter-orders">Table orders</SectionTitle>
+            {pushKey && deviceId ? <CounterAlerts publicKey={pushKey} enabled={alertsOn} /> : null}
+            <OrderBoard restaurantId={session.restaurantId} branchId={null} initial={orders.data} />
+          </section>
+        ),
+      })
+    }
+    if (isLoyaltyEnabled()) {
+      tabs.push({
+        id: "loyalty",
+        label: "Loyalty",
+        panel: (
+          <section aria-labelledby="counter-loyalty" className="mx-auto max-w-md space-y-4">
+            <SectionTitle id="counter-loyalty">Scan a guest&apos;s card</SectionTitle>
+            <p className="text-muted-foreground">Add a stamp or hand over a reward.</p>
+            <CounterLoyalty />
+          </section>
+        ),
+      })
+    }
+    tabs.push({
+      id: "menu",
+      label: "Menu",
+      panel: (
+        <section aria-labelledby="counter-menu" className="mx-auto max-w-3xl space-y-4">
+          <SectionTitle id="counter-menu">Menu availability</SectionTitle>
+          <AvailabilityBoard counter categories={menu} />
+        </section>
+      ),
+    })
+
     return (
       <>
         <header className="border-b bg-white">
-          <div className="safe-px mx-auto flex max-w-3xl items-center justify-between gap-3 py-3">
-            <div className="min-w-0">
-              <p className="truncate font-semibold">{session.name}</p>
-              <p className="truncate text-sm text-muted-foreground">
-                {session.restaurantName} · {session.branchName}
-              </p>
+          <div className="safe-px mx-auto flex max-w-6xl items-center justify-between gap-3 py-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span
+                className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-lime font-heading text-base font-bold text-brand-black"
+                aria-hidden
+              >
+                {initials(session.name)}
+              </span>
+              <div className="min-w-0">
+                <h1 className="truncate font-semibold">{session.name}</h1>
+                <p className="truncate text-sm text-muted-foreground">
+                  {session.restaurantName} · {session.branchName}
+                </p>
+              </div>
             </div>
             <EndShiftButton />
           </div>
         </header>
-        <main className={cn("safe-px mx-auto space-y-8 py-6", orders?.ok ? "max-w-6xl" : "max-w-3xl")}>
-          {orders?.ok && orders.data ? (
-            <section aria-labelledby="counter-orders" className="space-y-4">
-              <SectionTitle id="counter-orders" first>
-                Orders
-              </SectionTitle>
-              {pushKey && deviceId ? <CounterAlerts publicKey={pushKey} enabled={alertsOn} /> : null}
-              <OrderBoard restaurantId={session.restaurantId} branchId={null} initial={orders.data} />
-            </section>
-          ) : null}
-          {isLoyaltyEnabled() ? (
-            <section aria-labelledby="counter-loyalty" className="max-w-md space-y-4">
-              <SectionTitle id="counter-loyalty" first={!orders?.ok}>
-                Loyalty card
-              </SectionTitle>
-              <CounterLoyalty />
-            </section>
-          ) : null}
-          <section aria-labelledby="counter-menu" className="space-y-4">
-            <SectionTitle id="counter-menu" first={!orders?.ok && !isLoyaltyEnabled()}>
-              Menu availability
-            </SectionTitle>
-            <AvailabilityBoard counter categories={menu} />
-          </section>
+        <main>
+          {tabs.length > 1 ? <CounterTabs tabs={tabs} /> : <div className="safe-px mx-auto max-w-6xl py-6">{tabs[0].panel}</div>}
         </main>
       </>
     )
@@ -109,7 +134,7 @@ async function Counter() {
 
   return (
     <>
-      <header className="safe-px mx-auto flex max-w-3xl items-center justify-between gap-3 py-4">
+      <header className="safe-px mx-auto flex max-w-5xl items-center justify-between gap-3 py-4">
         <Logo className="text-[22px]" />
         {device ? (
           <p className="min-w-0 truncate text-right text-sm text-muted-foreground">
@@ -117,7 +142,7 @@ async function Counter() {
           </p>
         ) : null}
       </header>
-      <main className="safe-px mx-auto max-w-3xl space-y-4 pt-4 pb-10">
+      <main className="safe-px mx-auto max-w-5xl space-y-4 pt-6 pb-10 sm:pt-12">
         {device ? (
           <>
             {ended ? (
@@ -134,8 +159,8 @@ async function Counter() {
             </span>
             <h1 className="font-heading text-xl font-bold tracking-tight">This device isn&apos;t registered</h1>
             <p className="text-sm text-muted-foreground">
-              Staff sign in here only on a counter device. An owner or manager registers it once: on this device, open
-              Settings → Devices in the dashboard.
+              Staff sign in here only on a counter device. An owner or manager registers it once: on this device, open Settings →
+              Devices in the dashboard.
             </p>
             <Link
               href="/dashboard/settings/devices"
@@ -150,14 +175,18 @@ async function Counter() {
   )
 }
 
-/** The first section on the page carries the h1. */
-function SectionTitle({ id, first, children }: { id: string; first: boolean; children: ReactNode }) {
-  const H = first ? "h1" : "h2"
+/** Panel heading; the staff member's name in the header is the page's h1. */
+function SectionTitle({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <H id={id} className="font-heading text-2xl font-bold tracking-tight">
+    <h2 id={id} className="font-heading text-2xl font-bold tracking-tight">
       {children}
-    </H>
+    </h2>
   )
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/)
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "")).toUpperCase()
 }
 
 function CounterSkeleton() {

@@ -58,7 +58,7 @@ async function TablesContent() {
           .
         </p>
       ) : null}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="space-y-10">
         {overview.branches.map((b) => (
           <BranchTables
             key={b.id}

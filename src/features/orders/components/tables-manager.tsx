@@ -4,6 +4,7 @@ import { useOptimistic, useState, useTransition } from "react"
 import Link from "next/link"
 import { Loader2Icon, MoreHorizontalIcon, PlusIcon, PrinterIcon } from "lucide-react"
 import { toast } from "sonner"
+import { cn } from "cn"
 import { CopyButton } from "@/components/copy-button"
 import {
   AlertDialog,
@@ -60,12 +61,20 @@ export function BranchTables({
     })
   }
 
+  const on = tables.filter((t) => t.active).length
   return (
-    <section aria-labelledby={`branch-${branchId}`} className="space-y-3 rounded-2xl border bg-white p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={`branch-${branchId}`} className="font-heading text-lg font-bold">
-          {branchName}
-        </h2>
+    <section aria-labelledby={`branch-${branchId}`} className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id={`branch-${branchId}`} className="font-heading text-lg font-bold">
+            {branchName}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {tables.length === 0
+              ? "No tables yet"
+              : `${tables.length} ${tables.length === 1 ? "table" : "tables"} · ${on} taking orders`}
+          </p>
+        </div>
         {tables.some((t) => t.active) ? (
           <Button asChild variant="outline" className="h-11 bg-white">
             <Link href={`/dashboard/orders/tables/print?branch=${branchId}`}>
@@ -74,18 +83,9 @@ export function BranchTables({
           </Button>
         ) : null}
       </div>
-      {tables.length ? (
-        <ul className="divide-y border-y">
-          {tables.map((t) => (
-            <TableItem key={t.id} restaurantId={restaurantId} table={t} full={full} />
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-muted-foreground">No tables in this branch yet.</p>
-      )}
-      <form onSubmit={add} className="space-y-1.5" noValidate>
+      <form onSubmit={add} className="space-y-1.5 rounded-2xl border bg-white p-4" noValidate>
         <Label htmlFor={`new-table-${branchId}`}>Add a table</Label>
-        <div className="flex gap-2">
+        <div className="flex max-w-xl gap-2">
           <Input
             id={`new-table-${branchId}`}
             value={label}
@@ -104,6 +104,13 @@ export function BranchTables({
         </div>
         <FormError id={`new-table-${branchId}-error`} message={error} />
       </form>
+      {tables.length ? (
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {tables.map((t) => (
+            <TableItem key={t.id} restaurantId={restaurantId} table={t} full={full} />
+          ))}
+        </ul>
+      ) : null}
     </section>
   )
 }
@@ -127,14 +134,26 @@ function TableItem({ restaurantId, table, full }: { restaurantId: string; table:
   }
 
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2">
+    <li
+      className={cn(
+        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-2xl border bg-white p-4",
+        !active && "bg-muted/40",
+      )}
+    >
       <div className="min-w-0">
-        <p className="truncate font-medium">{table.label}</p>
-        {table.openOrders ? (
-          <p className="text-sm font-medium">
-            {table.openOrders} open {table.openOrders === 1 ? "order" : "orders"}
-          </p>
-        ) : null}
+        <p className="truncate font-heading text-base font-semibold">{table.label}</p>
+        <p className="mt-1 flex flex-wrap gap-1.5 text-xs font-medium">
+          <span
+            className={cn("rounded-full px-2 py-0.5", active ? "bg-brand-black text-white" : "bg-muted text-muted-foreground")}
+          >
+            {active ? "Taking orders" : "Off"}
+          </span>
+          {table.openOrders ? (
+            <span className="rounded-full bg-brand-lime px-2 py-0.5 text-brand-black">
+              {table.openOrders} open {table.openOrders === 1 ? "order" : "orders"}
+            </span>
+          ) : null}
+        </p>
       </div>
       <div className="flex items-center gap-1">
         <Switch
@@ -160,7 +179,7 @@ function TableItem({ restaurantId, table, full }: { restaurantId: string; table:
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <p className="col-span-2 flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+      <p className="col-span-2 -mb-2 flex min-w-0 items-center gap-1 border-t pt-1 text-sm text-muted-foreground">
         <span className="truncate font-mono">/o/{table.tagCode}</span>
         <CopyButton iconOnly value={table.url} label={`Copy the link for ${table.label}`} className="size-11 shrink-0" />
       </p>
@@ -178,7 +197,13 @@ function TableItem({ restaurantId, table, full }: { restaurantId: string; table:
               <DialogTitle>Rename table</DialogTitle>
               <DialogDescription>Guests and staff see this name on orders.</DialogDescription>
             </DialogHeader>
-            <Input value={label} maxLength={40} onChange={(e) => setLabel(e.target.value)} aria-label="Table name" className="h-12" />
+            <Input
+              value={label}
+              maxLength={40}
+              onChange={(e) => setLabel(e.target.value)}
+              aria-label="Table name"
+              className="h-12"
+            />
             <DialogFooter>
               <Button type="submit" className="h-11" disabled={pending || !label.trim() || label.trim() === table.label}>
                 {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}

@@ -14,9 +14,10 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
   console.error(
     JSON.stringify({
       type: "server_error",
-      // A timing API, not `new Date()`: this also runs while a page prerenders, where reading the
-      // clock directly is refused (Next.js "unstable value" error) and hides the real error.
-      time: new Date(performance.timeOrigin + performance.now()).toISOString(),
+      // Epoch milliseconds from the timing API. This also runs while a page prerenders, where any
+      // `new Date()` (even from a number) is refused as an "unstable value" and hides the real
+      // error. Log lines carry their own timestamp too.
+      timeMs: Math.round(performance.timeOrigin + performance.now()),
       digest: err.digest,
       name: err.name,
       message: (err.message ?? "").slice(0, 500),

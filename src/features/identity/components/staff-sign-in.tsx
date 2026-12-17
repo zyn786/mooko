@@ -37,11 +37,15 @@ export function StaffSignIn({ staff }: { staff: Tile[] }) {
             return
           case "wrong":
             setMessage(
-              result.attemptsLeft === 1 ? "Wrong PIN. 1 try left before a 15-minute lock." : `Wrong PIN. ${result.attemptsLeft} tries left.`,
+              result.attemptsLeft === 1
+                ? "Wrong PIN. 1 try left before a 15-minute lock."
+                : `Wrong PIN. ${result.attemptsLeft} tries left.`,
             )
             return
           case "locked":
-            setMessage(`Too many wrong PINs. Locked until ${timeFmt.format(new Date(result.lockedUntil))}. A manager can unlock it in Team.`)
+            setMessage(
+              `Too many wrong PINs. Locked until ${timeFmt.format(new Date(result.lockedUntil))}. A manager can unlock it in Team.`,
+            )
             router.refresh()
             return
           case "rate_limited":
@@ -89,14 +93,17 @@ export function StaffSignIn({ staff }: { staff: Tile[] }) {
 
   if (!selected) {
     return (
-      <div className="space-y-4">
-        <h1 className="font-heading text-2xl font-bold tracking-tight">Who&apos;s working?</h1>
+      <div className="space-y-6">
+        <div className="text-center">
+          <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">Who&apos;s working?</h1>
+          <p className="mt-2 text-muted-foreground">Tap your name, then enter your PIN.</p>
+        </div>
         {staff.length === 0 ? (
-          <p className="rounded-2xl border bg-white p-4 text-sm text-muted-foreground">
+          <p className="mx-auto max-w-md rounded-2xl border bg-white p-4 text-center text-sm text-muted-foreground">
             No staff can sign in here yet. An owner or manager adds counter staff in Team.
           </p>
         ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <ul className="mx-auto grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {staff.map((s) => {
               // The server only sends lockedUntil while the lock is active.
               const locked = s.lockedUntil
@@ -109,12 +116,12 @@ export function StaffSignIn({ staff }: { staff: Tile[] }) {
                       setPin("")
                       setMessage(null)
                     }}
-                    className="pressable flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-2xl border bg-white p-3 text-center hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-brand-black focus-visible:outline-none"
+                    className="pressable flex min-h-32 w-full flex-col items-center justify-center gap-3 rounded-3xl border bg-white p-4 text-center hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-brand-black focus-visible:outline-none sm:min-h-40"
                   >
-                    <span className="grid size-12 place-items-center rounded-full bg-brand-lime font-heading text-lg font-bold text-brand-black">
+                    <span className="grid size-14 place-items-center rounded-full bg-brand-lime font-heading text-xl font-bold text-brand-black sm:size-16 sm:text-2xl">
                       {initials(s.name)}
                     </span>
-                    <span className="w-full font-semibold break-words">{s.name}</span>
+                    <span className="w-full text-lg font-semibold break-words">{s.name}</span>
                     {locked ? (
                       <span className="flex items-center gap-1 text-xs text-muted-foreground">
                         <LockIcon className="size-3.5" aria-hidden /> Locked until {timeFmt.format(new Date(locked))}
@@ -144,10 +151,7 @@ export function StaffSignIn({ staff }: { staff: Tile[] }) {
         <p className="text-sm text-muted-foreground">Enter your 4-digit PIN</p>
         <div className="flex justify-center gap-4" aria-label={`${pin.length} of 4 digits entered`} role="img">
           {[0, 1, 2, 3].map((i) => (
-            <span
-              key={i}
-              className={cn("size-4 rounded-full border-2 border-brand-black", i < pin.length && "bg-brand-black")}
-            />
+            <span key={i} className={cn("size-4 rounded-full border-2 border-brand-black", i < pin.length && "bg-brand-black")} />
           ))}
         </div>
         <p className="min-h-10 text-sm text-destructive" role="status" aria-live="polite">

@@ -1,64 +1,62 @@
-import { SiteFooter, SiteHeader } from "@/components/marketing/site-header"
-import { InstallButton } from "./install-button"
+import { HouseIcon, InfoIcon, MaximizeIcon, ZapIcon } from "lucide-react"
+import { cn } from "cn"
+import { CARD, MarketingShell, PageIntro } from "@/components/marketing/blocks"
+import { InstallGuide } from "./install-guide"
 
 export { installMetadata as metadata } from "@/lib/seo/pages"
 
-function Steps({ title, steps }: { title: string; steps: string[] }) {
-  return (
-    <section aria-label={title} className="rounded-2xl border bg-white p-6">
-      <h2 className="text-lg font-bold">{title}</h2>
-      <ol className="mt-3 list-decimal space-y-2 pl-5 text-muted-foreground">
-        {steps.map((s) => (
-          <li key={s}>{s}</li>
-        ))}
-      </ol>
-    </section>
-  )
-}
+const BENEFITS = [
+  { icon: MaximizeIcon, title: "Full screen", text: "Opens like an app, without the browser bars." },
+  { icon: HouseIcon, title: "One tap away", text: "Sits on your home screen next to your other apps." },
+  { icon: ZapIcon, title: "No app store", text: "Nothing to download from a store, and it updates itself." },
+]
 
 export default function InstallPage() {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <SiteHeader />
-      <main className="safe-px">
-        <div className="mx-auto max-w-2xl space-y-6 py-12">
-          <div>
-            <h1 className="text-3xl font-extrabold sm:text-4xl">Install Mooko</h1>
-            <p className="mt-3 text-lg text-muted-foreground">
-              Mooko works in any browser. Installing it is optional — it adds an icon to your home screen and opens full-screen
-              like an app. Guests never need to install anything to see a restaurant&apos;s page.
-            </p>
-          </div>
-          <InstallButton />
-          <Steps
-            title="iPhone and iPad (Safari)"
-            steps={[
-              "Open mooko.app in Safari.",
-              "Tap the Share button (the square with an arrow).",
-              "Scroll down and tap “Add to Home Screen”.",
-              "Tap “Add”. Mooko appears on your home screen.",
-            ]}
-          />
-          <Steps
-            title="Android (Chrome or Samsung Internet)"
-            steps={[
-              "Open mooko.app in Chrome or Samsung Internet.",
-              "Tap “Install app” if a banner appears — or open the browser menu (⋮ or ≡).",
-              "Choose “Install app” or “Add to Home screen”.",
-              "Confirm. Mooko appears with your other apps.",
-            ]}
-          />
-          <Steps
-            title="Computer (Chrome or Edge)"
-            steps={["Open mooko.app.", "Click the install icon at the right end of the address bar.", "Click “Install”."]}
-          />
-          <p className="text-sm text-muted-foreground">
-            Installed Mooko still needs an internet connection to load menus and save changes. You&apos;ll be told when
-            you&apos;re offline — nothing is sent until you&apos;re back online.
-          </p>
+    <MarketingShell>
+      <PageIntro eyebrow="Install the app" title="Mooko on your home screen.">
+        Open Mooko like an app, straight from your phone. It takes less than a minute.
+      </PageIntro>
+
+      <section aria-label="How to install" className="ed-wrap pb-16 lg:pb-20">
+        <div className="mx-auto max-w-3xl">
+          <InstallGuide />
         </div>
-      </main>
-      <SiteFooter />
-    </div>
+      </section>
+
+      <section aria-labelledby="why-install-title" className="ed-sec ed-white">
+        <div className="ed-wrap">
+          <p className="ed-label">Why install it</p>
+          <h2 id="why-install-title" className="ed-h2">
+            Faster to open, nothing to download.
+          </h2>
+          <ul className="mt-10 grid gap-4 sm:grid-cols-3">
+            {BENEFITS.map(({ icon: Icon, title, text }) => (
+              <li key={title} className={cn("p-6", CARD)}>
+                <span className="grid size-11 place-items-center rounded-2xl bg-brand-black text-brand-lime" aria-hidden>
+                  <Icon className="size-5" />
+                </span>
+                <p className="mt-5 font-heading text-xl font-extrabold tracking-[-0.02em]">{title}</p>
+                <p className="mt-1.5 text-muted-foreground">{text}</p>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-8 flex gap-3 rounded-[22px] bg-[#f3f8e4] p-5 text-[15px] text-[#33401a] sm:p-6">
+            <InfoIcon className="mt-0.5 size-5 shrink-0" aria-hidden />
+            <div className="space-y-2">
+              <p>
+                Installing is optional. Mooko works the same in any browser, and guests never need to install anything to see a
+                restaurant&apos;s page.
+              </p>
+              <p>
+                Installed Mooko still needs an internet connection to load menus and save changes. You&apos;ll be told when
+                you&apos;re offline, and nothing is sent until you&apos;re back online.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </MarketingShell>
   )
 }
