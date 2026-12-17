@@ -102,6 +102,8 @@ const nextConfig: NextConfig = {
       { source: "/dashboard/settings/privacy", destination: "/dashboard/settings/account", permanent: true },
       // Step 12: Devices merged into Team & devices.
       { source: "/dashboard/settings/devices", destination: "/dashboard/staff#devices", permanent: true },
+      // Sign-in is email-code only: the old "no password to forget" page was unreachable (UX audit).
+      { source: "/forgot-password", destination: "/login", permanent: true },
       // Next also serves the home page at /index: never a duplicate, always 301 to the root.
       { source: "/index", destination: "/", statusCode: 301 },
     ]

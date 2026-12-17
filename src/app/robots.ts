@@ -28,7 +28,6 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
         "/super-admin",
         "/onboarding",
         "/login",
-        "/forgot-password",
         "/feedback/",
         "/t/",
         "/t-not-found",

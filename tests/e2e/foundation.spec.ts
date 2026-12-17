@@ -7,7 +7,12 @@ async function expectNoHorizontalOverflow(page: Page) {
   expect(overflow, "page should not scroll horizontally").toBeLessThanOrEqual(0)
 }
 
-for (const path of ["/", "/contact", "/login", "/forgot-password"]) {
+test("/forgot-password redirects to sign-in (email codes, no password)", async ({ page }) => {
+  await page.goto("/forgot-password")
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+for (const path of ["/", "/contact", "/login"]) {
   test(`${path} renders without horizontal overflow`, async ({ page }) => {
     const response = await page.goto(path)
     expect(response?.status()).toBe(200)

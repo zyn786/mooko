@@ -235,7 +235,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
                 defaultValue={value}
                 max={today}
                 required
-                className="mt-1 w-full min-w-0 bg-transparent text-sm font-semibold tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60"
+                className="mt-1 w-full min-w-0 bg-transparent text-base font-semibold lg:text-sm tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60"
               />
             </label>
           ))}

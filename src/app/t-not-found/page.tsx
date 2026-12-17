@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { QrCodeIcon } from "lucide-react"
-import { Logo } from "@/components/brand/logo"
 import { Button } from "@/components/ui/button"
 
 export const metadata: Metadata = { title: "Code not active", robots: { index: false } }
@@ -18,7 +17,7 @@ export default function CodeNotFoundPage() {
       </p>
       <Button asChild variant="outline">
         <Link href="/">
-          Go to <Logo className="text-base" />
+          Go to mooko.app
         </Link>
       </Button>
     </main>

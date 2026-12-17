@@ -112,7 +112,7 @@ export function ProfileForm({
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck={false}
-                className="h-full min-w-0 flex-1 bg-transparent px-3 text-base outline-none md:text-sm"
+                className="h-full min-w-0 flex-1 bg-transparent px-3 text-base outline-none lg:text-sm"
                 aria-invalid={err("slug") ? true : undefined}
                 aria-describedby={describedBy("slug", err("slug"), slugHint)}
                 {...register("slug")}

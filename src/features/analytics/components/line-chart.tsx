@@ -104,7 +104,7 @@ export function LineChart({ points, label, unit }: { points: Point[]; label: str
           {ticks.map((t) => (
             <g key={t}>
               <line x1={PAD.left} x2={PAD.left + innerW} y1={y(t)} y2={y(t)} stroke={GRID} strokeWidth={1} />
-              <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill={MUTED}>
+              <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={12} fill={MUTED}>
                 {t >= 10000 ? `${Math.round(t / 1000)}K` : num(Math.round(t))}
               </text>
             </g>
@@ -115,7 +115,7 @@ export function LineChart({ points, label, unit }: { points: Point[]; label: str
               x={x(i)}
               y={HEIGHT - 8}
               textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"}
-              fontSize={11}
+              fontSize={12}
               fill={MUTED}
             >
               {dayFmt.format(asDate(points[i]!.day))}

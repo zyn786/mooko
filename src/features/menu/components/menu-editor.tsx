@@ -853,7 +853,7 @@ function CategoryBlock({
         )}
       >
         <span className="min-w-0 truncate lg:overflow-visible lg:whitespace-normal">{category.name}</span>
-        <span className="inline-grid h-5 min-w-[22px] shrink-0 place-items-center rounded-full bg-brand-black px-1.5 text-[11px] font-bold text-brand-lime tabular-nums lg:hidden">
+        <span className="inline-grid h-5 min-w-[22px] shrink-0 place-items-center rounded-full bg-brand-black px-1.5 text-xs font-bold text-brand-lime tabular-nums lg:hidden">
           <span aria-hidden>{category.items.length}</span>
           <span className="sr-only">{countLabel}</span>
         </span>
@@ -1390,7 +1390,7 @@ const ItemRow = memo(function ItemRow({
           <PricePill
             item={{ ...item, isAvailable: available }}
             saving
-            savingClassName="border border-brand-black px-1.5 text-[11px] leading-4 font-bold lg:hidden"
+            savingClassName="border border-brand-black px-1.5 text-xs leading-4 font-bold lg:hidden"
             // Phones: plain bold text instead of the black pill.
             pillClassName={cn(
               "max-lg:bg-transparent max-lg:px-0 max-lg:py-0 max-lg:text-[15px]",

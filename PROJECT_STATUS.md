@@ -2,6 +2,28 @@
 
 _Last updated: 2026-12-18_
 
+> **2026-12-18: UX audit close-out (scoreboard after, leftover inventory items, drift), committed.** No database
+> change. Figures beside the Step 0 ones in `docs/ui-scoreboard-after.md` (`docs/ui-inventory.md`
+> stays the "before" snapshot).
+> - **Home intro:** the 00→100 counter removed (owner); logo, tagline, hairline and wipe stay.
+> - **Text under 12 px:** Analytics chart axis labels and Menu count badges 11 px → 12/13 px; zero
+>   sub-12 px text on every measured page (was 51 on Menu, 32 Analytics, 140 on guest pages).
+> - **Removed:** `/forgot-password` (unreachable; sign-in is email-code only) → 308 to `/login`;
+>   robots.txt entry dropped; e2e foundation test checks the redirect instead.
+> - **Wayfinding:** `/unavailable` and `/t-not-found` button reads "Go to mooko.app" (was the logo
+>   image); the empty loyalty card page links to "See your other cards" (`/me`).
+> - **Sideways drift sweep:** 43 pages at 320 and 390 px with the root `overflow-x: clip` turned
+>   off, sampled during entry animations and after; plus the phone menu, guest menu search, the
+>   dashboard More sheet and the Add item dialog open. No element sticks past the screen edge.
+>   The drift source was iOS focus-zoom: six fields under 16 px on phones (Analytics From/To dates,
+>   two Super Admin brand-page link fields, the Super Admin search, and the profile slug field from
+>   768 px). All now 16 px below 1024 px, compact on desktop.
+> - **Found, not changed:** at 320 px the Menu card header truncates the category name ("B…") and
+>   the price runs into "Available"; existed before this pass.
+> - **Checks:** typecheck, lint, 506 unit tests, build (75 pages) green; local 320 px screenshots of
+>   `/unavailable` and Menu, no sideways scroll. Local test data: device "Scoreboard check" and staff
+>   tile "Score Check" on the local Caffé Praha copy. E2E not run (PAYKARO).
+
 > **2026-12-18: UX audit Step 18 (performance re-run), committed.** No database change. Results beside
 > the Step 0 numbers in `docs/perf-baseline.md`.
 > - **Taps (4× CPU):** sold-out taps on Dashboard → Menu and the counter's Menu tab (after PIN

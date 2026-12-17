@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { CoffeeIcon } from "lucide-react"
-import { Logo } from "@/components/brand/logo"
 import { Button } from "@/components/ui/button"
 
 export const metadata: Metadata = { title: "Temporarily unavailable", robots: { index: false } }
@@ -24,7 +23,7 @@ export default function UnavailablePage() {
       </p>
       <Button asChild variant="outline" className="h-11">
         <Link href="/">
-          Go to <Logo className="text-base" />
+          Go to mooko.app
         </Link>
       </Button>
       <p className="mt-6 max-w-sm text-sm text-muted-foreground">

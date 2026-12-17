@@ -195,7 +195,7 @@ export function BrandPageEditor({ initial }: { initial: BrandPage }) {
             >
               <Input
                 id="bp-founder-link"
-                className="h-11 font-mono text-sm"
+                className="h-11 font-mono text-base lg:text-sm"
                 type="url"
                 inputMode="url"
                 value={page.founder.linkUrl ?? ""}
@@ -272,7 +272,7 @@ export function BrandPageEditor({ initial }: { initial: BrandPage }) {
                 <FormField id={`bp-link-${i}-href`} label="Goes to" error={errors[`links.${i}.href`]}>
                   <Input
                     id={`bp-link-${i}-href`}
-                    className="h-11 font-mono text-sm"
+                    className="h-11 font-mono text-base lg:text-sm"
                     value={l.href}
                     maxLength={300}
                     placeholder="/pricing"

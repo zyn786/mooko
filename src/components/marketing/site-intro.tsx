@@ -4,7 +4,7 @@ const KEY = "mooko-site-intro"
 
 /**
  * Home page intro, first visit of a session only (~1.3s; styles in editorial.css `.ed-intro`):
- * the static logo rises out of a mask, a tagline and a 00→100 counter run along
+ * the static logo rises out of a mask, a tagline runs along
  * the bottom with a lime progress hairline, the content lifts away, then a two-layer wipe (black,
  * then lime) reveals the page and the hero animates in.
  *
@@ -30,7 +30,6 @@ export function SiteIntro() {
           </div>
           <div className="ed-intro-foot">
             <span className="ed-intro-tag">One tap. Everything connected.</span>
-            <span className="ed-intro-count" />
           </div>
           <div className="ed-intro-progress" />
         </div>

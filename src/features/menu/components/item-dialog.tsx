@@ -772,7 +772,7 @@ export function ItemDialog({
                   <div className="flex items-center justify-between gap-2">
                     <Label htmlFor="item-regular-price">Was price</Label>
                     {percent !== null ? (
-                      <span className="rounded-full border border-brand-black bg-brand-lime px-1.5 text-[11px] leading-4 font-bold text-brand-black tabular-nums">
+                      <span className="rounded-full border border-brand-black bg-brand-lime px-1.5 text-xs leading-4 font-bold text-brand-black tabular-nums">
                         <span aria-hidden>−{percent}%</span>
                         <span className="sr-only">{percent}% off</span>
                       </span>

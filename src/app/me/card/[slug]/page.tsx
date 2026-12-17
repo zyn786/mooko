@@ -5,6 +5,7 @@ import { after, connection } from "next/server"
 import { Suspense } from "react"
 import { ChevronLeftIcon, GiftIcon, MessageCircleIcon } from "lucide-react"
 import { Logo } from "@/components/brand/logo"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmailOffers } from "@/features/broadcasts/components/email-offers"
 import { JoinCardButton } from "@/features/loyalty/components/join-card-button"
@@ -75,6 +76,10 @@ async function Card({ params }: Pick<PageProps<"/me/card/[slug]">, "params">) {
           <section className="space-y-2 rounded-2xl border bg-white p-6">
             <h1 className="font-heading text-2xl font-bold tracking-tight">No loyalty card right now</h1>
             <p className="text-sm text-muted-foreground">{r.name} isn&apos;t running a stamp card at the moment.</p>
+            {/* A next step besides going back to the café (UX audit): the guest's other cards. */}
+            <Button asChild variant="outline" className="mt-2 h-11">
+              <Link href="/me">See your other cards</Link>
+            </Button>
           </section>
         </div>
       )
