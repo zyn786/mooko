@@ -11,8 +11,8 @@ import { appUrl } from "@/config/env"
 import { setRestaurantPublished } from "../actions"
 
 /**
- * Publish switch (saves at once) and, when the page is live, "View public page" + copy link in
- * the same card. Sits under the profile page title, outside the section forms.
+ * Publish switch (saves at once) and, when the page is live and the Live preview isn't on screen
+ * (below xl), "View public page" + copy link in the same card. Sits under the profile page title.
  */
 export function PublishCard({
   restaurantId,
@@ -71,8 +71,9 @@ export function PublishCard({
         </span>
         <Switch checked={on} onCheckedChange={toggle} disabled={pending} aria-label="Publish profile" />
       </label>
+      {/* From xl the Live preview beside the form has the link (QR, Copy link, Preview): shown once. */}
       {live ? (
-        <div className="flex items-stretch border-t border-brand-lime-strong/30 bg-white/60">
+        <div className="flex items-stretch border-t border-brand-lime-strong/30 bg-white/60 xl:hidden">
           <Link
             href={`/b/${slug}`}
             target="_blank"

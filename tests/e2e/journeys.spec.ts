@@ -204,7 +204,13 @@ test("V1 journey: admin creates → owner sets up → guest scans and gives feed
     await expect(publish).not.toBeChecked()
     await publish.click()
     await expect(o.getByText("Profile published.")).toBeVisible({ timeout: 15_000 })
-    await expect(o.getByRole("link", { name: /View public page/ })).toBeVisible()
+    // The page link shows once: in the publish card, or from xl (1280px) in the Live preview.
+    if ((o.viewportSize()?.width ?? 0) >= 1280) {
+      await expect(o.getByRole("complementary", { name: "Live preview" }).getByRole("link", { name: "Preview" })).toBeVisible()
+      await expect(o.getByRole("link", { name: /View public page/ })).toBeHidden()
+    } else {
+      await expect(o.getByRole("link", { name: /View public page/ })).toBeVisible()
+    }
 
     await openUntilVisible(o.getByRole("tab", { name: "Wi-Fi" }), o.getByLabel("Network name (SSID)"))
     await fillStable(o.getByLabel("Network name (SSID)"), "Journey-Guest")

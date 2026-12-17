@@ -2,7 +2,15 @@
 
 _Last updated: 2026-12-18_
 
-> **2026-12-18: UX audit Step 8 (Settings), built, not committed.** No database change. Owner
+> **2026-12-18: UX audit Step 9 (Profile page link), built, not committed.** No database change.
+> - The page link showed twice on wide screens: the Publish card's "View public page" + copy, and
+>   the Live preview's QR, Copy link and Preview. From xl (1280px, where the preview shows) the
+>   card's link row hides, as on Home (Step 4). Below xl the card keeps it.
+> - The inventory's other Profile item (6 tabs) was settled in Step 8 (D44).
+> - **Gates:** typecheck, lint, 502 unit tests, build green. e2e journey now checks the link in
+>   the preview at 1280px and up (not run).
+
+> **2026-12-18: UX audit Step 8 (Settings), committed `7f1732a`.** No database change. Owner
 > decisions D44.
 > - **Settings: 9 entries → 4.** Restaurant profile · Team · Plan & billing · Account. Team left the
 >   sidebar; Settings highlights on Profile and Team.
