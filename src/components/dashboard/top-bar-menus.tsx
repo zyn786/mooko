@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { BellIcon, LogOutIcon, ShieldCheckIcon, StarIcon, UserIcon } from "lucide-react"
+import { BellIcon, LogOutIcon, StarIcon, UserIcon } from "lucide-react"
 import { cn } from "cn"
 import { SignOutButton } from "@/components/pwa/sign-out-button"
 import {
@@ -101,12 +101,7 @@ export function AccountMenu({ name, email }: { name: string | null; email: strin
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild className="min-h-11 rounded-lg">
           <Link href="/dashboard/settings/account">
-            <UserIcon aria-hidden /> Your account
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild className="min-h-11 rounded-lg">
-          <Link href="/dashboard/settings/security">
-            <ShieldCheckIcon aria-hidden /> Security
+            <UserIcon aria-hidden /> Account
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

@@ -95,6 +95,11 @@ const nextConfig: NextConfig = {
       })),
       // Mini-game removed from V1 (2026-12-04); shared links land on the guest page.
       { source: "/b/:slug/play", destination: "/b/:slug", permanent: true },
+      // UX audit Step 8 (2026-12-18): Settings collapsed to 4 entries; these pages moved.
+      { source: "/dashboard/branches", destination: "/dashboard/profile?tab=locations", permanent: true },
+      { source: "/dashboard/settings/notifications", destination: "/dashboard/profile?tab=hours", permanent: true },
+      { source: "/dashboard/settings/security", destination: "/dashboard/settings/account", permanent: true },
+      { source: "/dashboard/settings/privacy", destination: "/dashboard/settings/account", permanent: true },
       // Next also serves the home page at /index: never a duplicate, always 301 to the root.
       { source: "/index", destination: "/", statusCode: 301 },
     ]

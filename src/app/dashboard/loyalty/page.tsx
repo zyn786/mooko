@@ -8,8 +8,11 @@ import { TeamListSkeleton } from "@/components/dashboard/page-skeletons"
 import { getBranches } from "@/features/branches/queries"
 import { PerkForm } from "@/features/loyalty/components/perk-form"
 import { StampCardForm } from "@/features/loyalty/components/stamp-card-form"
+import { getCachedOffer } from "@/features/loyalty/queries"
+import { GuestMessages, type GuestMessage } from "@/features/notifications/components/guest-messages"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getPrograms, isLoyaltyEnabled } from "@/lib/engines/loyalty"
+import { getGuestRules, isNotificationsEnabled, renderTemplate } from "@/lib/engines/notification"
 
 export const metadata: Metadata = { title: "Loyalty" }
 
@@ -30,7 +33,11 @@ async function Content() {
   if (access.kind === "no-restaurant") return <NoRestaurantState isAdmin={access.ctx.isAdmin} />
   if (access.kind === "forbidden") return <ForbiddenState />
   const restaurantId = access.active.restaurant.id
-  const [programs, branches] = await Promise.all([getPrograms(restaurantId), getBranches(restaurantId)])
+  const [programs, branches, messages] = await Promise.all([
+    getPrograms(restaurantId),
+    getBranches(restaurantId),
+    isNotificationsEnabled() ? guestMessages(restaurantId, access.active.restaurant.name) : null,
+  ])
   const card = programs.find((p) => p.kind === "stamp_card")
   const birthday = programs.find((p) => p.kind === "perk_birthday")
   const profile = programs.find((p) => p.kind === "perk_profile")
@@ -100,6 +107,41 @@ async function Content() {
           status={profile?.status ?? null}
         />
       </section>
+
+      {/* Moved from Settings → Notifications & region (UX audit Step 8). */}
+      {messages?.length ? (
+        <section aria-label="Guest messages" className="max-w-2xl">
+          <GuestMessages restaurantId={restaurantId} messages={messages} />
+        </section>
+      ) : null}
     </div>
   )
+}
+
+const LABELS: Record<string, { name: string; when: string }> = {
+  stamp_earned: { name: "Stamp added", when: "Each time staff add a stamp." },
+  stamp_one_left: { name: "One stamp to go", when: "Instead of \"Stamp added\" when one more stamp fills the card." },
+  reward_ready: { name: "Reward ready", when: "When a full card or the welcome perk gives a reward." },
+  birthday_treat: { name: "Birthday treat", when: "When the birthday perk gives a reward." },
+}
+
+/** The rules with what a guest would see, filled from this restaurant's card where it has one. */
+async function guestMessages(restaurantId: string, name: string): Promise<GuestMessage[]> {
+  const [rules, offer] = await Promise.all([getGuestRules(restaurantId), getCachedOffer(restaurantId)])
+  const required = offer?.stampsRequired ?? 8
+  const birthday = offer?.perks.find((p) => p.kind === "perk_birthday")?.rewardLabel
+  return rules
+    .filter((r) => LABELS[r.ruleKey])
+    .map((r) => {
+      const reward = r.ruleKey === "birthday_treat" ? (birthday ?? "your birthday treat") : (offer?.rewardLabel ?? "your reward")
+      const vars = { restaurant: name, stamps: required - 2, required, left: 2, reward }
+      return {
+        ruleKey: r.ruleKey,
+        name: LABELS[r.ruleKey].name,
+        when: LABELS[r.ruleKey].when,
+        engagement: r.class === "engagement",
+        enabled: r.enabled,
+        preview: { title: renderTemplate(r.title, vars), body: renderTemplate(r.body, vars) },
+      }
+    })
 }

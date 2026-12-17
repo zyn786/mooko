@@ -2,7 +2,30 @@
 
 _Last updated: 2026-12-18_
 
-> **2026-12-18: UX audit Step 7 (guest pages), built, not committed.** No database change.
+> **2026-12-18: UX audit Step 8 (Settings), built, not committed.** No database change. Owner
+> decisions D44.
+> - **Settings: 9 entries → 4.** Restaurant profile · Team · Plan & billing · Account. Team left the
+>   sidebar; Settings highlights on Profile and Team.
+> - **Profile tabs:** Details · Hours (now with the time zone, its own Save) · Wi-Fi · Locations (the
+>   branch list and Add branch, owners and managers) · Page sections (now with social links).
+>   `?tab=social` and `?tab=branches` still open the right tab.
+> - **Account** (title and H1 both "Account"): details, Emails (weekly summary, owners, V2), Sign-in
+>   (how you sign in, 2FA for admins, sign out everywhere), Your data (copy or delete by email), and
+>   a link to the public privacy policy, which already explains the guest data.
+> - **Plan & billing** (was Subscription & billing): while the plan is paid up, "Choose a plan" and
+>   "How to pay" fold under "Renew or change your plan". Currency and country (locked) moved here.
+> - **Guest messages** (V2 notifications) moved to the bottom of Loyalty until Step 13's Messages tab.
+> - **308s:** `/dashboard/branches` → Profile Locations, `/settings/notifications` → Profile Hours,
+>   `/settings/security` and `/settings/privacy` → Account. Account menu: "Account" (Security gone).
+> - **Branch card:** "No staff assigned" now reads "Owners and managers" (they cover every branch),
+>   or "Owners, managers and N staff", so it agrees with Team.
+> - **Checked locally (local stack, local test owner):** Settings, Account, Plan & billing, Profile
+>   Locations/Hours/Page sections and Team at 320 and 390px: no sideways scroll; the 308s; billing
+>   folds when paid up. Only the phone tab bar labels are 11px at ≤340px (deliberate fit).
+> - **Gates:** typecheck, lint, 502 unit tests (nav test rewritten for D44, 2 new), build green.
+>   e2e specs updated for the new addresses (not run).
+
+> **2026-12-18: UX audit Step 7 (guest pages), committed `0cfe4af`.** No database change.
 > - **Review link:** a Google review link must be https and open a page (a path or query), so a
 >   bare `https://g.google.com` is refused with a fix-it message on Profile. Saved bare links are
 >   treated as "no link": the guest page hides the Reviews tile and Home keeps the setup step open.

@@ -1,10 +1,14 @@
 import { createHash } from "node:crypto"
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import { z } from "zod"
+import { PlusIcon } from "lucide-react"
 import { LivePreview } from "@/components/dashboard/live-preview"
 import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { SettingsBack } from "@/components/dashboard/settings-back"
+import { Button } from "@/components/ui/button"
+import { BranchDialog } from "@/features/branches/components/branch-dialog"
+import { BranchList } from "@/features/branches/components/branch-list"
+import { getBranchStaffCounts, getBranches } from "@/features/branches/queries"
 import { HoursForm } from "@/features/public-page/components/hours-form"
 import { SectionsForm } from "@/features/public-page/components/sections-form"
 import { SocialsForm } from "@/features/public-page/components/socials-form"
@@ -17,12 +21,13 @@ import { ProfileSections } from "@/features/restaurants/components/profile-secti
 import { PublishCard } from "@/features/restaurants/components/publish-card"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getBusinessCategories, getRestaurant } from "@/features/restaurants/queries"
-import { PROFILE_SECTIONS } from "@/features/restaurants/schemas"
+import { profileTab } from "@/features/restaurants/schemas"
+import { TimeZoneForm } from "@/features/settings/components/time-zone-form"
+import { PlanLimitNotice } from "@/features/subscriptions/components/plan-limit-notice"
+import { getPlanUsage } from "@/features/subscriptions/queries"
 import { ProfileEditorSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Restaurant profile" }
-
-const tabSchema = z.enum(PROFILE_SECTIONS)
 
 export default function ProfilePage({ searchParams }: PageProps<"/dashboard/profile">) {
   return (
@@ -38,13 +43,18 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
   if (access.kind === "forbidden") return <ForbiddenState />
 
   // ?tab= opens that section (phones: that row; wide screens: that tab).
-  const picked = tabSchema.safeParse((await searchParams).tab)
-  const [restaurant, categories, extras] = await Promise.all([
-    getRestaurant(access.active.restaurant.id),
+  const picked = profileTab((await searchParams).tab)
+  const restaurantId = access.active.restaurant.id
+  const [restaurant, categories, extras, branches, staff, usage] = await Promise.all([
+    getRestaurant(restaurantId),
     getBusinessCategories(),
-    getPageExtras(access.active.restaurant.id),
+    getPageExtras(restaurantId),
+    getBranches(restaurantId),
+    getBranchStaffCounts(restaurantId),
+    getPlanUsage(restaurantId),
   ])
   if (!restaurant) return <ForbiddenState />
+  const zones = Intl.supportedValuesOf("timeZone")
 
   const editable = restaurant.status === "pending" || restaurant.status === "active"
   const live = restaurant.status === "active" && restaurant.is_published
@@ -72,14 +82,14 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
               canPublishNow={restaurant.status === "active"}
             />
             <ProfileSections
-              initial={picked.success ? picked.data : "details"}
-              opened={picked.success}
+              initial={picked ?? "details"}
+              opened={picked !== null}
               status={{
                 details: missing ? `${missing} ${missing === 1 ? "field" : "fields"} to fill in` : "All filled in",
                 hours: openDays === 0 ? "Not set" : openDays === 7 ? "Open every day" : `Open ${openDays} days a week`,
                 wifi: extras.wifi ? `${extras.wifi.ssid}${extras.wifi.isVisible ? "" : " · hidden"}` : "Not set",
-                social: socials ? `${socials} ${socials === 1 ? "link" : "links"}` : "None yet",
-                sections: `${shown} of ${SECTION_KEYS.length} shown`,
+                locations: branches.length === 1 ? "1 branch" : `${branches.length} branches`,
+                sections: `${shown} of ${SECTION_KEYS.length} shown · ${socials ? `${socials} social ${socials === 1 ? "link" : "links"}` : "no social links"}`,
               }}
               panels={{
                 details: (
@@ -103,10 +113,48 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
                     }}
                   />
                 ),
-                hours: <HoursForm restaurantId={restaurant.id} initial={hours} />,
+                hours: (
+                  <div className="space-y-6">
+                    <HoursForm restaurantId={restaurant.id} initial={hours} />
+                    <TimeZoneForm
+                      restaurantId={restaurant.id}
+                      timezone={restaurant.timezone}
+                      zones={zones.includes(restaurant.timezone) ? zones : [restaurant.timezone, ...zones]}
+                    />
+                  </div>
+                ),
                 wifi: <WifiForm restaurantId={restaurant.id} initial={extras.wifi} />,
-                social: <SocialsForm restaurantId={restaurant.id} initial={extras.socials} />,
-                sections: <SectionsForm restaurantId={restaurant.id} initial={sections} />,
+                locations: (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="min-w-0 flex-1 text-sm text-muted-foreground">Each branch of your restaurant.</p>
+                      <BranchDialog
+                        restaurantId={restaurant.id}
+                        trigger={
+                          <Button className="h-11">
+                            <PlusIcon aria-hidden />
+                            Add branch
+                          </Button>
+                        }
+                      />
+                    </div>
+                    <PlanLimitNotice
+                      kind="branches"
+                      usage={usage?.branches}
+                      canUpgrade={access.active.role === "owner"}
+                    />
+                    <BranchList
+                      restaurantId={restaurant.id}
+                      branches={branches.map((b) => ({ ...b, staffCount: staff.get(b.id) ?? 0 }))}
+                    />
+                  </div>
+                ),
+                sections: (
+                  <div className="space-y-6">
+                    <SectionsForm restaurantId={restaurant.id} initial={sections} />
+                    <SocialsForm restaurantId={restaurant.id} initial={extras.socials} />
+                  </div>
+                ),
               }}
             />
           </>

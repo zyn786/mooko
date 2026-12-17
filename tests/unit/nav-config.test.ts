@@ -4,16 +4,18 @@ import { isNavActive, NAV_GROUPS, navForRole } from "@/components/dashboard/nav-
 const hrefs = (role: "owner" | "manager" | "staff") => navForRole(role).flatMap((g) => g.items.map((i) => i.href))
 
 describe("dashboard navigation", () => {
-  it("shows Team to owners and managers, not staff", () => {
-    expect(hrefs("owner")).toContain("/dashboard/staff")
-    expect(hrefs("manager")).toContain("/dashboard/staff")
-    expect(hrefs("staff")).not.toContain("/dashboard/staff")
+  // Owner decision 2026-12-18 (UX audit Step 8): Team lives under Settings, not in the sidebar.
+  it("keeps Team out of the sidebar; Settings is there for owners and managers only", () => {
+    for (const role of ["owner", "manager", "staff"] as const) expect(hrefs(role)).not.toContain("/dashboard/staff")
+    expect(hrefs("owner")).toContain("/dashboard/settings")
+    expect(hrefs("manager")).toContain("/dashboard/settings")
+    expect(hrefs("staff")).not.toContain("/dashboard/settings")
   })
 
-  it("highlights Team, not Settings, on the team page", () => {
+  it("highlights Settings on the pages it hosts", () => {
     const items = NAV_GROUPS.flatMap((g) => g.items)
-    const active = items.filter((i) => isNavActive(i, "/dashboard/staff")).map((i) => i.label)
-    expect(active).toEqual(["Team"])
-    expect(items.filter((i) => isNavActive(i, "/dashboard/profile")).map((i) => i.label)).toEqual(["Settings"])
+    for (const path of ["/dashboard/staff", "/dashboard/profile", "/dashboard/settings/account"]) {
+      expect(items.filter((i) => isNavActive(i, path)).map((i) => i.label)).toEqual(["Settings"])
+    }
   })
 })

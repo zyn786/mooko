@@ -96,7 +96,10 @@ export function BranchList({
                 <p className="flex items-center gap-2">
                   <UsersIcon className="size-4 shrink-0" aria-hidden />
                   <Link href="/dashboard/staff" className="relative hit-target underline-offset-4 hover:underline">
-                    {branch.staffCount ? `${branch.staffCount} staff assigned` : "No staff assigned"}
+                    {/* Owners and managers work at every branch, so they aren't counted here. */}
+                    {branch.staffCount
+                      ? `Owners, managers and ${branch.staffCount} staff`
+                      : "Owners and managers"}
                   </Link>
                 </p>
               </div>

@@ -35,7 +35,7 @@ export async function saveRestaurantSettings(input: unknown): Promise<ActionResu
 
   invalidatePublicRestaurant(restaurantId, [membership.restaurant.slug])
   refresh()
-  return { ok: true, message: "Settings saved." }
+  return { ok: true, message: "Time zone saved." }
 }
 
 /** Feedback email alerts, saved as soon as a switch changes (Feedback page). Owners and managers. */

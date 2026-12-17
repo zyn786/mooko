@@ -73,15 +73,16 @@ test.describe("settings", () => {
     const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
     const o = await owner.newPage()
 
-    await o.goto("/dashboard/settings/notifications")
+    // Time zone lives on Profile → Hours.
+    await o.goto("/dashboard/profile?tab=hours")
     await o.getByLabel("Time zone").selectOption("Asia/Dubai")
-    await o.getByRole("button", { name: "Save settings" }).click()
-    await expect(o.getByText("Settings saved.")).toBeVisible({ timeout: 15_000 })
+    await o.getByRole("button", { name: "Save time zone" }).click()
+    await expect(o.getByText("Time zone saved.")).toBeVisible({ timeout: 15_000 })
     await o.reload()
     await expect(o.getByLabel("Time zone")).toHaveValue("Asia/Dubai")
     await o.getByLabel("Time zone").selectOption("Asia/Karachi")
-    await o.getByRole("button", { name: "Save settings" }).click()
-    await expect(o.getByText("Settings saved.")).toBeVisible({ timeout: 15_000 })
+    await o.getByRole("button", { name: "Save time zone" }).click()
+    await expect(o.getByText("Time zone saved.")).toBeVisible({ timeout: 15_000 })
 
     // Feedback emails live on the Feedback page and save on each switch.
     await o.goto("/dashboard/feedback")
@@ -110,7 +111,7 @@ test.describe("settings", () => {
   test("sign out everywhere revokes the session", async ({ page }, info) => {
     test.skip(info.project.name !== "desktop", "one throwaway account")
     await ensureUser("e2e-signout@test.mooko.app", "E2E Sign-out")
-    await signIn(page, "e2e-signout@test.mooko.app", "/dashboard/settings/security")
+    await signIn(page, "e2e-signout@test.mooko.app", "/dashboard/settings/account")
     await expect(page.getByRole("heading", { name: /Sign out everywhere/ })).toBeVisible({ timeout: 20_000 })
     await page.getByRole("button", { name: "Sign out of all devices" }).click()
     await expect(page).toHaveURL(/\/login/)

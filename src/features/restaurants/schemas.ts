@@ -7,8 +7,19 @@ import { isValidSlug, SLUG_PATTERN, RESERVED_SLUGS } from "./slug"
  * Profile page sections (?tab=). Lives here, not in the "use client" profile-sections module:
  * a server component importing a value from a client module gets a client reference, not the array.
  */
-export const PROFILE_SECTIONS = ["details", "hours", "wifi", "social", "sections"] as const
+/** Profile tabs (cap of 5; owner decision 2026-12-18: social links live on Page sections). */
+export const PROFILE_SECTIONS = ["details", "hours", "wifi", "locations", "sections"] as const
 export type ProfileSectionKey = (typeof PROFILE_SECTIONS)[number]
+
+/** Old ?tab= values that now open another tab (bookmarks, emails). */
+const PROFILE_TAB_ALIASES: Record<string, ProfileSectionKey> = { social: "sections", branches: "locations" }
+
+/** The profile tab a ?tab= value opens, or null for none or an unknown value. */
+export function profileTab(value: unknown): ProfileSectionKey | null {
+  if (typeof value !== "string") return null
+  const key = PROFILE_TAB_ALIASES[value] ?? value
+  return (PROFILE_SECTIONS as readonly string[]).includes(key) ? (key as ProfileSectionKey) : null
+}
 
 export const slugSchema = z
   .string()

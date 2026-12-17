@@ -213,7 +213,7 @@ async function Overview() {
               {usage ? (
                 <div className="space-y-3">
                   <UsageMeter label="Menu items" kind="menu_items" usage={usage.menu_items} href="/dashboard/menu" />
-                  <UsageMeter label="Branches" kind="branches" usage={usage.branches} href="/dashboard/branches" />
+                  <UsageMeter label="Branches" kind="branches" usage={usage.branches} href="/dashboard/profile?tab=locations" />
                   <UsageMeter label="QR / NFC codes" kind="access_points" usage={usage.access_points} href="/dashboard/qr" />
                 </div>
               ) : null}

@@ -1,16 +1,16 @@
 "use client"
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
-import { ChevronDownIcon, ClockIcon, LayoutListIcon, Share2Icon, StoreIcon, WifiIcon, type LucideIcon } from "lucide-react"
+import { ChevronDownIcon, ClockIcon, LayoutListIcon, MapPinIcon, StoreIcon, WifiIcon, type LucideIcon } from "lucide-react"
 import { cn } from "cn"
 import { PROFILE_SECTIONS, type ProfileSectionKey } from "../schemas"
 
 const META: Record<ProfileSectionKey, { label: string; hint: string; icon: LucideIcon }> = {
   details: { label: "Details", hint: "Name, photos, contact and publishing", icon: StoreIcon },
-  hours: { label: "Hours", hint: "When you're open", icon: ClockIcon },
+  hours: { label: "Hours", hint: "When you're open, and your time zone", icon: ClockIcon },
   wifi: { label: "Wi-Fi", hint: "Guest network and password", icon: WifiIcon },
-  social: { label: "Social", hint: "Instagram, Facebook and more", icon: Share2Icon },
-  sections: { label: "Page sections", hint: "What guests see on your page", icon: LayoutListIcon },
+  locations: { label: "Locations", hint: "Your branches, addresses and phone numbers", icon: MapPinIcon },
+  sections: { label: "Page sections", hint: "What guests see, and your social links", icon: LayoutListIcon },
 }
 
 /** Keeps ?tab= in the address bar without a server round trip (reload/share keeps the section). */
@@ -23,7 +23,7 @@ function writeTab(key: ProfileSectionKey | null) {
 }
 
 /**
- * The profile's five forms, each rendered once and kept mounted (unsaved input survives switching).
+ * The profile's five sections, each rendered once and kept mounted (unsaved input survives switching).
  * Wide screens: tabs. Phones/tablets: collapsible rows, one open at a time. Both switch instantly on
  * the client; nothing reloads.
  */

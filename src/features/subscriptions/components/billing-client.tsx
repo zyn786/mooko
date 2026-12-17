@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react"
 import {
   BadgeCheckIcon,
   CheckIcon,
+  ChevronDownIcon,
   CircleAlertIcon,
   CreditCardIcon,
   HourglassIcon,
@@ -76,6 +77,23 @@ function priceLabel(o: PriceOption, currency: string) {
     : `${formatMoney(o.amountMinor, currency)} / ${INTERVAL_LABEL[o.interval]}`
 }
 
+/** While the plan is paid up, "Choose a plan" and "How to pay" sit closed under one summary row. */
+function RenewDetails({ collapsed, children }: { collapsed: boolean; children: React.ReactNode }) {
+  if (!collapsed) return <>{children}</>
+  return (
+    <details className="group rounded-2xl border bg-white">
+      <summary className="pressable flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden sm:px-5">
+        Renew or change your plan
+        <ChevronDownIcon
+          className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
+          aria-hidden
+        />
+      </summary>
+      <div className="space-y-6 border-t px-4 py-5 sm:px-5">{children}</div>
+    </details>
+  )
+}
+
 export function BillingClient({ restaurantId, data }: { restaurantId: string; data: BillingData }) {
   const [planId, setPlanId] = useState<string>("")
   const [billingInterval, setBillingInterval] = useState<Interval | null>(null)
@@ -92,6 +110,9 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
   const option = options.find((o) => o.interval === billingInterval) ?? options[0]
   const method = data.methods.find((m) => m.id === methodId)
   const hasOpenPayment = data.payments.some((p) => p.status === "pending" || p.status === "under_review")
+  const periodEnd = data.subscription?.currentPeriodEnd ? new Date(data.subscription.currentPeriodEnd).getTime() : null
+  // Paid up: the plan picker and payment steps fold away until the owner wants to renew or change.
+  const paidUp = data.subscription?.status === "active" && periodEnd !== null && periodEnd > data.now && !hasOpenPayment
 
   function choosePlan(p: Plan) {
     setPlanId(p.id)
@@ -177,6 +198,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
 
   return (
     <div className="space-y-6">
+      <RenewDetails collapsed={paidUp}>
       {/* Plans */}
       <section aria-labelledby="plans-title">
         <Step n={1} id="plans-title" title="Choose a plan" hint="Pick a plan to see the exact amount to pay." />
@@ -409,6 +431,7 @@ export function BillingClient({ restaurantId, data }: { restaurantId: string; da
           </section>
         </form>
       )}
+      </RenewDetails>
 
       {/* History */}
       <section aria-labelledby="history-title">

@@ -28,10 +28,11 @@ const OWNER_PAGES = [
   "/dashboard/feedback",
   "/dashboard/analytics",
   "/dashboard/profile",
-  "/dashboard/branches",
+  "/dashboard/profile?tab=locations",
   "/dashboard/staff",
   "/dashboard/settings",
   "/dashboard/settings/billing",
+  "/dashboard/settings/account",
 ]
 
 const desktopOnly = (name: string) => !name.startsWith("desktop")
@@ -274,13 +275,13 @@ test.describe("stress content: Urdu, long names, 150 items with photos", () => {
       test.setTimeout(120_000)
       for (const width of [360, 1366]) {
         await page.setViewportSize({ width, height: 900 })
-        for (const path of ["/dashboard", "/dashboard/menu", "/dashboard/branches", "/dashboard/staff"]) {
+        for (const path of ["/dashboard", "/dashboard/menu", "/dashboard/profile?tab=locations", "/dashboard/staff"]) {
           await page.goto(path)
           await page.waitForLoadState("load")
           expect(await overflow(page), `${path} @${width}`).toBeLessThanOrEqual(0)
         }
       }
-      await page.goto("/dashboard/branches")
+      await page.goto("/dashboard/profile?tab=locations")
       await expect(page.getByText("ماڈل ٹاؤن")).toBeVisible()
       await page.goto("/dashboard/staff")
       await expect(page.getByText("e2e-big-team-9@test.mooko.app")).toBeVisible()

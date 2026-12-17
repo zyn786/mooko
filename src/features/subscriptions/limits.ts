@@ -11,7 +11,7 @@ export type Usage = { used: number; limit: number | null }
 export type PlanUsage = Record<LimitKind, Usage>
 
 const LABELS: Record<LimitKind, { one: string; many: string; manage: string }> = {
-  branches: { one: "branch", many: "branches", manage: "/dashboard/branches" },
+  branches: { one: "branch", many: "branches", manage: "/dashboard/profile?tab=locations" },
   menu_items: { one: "menu item", many: "menu items", manage: "/dashboard/menu" },
   team_members: { one: "team member", many: "team members", manage: "/dashboard/staff" },
   access_points: { one: "QR / NFC code", many: "QR / NFC codes", manage: "/dashboard/qr" },

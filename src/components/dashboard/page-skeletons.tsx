@@ -244,7 +244,7 @@ export function AnalyticsSkeleton() {
   )
 }
 
-/** /dashboard/branches and /dashboard/staff: back link, header + action, cards. */
+/** /dashboard/staff and /dashboard/loyalty: back link, header + action, cards. */
 export function TeamListSkeleton({ grid = false }: { grid?: boolean }) {
   return (
     <Region>
@@ -461,11 +461,16 @@ export function SettingsHubSkeleton() {
   )
 }
 
-/** /dashboard/settings/account (header is outside). */
+/** /dashboard/settings/account (header is outside): details form, then sign-in and data rows. */
 export function AccountSkeleton() {
   return (
-    <Region>
+    <Region className="max-w-2xl space-y-8">
       <FormCard fields={4} columns />
+      <div className="space-y-3">
+        <IconCard />
+        <IconCard body={2} />
+      </div>
+      <IconCard body={2} />
     </Region>
   )
 }
@@ -483,46 +488,6 @@ export function BillingSkeleton() {
         </div>
       </div>
       <FormCard fields={3} />
-    </Region>
-  )
-}
-
-/** /dashboard/settings/notifications (header is outside). */
-export function NotificationsSkeleton() {
-  return (
-    <Region className="space-y-6">
-      <FormCard fields={1} />
-      <Card className="space-y-4">
-        <Skeleton className="h-5 w-40" />
-        {Array.from({ length: 3 }, (_, i) => (
-          <div key={i} className="flex items-center justify-between gap-4">
-            <Skeleton className="h-4 w-56 max-w-full" />
-            <Skeleton className="h-6 w-11 shrink-0 rounded-full" />
-          </div>
-        ))}
-      </Card>
-    </Region>
-  )
-}
-
-/** /dashboard/settings/privacy (header is outside). */
-export function PrivacySettingsSkeleton() {
-  return (
-    <Region className="max-w-2xl space-y-4">
-      <IconCard body={4} />
-      <IconCard />
-      <IconCard />
-      <IconCard />
-    </Region>
-  )
-}
-
-/** /dashboard/settings/security (header is outside). */
-export function SecuritySkeleton() {
-  return (
-    <Region className="space-y-4">
-      <IconCard />
-      <IconCard body={2} />
     </Region>
   )
 }

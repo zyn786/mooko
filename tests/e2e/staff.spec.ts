@@ -28,7 +28,7 @@ test("staff land on the availability board and only see Menu and Feedback", asyn
 })
 
 test("every other dashboard page is off-limits", async ({ page }) => {
-  for (const path of ["/dashboard/profile", "/dashboard/branches", "/dashboard/staff", "/dashboard/qr", "/dashboard/analytics", "/dashboard/settings"]) {
+  for (const path of ["/dashboard/profile", "/dashboard/staff", "/dashboard/qr", "/dashboard/analytics", "/dashboard/settings"]) {
     await page.goto(path)
     await expect(page.getByText("You don't have access to this page"), path).toBeVisible()
   }

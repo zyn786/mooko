@@ -1,31 +1,22 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import {
-  BellIcon,
-  ChevronRightIcon,
-  CreditCardIcon,
-  LockIcon,
-  MapPinIcon,
-  MonitorSmartphoneIcon,
-  ShieldCheckIcon,
-  StoreIcon,
-  UserIcon,
-  UsersIcon,
-  type LucideIcon,
-} from "lucide-react"
+import { ChevronRightIcon, CreditCardIcon, StoreIcon, UserIcon, UsersIcon, type LucideIcon } from "lucide-react"
 import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { InstallCard } from "@/components/pwa/install-card"
 import type { MemberRole } from "@/features/restaurants/queries"
 import { getRestaurantAccess } from "@/features/restaurants/context"
-import { isIdentityEnabled } from "@/lib/engines/identity"
 import { SettingsHubSkeleton } from "@/components/dashboard/page-skeletons"
 
 export const metadata: Metadata = { title: "Settings" }
 
-type Entry = { href: string; label: string; hint: string; icon: LucideIcon; roles?: MemberRole[]; v2Identity?: boolean }
+type Entry = { href: string; label: string; hint: string; icon: LucideIcon; roles?: MemberRole[] }
 
-/** Everything outside the 4 daily sections (Home, Menu, QR & NFC, Feedback) lives here. */
+/**
+ * Four entries (UX audit Step 8, 2026-12-18). Branches → Profile Locations; time zone → Profile
+ * Hours; Security, Privacy and the weekly email → Account; currency → Plan & billing; guest
+ * messages → Loyalty. Old addresses 308 (next.config.ts).
+ */
 const GROUPS: { label: string; entries: Entry[] }[] = [
   {
     label: "Restaurant",
@@ -33,49 +24,23 @@ const GROUPS: { label: string; entries: Entry[] }[] = [
       {
         href: "/dashboard/profile",
         label: "Restaurant profile",
-        hint: "Name, photos, hours, Wi-Fi, page sections",
+        hint: "Details, hours, Wi-Fi, locations, page sections",
         icon: StoreIcon,
       },
-      { href: "/dashboard/branches", label: "Branches", hint: "Locations, addresses and phone numbers", icon: MapPinIcon },
       { href: "/dashboard/staff", label: "Team", hint: "Invite people and choose what they can do", icon: UsersIcon },
       {
-        href: "/dashboard/settings/devices",
-        label: "Devices",
-        hint: "Counter tablets and phones for staff PIN sign-in",
-        icon: MonitorSmartphoneIcon,
-        v2Identity: true,
-      },
-      {
-        href: "/dashboard/settings/notifications",
-        label: "Notifications & region",
-        hint: "Time zone and the messages Mooko sends",
-        icon: BellIcon,
-      },
-      {
-        href: "/dashboard/settings/privacy",
-        label: "Privacy & data",
-        hint: "What we record about guests, data requests",
-        icon: LockIcon,
+        href: "/dashboard/settings/billing",
+        label: "Plan & billing",
+        hint: "Plan, payments, currency",
+        icon: CreditCardIcon,
+        roles: ["owner"],
       },
     ],
   },
   {
-    label: "Account",
+    label: "You",
     entries: [
-      {
-        href: "/dashboard/settings/billing",
-        label: "Subscription & billing",
-        hint: "Plan, usage and payments",
-        icon: CreditCardIcon,
-        roles: ["owner"],
-      },
-      { href: "/dashboard/settings/account", label: "Your account", hint: "Name, email and phone", icon: UserIcon },
-      {
-        href: "/dashboard/settings/security",
-        label: "Security",
-        hint: "Signed-in devices and sign out everywhere",
-        icon: ShieldCheckIcon,
-      },
+      { href: "/dashboard/settings/account", label: "Account", hint: "Your details, emails, sign-in and data", icon: UserIcon },
     ],
   },
 ]
@@ -96,7 +61,6 @@ async function Hub() {
   if (access.kind === "no-restaurant") return <NoRestaurantState isAdmin={access.ctx.isAdmin} />
   if (access.kind === "forbidden") return <ForbiddenState />
   const role = access.active.role
-  const identity = isIdentityEnabled()
 
   return (
     <div className="max-w-2xl space-y-8">
@@ -109,7 +73,7 @@ async function Hub() {
           </h2>
           <ul className="divide-y overflow-hidden rounded-2xl border bg-white">
             {group.entries
-              .filter((e) => (!e.roles || e.roles.includes(role)) && (!e.v2Identity || identity))
+              .filter((e) => !e.roles || e.roles.includes(role))
               .map(({ href, label, hint, icon: Icon }) => (
                 <li key={href}>
                   <Link href={href} className="pressable flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-muted/50">

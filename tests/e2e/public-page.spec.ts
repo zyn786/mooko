@@ -62,7 +62,7 @@ test.describe("owner → visitor", () => {
     test.skip(info.project.name !== "desktop", "shared fixture row; one project is enough")
     const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
     const o = await owner.newPage()
-    await o.goto("/dashboard/profile?tab=social")
+    await o.goto("/dashboard/profile?tab=sections")
     const instagram = o.getByLabel("Instagram", { exact: true })
 
     // Clear first so the next save takes the insert path.

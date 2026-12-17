@@ -47,8 +47,18 @@ test.describe("owner", () => {
 
     await page.getByRole("button", { name: "Account menu" }).click()
     await expect(page.getByRole("menu").getByText("e2e-owner@test.mooko.app")).toBeVisible()
-    await page.getByRole("menuitem", { name: "Security" }).click()
-    await expect(page).toHaveURL(/\/dashboard\/settings\/security$/)
+    await page.getByRole("menuitem", { name: "Account" }).click()
+    await expect(page).toHaveURL(/\/dashboard\/settings\/account$/)
+    // Old Settings pages land in their new homes (308).
+    for (const [from, to] of [
+      ["/dashboard/settings/security", /\/dashboard\/settings\/account$/],
+      ["/dashboard/settings/privacy", /\/dashboard\/settings\/account$/],
+      ["/dashboard/settings/notifications", /\/dashboard\/profile\?tab=hours$/],
+      ["/dashboard/branches", /\/dashboard\/profile\?tab=locations$/],
+    ] as const) {
+      await page.goto(from)
+      await expect(page).toHaveURL(to)
+    }
     // Sign-out is reachable from the menu (not clicked: it would end the shared session).
     await page.getByRole("button", { name: "Account menu" }).click()
     await expect(page.getByRole("menu").getByRole("button", { name: "Sign out" })).toBeVisible()
@@ -134,7 +144,7 @@ test.describe("owner", () => {
 
   test("edits the main branch", async ({ page }) => {
     const city = `Lahore ${Date.now() % 100000}`
-    await page.goto("/dashboard/branches")
+    await page.goto("/dashboard/profile?tab=locations")
     await page
       .getByRole("button", { name: /^Edit / })
       .first()
@@ -146,7 +156,7 @@ test.describe("owner", () => {
 
   test("adds and removes a branch", async ({ page }) => {
     const name = `E2E Branch ${test.info().project.name} ${Date.now().toString(36)}`
-    await page.goto("/dashboard/branches")
+    await page.goto("/dashboard/profile?tab=locations")
     await page.getByRole("button", { name: "Add branch" }).click()
     const dialog = page.getByRole("dialog")
     await fillStable(dialog.getByLabel("Branch name"), name)

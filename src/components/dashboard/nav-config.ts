@@ -21,9 +21,8 @@ const STAFF_UP: MemberRole[] = ["owner", "manager"]
 const ALL_ROLES: MemberRole[] = ["owner", "manager", "staff"]
 
 /**
- * Main navigation: 7 items (owner decision 2026-12-04: Analytics stays a top-level page;
- * 2026-12-16: Team back in the sidebar). Profile and branches live under Settings (their URLs are
- * unchanged); Settings still lists Team too.
+ * Main navigation (owner decision 2026-12-04: Analytics stays a top-level page). UX audit Step 8
+ * (2026-12-18): Team left the sidebar for Settings; Profile and Team count as Settings.
  * Loyalty (V2) appears only while V2_LOYALTY is on, Orders (V2) while V2_ORDERS is on, Broadcasts
  * (V2) while V2_BROADCASTS is on.
  */
@@ -39,13 +38,12 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/dashboard/analytics", label: "Analytics", icon: "analytics", roles: STAFF_UP },
       { href: "/dashboard/loyalty", label: "Loyalty", icon: "loyalty", roles: STAFF_UP, v2: "loyalty" },
       { href: "/dashboard/broadcasts", label: "Broadcasts", icon: "broadcasts", roles: STAFF_UP, v2: "broadcasts" },
-      { href: "/dashboard/staff", label: "Team", icon: "team", roles: STAFF_UP },
       {
         href: "/dashboard/settings",
         label: "Settings",
         icon: "settings",
         roles: STAFF_UP,
-        also: ["/dashboard/profile", "/dashboard/branches"],
+        also: ["/dashboard/profile", "/dashboard/staff"],
       },
     ],
   },
