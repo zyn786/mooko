@@ -2,7 +2,21 @@
 
 _Last updated: 2026-12-18_
 
-> **2026-12-18: UX audit Step 15 (Super Admin), committed without a browser check (owner: "next").** No database
+> **2026-12-18: UX audit Steps 1-2 (marketing pages, register), committed.** No database change.
+> - **Header:** 4 section links in the bar (How it works, Features, Pricing, Contact); FAQ and
+>   Updates stay in the phone menu and footer. Footer "Install the app" reads "Add to home screen
+>   (optional)".
+> - **/pricing:** plans stacked on phones (one column, two at 641-860px) instead of a sideways
+>   carousel; the home page keeps its carousel.
+> - **/install:** the device switch is the shared `Tabs` (tablist, arrow keys, panel linked).
+> - **/register:** the terms row is a 44px tap area (the checkbox's old `hit-target` did nothing on
+>   an `<input>`); Terms and Privacy links get the 44px hit area. Title was already fixed in Step 10.
+> - Left for Step 17 (tagged [17] in the inventory): home hero LCP delay and text under 12px.
+> - **Checks:** typecheck, lint, 506 unit tests green. Local: `/`, `/pricing`, `/install`,
+>   `/register` at 320/390/1440 with no sideways scroll; stacked plans; install tabs by click and
+>   arrow key; tapping the terms text ticks the box.
+
+> **2026-12-18: UX audit Step 15 (Super Admin), committed `7df5aee` without a browser check (owner: "next").** No database
 > change, no address change (D46).
 > - **Sidebar: 5 entries.** Overview (badge = new inbox messages), Restaurants, Billing, Platform
 >   settings, Security. Each section's pages are link tabs under one H1 (`features/super-admin/

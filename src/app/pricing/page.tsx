@@ -16,7 +16,7 @@ export default function PricingPage() {
           <h2 id="plans-title" className="sr-only">
             Plans
           </h2>
-          <PlanCards />
+          <PlanCards stacked />
         </div>
       </section>
       <BillingExplainer />

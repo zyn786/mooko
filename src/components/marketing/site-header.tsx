@@ -9,6 +9,7 @@ import { SectionNav } from "./section-nav"
  * Header (editorial.css `.ed-header`): sticky, canvas at 96%, 1px hairline. Section links on the
  * home page, Pricing is its own page, Contact opens the contact panel (ContactSheet, via the
  * #contact hash) on any page. <1180px: links move into the menu sheet; ≤640px: Sign in hides.
+ * The bar shows 4 section links (UX audit Step 1); FAQ and Updates stay in the menu sheet and footer.
  */
 export const SITE_LINKS = [
   { href: "/#how-it-works", label: "How it works" },
@@ -19,6 +20,8 @@ export const SITE_LINKS = [
   { href: "#contact", label: "Contact" },
 ] as const
 
+const HEADER_LINKS = SITE_LINKS.filter((l) => l.label !== "FAQ" && l.label !== "Updates")
+
 export function SiteHeader() {
   return (
     <header className="ed-header safe-pt sticky top-0 z-40">
@@ -28,7 +31,7 @@ export function SiteHeader() {
           {/* Static logo: the animated one draws its rings in, so they can be missing ("M   KO"). */}
           <Logo still className="text-[26px]" />
         </Link>
-        <SectionNav links={SITE_LINKS.map((l) => ({ ...l }))} />
+        <SectionNav links={HEADER_LINKS.map((l) => ({ ...l }))} />
         <div className="flex items-center justify-self-end gap-1.5">
           <Link
             href="/login"
@@ -63,7 +66,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/#features", label: "Guest page" },
       { href: "/#dashboard", label: "Owner dashboard" },
       { href: "/pricing", label: "Pricing" },
-      { href: "/install", label: "Install the app" },
+      { href: "/install", label: "Add to home screen (optional)" },
     ],
   },
   {

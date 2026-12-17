@@ -23,9 +23,10 @@ const INCLUDED = [
 ]
 /**
  * Plan cards (async, streamed). Used on / and /pricing. Three across from 1025px; below that a
- * horizontal scroll-snap carousel (editorial.css `.ed-plans`). Needs an `.ed` ancestor.
+ * horizontal scroll-snap carousel (editorial.css `.ed-plans`); `stacked` lists them top to bottom
+ * instead (the /pricing page). Needs an `.ed` ancestor.
  */
-export function PlanCards() {
+export function PlanCards({ stacked = false }: { stacked?: boolean } = {}) {
   return (
     <Suspense
       fallback={
@@ -36,12 +37,12 @@ export function PlanCards() {
         </div>
       }
     >
-      <Plans />
+      <Plans stacked={stacked} />
     </Suspense>
   )
 }
 
-async function Plans() {
+async function Plans({ stacked }: { stacked: boolean }) {
   const plans = await getPublicPlans()
   if (plans.length === 0) {
     return (
@@ -57,7 +58,7 @@ async function Plans() {
   const featuredId = (plans.find((p) => p.isFeatured) ?? (plans.length > 1 ? plans[1] : undefined))?.id ?? null
   return (
     <>
-      <ul className="ed-plans" style={{ "--n": plans.length } as React.CSSProperties} aria-label="Plans">
+      <ul className={stacked ? "ed-plans ed-plans--stack" : "ed-plans"} style={{ "--n": plans.length } as React.CSSProperties} aria-label="Plans">
         {plans.map((plan) => (
           <PlanCard key={plan.id} plan={plan} featured={plan.id === featuredId} />
         ))}

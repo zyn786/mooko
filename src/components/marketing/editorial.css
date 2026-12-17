@@ -1141,6 +1141,26 @@
     font-size: 32px;
   }
 }
+/* /pricing (UX audit Step 1): plans stacked on phones and tablets, so they compare top to bottom
+   instead of hiding behind a sideways swipe. The home page keeps the carousel. */
+@media (max-width: 860px) {
+  .ed-plans.ed-plans--stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    overflow: visible;
+    margin-inline: 0;
+    padding: 0;
+  }
+  .ed-plans.ed-plans--stack > li {
+    flex: none;
+  }
+}
+@media (min-width: 641px) and (max-width: 860px) {
+  .ed-plans.ed-plans--stack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 /* ---------- FAQ ---------- */
 

@@ -55,22 +55,23 @@ export function RegisterForm() {
       <Honeypot />
 
       <div>
-        <label className="flex items-start gap-3 text-sm">
+        {/* The whole row is the checkbox's 44px tap area (an <input> can't carry hit-target's ::after). */}
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-sm">
           <input
             type="checkbox"
             name="terms"
             required
-            className="relative hit-target mt-0.5 size-5 shrink-0 accent-brand-black"
+            className="size-5 shrink-0 cursor-pointer accent-brand-black"
             aria-invalid={e.terms ? true : undefined}
             aria-describedby={e.terms ? "terms-error" : undefined}
           />
           <span>
             I agree to the{" "}
-            <Link href="/terms" className="font-medium underline underline-offset-4" target="_blank">
+            <Link href="/terms" className="relative hit-target font-medium underline underline-offset-4" target="_blank">
               Terms
             </Link>{" "}
             and{" "}
-            <Link href="/privacy" className="font-medium underline underline-offset-4" target="_blank">
+            <Link href="/privacy" className="relative hit-target font-medium underline underline-offset-4" target="_blank">
               Privacy Policy
             </Link>
             .

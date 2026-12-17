@@ -1,18 +1,17 @@
 "use client"
 
-import { useState, useSyncExternalStore, type ComponentType } from "react"
+import { useId, useState, useSyncExternalStore, type ComponentType } from "react"
 import {
   CircleCheckIcon,
   DownloadIcon,
   EllipsisVerticalIcon,
   MonitorDownIcon,
-  MonitorIcon,
   ShareIcon,
-  SmartphoneIcon,
   SquarePlusIcon,
 } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
+import { Tabs, tabPanelProps } from "@/components/ui/tabs"
 import { installStore, type InstallPlatform, type InstallState } from "@/components/pwa/install-store"
 
 type Step = { lead: string; detail?: string; icon?: ComponentType<{ className?: string }> }
@@ -58,12 +57,6 @@ const GUIDES: Record<InstallPlatform, { tab: string; title: string; steps: Step[
 }
 
 const ORDER: InstallPlatform[] = ["ios", "android", "desktop"]
-const TAB_ICON: Record<InstallPlatform, ComponentType<{ className?: string }>> = {
-  ios: SmartphoneIcon,
-  android: SmartphoneIcon,
-  desktop: MonitorIcon,
-}
-
 // Same surfaces as the marketing site (blocks.tsx CARD / LIME_CTA), kept here so this client
 // component doesn't pull the server-side marketing shell into the browser bundle.
 const CARD =
@@ -79,6 +72,7 @@ export function InstallGuide() {
   const state = useSyncExternalStore(installStore.subscribe, installStore.getSnapshot, getNeutral)
   const [picked, setPicked] = useState<InstallPlatform | null>(null)
   const [justInstalled, setJustInstalled] = useState(false)
+  const tabsId = useId()
   const known = state !== NEUTRAL
   const tab = picked ?? state.platform
   const guide = GUIDES[tab]
@@ -107,28 +101,16 @@ export function InstallGuide() {
         </div>
       ) : null}
 
-      <div className="flex gap-1 rounded-full bg-white p-1 ring-1 ring-black/[0.06]" role="group" aria-label="Choose your device">
-        {ORDER.map((p) => {
-          const Icon = TAB_ICON[p]
-          return (
-            <button
-              key={p}
-              type="button"
-              aria-pressed={tab === p}
-              className={cn(
-                "inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[15px] font-semibold whitespace-nowrap transition-colors",
-                tab === p ? "bg-brand-black text-white" : "text-muted-foreground hover:text-foreground",
-              )}
-              onClick={() => setPicked(p)}
-            >
-              <Icon className="hidden size-4 sm:block" aria-hidden />
-              {GUIDES[p].tab}
-            </button>
-          )
-        })}
-      </div>
+      {/* The shared Tabs (UX audit Step 1): same look and keys as the dashboard's tabs. */}
+      <Tabs
+        label="Choose your device"
+        idBase={tabsId}
+        items={ORDER.map((p) => ({ value: p, label: GUIDES[p].tab }))}
+        value={tab}
+        onChange={(v) => setPicked(v as InstallPlatform)}
+      />
 
-      <section aria-labelledby="install-steps" className={cn("p-6 sm:p-8", CARD)}>
+      <section {...tabPanelProps(tabsId, tab)} className={cn("p-6 sm:p-8", CARD)}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="install-steps" className="font-heading text-2xl font-extrabold tracking-[-0.03em]">
             {guide.title}
