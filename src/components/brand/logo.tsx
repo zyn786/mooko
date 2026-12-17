@@ -13,12 +13,15 @@ export function Logo({
   inverted = false,
   still = false,
   onDark = false,
+  eager = false,
 }: {
   className?: string
   inverted?: boolean
   still?: boolean
   /** White letters with the true lime rings (logo-white*.svg), for dark backgrounds. Clearer than `inverted`. */
   onDark?: boolean
+  /** Load at once with high fetch priority (first-paint logos such as the home intro; it can be the LCP). */
+  eager?: boolean
 }) {
   const file = `${onDark ? "logo-white" : "logo"}${still ? "-static" : ""}.svg`
   return (
@@ -27,6 +30,8 @@ export function Logo({
       alt="Mooko"
       width={512}
       height={146}
+      loading={eager ? "eager" : undefined}
+      fetchPriority={eager ? "high" : undefined}
       className={cn("h-[1em] w-auto select-none text-2xl", inverted && "invert hue-rotate-180", className)}
     />
   )

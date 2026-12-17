@@ -24,7 +24,7 @@ export function SiteIntro() {
           <div className="ed-intro-center">
             <div className="ed-intro-mask">
               <div className="ed-intro-logo">
-                <Logo onDark still className="h-auto w-full" />
+                <Logo onDark still eager className="h-auto w-full" />
               </div>
             </div>
           </div>

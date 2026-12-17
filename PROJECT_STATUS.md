@@ -2,7 +2,21 @@
 
 _Last updated: 2026-12-18_
 
-> **2026-12-18: UX audit Step 17 (home hero speed, small text), committed.** No database change.
+> **2026-12-18: UX audit Step 18 (performance re-run), committed.** No database change. Results beside
+> the Step 0 numbers in `docs/perf-baseline.md`.
+> - **Taps (4× CPU):** sold-out taps on Dashboard → Menu and the counter's Menu tab (after PIN
+>   sign-in) now flip in 7-30 ms with the slowest event at 32-64 ms and no long tasks (was 42-199 ms,
+>   144-280 ms, long tasks on every tap).
+> - **Lighthouse:** scores flat (home 86, pricing 89, guest page 81, dashboard 80); LCP still misses
+>   2.5 s on all four. Remaining shared cause: the root loading screen wraps every page (owner
+>   decision open, see Step 17).
+> - **JS:** mostly flat; `/dashboard` -177 KB; guest page and menu +44 KB, `/me/card` +85 KB (to look at).
+> - **Fix in this step:** the home intro's logo loaded lazily and could be the LCP element; it now
+>   loads eagerly with high fetch priority (`Logo eager`).
+> - **Checks:** typecheck, lint, 506 unit tests, build green. Local test data added: device
+>   "Perf check" and staff tile "Perf Check" on the local Caffé Praha copy.
+
+> **2026-12-18: UX audit Step 17 (home hero speed, small text), committed `e37afa8`.** No database change.
 > - **Intro shortened (owner choice "~1.2s"):** the first-visit-of-session brand intro runs ~1.3s
 >   instead of ~2.9s (same logo, 00→100 counter and wipe), and the hero starts at 1s instead of
 >   2.45s. Local filmstrip at 390px, 4× CPU: the headline starts moving at ~2.1-2.4s from
