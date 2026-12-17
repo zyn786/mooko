@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { AdminSectionHeader } from "@/features/super-admin/components/section-header"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -6,7 +7,7 @@ import { CheckCircle2Icon, ChevronLeftIcon, ChevronRightIcon } from "lucide-reac
 import { cn } from "cn"
 import { z } from "zod"
 import { isV2Enabled } from "@/config/flags"
-import { EmptyState, PageHeader } from "@/components/dashboard/page-states"
+import { EmptyState } from "@/components/dashboard/page-states"
 import { AdminFeedSkeleton } from "@/components/dashboard/page-skeletons"
 import { Button } from "@/components/ui/button"
 import { ReplayButton } from "@/features/events/components/replay-button"
@@ -68,9 +69,9 @@ async function Content({ searchParams }: Pick<PageProps<"/super-admin/events">, 
 
   return (
     <>
-      <PageHeader
-        title="Event deliveries"
-        description="V2 event engine: deliveries that failed. Payloads hold ids and numbers only."
+      <AdminSectionHeader
+        section="security"
+        description="Background deliveries that failed: retry or skip them. Payloads hold ids and numbers only."
       />
       <nav aria-label="Delivery status" className="no-scrollbar -mx-1 mb-6 flex gap-2 overflow-x-auto px-1 pb-1">
         {TABS.map((t) => (

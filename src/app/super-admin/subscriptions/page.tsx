@@ -1,13 +1,13 @@
 import type { Metadata } from "next"
+import { AdminSectionHeader } from "@/features/super-admin/components/section-header"
 import Link from "next/link"
 import { Suspense } from "react"
 import { ChevronLeftIcon, ChevronRightIcon, CreditCardIcon } from "lucide-react"
 import { z } from "zod"
 import { cn } from "cn"
-import { EmptyState, PageHeader } from "@/components/dashboard/page-states"
+import { EmptyState } from "@/components/dashboard/page-states"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { AdminSectionTabs } from "@/features/super-admin/components/section-tabs"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { ADMIN_PAGE_SIZE, listSubscriptionsForAdmin, SUBSCRIPTION_STATUSES } from "@/features/super-admin/queries"
 import { formatMoney } from "@/lib/money"
@@ -26,6 +26,7 @@ const LABEL: Record<string, string> = {
   trialing: "Trial",
   active: "Active",
   past_due: "Past due",
+  suspended: "Suspended",
   cancelled: "Cancelled",
   expired: "Expired",
 }
@@ -33,6 +34,7 @@ const BADGE = {
   trialing: "outline",
   active: "default",
   past_due: "destructive",
+  suspended: "destructive",
   cancelled: "secondary",
   expired: "secondary",
 } as const
@@ -82,8 +84,7 @@ async function Subscriptions({ searchParams }: Pick<PageProps<"/super-admin/subs
 
   return (
     <>
-      <PageHeader title="Subscriptions" description="Every restaurant's plan and trial, and the plans owners can buy." />
-      <AdminSectionTabs section="subscriptions" />
+      <AdminSectionHeader section="billing" description="Every restaurant's plan and trial." />
 
       <nav aria-label="Filter by status" className="no-scrollbar -mx-1 mb-6 flex gap-2 overflow-x-auto px-1">
         {(["current", "all", ...SUBSCRIPTION_STATUSES] as const).map((s) => (

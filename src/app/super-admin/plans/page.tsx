@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
+import { AdminSectionHeader } from "@/features/super-admin/components/section-header"
 import { Suspense } from "react"
-import { PageHeader } from "@/components/dashboard/page-states"
+
 import { PlanCard } from "@/features/super-admin/components/catalog-editors"
-import { AdminSectionTabs } from "@/features/super-admin/components/section-tabs"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { listPlansForAdmin } from "@/features/super-admin/queries"
 import type { V2PlanLimitKey } from "@/features/super-admin/schemas"
@@ -31,8 +31,8 @@ async function Content() {
   ]
   return (
     <>
-      <PageHeader title="Subscriptions" description="Every restaurant's plan and trial, and the plans owners can buy." />
-      <AdminSectionTabs section="subscriptions" />
+      <AdminSectionHeader section="billing" description="The plans owners can buy, with their prices and limits." />
+
       <p className="-mt-2 mb-5 text-sm text-muted-foreground">
         Prices and features owners see on their billing page. Limits are recorded for reference, not enforced yet.
       </p>

@@ -40,12 +40,18 @@ import {
 } from "@/features/super-admin/components/restaurant-admin-panels"
 import { StatusActions } from "@/features/super-admin/components/status-actions"
 import { getAdminGate } from "@/features/super-admin/guard"
-import { getAuditLog, getRestaurantDetailForAdmin } from "@/features/super-admin/queries"
+import { getAuditLog, getRestaurantDetailForAdmin, getRestaurantNameForAdmin } from "@/features/super-admin/queries"
 import { AdminRestaurantSkeleton } from "@/components/dashboard/page-skeletons"
 import { formatPhoneForDisplay } from "@/lib/phone"
 import { cldUrl } from "@/lib/cloudinary-url"
 
-export const metadata: Metadata = { title: "Restaurant" }
+/** The restaurant's name as the tab title (UX audit Step 15), after the admin gate. */
+export async function generateMetadata({ params }: PageProps<"/super-admin/restaurants/[id]">): Promise<Metadata> {
+  const gate = await getAdminGate()
+  if (gate.kind !== "ok") return { title: "Restaurant" }
+  const name = await getRestaurantNameForAdmin((await params).id)
+  return { title: name ?? "Restaurant" }
+}
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" })
 

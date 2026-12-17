@@ -1,20 +1,20 @@
 import type { Metadata } from "next"
+import { AdminSectionHeader } from "@/features/super-admin/components/section-header"
 import Link from "next/link"
 import { Suspense } from "react"
 import { ChevronLeftIcon, ChevronRightIcon, ReceiptTextIcon } from "lucide-react"
 import { z } from "zod"
 import { cn } from "cn"
-import { EmptyState, PageHeader } from "@/components/dashboard/page-states"
+import { EmptyState } from "@/components/dashboard/page-states"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { AdminSectionTabs } from "@/features/super-admin/components/section-tabs"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { ADMIN_PAGE_SIZE } from "@/features/super-admin/queries"
-import { listPaymentsForAdmin, PAYMENT_STATUSES } from "@/features/subscriptions/admin-queries"
+import { hasAnyPaymentForAdmin, listPaymentsForAdmin, PAYMENT_STATUSES } from "@/features/subscriptions/admin-queries"
 import { formatMoney } from "@/lib/money"
 import { AdminTableSkeleton } from "@/components/dashboard/page-skeletons"
 
-export const metadata: Metadata = { title: "Payment verifications" }
+export const metadata: Metadata = { title: "Payments" }
 
 const filterSchema = z.object({
   status: z.enum(["current", "all", ...PAYMENT_STATUSES]).catch("current"),
@@ -51,7 +51,7 @@ async function Payments({ searchParams }: Pick<PageProps<"/super-admin/payments"
   const gate = await getAdminGate()
   if (gate.kind !== "ok") return null
   const filter = filterSchema.parse(await searchParams)
-  const { rows, total } = await listPaymentsForAdmin(filter, ADMIN_PAGE_SIZE)
+  const [{ rows, total }, anyPayment] = await Promise.all([listPaymentsForAdmin(filter, ADMIN_PAGE_SIZE), hasAnyPaymentForAdmin()])
   const pages = Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE))
   const href = (patch: Partial<typeof filter>) => {
     const next = { ...filter, page: 1, ...patch }
@@ -63,9 +63,9 @@ async function Payments({ searchParams }: Pick<PageProps<"/super-admin/payments"
 
   return (
     <>
-      <PageHeader title="Payments" description="Verify owners' manual payments, and manage the accounts they pay into." />
-      <AdminSectionTabs section="payments" />
+      <AdminSectionHeader section="billing" description="Verify owners' manual payments." />
 
+      {anyPayment ? (
       <nav aria-label="Filter by status" className="no-scrollbar -mx-1 mb-6 flex gap-2 overflow-x-auto px-1">
         {(["current", "all", ...PAYMENT_STATUSES] as const).map((s) => (
           <Link
@@ -83,12 +83,17 @@ async function Payments({ searchParams }: Pick<PageProps<"/super-admin/payments"
           </Link>
         ))}
       </nav>
+      ) : null}
 
       {rows.length === 0 ? (
         <EmptyState
           icon={<ReceiptTextIcon className="size-5" aria-hidden />}
-          title="No payments here"
-          body="New submissions from restaurant owners will appear here."
+          title={anyPayment ? "No payments here" : "No payments yet"}
+          body={
+            anyPayment
+              ? "Nothing with this status. New submissions from restaurant owners appear under To review."
+              : "When an owner pays by bank transfer or wallet and sends proof, it appears here for you to verify."
+          }
         />
       ) : (
         <>

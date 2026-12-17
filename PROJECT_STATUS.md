@@ -2,7 +2,30 @@
 
 _Last updated: 2026-12-18_
 
-> **2026-12-18: Restaurant profile layout and Socials tab (owner request, D45), done.** No
+> **2026-12-18: UX audit Step 15 (Super Admin), committed without a browser check (owner: "next").** No database
+> change, no address change (D46).
+> - **Sidebar: 5 entries.** Overview (badge = new inbox messages), Restaurants, Billing, Platform
+>   settings, Security. Each section's pages are link tabs under one H1 (`features/super-admin/
+>   sections.ts`, `AdminSectionHeader`): Overview | Inbox; Payments | Payment methods |
+>   Subscriptions | Plans; Mooko page | Categories; Admins | Audit log | Event deliveries (V2
+>   events only). Browser titles name the open tab; Payments is "Payments" (was "Payment
+>   verifications"); a restaurant's page is titled with its name.
+> - **Overview:** only the action cards with something to do, plus a new "Not live yet" card
+>   (pending, or approved but unpublished); one "Nothing needs attention" line when all are zero.
+> - **Restaurants:** "Follow up" chips: Not live yet, Never scanned (no QR/NFC scan ever), Trial
+>   ending, No plan.
+> - **Billing:** payment status pills only once any payment exists (clear empty state before);
+>   the blank Subscriptions pill was `suspended` with no label (now "Suspended").
+> - **Platform settings:** Mooko page gets the iPhone live preview at xl (reloads after save);
+>   links and features fold to one line each (open when added, tapped or invalid); the empty
+>   "Made by" card folds to one button. Categories: the add form is folded behind its button.
+> - **Security:** audit log "Hide automatic" (entries with no actor); Event deliveries text no
+>   longer says "V2".
+> - **Checks:** typecheck, lint, 506 unit tests (new `admin-sections.test.ts`), build green. E2E
+>   specs updated for the new headings and folded forms (not run: PAYKARO). **Not checked in a
+>   browser:** local auth has TOTP off (`supabase/config.jsonc`), so no local admin reaches AAL2.
+
+> **2026-12-18: Restaurant profile layout and Socials tab (owner request, D45), committed `9d8bf2b`.** No
 > database change.
 > - **Socials tab** after Details (6 tabs; lifts the D44 cap of 5): WhatsApp, Instagram, Facebook,
 >   YouTube, plus TikTok (saving deletes any platform not sent). Removed from Page sections.

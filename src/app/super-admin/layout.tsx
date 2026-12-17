@@ -13,6 +13,7 @@ import { isV2Enabled } from "@/config/flags"
 import { AdminDrawer, AdminNav, AdminRail } from "@/features/super-admin/components/admin-nav"
 import { MfaGate } from "@/features/super-admin/components/mfa-gate"
 import { getAdminGate } from "@/features/super-admin/guard"
+import { countContactRequests } from "@/features/super-admin/queries"
 
 export const metadata: Metadata = {
   title: { default: "Super Admin", template: "%s · Mooko Admin" },
@@ -67,8 +68,9 @@ const RAIL_ICON = "pressable grid size-11 place-items-center rounded-xl text-whi
  * Phones (<768): black top bar + drawer. Tablets (768–1023): icon rail. Desktop (≥1024): full sidebar.
  * Without `nav` (the MFA gate) there is only the top bar with Dashboard and Sign out.
  */
-function Shell({ children, nav = false }: { children: React.ReactNode; nav?: boolean }) {
-  const flags = { v2Events: isV2Enabled("EVENTS") }
+function Shell({ children, nav = false, inboxNew = 0 }: { children: React.ReactNode; nav?: boolean; inboxNew?: number }) {
+  // inboxNew: new contact-form messages, shown on the Overview entry (UX audit Step 15).
+  const flags = { v2Events: isV2Enabled("EVENTS"), inboxNew }
   const footerLinks = (
     <div className="space-y-1">
       <Button asChild variant="ghost" className="h-11 w-full justify-start text-white/80 hover:bg-white/10 hover:text-white">
@@ -169,9 +171,12 @@ async function Gate({ children }: { children: React.ReactNode }) {
       </Shell>
     )
   }
+  const inbox = await countContactRequests()
   return (
     <TooltipProvider>
-      <Shell nav>{children}</Shell>
+      <Shell nav inboxNew={inbox.new}>
+        {children}
+      </Shell>
     </TooltipProvider>
   )
 }

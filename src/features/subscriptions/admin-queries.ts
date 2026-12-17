@@ -48,6 +48,14 @@ async function loadOwners(restaurantIds: string[]): Promise<OwnerMap> {
   return map
 }
 
+/** Whether any payment was ever submitted: the status pills show only once one exists (UX audit Step 15). */
+export async function hasAnyPaymentForAdmin(): Promise<boolean> {
+  const supabase = await createClient()
+  const { count, error } = await supabase.from("subscription_payments").select("id", { count: "exact", head: true })
+  if (error) throw new Error(`Failed to count payments: ${error.message}`)
+  return (count ?? 0) > 0
+}
+
 export async function listPaymentsForAdmin(
   filter: PaymentFilter,
   pageSize: number,

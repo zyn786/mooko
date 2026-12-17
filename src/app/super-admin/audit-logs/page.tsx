@@ -1,10 +1,11 @@
 import type { Metadata } from "next"
+import { AdminSectionHeader } from "@/features/super-admin/components/section-header"
 import Link from "next/link"
 import { Suspense } from "react"
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { cn } from "cn"
 import { z } from "zod"
-import { PageHeader } from "@/components/dashboard/page-states"
+
 import { Button } from "@/components/ui/button"
 import { AuditTable } from "@/features/super-admin/components/audit-table"
 import { getAdminGate } from "@/features/super-admin/guard"
@@ -33,6 +34,8 @@ const filterSchema = z.object({
   restaurant: z.uuid().optional().catch(undefined),
   /** Optional: every entry written by one app request (the "ref" on each entry). */
   request: z.uuid().optional().catch(undefined),
+  /** "hide": leave out automatic entries (no actor: triggers, scheduled jobs). */
+  auto: z.enum(["hide"]).optional().catch(undefined),
 })
 
 export default function AuditLogPage({ searchParams }: PageProps<"/super-admin/audit-logs">) {
@@ -52,11 +55,13 @@ async function Content({ searchParams }: Pick<PageProps<"/super-admin/audit-logs
     action: filter.action || undefined,
     restaurantId: filter.restaurant,
     requestId: filter.request,
+    hideAutomatic: filter.auto === "hide",
   })
   const pages = Math.max(1, Math.ceil(total / pageSize))
-  const href = (action: string, page = 1) => {
+  const href = (action: string, page = 1, auto = filter.auto) => {
     const p = new URLSearchParams()
     if (action) p.set("action", action)
+    if (auto) p.set("auto", auto)
     if (page > 1) p.set("page", String(page))
     if (filter.restaurant) p.set("restaurant", filter.restaurant)
     if (filter.request) p.set("request", filter.request)
@@ -65,7 +70,7 @@ async function Content({ searchParams }: Pick<PageProps<"/super-admin/audit-logs
 
   return (
     <>
-      <PageHeader title="Audit log" description="Append-only record of sensitive actions. Entries can't be edited or deleted." />
+      <AdminSectionHeader section="security" description="Append-only record of sensitive actions. Entries can't be edited or deleted." />
       {filter.restaurant ? (
         <p className="mb-4 flex flex-wrap items-center gap-2 text-sm">
           <span className="rounded-full bg-brand-lime px-3 py-1 font-semibold text-brand-black">
@@ -100,6 +105,19 @@ async function Content({ searchParams }: Pick<PageProps<"/super-admin/audit-logs
             {f.label}
           </Link>
         ))}
+        <span aria-hidden className="mx-1 w-px shrink-0 self-stretch bg-border" />
+        <Link
+          href={href(filter.action, 1, filter.auto ? undefined : "hide")}
+          aria-current={filter.auto ? "true" : undefined}
+          title="Entries recorded by the database or a scheduled job, with no person behind them"
+          className={cn(
+            "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-dashed px-4 text-sm font-medium whitespace-nowrap",
+            filter.auto ? "border-solid border-brand-black bg-brand-black text-white" : "border-input bg-white hover:bg-muted",
+          )}
+        >
+          {filter.auto ? <CheckIcon className="size-4" aria-hidden /> : null}
+          Hide automatic
+        </Link>
       </nav>
       <p className="mb-3 text-sm text-muted-foreground">
         {total.toLocaleString("en-PK")} {total === 1 ? "entry" : "entries"} · times in Pakistan time

@@ -1,7 +1,9 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { ArrowDownIcon, ArrowUpIcon, Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react"
+import type { ReactNode } from "react"
+import { ArrowDownIcon, ArrowUpIcon, Loader2Icon, PencilIcon, PlusIcon, Trash2Icon, type LucideIcon } from "lucide-react"
+import { cn } from "cn"
 import { toast } from "sonner"
 import { FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
@@ -25,11 +27,34 @@ function move<T>(list: T[], i: number, dir: -1 | 1): T[] {
   return next
 }
 
-/** Super Admin editor for mooko.app/b/mooko. Everything saves together; the page updates at once. */
+/** Which rows of a list are open for editing; follows the list through add, move and remove. */
+function useOpenRows(count: number) {
+  const [open, setOpen] = useState<boolean[]>(() => Array.from({ length: count }, () => false))
+  return {
+    isOpen: (i: number) => open[i] ?? false,
+    toggle: (i: number) => setOpen((o) => o.map((v, j) => (j === i ? !v : v))),
+    add: () => setOpen((o) => [...o, true]),
+    move: (i: number, dir: -1 | 1) => setOpen((o) => move(o, i, dir)),
+    remove: (i: number) => setOpen((o) => o.filter((_, j) => j !== i)),
+    /** Opens the rows whose fields have errors (keys like "links.2.href"). */
+    openErrors: (prefix: string, errs: Errors) =>
+      setOpen((o) => o.map((v, j) => v || Object.keys(errs).some((k) => k.startsWith(`${prefix}.${j}.`) && errs[k]))),
+    reset: (n: number) => setOpen(Array.from({ length: n }, () => false)),
+  }
+}
+
+/**
+ * Super Admin editor for mooko.app/b/mooko. Everything saves together; the page updates at once.
+ * Links and features fold to one line each (UX audit Step 15): a row opens when added, when
+ * tapped, or when it has an error. The empty founder card folds to one button.
+ */
 export function BrandPageEditor({ initial }: { initial: BrandPage }) {
   const [page, setPage] = useState(initial)
   const [errors, setErrors] = useState<Errors>({})
   const [pending, startTransition] = useTransition()
+  const linkRows = useOpenRows(initial.links.length)
+  const featureRows = useOpenRows(initial.features.length)
+  const [founderOpen, setFounderOpen] = useState(Boolean(initial.founder.name))
   const set = <K extends keyof BrandPage>(key: K, value: BrandPage[K]) => setPage((p) => ({ ...p, [key]: value }))
   const setLink = (i: number, patch: Partial<BrandLink>) =>
     set(
@@ -47,7 +72,11 @@ export function BrandPageEditor({ initial }: { initial: BrandPage }) {
   function save() {
     startTransition(async () => {
       const result = await saveBrandPage(page)
-      setErrors(result.ok ? {} : (result.fieldErrors ?? {}))
+      const errs = result.ok ? {} : (result.fieldErrors ?? {})
+      setErrors(errs)
+      linkRows.openErrors("links", errs)
+      featureRows.openErrors("features", errs)
+      if (Object.keys(errs).some((k) => k.startsWith("founder.") && errs[k])) setFounderOpen(true)
       if (result.ok) toast.success(result.message ?? "Saved.")
       else toast.error(result.error)
     })
@@ -118,63 +147,71 @@ export function BrandPageEditor({ initial }: { initial: BrandPage }) {
           <CardTitle>Made by</CardTitle>
           <CardDescription>The founder profile near the bottom of the page. Hidden while the name is empty.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <ImageUpload
-              signUrl="/api/admin/uploads/sign"
-              label="Photo"
-              value={page.founder.photoUrl}
-              onChange={(url) => setFounder({ photoUrl: url })}
-            />
-            {errors["founder.photoUrl"] ? <p className="mt-1 text-sm text-destructive">{errors["founder.photoUrl"]}</p> : null}
-          </div>
-          <FormField id="bp-founder-name" label="Name" error={errors["founder.name"]}>
-            <Input
-              id="bp-founder-name"
-              className="h-11"
-              value={page.founder.name}
-              maxLength={60}
-              autoComplete="name"
-              onChange={(e) => setFounder({ name: e.target.value })}
-            />
-          </FormField>
-          <FormField id="bp-founder-role" label="Role" error={errors["founder.role"]} hint="e.g. Founder, Mooko">
-            <Input
-              id="bp-founder-role"
-              className="h-11"
-              value={page.founder.role}
-              maxLength={60}
-              onChange={(e) => setFounder({ role: e.target.value })}
-            />
-          </FormField>
-          <FormField id="bp-founder-bio" label="About" error={errors["founder.bio"]} className="sm:col-span-2">
-            <Textarea
-              id="bp-founder-bio"
-              rows={4}
-              value={page.founder.bio}
-              maxLength={400}
-              onChange={(e) => setFounder({ bio: e.target.value })}
-            />
-          </FormField>
-          <FormField
-            id="bp-founder-link"
-            label="Profile link (optional)"
-            error={errors["founder.linkUrl"]}
-            hint="LinkedIn, Instagram or a personal site. Full https:// link."
-            className="sm:col-span-2"
-          >
-            <Input
+        {founderOpen ? (
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <ImageUpload
+                signUrl="/api/admin/uploads/sign"
+                label="Photo"
+                value={page.founder.photoUrl}
+                onChange={(url) => setFounder({ photoUrl: url })}
+              />
+              {errors["founder.photoUrl"] ? <p className="mt-1 text-sm text-destructive">{errors["founder.photoUrl"]}</p> : null}
+            </div>
+            <FormField id="bp-founder-name" label="Name" error={errors["founder.name"]}>
+              <Input
+                id="bp-founder-name"
+                className="h-11"
+                value={page.founder.name}
+                maxLength={60}
+                autoComplete="name"
+                onChange={(e) => setFounder({ name: e.target.value })}
+              />
+            </FormField>
+            <FormField id="bp-founder-role" label="Role" error={errors["founder.role"]} hint="e.g. Founder, Mooko">
+              <Input
+                id="bp-founder-role"
+                className="h-11"
+                value={page.founder.role}
+                maxLength={60}
+                onChange={(e) => setFounder({ role: e.target.value })}
+              />
+            </FormField>
+            <FormField id="bp-founder-bio" label="About" error={errors["founder.bio"]} className="sm:col-span-2">
+              <Textarea
+                id="bp-founder-bio"
+                rows={4}
+                value={page.founder.bio}
+                maxLength={400}
+                onChange={(e) => setFounder({ bio: e.target.value })}
+              />
+            </FormField>
+            <FormField
               id="bp-founder-link"
-              className="h-11 font-mono text-sm"
-              type="url"
-              inputMode="url"
-              value={page.founder.linkUrl ?? ""}
-              maxLength={300}
-              placeholder="https://www.linkedin.com/in/…"
-              onChange={(e) => setFounder({ linkUrl: e.target.value })}
-            />
-          </FormField>
-        </CardContent>
+              label="Profile link (optional)"
+              error={errors["founder.linkUrl"]}
+              hint="LinkedIn, Instagram or a personal site. Full https:// link."
+              className="sm:col-span-2"
+            >
+              <Input
+                id="bp-founder-link"
+                className="h-11 font-mono text-sm"
+                type="url"
+                inputMode="url"
+                value={page.founder.linkUrl ?? ""}
+                maxLength={300}
+                placeholder="https://www.linkedin.com/in/…"
+                onChange={(e) => setFounder({ linkUrl: e.target.value })}
+              />
+            </FormField>
+          </CardContent>
+        ) : (
+          <CardContent>
+            <Button type="button" variant="outline" className="h-11" onClick={() => setFounderOpen(true)}>
+              <PlusIcon aria-hidden /> Add a founder profile
+            </Button>
+          </CardContent>
+        )}
       </Card>
       <Card>
         <CardHeader>
@@ -185,71 +222,86 @@ export function BrandPageEditor({ initial }: { initial: BrandPage }) {
         </CardHeader>
         <CardContent className="space-y-3">
           {page.links.length === 0 ? <p className="text-sm text-muted-foreground">No links. The section is hidden.</p> : null}
-          {page.links.map((l, i) => (
-            <fieldset key={i} className="grid gap-3 rounded-xl border p-3 sm:grid-cols-[1fr_1fr_1fr_9rem_auto]">
-              <legend className="sr-only">Link {i + 1}</legend>
-              <FormField id={`bp-link-${i}-label`} label="Label" error={errors[`links.${i}.label`]}>
-                <Input
-                  id={`bp-link-${i}-label`}
-                  className="h-11"
-                  value={l.label}
-                  maxLength={40}
-                  onChange={(e) => setLink(i, { label: e.target.value })}
-                />
-              </FormField>
-              <FormField id={`bp-link-${i}-hint`} label="Small text" error={errors[`links.${i}.hint`]}>
-                <Input
-                  id={`bp-link-${i}-hint`}
-                  className="h-11"
-                  value={l.hint}
-                  maxLength={60}
-                  onChange={(e) => setLink(i, { hint: e.target.value })}
-                />
-              </FormField>
-              <FormField id={`bp-link-${i}-href`} label="Goes to" error={errors[`links.${i}.href`]}>
-                <Input
-                  id={`bp-link-${i}-href`}
-                  className="h-11 font-mono text-sm"
-                  value={l.href}
-                  maxLength={300}
-                  placeholder="/pricing"
-                  onChange={(e) => setLink(i, { href: e.target.value })}
-                />
-              </FormField>
-              <FormField id={`bp-link-${i}-icon`} label="Icon">
-                <Select value={l.icon} onValueChange={(v) => setLink(i, { icon: v as BrandLink["icon"] })}>
-                  <SelectTrigger id={`bp-link-${i}-icon`} className="h-11 w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(LINK_ICONS).map(([key, { icon: Icon, label }]) => (
-                      <SelectItem key={key} value={key}>
-                        <Icon aria-hidden /> {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
+          {page.links.map((l, i) => {
+            const controls = (
               <RowControls
                 name={l.label || `link ${i + 1}`}
                 canUp={i > 0}
                 canDown={i < page.links.length - 1}
-                onMove={(dir) => set("links", move(page.links, i, dir))}
-                onRemove={() =>
+                onMove={(dir) => (set("links", move(page.links, i, dir)), linkRows.move(i, dir))}
+                onRemove={() => (
                   set(
                     "links",
                     page.links.filter((_, j) => j !== i),
-                  )
-                }
+                  ),
+                  linkRows.remove(i)
+                )}
               />
-            </fieldset>
-          ))}
+            )
+            return (
+              <FoldRow
+                key={i}
+                legend={`Link ${i + 1}`}
+                icon={LINK_ICONS[l.icon].icon}
+                title={l.label || "New link"}
+                detail={l.href}
+                mono
+                open={linkRows.isOpen(i)}
+                onToggle={() => linkRows.toggle(i)}
+                controls={controls}
+                fieldsClassName="sm:grid-cols-[1fr_1fr_1fr_9rem]"
+              >
+                <FormField id={`bp-link-${i}-label`} label="Label" error={errors[`links.${i}.label`]}>
+                  <Input
+                    id={`bp-link-${i}-label`}
+                    className="h-11"
+                    value={l.label}
+                    maxLength={40}
+                    onChange={(e) => setLink(i, { label: e.target.value })}
+                  />
+                </FormField>
+                <FormField id={`bp-link-${i}-hint`} label="Small text" error={errors[`links.${i}.hint`]}>
+                  <Input
+                    id={`bp-link-${i}-hint`}
+                    className="h-11"
+                    value={l.hint}
+                    maxLength={60}
+                    onChange={(e) => setLink(i, { hint: e.target.value })}
+                  />
+                </FormField>
+                <FormField id={`bp-link-${i}-href`} label="Goes to" error={errors[`links.${i}.href`]}>
+                  <Input
+                    id={`bp-link-${i}-href`}
+                    className="h-11 font-mono text-sm"
+                    value={l.href}
+                    maxLength={300}
+                    placeholder="/pricing"
+                    onChange={(e) => setLink(i, { href: e.target.value })}
+                  />
+                </FormField>
+                <FormField id={`bp-link-${i}-icon`} label="Icon">
+                  <Select value={l.icon} onValueChange={(v) => setLink(i, { icon: v as BrandLink["icon"] })}>
+                    <SelectTrigger id={`bp-link-${i}-icon`} className="h-11 w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(LINK_ICONS).map(([key, { icon: Icon, label }]) => (
+                        <SelectItem key={key} value={key}>
+                          <Icon aria-hidden /> {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
+              </FoldRow>
+            )
+          })}
           <Button
             type="button"
             variant="outline"
             className="h-11"
             disabled={page.links.length >= MAX_LINKS}
-            onClick={() => set("links", [...page.links, { label: "", hint: "", href: "/", icon: "info" }])}
+            onClick={() => (set("links", [...page.links, { label: "", hint: "", href: "/", icon: "info" }]), linkRows.add())}
           >
             <PlusIcon aria-hidden /> Add link
           </Button>
@@ -271,67 +323,80 @@ export function BrandPageEditor({ initial }: { initial: BrandPage }) {
               onChange={(e) => set("featuresTitle", e.target.value)}
             />
           </FormField>
-          {page.features.map((f, i) => (
-            <fieldset key={i} className="grid gap-3 rounded-xl border p-3 sm:grid-cols-[1fr_2fr_9rem_auto]">
-              <legend className="sr-only">Feature {i + 1}</legend>
-              <FormField id={`bp-feat-${i}-title`} label="Title" error={errors[`features.${i}.title`]}>
-                <Input
-                  id={`bp-feat-${i}-title`}
-                  className="h-11"
-                  value={f.title}
-                  maxLength={40}
-                  onChange={(e) => setFeature(i, { title: e.target.value })}
-                />
-              </FormField>
-              <FormField id={`bp-feat-${i}-body`} label="Description" error={errors[`features.${i}.body`]}>
-                <Input
-                  id={`bp-feat-${i}-body`}
-                  className="h-11"
-                  value={f.body}
-                  maxLength={120}
-                  onChange={(e) => setFeature(i, { body: e.target.value })}
-                />
-              </FormField>
-              <FormField id={`bp-feat-${i}-icon`} label="Icon">
-                <Select value={f.icon} onValueChange={(v) => setFeature(i, { icon: v as BrandFeature["icon"] })}>
-                  <SelectTrigger id={`bp-feat-${i}-icon`} className="h-11 w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(FEATURE_ICONS).map(([key, { icon: Icon, label }]) => (
-                      <SelectItem key={key} value={key}>
-                        <Icon aria-hidden /> {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
+          {page.features.map((f, i) => {
+            const controls = (
               <RowControls
                 name={f.title || `feature ${i + 1}`}
                 canUp={i > 0}
                 canDown={i < page.features.length - 1}
-                onMove={(dir) => set("features", move(page.features, i, dir))}
-                onRemove={() =>
+                onMove={(dir) => (set("features", move(page.features, i, dir)), featureRows.move(i, dir))}
+                onRemove={() => (
                   set(
                     "features",
                     page.features.filter((_, j) => j !== i),
-                  )
-                }
+                  ),
+                  featureRows.remove(i)
+                )}
               />
-            </fieldset>
-          ))}
+            )
+            return (
+              <FoldRow
+                key={i}
+                legend={`Feature ${i + 1}`}
+                icon={FEATURE_ICONS[f.icon].icon}
+                title={f.title || "New feature"}
+                detail={f.body}
+                open={featureRows.isOpen(i)}
+                onToggle={() => featureRows.toggle(i)}
+                controls={controls}
+                fieldsClassName="sm:grid-cols-[1fr_2fr_9rem]"
+              >
+                <FormField id={`bp-feat-${i}-title`} label="Title" error={errors[`features.${i}.title`]}>
+                  <Input
+                    id={`bp-feat-${i}-title`}
+                    className="h-11"
+                    value={f.title}
+                    maxLength={40}
+                    onChange={(e) => setFeature(i, { title: e.target.value })}
+                  />
+                </FormField>
+                <FormField id={`bp-feat-${i}-body`} label="Description" error={errors[`features.${i}.body`]}>
+                  <Input
+                    id={`bp-feat-${i}-body`}
+                    className="h-11"
+                    value={f.body}
+                    maxLength={120}
+                    onChange={(e) => setFeature(i, { body: e.target.value })}
+                  />
+                </FormField>
+                <FormField id={`bp-feat-${i}-icon`} label="Icon">
+                  <Select value={f.icon} onValueChange={(v) => setFeature(i, { icon: v as BrandFeature["icon"] })}>
+                    <SelectTrigger id={`bp-feat-${i}-icon`} className="h-11 w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(FEATURE_ICONS).map(([key, { icon: Icon, label }]) => (
+                        <SelectItem key={key} value={key}>
+                          <Icon aria-hidden /> {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
+              </FoldRow>
+            )
+          })}
           <Button
             type="button"
             variant="outline"
             className="h-11"
             disabled={page.features.length >= MAX_FEATURES}
-            onClick={() => set("features", [...page.features, { title: "", body: "", icon: "sparkles" }])}
+            onClick={() => (set("features", [...page.features, { title: "", body: "", icon: "sparkles" }]), featureRows.add())}
           >
             <PlusIcon aria-hidden /> Add feature
           </Button>
         </CardContent>
       </Card>
-
       <div className="sticky bottom-0 z-10 -mx-1 flex items-center gap-3 border-t bg-background px-1 py-3">
         <Button type="submit" className="h-11" disabled={pending}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
@@ -342,12 +407,79 @@ export function BrandPageEditor({ initial }: { initial: BrandPage }) {
           variant="ghost"
           className="h-11"
           disabled={pending}
-          onClick={() => (setPage(initial), setErrors({}))}
+          onClick={() => (
+            setPage(initial),
+            setErrors({}),
+            linkRows.reset(initial.links.length),
+            featureRows.reset(initial.features.length),
+            setFounderOpen(Boolean(initial.founder.name))
+          )}
         >
           Undo changes
         </Button>
       </div>
     </form>
+  )
+}
+
+/**
+ * One link or feature: a one-line summary (icon, title, detail) that opens to its fields. Move and
+ * remove sit on the summary from sm up; on phones they sit under the fields, so the line fits 320px.
+ */
+function FoldRow({
+  legend,
+  icon: Icon,
+  title,
+  detail,
+  mono = false,
+  open,
+  onToggle,
+  controls,
+  fieldsClassName,
+  children,
+}: {
+  legend: string
+  icon: LucideIcon
+  title: string
+  detail: string
+  mono?: boolean
+  open: boolean
+  onToggle: () => void
+  controls: ReactNode
+  fieldsClassName: string
+  children: ReactNode
+}) {
+  return (
+    <fieldset className="rounded-xl border">
+      <legend className="sr-only">{legend}</legend>
+      <div className="flex min-h-14 items-center gap-3 py-1.5 pr-1.5 pl-3">
+        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted">
+          <Icon className="size-[18px]" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{title}</span>
+          {detail ? (
+            <span className={cn("block truncate text-xs text-muted-foreground", mono && "font-mono")}>{detail}</span>
+          ) : null}
+        </span>
+        <Button type="button" variant="ghost" className="h-11 shrink-0 px-3" aria-expanded={open} onClick={onToggle}>
+          {open ? (
+            "Done"
+          ) : (
+            <>
+              <PencilIcon aria-hidden /> Edit<span className="sr-only"> {title}</span>
+            </>
+          )}
+        </Button>
+        <div className="max-sm:hidden">{controls}</div>
+      </div>
+      {open ? (
+        <div className="border-t p-3">
+          <div className={cn("grid gap-3", fieldsClassName)}>{children}</div>
+          <div className="mt-2 flex justify-end sm:hidden">{controls}</div>
+        </div>
+      ) : null}
+    </fieldset>
   )
 }
 
@@ -365,7 +497,7 @@ function RowControls({
   onRemove: () => void
 }) {
   return (
-    <div className="flex items-end gap-1">
+    <div className="flex items-center gap-1">
       <Button
         type="button"
         variant="ghost"

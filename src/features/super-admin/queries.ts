@@ -58,11 +58,17 @@ export async function countRestaurantsByStatus() {
 
 export const ADMIN_PAGE_SIZE = 25
 
-/** Plan views linked from the overview's "needs attention" cards. */
-export type AdminPlanFilter = "none" | "trial-ending"
+/**
+ * Follow-up views (overview cards and the list's filter chips, UX audit Step 15): no plan, trial
+ * ending within 7 days, no scan ever, not live yet (pending, or approved but not published).
+ */
+export type AdminPlanFilter = "none" | "trial-ending" | "never-scanned" | "not-live"
 
 /** Trials that end within the next 7 days (the overview card and the list filter share this window). */
 const TRIAL_ENDING_DAYS = 7
+
+/** "Not live yet": waiting for approval, or approved but the owner hasn't published. */
+const NOT_LIVE_STATUSES = ["pending", "active"] as const
 
 export async function listRestaurantsForAdmin(
   opts: {
@@ -78,8 +84,8 @@ export async function listRestaurantsForAdmin(
   let query = supabase
     .from("restaurants")
     .select(
-      // `current` exists only for the "no plan" anti-join below.
-      "id, name, slug, status, is_published, city, logo_url, created_at, category:business_categories(name), members:restaurant_members(role, status, profile:profiles!restaurant_members_user_id_fkey(email)), subscriptions:restaurant_subscriptions(status, trial_ends_at, current_period_end, plan:plans(name)), codes:access_points(scan_count, last_scanned_at), current:restaurant_subscriptions(id)",
+      // `current` and `scanned` exist only for the "no plan" and "never scanned" anti-joins below.
+      "id, name, slug, status, is_published, city, logo_url, created_at, category:business_categories(name), members:restaurant_members(role, status, profile:profiles!restaurant_members_user_id_fkey(email)), subscriptions:restaurant_subscriptions(status, trial_ends_at, current_period_end, plan:plans(name)), codes:access_points(scan_count, last_scanned_at), current:restaurant_subscriptions(id), scanned:access_points(id)",
       { count: "exact" },
     )
   query =
@@ -94,6 +100,11 @@ export async function listRestaurantsForAdmin(
     const ids = await trialEndingRestaurantIds(supabase)
     if (!ids.length) return { rows: [], total: 0 }
     query = query.in("id", ids)
+  } else if (opts.plan === "never-scanned") {
+    // Anti-join: no QR code or NFC tag with a scan. Archived ones are left out.
+    query = query.gt("scanned.scan_count", 0).is("scanned", null).neq("status", "archived")
+  } else if (opts.plan === "not-live") {
+    query = query.in("status", NOT_LIVE_STATUSES).eq("is_published", false)
   }
   const q = opts.q?.trim()
   if (q) {
@@ -196,6 +207,7 @@ export async function getPlatformOverview() {
     branches,
     signups,
     noPlan,
+    notLive,
   ] = await Promise.all([
     n(restaurants()),
     n(restaurants().eq("status", "active")),
@@ -228,6 +240,8 @@ export async function getPlatformOverview() {
         .is("current", null)
         .neq("status", "archived"),
     ),
+    // Same filter as the "Not live yet" list view.
+    n(restaurants().in("status", NOT_LIVE_STATUSES).eq("is_published", false)),
   ])
   // Conversion = paying ÷ restaurants past their free trial (paying, past due or without a plan).
   // Restaurants still on trial, archived ones and free/comp accounts (no price) are left out.
@@ -254,6 +268,7 @@ export async function getPlatformOverview() {
     paymentsApproved,
     paymentsRejected,
     noPlan,
+    notLive,
     revenueMonth,
     revenueYear,
     /** null until some restaurant has finished its trial. */
@@ -278,7 +293,15 @@ export type AuditRow = {
 }
 
 export async function getAuditLog(
-  opts: { page?: number; pageSize?: number; action?: string; restaurantId?: string; requestId?: string } = {},
+  opts: {
+    page?: number
+    pageSize?: number
+    action?: string
+    restaurantId?: string
+    requestId?: string
+    /** Leave out entries with no actor (database triggers, scheduled jobs). */
+    hideAutomatic?: boolean
+  } = {},
 ) {
   const supabase = await createClient()
   const size = opts.pageSize ?? 50
@@ -294,6 +317,7 @@ export async function getAuditLog(
   if (opts.action) query = query.like("action", `${opts.action.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
   if (opts.restaurantId) query = query.eq("restaurant_id", opts.restaurantId)
   if (opts.requestId) query = query.eq("request_id", opts.requestId)
+  if (opts.hideAutomatic) query = query.not("actor_id", "is", null)
   const from = (page - 1) * size
   const { data, error, count } = await query.range(from, from + size - 1)
   if (error) throw new Error(`Failed to load audit log: ${error.message}`)
@@ -330,6 +354,14 @@ export async function getAuditLog(
  * What every tab of a restaurant's admin page needs (header, plan badge, owner). Each tab loads
  * its own extra data with the getAdminRestaurant* helpers below, so a tab never waits for another.
  */
+/** The restaurant's name for the detail page's browser title; null when unknown. Admins only (RLS). */
+export async function getRestaurantNameForAdmin(id: string): Promise<string | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null
+  const supabase = await createClient()
+  const { data } = await supabase.from("restaurants").select("name").eq("id", id).maybeSingle()
+  return data?.name ?? null
+}
+
 export async function getRestaurantDetailForAdmin(id: string) {
   const supabase = await createClient()
   const [restaurant, team, branches, subscriptions, plans, menuItems, codes] = await Promise.all([

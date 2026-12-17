@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
+import { AdminSectionHeader } from "@/features/super-admin/components/section-header"
 import { Suspense } from "react"
 import { WalletCardsIcon } from "lucide-react"
-import { EmptyState, PageHeader } from "@/components/dashboard/page-states"
-import { AdminSectionTabs } from "@/features/super-admin/components/section-tabs"
+import { EmptyState } from "@/components/dashboard/page-states"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { listPaymentMethodsForAdmin } from "@/features/subscriptions/admin-queries"
 import { PaymentMethodCard } from "@/features/subscriptions/components/payment-method-card"
@@ -25,8 +25,8 @@ async function Content() {
 
   return (
     <>
-      <PageHeader title="Payments" description="Verify owners' manual payments, and manage the accounts they pay into." />
-      <AdminSectionTabs section="payments" />
+      <AdminSectionHeader section="billing" description="The bank and wallet accounts owners pay into." />
+
       <p className="-mt-2 mb-5 text-sm text-muted-foreground">
         Bank and wallet accounts shown to restaurant owners on their billing page. Never shown publicly.
       </p>

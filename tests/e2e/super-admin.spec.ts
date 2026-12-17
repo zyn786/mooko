@@ -122,7 +122,11 @@ test.describe("admin operations", () => {
   test("Mooko page: admin edits go live at /b/mooko at once; bad links are refused", async ({ page, browser }) => {
     test.skip(process.env.E2E_BRAND_PAGE !== "1", "edits the live Mooko page content; opt-in")
     await page.goto("/super-admin/brand-page")
-    await expect(page.getByRole("heading", { level: 1, name: "Mooko page" })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Platform settings" })).toBeVisible()
+    await expect(page.getByRole("navigation", { name: "Platform settings" }).getByRole("link", { name: "Mooko page" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    )
     const subtitle = page.getByLabel("Subtitle")
     const original = await subtitle.inputValue()
     const tag = `E2E subtitle ${Date.now().toString(36)}`
@@ -143,6 +147,9 @@ test.describe("admin operations", () => {
       "Profile link (optional)": "https://www.linkedin.com/in/e2e-founder",
     }
     const founderOriginal: Record<string, string> = {}
+    // The founder card is folded while it has no name.
+    const addFounder = page.getByRole("button", { name: "Add a founder profile" })
+    if (await addFounder.isVisible()) await addFounder.click()
     for (const [label, value] of Object.entries(founderFields)) {
       const field = page.getByLabel(label, { exact: true })
       founderOriginal[label] = await field.inputValue()
@@ -182,7 +189,9 @@ test.describe("admin operations", () => {
   test("categories and plans can be added", async ({ page }) => {
     const tag = Date.now().toString(36)
     await page.goto("/super-admin/categories")
-    const add = page.locator("h2", { hasText: "Add a category" }).locator("xpath=following-sibling::*[1]")
+    // The add form is folded behind its button.
+    await page.locator("summary", { hasText: "Add a category" }).click()
+    const add = page.locator("details", { hasText: "Add a category" })
     await fillStable(add.getByLabel("Name"), `E2E Cat ${tag}`)
     // Short code fills itself from the name.
     await expect(add.getByLabel("Short code")).toHaveValue(`e2e-cat-${tag}`)
@@ -247,7 +256,7 @@ test.describe("access control", () => {
     test.skip(info.project.name !== "desktop", "one fresh sign-in")
     await signIn(page, ADMIN_EMAIL, "/super-admin")
     await expect(page.getByRole("heading", { name: "Two-factor verification" })).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByRole("heading", { name: "Platform overview" })).toHaveCount(0)
+    await expect(page.getByRole("heading", { level: 1, name: "Overview", exact: true })).toHaveCount(0)
   })
 
   test("restaurant owners get a 404 for every admin page", async ({ browser }) => {
@@ -279,7 +288,11 @@ test.describe("navigation and subscriptions", () => {
 
   test("subscriptions list filters by status", async ({ page }) => {
     await page.goto("/super-admin/subscriptions")
-    await expect(page.getByRole("heading", { level: 1, name: "Subscriptions" })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Billing" })).toBeVisible()
+    await expect(page.getByRole("navigation", { name: "Billing" }).getByRole("link", { name: "Subscriptions" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    )
     const filters = page.getByRole("navigation", { name: "Filter by status" })
     await filters.getByRole("link", { name: "All" }).click()
     await expect(page).toHaveURL(/status=all/)

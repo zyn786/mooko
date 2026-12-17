@@ -33,13 +33,28 @@ export const metadata: Metadata = { title: "Restaurants" }
 const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" })
 const DAY_MS = 86_400_000
 
+/** Follow-up views, as filter chips under the status tabs (UX audit Step 15). Order = chip order. */
 const PLAN_VIEWS = {
+  "not-live": {
+    chip: "Not live yet",
+    title: "Not live yet",
+    hint: "waiting for approval, or approved but not published",
+    empty: "Every restaurant is live",
+  },
+  "never-scanned": {
+    chip: "Never scanned",
+    title: "Never scanned",
+    hint: "no QR code or NFC tag has been scanned yet",
+    empty: "Every restaurant has had a scan",
+  },
   "trial-ending": {
+    chip: "Trial ending",
     title: "Trials ending in 7 days",
     hint: "soonest first",
     empty: "No trials end in the next 7 days",
   },
   none: {
+    chip: "No plan",
     title: "Without a plan",
     hint: "trial or subscription ended; public links redirect home",
     empty: "Every restaurant has a plan",
@@ -245,6 +260,26 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
           })}
         </nav>
       </div>
+
+      <nav aria-label="Follow up" className="no-scrollbar -mx-1 mb-4 flex items-center gap-2 overflow-x-auto px-1">
+        <span className="shrink-0 text-sm text-muted-foreground">Follow up</span>
+        {(Object.keys(PLAN_VIEWS) as (keyof typeof PLAN_VIEWS)[]).map((key) => {
+          const active = filter.plan === key
+          return (
+            <Link
+              key={key}
+              href={href({ plan: active ? null : key, status: "all" })}
+              aria-current={active ? "true" : undefined}
+              className={cn(
+                "inline-flex min-h-11 shrink-0 items-center rounded-full border border-dashed px-4 text-sm font-medium whitespace-nowrap",
+                active ? "border-solid border-brand-black bg-brand-black text-white" : "border-input bg-white hover:bg-muted",
+              )}
+            >
+              {PLAN_VIEWS[key].chip}
+            </Link>
+          )
+        })}
+      </nav>
 
       {planView ? (
         <div

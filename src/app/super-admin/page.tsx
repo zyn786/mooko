@@ -1,16 +1,26 @@
 import Link from "next/link"
 import { Suspense } from "react"
 import type { ReactNode } from "react"
-import { ArrowRightIcon, CalendarClockIcon, CircleOffIcon, PlusIcon, ReceiptIcon, type LucideIcon } from "lucide-react"
+import {
+  ArrowRightIcon,
+  CalendarClockIcon,
+  CircleCheckIcon,
+  CircleOffIcon,
+  EyeOffIcon,
+  PlusIcon,
+  ReceiptIcon,
+  type LucideIcon,
+} from "lucide-react"
 import { z } from "zod"
 import { cn } from "cn"
-import { PageHeader } from "@/components/dashboard/page-states"
+
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { StatTile } from "@/features/analytics/components/stat-tile"
 import { PRESETS, type Preset } from "@/features/analytics/range"
 import { AuditTable } from "@/features/super-admin/components/audit-table"
+import { AdminSectionHeader } from "@/features/super-admin/components/section-header"
 import { PlatformActivity } from "@/features/super-admin/components/platform-activity"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { getPlatformOverview } from "@/features/super-admin/queries"
@@ -252,11 +262,46 @@ async function Overview({ searchParams }: Pick<PageProps<"/super-admin">, "searc
   if (gate.kind !== "ok") return null
   const [o, sp] = await Promise.all([getPlatformOverview(), searchParams])
   const preset = rangeSchema.parse(sp.range)
+  const attention = [
+    {
+      icon: ReceiptIcon,
+      count: o.paymentsPending,
+      label: "Payments to review",
+      hint: "Owners are waiting for you to verify a transfer.",
+      href: "/super-admin/payments",
+      cta: "Review payments",
+    },
+    {
+      icon: CalendarClockIcon,
+      count: o.trialsEndingSoon,
+      label: "Trials ending in 7 days",
+      hint: "Good moment to check in before their page goes offline.",
+      href: "/super-admin/restaurants?plan=trial-ending",
+      cta: "See these restaurants",
+    },
+    {
+      icon: CircleOffIcon,
+      count: o.noPlan,
+      label: "Restaurants without a plan",
+      hint: "Trial or subscription ended; their public links redirect home.",
+      href: "/super-admin/restaurants?plan=none",
+      cta: "See these restaurants",
+    },
+    {
+      icon: EyeOffIcon,
+      count: o.notLive,
+      label: "Not live yet",
+      hint: "Waiting for approval, or approved but the owner hasn't published.",
+      href: "/super-admin/restaurants?plan=not-live",
+      cta: "See these restaurants",
+    },
+  ].filter((card) => card.count > 0)
 
   return (
     <>
-      <PageHeader
-        title="Platform overview"
+      <AdminSectionHeader
+        section="overview"
+        description="What needs attention across Mooko."
         actions={
           <Button asChild className="h-11">
             <Link href="/super-admin/restaurants/create">
@@ -266,32 +311,19 @@ async function Overview({ searchParams }: Pick<PageProps<"/super-admin">, "searc
         }
       />
 
-      <section aria-label="Needs attention" className="grid gap-3 md:grid-cols-3">
-        <ActionCard
-          icon={ReceiptIcon}
-          count={o.paymentsPending}
-          label="Payments to review"
-          hint="Owners are waiting for you to verify a transfer."
-          href="/super-admin/payments"
-          cta="Review payments"
-        />
-        <ActionCard
-          icon={CalendarClockIcon}
-          count={o.trialsEndingSoon}
-          label="Trials ending in 7 days"
-          hint="Good moment to check in before their page goes offline."
-          href="/super-admin/restaurants?plan=trial-ending"
-          cta="See these restaurants"
-        />
-        <ActionCard
-          icon={CircleOffIcon}
-          count={o.noPlan}
-          label="Restaurants without a plan"
-          hint="Trial or subscription ended; their public links redirect home."
-          href="/super-admin/restaurants?plan=none"
-          cta="See these restaurants"
-        />
-      </section>
+      {/* Only what needs action; one line when nothing does (UX audit Step 15). */}
+      {attention.length ? (
+        <section aria-label="Needs attention" className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {attention.map((card) => (
+            <ActionCard key={card.href} {...card} />
+          ))}
+        </section>
+      ) : (
+        <p role="status" className="flex min-h-14 items-center gap-3 rounded-2xl border bg-white px-4 text-sm font-medium">
+          <CircleCheckIcon className="size-5 shrink-0 text-brand-lime-strong" aria-hidden />
+          Nothing needs attention: no payments to review, trials ending, restaurants without a plan or waiting to go live.
+        </p>
+      )}
 
       <SectionTitle>Revenue</SectionTitle>
       <section aria-label="Revenue" className="grid gap-3 lg:grid-cols-3">

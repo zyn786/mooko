@@ -1,8 +1,9 @@
 import type { Metadata } from "next"
+import { AdminSectionHeader } from "@/features/super-admin/components/section-header"
 import { Suspense } from "react"
 import { ShieldAlertIcon, ShieldCheckIcon } from "lucide-react"
 import { cn } from "cn"
-import { PageHeader } from "@/components/dashboard/page-states"
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { GrantAdminForm, RevokeAdminButton } from "@/features/super-admin/components/admin-users"
 import { getAdminGate } from "@/features/super-admin/guard"
@@ -52,8 +53,8 @@ async function Content() {
 
   return (
     <>
-      <PageHeader
-        title="Platform admins"
+      <AdminSectionHeader
+        section="security"
         description="Admins can see and change every restaurant, so each one must sign in with an authenticator app."
       />
 

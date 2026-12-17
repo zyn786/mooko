@@ -45,6 +45,6 @@ setup("sign in as super admin with MFA", async ({ page }) => {
   if (remaining < 5) await page.waitForTimeout(remaining * 1000 + 500)
   await page.getByLabel("Authenticator code").fill(totp(secret))
   await page.getByRole("button", { name: "Verify" }).click()
-  await expect(page.getByRole("heading", { name: "Platform overview" })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole("heading", { level: 1, name: "Overview", exact: true })).toBeVisible({ timeout: 20_000 })
   await page.context().storageState({ path: AUTH_FILES.admin })
 })

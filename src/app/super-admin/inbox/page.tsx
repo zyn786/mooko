@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { AdminSectionHeader } from "@/features/super-admin/components/section-header"
 import Link from "next/link"
 import { Suspense } from "react"
 import {
@@ -13,7 +14,7 @@ import {
 } from "lucide-react"
 import { z } from "zod"
 import { cn } from "cn"
-import { EmptyState, PageHeader } from "@/components/dashboard/page-states"
+import { EmptyState } from "@/components/dashboard/page-states"
 import { Button } from "@/components/ui/button"
 import { ContactStatusButton } from "@/features/super-admin/components/contact-actions"
 import { getAdminGate } from "@/features/super-admin/guard"
@@ -65,8 +66,8 @@ async function Inbox({ searchParams }: Pick<PageProps<"/super-admin/inbox">, "se
 
   return (
     <>
-      <PageHeader
-        title="Inbox"
+      <AdminSectionHeader
+        section="overview"
         description={
           counts.new > 0
             ? `${counts.new} new ${counts.new === 1 ? "message" : "messages"} from the website contact form.`

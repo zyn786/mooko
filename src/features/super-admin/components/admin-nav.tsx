@@ -4,17 +4,12 @@ import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
-  ActivityIcon,
-  CreditCardIcon,
-  InboxIcon,
-  LinkIcon,
   LayoutDashboardIcon,
   MenuIcon,
   ReceiptTextIcon,
-  ScrollTextIcon,
   ShieldCheckIcon,
+  SlidersHorizontalIcon,
   StoreIcon,
-  TagsIcon,
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "cn"
@@ -22,67 +17,61 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 // Customers are hidden until V2 (D20).
-// `also`: other routes that belong to the same entry (shown as tabs on those pages).
-type Group = { label: string; links: { href: string; label: string; icon: LucideIcon; also?: string[] }[] }
+// `also`: the other pages of that section (its tabs), which keep the entry highlighted.
+type NavLink = { href: string; label: string; icon: LucideIcon; also?: string[]; badge?: "inbox" }
+type Group = { label: string; links: NavLink[] }
 
-/** Flags read on the server (layout) and passed down: this is a client component. */
-export type AdminNavFlags = { v2Events: boolean }
+/** Read on the server (layout) and passed down: this is a client component. */
+export type AdminNavFlags = { v2Events: boolean; inboxNew: number }
 
-const EVENTS_LINK = { href: "/super-admin/events", label: "Event deliveries", icon: ActivityIcon }
-
-function groupsFor(flags: AdminNavFlags): Group[] {
-  if (!flags.v2Events) return GROUPS
-  return GROUPS.map((g) => (g.label === "Platform" ? { ...g, links: [...g.links, EVENTS_LINK] } : g))
-}
-
+/**
+ * Five entries (UX audit Step 15, 2026-12-18), each a section with tabs (features/super-admin/
+ * sections.ts). Addresses are unchanged.
+ */
 const GROUPS: Group[] = [
   {
-    label: "Platform",
+    label: "",
     links: [
-      { href: "/super-admin", label: "Overview", icon: LayoutDashboardIcon },
-      { href: "/super-admin/inbox", label: "Inbox", icon: InboxIcon },
-      { href: "/super-admin/brand-page", label: "Mooko page", icon: LinkIcon },
-    ],
-  },
-  {
-    label: "Restaurants",
-    links: [
+      { href: "/super-admin", label: "Overview", icon: LayoutDashboardIcon, also: ["/super-admin/inbox"], badge: "inbox" },
       { href: "/super-admin/restaurants", label: "Restaurants", icon: StoreIcon },
-      { href: "/super-admin/categories", label: "Categories", icon: TagsIcon },
-    ],
-  },
-  {
-    label: "Billing",
-    links: [
-      { href: "/super-admin/payments", label: "Payments", icon: ReceiptTextIcon, also: ["/super-admin/payment-settings"] },
-      { href: "/super-admin/subscriptions", label: "Subscriptions", icon: CreditCardIcon, also: ["/super-admin/plans"] },
-    ],
-  },
-  {
-    label: "Security",
-    links: [
-      { href: "/super-admin/users", label: "Admins", icon: ShieldCheckIcon },
-      { href: "/super-admin/audit-logs", label: "Audit log", icon: ScrollTextIcon },
+      {
+        href: "/super-admin/payments",
+        label: "Billing",
+        icon: ReceiptTextIcon,
+        also: ["/super-admin/payment-settings", "/super-admin/subscriptions", "/super-admin/plans"],
+      },
+      { href: "/super-admin/brand-page", label: "Platform settings", icon: SlidersHorizontalIcon, also: ["/super-admin/categories"] },
+      {
+        href: "/super-admin/users",
+        label: "Security",
+        icon: ShieldCheckIcon,
+        also: ["/super-admin/audit-logs", "/super-admin/events"],
+      },
     ],
   },
 ]
 
+const badgeFor = (link: NavLink, flags: AdminNavFlags) => (link.badge === "inbox" && flags.inboxNew > 0 ? flags.inboxNew : null)
+
 const matches = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`)
 
 const isActive = (pathname: string, href: string, also: string[] = []) =>
-  href === "/super-admin" ? pathname === href : [href, ...also].some((h) => matches(pathname, h))
-
+  (href === "/super-admin" ? pathname === href : matches(pathname, href)) || also.some((h) => matches(pathname, h))
 /** Grouped links on black: the desktop sidebar and the phone drawer share it. */
 function GroupedLinks({ flags, onNavigate }: { flags: AdminNavFlags; onNavigate?: () => void }) {
   const pathname = usePathname()
   return (
     <nav aria-label="Super Admin" className="space-y-6">
-      {groupsFor(flags).map((group) => (
+      {GROUPS.map((group) => (
         <div key={group.label}>
-          <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-white/60 uppercase">{group.label}</p>
+          {group.label ? (
+            <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-white/60 uppercase">{group.label}</p>
+          ) : null}
           <ul className="space-y-0.5">
-            {group.links.map(({ href, label, icon: Icon, also }) => {
+            {group.links.map((link) => {
+              const { href, label, icon: Icon, also } = link
               const active = isActive(pathname, href, also)
+              const badge = badgeFor(link, flags)
               return (
                 <li key={href}>
                   <Link
@@ -95,7 +84,18 @@ function GroupedLinks({ flags, onNavigate }: { flags: AdminNavFlags; onNavigate?
                     )}
                   >
                     <Icon className="size-4" aria-hidden />
-                    {label}
+                    <span className="flex-1">{label}</span>
+                    {badge ? (
+                      <span
+                        className={cn(
+                          "rounded-full px-2 text-xs font-bold tabular-nums",
+                          active ? "bg-brand-black text-white" : "bg-brand-lime text-brand-black",
+                        )}
+                      >
+                        {badge}
+                        <span className="sr-only"> new {badge === 1 ? "message" : "messages"}</span>
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
               )
@@ -117,27 +117,31 @@ export function AdminRail({ flags }: { flags: AdminNavFlags }) {
   const pathname = usePathname()
   return (
     <nav aria-label="Super Admin" className="flex flex-col items-center gap-3">
-      {groupsFor(flags).map((group, i) => (
+      {GROUPS.map((group, i) => (
         <ul key={group.label} className={cn("flex flex-col items-center gap-1", i > 0 && "border-t border-white/10 pt-3")}>
-          {group.links.map(({ href, label, icon: Icon, also }) => {
+          {group.links.map((link) => {
+            const { href, label, icon: Icon, also } = link
             const active = isActive(pathname, href, also)
+            const badge = badgeFor(link, flags)
+            const name = badge ? `${label}, ${badge} new ${badge === 1 ? "message" : "messages"}` : label
             return (
               <li key={href}>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Link
                       href={href}
-                      aria-label={label}
+                      aria-label={name}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "pressable grid size-11 place-items-center rounded-xl",
+                        "pressable relative grid size-11 place-items-center rounded-xl",
                         active ? "bg-brand-lime text-brand-black" : "text-white/75 hover:bg-white/10 hover:text-white",
                       )}
                     >
                       <Icon className="size-5" aria-hidden />
+                      {badge ? <span aria-hidden className="absolute top-2 right-2 size-2 rounded-full bg-brand-lime ring-2 ring-brand-black" /> : null}
                     </Link>
                   </TooltipTrigger>
-                  <TooltipContent side="right">{label}</TooltipContent>
+                  <TooltipContent side="right">{name}</TooltipContent>
                 </Tooltip>
               </li>
             )
