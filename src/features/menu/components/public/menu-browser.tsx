@@ -54,6 +54,7 @@ export function MenuBrowser({
   restaurantSlug,
   itemAction,
   orderCounts,
+  notice,
 }: {
   categories: MenuCategory[]
   restaurantName: string
@@ -62,6 +63,8 @@ export function MenuBrowser({
   itemAction?: (item: MenuItem, close: () => void) => ReactNode
   /** V2 table orders: how many of each item are in the order. Cards then show "+" or the count. */
   orderCounts?: ReadonlyMap<string, number>
+  /** V2 table orders: a line under the bar ("Ordering for Table 4"), so the page opens like /b's menu. */
+  notice?: ReactNode
 }) {
   const [query, setQuery] = useState("")
   const [selected, setSelected] = useState<MenuItem | null>(null)
@@ -178,6 +181,7 @@ export function MenuBrowser({
           )}
         </div>
       </header>
+      {notice}
 
       {hasItems ? (
         // Not sticky: scrolls away with the page; the bar's search button brings it back. Works

@@ -25,7 +25,9 @@ import { CreateAccessPointDialog } from "@/features/access-points/components/cre
 import { NfcGuide } from "@/features/access-points/components/nfc-guide"
 import { ShareLinkButton } from "@/features/access-points/components/share-link-button"
 import { getAccessPoints, getWeeklyScans } from "@/features/access-points/queries"
+import { TablesSection } from "@/features/orders/components/tables-section"
 import { getRestaurantAccess } from "@/features/restaurants/context"
+import { isOrdersEnabled } from "@/lib/engines/order"
 import { PlanLimitNotice } from "@/features/subscriptions/components/plan-limit-notice"
 import { getPlanUsage } from "@/features/subscriptions/queries"
 import { QrSkeleton } from "@/components/dashboard/page-skeletons"
@@ -289,6 +291,9 @@ async function QrContent() {
             </ul>
           </section>
         )}
+
+        {/* V2 table orders: the tables' own tags (UX audit Step 14, from Orders → Tables). */}
+        {isOrdersEnabled() ? <TablesSection restaurantId={restaurant.id} /> : null}
 
         {/* How to write an NFC tag (collapsible on phones) */}
         <NfcGuide />

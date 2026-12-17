@@ -2,7 +2,23 @@
 
 _Last updated: 2026-12-18_
 
-> **2026-12-18: UX audit Step 13 (Loyalty tabs, Broadcasts merge), built, not committed.** No
+> **2026-12-18: UX audit Step 14 (Orders, tables, print), built, not committed.** No database
+> change. Owner choices: keep `/o` (uncached) but make it open like `/b`'s menu; move Tables.
+> - **Tables → QR & NFC:** a "Table ordering tags" section (V2_ORDERS only) on `/dashboard/qr#tables`.
+>   `/dashboard/orders/tables` 308s there (404 with orders off, as before).
+> - **One print view:** `/dashboard/qr/print?tables=<branch>` prints a branch's table tags;
+>   `/dashboard/orders/tables/print` 308s there.
+> - **Orders page:** one way to tables: "Add tables" while the branch has none switched on, else
+>   "Table tags" in the board toolbar (was both). Phones get a New / Preparing / Served switcher
+>   with counts and show one column; from md all three columns as before. The counter (`/staff`)
+>   uses the same board.
+> - **`/o/<code>`:** the "Ordering for <table>" line moves under the menu bar, so it opens like
+>   `/b/<slug>/menu`. Printed `/o` and `/t` links keep working (no route change).
+> - **Checks:** typecheck, lint, 503 unit tests, build green. Local, V2 on, 320px: both 308s, Orders
+>   empty and with a table, QR Tables, the print page, `/o` (no sideways scroll). The local test
+>   table was deleted after.
+
+> **2026-12-18: UX audit Step 13 (Loyalty tabs, Broadcasts merge), committed `6dc2904`.** No
 > database change.
 > - **Loyalty is four tabs** (`?tab=`): Card (scan link + stamp card), Treats, Messages, Results.
 >   Panels stay mounted, so unsaved edits survive a tab switch. Messages shows only when guest

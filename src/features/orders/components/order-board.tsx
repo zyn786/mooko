@@ -5,6 +5,7 @@ import { BellRingIcon, ClockIcon, Loader2Icon, Volume2Icon, VolumeXIcon } from "
 import { toast } from "sonner"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
+import { SEGMENTED_TRACK, segmentClass } from "@/components/ui/segmented"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { LiveBoard, OrderView } from "@/lib/engines/order"
 import { POLL_MS, STATUS_LABEL, waitLabel, waitedSeconds, type OrderStatus } from "@/lib/engines/order/core"
@@ -67,6 +68,7 @@ export function OrderBoard({
   const [busy, setBusy] = useState<string | null>(null)
   const [cancelFor, setCancelFor] = useState<OrderView | null>(null)
   const [voidFor, setVoidFor] = useState<OrderView | null>(null)
+  const [phoneCol, setPhoneCol] = useState<OrderStatus>("new")
   const audio = useRef<AudioContext | null>(null)
   const seen = useRef(new Set(initial.open.map((o) => o.id)))
   // Server clock minus this device's clock, so "waiting" times match the server.
@@ -165,12 +167,36 @@ export function OrderBoard({
         </p>
       ) : null}
 
+      {/* Phones show one column at a time (UX audit Step 14); from md all three sit side by side. */}
+      <div role="group" aria-label="Show orders" className={cn(SEGMENTED_TRACK, "md:hidden")}>
+        {COLUMNS.map((col) => {
+          const count = board.open.filter((o) => o.status === col.status).length
+          return (
+            <button
+              key={col.status}
+              type="button"
+              aria-pressed={phoneCol === col.status}
+              onClick={() => setPhoneCol(col.status)}
+              className={segmentClass(phoneCol === col.status)}
+            >
+              {col.title}
+              <span className="tabular-nums text-muted-foreground">{count}</span>
+            </button>
+          )
+        })}
+      </div>
+
       <div className="grid gap-4 md:grid-cols-3">
         {COLUMNS.map((col) => {
           const orders = board.open.filter((o) => o.status === col.status)
           return (
-            <section key={col.status} aria-labelledby={`col-${col.status}`} className="space-y-3 rounded-2xl bg-muted p-3">
-              <h2 id={`col-${col.status}`} className="flex items-center justify-between px-1 font-semibold">
+            <section
+              key={col.status}
+              aria-labelledby={`col-${col.status}`}
+              className={cn("space-y-3 rounded-2xl bg-muted p-3", phoneCol !== col.status && "max-md:hidden")}
+            >
+              {/* Phones: the switcher above already names the column and its count. */}
+              <h2 id={`col-${col.status}`} className="flex items-center justify-between px-1 font-semibold max-md:sr-only">
                 {col.title}
                 <span className="rounded-full bg-white px-2 text-sm tabular-nums">{orders.length}</span>
               </h2>

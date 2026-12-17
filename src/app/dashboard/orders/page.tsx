@@ -35,10 +35,12 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/dashboard/orders
   const { branch } = await searchParams
   const branchId = overview.branches.find((b) => b.id === branch)?.id ?? overview.branches[0]?.id ?? null
 
+  // Tables live on QR & NFC (UX audit Step 14). One way there: "Add tables" while this branch has
+  // none switched on, otherwise "Table tags" in the board's toolbar.
   const tablesButton = (
     <Button asChild variant="outline" className="h-11 bg-white">
-      <Link href="/dashboard/orders/tables">
-        <TableIcon aria-hidden /> Tables
+      <Link href="/dashboard/qr#tables">
+        <TableIcon aria-hidden /> Table tags
       </Link>
     </Button>
   )
@@ -48,8 +50,7 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/dashboard/orders
   const board = await getLiveOrders(id, branchId)
   const hasTables = overview.tables.some((t) => t.branchId === branchId && t.active)
   const live = board.ok && board.data
-  // With the board on screen, the Tables button sits in its toolbar (one row with the day's numbers).
-  const header = <PageHeader title="Orders" description={description} actions={live ? undefined : tablesButton} />
+  const header = <PageHeader title="Orders" description={description} actions={live || !hasTables ? undefined : tablesButton} />
 
   return (
     <>
@@ -76,14 +77,14 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/dashboard/orders
             body="Add your tables and put their QR codes on them. Guests scan, order from the menu, and pay at the counter."
             action={
               <Button asChild className="h-11">
-                <Link href="/dashboard/orders/tables">Add tables</Link>
+                <Link href="/dashboard/qr#tables">Add tables</Link>
               </Button>
             }
           />
         </div>
       ) : null}
       {board.ok && board.data ? (
-        <OrderBoard key={branchId} restaurantId={id} branchId={branchId} initial={board.data} actions={tablesButton} />
+        <OrderBoard key={branchId} restaurantId={id} branchId={branchId} initial={board.data} actions={hasTables ? tablesButton : undefined} />
       ) : (
         <p role="alert" className="rounded-2xl border bg-white p-4 text-sm">
           {board.ok ? "Orders aren't available right now." : board.error}

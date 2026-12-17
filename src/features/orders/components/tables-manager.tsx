@@ -66,9 +66,9 @@ export function BranchTables({
     <section aria-labelledby={`branch-${branchId}`} className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={`branch-${branchId}`} className="font-heading text-lg font-bold">
+          <h3 id={`branch-${branchId}`} className="font-heading text-base font-bold">
             {branchName}
-          </h2>
+          </h3>
           <p className="text-sm text-muted-foreground">
             {tables.length === 0
               ? "No tables yet"
@@ -77,7 +77,7 @@ export function BranchTables({
         </div>
         {tables.some((t) => t.active) ? (
           <Button asChild variant="outline" className="h-11 bg-white">
-            <Link href={`/dashboard/orders/tables/print?branch=${branchId}`}>
+            <Link href={`/dashboard/qr/print?tables=${branchId}`}>
               <PrinterIcon aria-hidden /> Print tags
             </Link>
           </Button>
