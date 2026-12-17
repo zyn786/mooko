@@ -1,0 +1,236 @@
+# Site spec: progress
+
+Resume file for the site-spec job. A new session reads this file and carries on from the first
+unticked item, without redoing finished pages. No secrets, keys, PINs or cookies are kept here.
+
+## Steps
+
+- [x] Step 0: set up and safety check (2026-12-18)
+- [x] Step 1: route inventory and coverage check (2026-12-18)
+- [ ] Step 2: design system and components
+- [ ] Step 3: cross-cutting systems
+- [ ] Step 4: public site and sign-in pages
+- [ ] Step 5: customer pages
+- [ ] Step 6: member pages
+- [ ] Step 7: counter staff console
+- [ ] Step 8: owner dashboard
+- [ ] Step 9: admin portal
+- [ ] Step 10: handlers and background jobs
+- [ ] Step 11: journeys
+- [ ] Step 12: coverage and accuracy checks
+
+## Setup facts (Step 0)
+
+### Source and builds
+
+| Item | Value |
+|---|---|
+| Code documented | branch `v2-milestones` at `cf0297f` (local build; newer than production) |
+| Flags-on build | production build (`next build` + `next start`) of the working tree, port 3100, every V2 flag `on` |
+| Flags-off build | separate production build with every V2 flag `off`, port 3101. A separate build because prerendered pages can carry the flag state from build time |
+| Database | local Supabase (Docker, API on port 54321, Postgres container `supabase_db_Zuoyi`). Production (PAYKARO, mooko.app) is never queried |
+| Email | local Mailpit (port 54324) catches every auth email; sign-in codes are read from it. No real email is sent |
+| Browser tool | Playwright Chromium (bundled with the repo's `@playwright/test`): viewport width, computed styles, screenshots |
+| Screenshot format | PNG from Playwright, converted to WebP with `sharp` 0.35.6 (already in `node_modules` through Next) |
+
+### How flags are read
+
+`src/config/flags.ts:31` `isV2Enabled(flag)`: on only when `V2_<FLAG>` is exactly `on` (after
+trim), and only when every flag it depends on is also on (`REQUIRES` in the same file; for example
+`ORDERS` needs `EVENTS`, `IDENTITY` and `CUSTOMERS`). Read from `process.env` on the server.
+
+Checked 2026-12-18 with no session: `/staff`, `/me` and `/o/<table code>` return 200 with flags on
+and 404 with flags off; `/dashboard/orders` and `/dashboard/loyalty` return 307 (to sign-in) in
+both.
+
+### Environment variable names the app reads
+
+From `.env.example` and `process.env` reads in `src` (names only, never values):
+
+`NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+`NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CLOUDINARY_CLOUD_NAME`,
+`CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`,
+`TURNSTILE_SECRET_KEY`, `CRON_SECRET`, `STAFF_PIN_PEPPER`, `APP_ENCRYPTION_KEY`,
+`WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
+`WHATSAPP_BUSINESS_NUMBER`, `ANTHROPIC_API_KEY`, `MENU_IMPORT_MODEL`, `MENU_IMPORT_DAILY_LIMIT`,
+`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `V2_EVENTS`, `V2_IDENTITY`,
+`V2_CUSTOMERS`, `V2_LOYALTY`, `V2_NOTIFICATIONS`, `V2_ANALYTICS`, `V2_ORDERS`, `V2_BROADCASTS`,
+plus `NODE_ENV` and `VERCEL_GIT_COMMIT_SHA` (platform).
+
+Local runs set only the Supabase URL and keys, `NEXT_PUBLIC_APP_URL`, `APP_ENCRYPTION_KEY`,
+`STAFF_PIN_PEPPER` and the V2 flags. Not set locally, so their features are documented from code
+where they cannot render: Cloudinary (image upload), Resend (non-auth email), Turnstile (CAPTCHA),
+`CRON_SECRET`, WhatsApp, `ANTHROPIC_API_KEY` (menu scan), VAPID (web push).
+
+### Local test identities
+
+All local, invented, created for this job (credentials kept in a scratchpad outside the repo).
+
+| Role | Who | Café | How it signs in | Check (2026-12-18) |
+|---|---|---|---|---|
+| Owner | `praha.owner@example.test` | Caffé Praha (full) | email code (Mailpit) | lands on `/dashboard`, H1 "Home" |
+| Manager | `praha.manager@example.test` | Caffé Praha | email code | lands on `/dashboard`, H1 "Home" |
+| Owner, nearly empty café | a local test owner | Bc Cafe (0 items, 0 codes, 1 stamp card) | email code | lands on `/dashboard`, H1 "Home" |
+| New account, nothing set up | `spec.new@example.test` | none | email code | lands on `/dashboard`, H1 "Welcome to Mooko" |
+| Counter staff | tile "Ayesha" | Caffé Praha | registered device "Spec counter" + 4-digit PIN | `/staff` shows tabs Orders, Loyalty, Menu |
+| Member | a guest profile (cookie) | Caffé Praha stamp card, 0 stamps | profile cookie on the device | `/me/card/cafe-praha` shows the card and "At the counter" |
+| Super Admin | `admin.check@example.test` | – | email code, then authenticator | stops at "Two-factor verification" |
+
+### Sample data
+
+| Café | Slug | Contents |
+|---|---|---|
+| Caffé Praha | `cafe-praha` | 17 categories, 106 items, 1 QR code, table tags (Table 1, Table 2, …), stamp card "After 8 visits: Free cappuccino" (added for this job through `loyalty_save_program` as the owner) |
+| Bc Cafe | one of the `bc-cafe-…` slugs | nearly empty: no items, no codes |
+| Chai Adda | `chai-adda-…` slugs | 7 items, stamp card (left from earlier local tests) |
+
+Earlier local tests also left counter tiles "Perf Check" and "Score Check" and devices "Perf
+check" and "Scoreboard check" on Caffé Praha. No guest, customer or order data was copied from
+production.
+
+### Not available
+
+- **Super Admin (two-factor):** local TOTP is off in `supabase/config.jsonc` (`totp.enroll_enabled`
+  and `verify_enabled` false), so no local admin can reach the second factor. Turning it on means
+  editing a committed config file; the owner was asked on 2026-12-18 and has not approved. Until
+  then, Step 9 documents admin pages from code and marks them "not rendered".
+- **Uploads, web push, WhatsApp, menu scan, non-auth email:** provider keys are not set locally
+  (see above); those controls are documented from code, with the "not configured" state as seen.
+
+## Inventory facts (Step 1)
+
+`routes.json` is built from the file system and the code (generator kept outside the repo; every
+guard, flag and redirect field carries the `file:line` it was read from, and fields the code does
+not state are `null`). 114 entries:
+
+| Kind | Count | Documented in |
+|---|---|---|
+| page | 54 | one file each under `public/`, `customer/`, `member/`, `staff/`, `owner/`, `admin/` |
+| handler (route.ts) | 18 | 15 under `api/`; `/auth/callback`, `/b/[slug]/[code]` and `/t/[code]` in their portal folder |
+| redirect (`next.config.ts`) | 13 | `04-navigation.md` |
+| headers (`next.config.ts`) | 5 | `09-pwa-and-caching.md` |
+| metadata (sitemap, robots, manifest, icons, social images) | 7 | `04-navigation.md`, `09-pwa-and-caching.md` |
+| layout, loading, error, global-error, not-found | 10 | the portal's shared section and each page's Identity |
+| proxy, service worker | 2 | `03-auth-and-roles.md`, `09-pwa-and-caching.md` |
+| scheduled job (pg_cron) | 5 | `06-api-and-jobs.md` |
+
+72 spec files are required (54 pages + 18 handlers). `node scripts/spec-coverage.mjs` exits 1 and
+lists all 72 as missing (2026-12-18).
+
+Guards found: the proxy redirects signed-out requests for `/dashboard*` and `/super-admin*` to
+`/login?next=…` (`src/lib/supabase/proxy.ts:36`, prefixes in `src/lib/navigation.ts:23`); dashboard
+pages each call `getRestaurantAccess(roles)` (default owner and manager,
+`src/features/restaurants/context.ts:26`); Super Admin pages sit behind `getAdminGate` in the layout
+(non-admins get a 404, admins without AAL2 get the two-factor screen,
+`src/features/super-admin/guard.ts:15`).
+
+### Seen in Step 1 (for Known issues; not changed)
+
+- **Local database calls production every hour.** The `subscriptions-emails` pg_cron job posts to
+  the hard-coded `https://www.mooko.app/api/cron/subscriptions`
+  (`supabase/migrations/20261212100000_fix_cron_secret_and_url.sql:33`). The local database runs it:
+  16 succeeded runs; the 6 responses still on record are all HTTP 403 (production rejected the local
+  secret). Any copy of the database (local, branch) does the same.
+- **Camera header reads the flag differently.** `next.config.ts:59` widens the camera permission when
+  `V2_LOYALTY === "on"`, without the trim and the dependency check that `isV2Enabled` applies
+  (`src/config/flags.ts:31`).
+- `/dashboard/orders/tables` and `/dashboard/broadcasts` are pages that only redirect (to
+  `/dashboard/qr#tables` and `/dashboard/loyalty?tab=messages`); they still get a spec file each.
+
+## Routes
+
+One box per spec file (`routes.json` → `spec`). Ticked when the file is written; the status
+(complete, partial, not rendered) is in the file and checked by `node scripts/spec-coverage.mjs`.
+
+### Public site (Step 4, 13)
+
+- [ ] `/` (page) → `public/home.md`
+- [ ] `/auth/callback` (handler) → `public/auth-callback.md`
+- [ ] `/auth/verify` (page) → `public/auth-verify.md`
+- [ ] `/install` (page) → `public/install.md`
+- [ ] `/login` (page) → `public/login.md`
+- [ ] `/offline` (page) → `public/offline.md`
+- [ ] `/onboarding` (page) → `public/onboarding.md`
+- [ ] `/pricing` (page) → `public/pricing.md`
+- [ ] `/privacy` (page) → `public/privacy.md`
+- [ ] `/register` (page) → `public/register.md`
+- [ ] `/t-not-found` (page) → `public/t-not-found.md`
+- [ ] `/terms` (page) → `public/terms.md`
+- [ ] `/unavailable` (page) → `public/unavailable.md`
+
+### Customer (Step 5, 9)
+
+- [ ] `/b/[slug]` (page) → `customer/b-slug.md`
+- [ ] `/b/[slug]/[code]` (handler) → `customer/b-slug-code.md`
+- [ ] `/b/[slug]/menu` (page) → `customer/b-slug-menu.md`
+- [ ] `/b/mooko` (page) → `customer/b-mooko.md`
+- [ ] `/feedback/[restaurantSlug]` (page) → `customer/feedback-restaurantSlug.md`
+- [ ] `/o/[code]` (page) → `customer/o-code.md`
+- [ ] `/orders/[id]` (page) → `customer/orders-id.md`
+- [ ] `/t/[code]` (handler) → `customer/t-code.md`
+- [ ] `/u/[token]` (page) → `customer/u-token.md`
+
+### Member (Step 6, 2)
+
+- [ ] `/me` (page) → `member/me.md`
+- [ ] `/me/card/[slug]` (page) → `member/me-card-slug.md`
+
+### Staff (Step 7, 1)
+
+- [ ] `/staff` (page) → `staff/staff.md`
+
+### Owner (Step 8, 17)
+
+- [ ] `/dashboard` (page) → `owner/dashboard.md`
+- [ ] `/dashboard/analytics` (page) → `owner/dashboard-analytics.md`
+- [ ] `/dashboard/broadcasts` (page) → `owner/dashboard-broadcasts.md`
+- [ ] `/dashboard/feedback` (page) → `owner/dashboard-feedback.md`
+- [ ] `/dashboard/loyalty` (page) → `owner/dashboard-loyalty.md`
+- [ ] `/dashboard/loyalty/scan` (page) → `owner/dashboard-loyalty-scan.md`
+- [ ] `/dashboard/menu` (page) → `owner/dashboard-menu.md`
+- [ ] `/dashboard/orders` (page) → `owner/dashboard-orders.md`
+- [ ] `/dashboard/orders/tables` (page) → `owner/dashboard-orders-tables.md`
+- [ ] `/dashboard/orders/tables/print` (page) → `owner/dashboard-orders-tables-print.md`
+- [ ] `/dashboard/profile` (page) → `owner/dashboard-profile.md`
+- [ ] `/dashboard/qr` (page) → `owner/dashboard-qr.md`
+- [ ] `/dashboard/qr/print` (page) → `owner/dashboard-qr-print.md`
+- [ ] `/dashboard/settings` (page) → `owner/dashboard-settings.md`
+- [ ] `/dashboard/settings/account` (page) → `owner/dashboard-settings-account.md`
+- [ ] `/dashboard/settings/billing` (page) → `owner/dashboard-settings-billing.md`
+- [ ] `/dashboard/staff` (page) → `owner/dashboard-staff.md`
+
+### Admin (Step 9, 15)
+
+- [ ] `/super-admin` (page) → `admin/super-admin.md`
+- [ ] `/super-admin/audit-logs` (page) → `admin/super-admin-audit-logs.md`
+- [ ] `/super-admin/brand-page` (page) → `admin/super-admin-brand-page.md`
+- [ ] `/super-admin/categories` (page) → `admin/super-admin-categories.md`
+- [ ] `/super-admin/events` (page) → `admin/super-admin-events.md`
+- [ ] `/super-admin/inbox` (page) → `admin/super-admin-inbox.md`
+- [ ] `/super-admin/payment-settings` (page) → `admin/super-admin-payment-settings.md`
+- [ ] `/super-admin/payments` (page) → `admin/super-admin-payments.md`
+- [ ] `/super-admin/payments/[id]` (page) → `admin/super-admin-payments-id.md`
+- [ ] `/super-admin/plans` (page) → `admin/super-admin-plans.md`
+- [ ] `/super-admin/restaurants` (page) → `admin/super-admin-restaurants.md`
+- [ ] `/super-admin/restaurants/[id]` (page) → `admin/super-admin-restaurants-id.md`
+- [ ] `/super-admin/restaurants/create` (page) → `admin/super-admin-restaurants-create.md`
+- [ ] `/super-admin/subscriptions` (page) → `admin/super-admin-subscriptions.md`
+- [ ] `/super-admin/users` (page) → `admin/super-admin-users.md`
+
+### System (route handlers) (Step 10, 15)
+
+- [ ] `/api/admin/payments/[id]/proof` (handler) → `api/api-admin-payments-id-proof.md`
+- [ ] `/api/admin/uploads/sign` (handler) → `api/api-admin-uploads-sign.md`
+- [ ] `/api/analytics/export` (handler) → `api/api-analytics-export.md`
+- [ ] `/api/cron/subscriptions` (handler) → `api/api-cron-subscriptions.md`
+- [ ] `/api/cron/tick` (handler) → `api/api-cron-tick.md`
+- [ ] `/api/events` (handler) → `api/api-events.md`
+- [ ] `/api/feedback/export` (handler) → `api/api-feedback-export.md`
+- [ ] `/api/health` (handler) → `api/api-health.md`
+- [ ] `/api/menu-import` (handler) → `api/api-menu-import.md`
+- [ ] `/api/payments/proof` (handler) → `api/api-payments-proof.md`
+- [ ] `/api/qr/[id]` (handler) → `api/api-qr-id.md`
+- [ ] `/api/unsubscribe/[token]` (handler) → `api/api-unsubscribe-token.md`
+- [ ] `/api/uploads/sign` (handler) → `api/api-uploads-sign.md`
+- [ ] `/api/whatsapp/webhook` (handler) → `api/api-whatsapp-webhook.md`
+- [ ] `/api/wifi` (handler) → `api/api-wifi.md`

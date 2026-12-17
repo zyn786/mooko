@@ -1,0 +1,2568 @@
+{
+  "generated": "2026-12-18",
+  "source": "branch v2-milestones, working tree",
+  "counts": {
+    "handler": 18,
+    "page": 54,
+    "not-found": 2,
+    "metadata": 7,
+    "error": 3,
+    "layout": 3,
+    "global-error": 1,
+    "loading": 1,
+    "redirect": 13,
+    "headers": 5,
+    "service-worker": 1,
+    "proxy": 1,
+    "job": 5
+  },
+  "routes": [
+    {
+      "path": "/api/admin/payments/[id]/proof",
+      "file": "src/app/api/admin/payments/[id]/proof/route.ts",
+      "kind": "handler",
+      "portal": "system",
+      "params": [
+        "id"
+      ],
+      "instance": "a payment id with a proof file: none locally",
+      "guards": [
+        {
+          "guard": "requireAdminAal2 (super_admin + AAL2, else 401/403)",
+          "at": "src/app/api/admin/payments/[id]/proof/route.ts:10"
+        }
+      ],
+      "roles": null,
+      "flags": [],
+      "redirects": [
+        {
+          "to": "(NextResponse.redirect, target computed)",
+          "at": "src/app/api/admin/payments/[id]/proof/route.ts:19"
+        }
+      ],
+      "methods": [
+        "GET"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/api/api-admin-payments-id-proof.md"
+    },
+    {
+      "path": "/api/admin/uploads/sign",
+      "file": "src/app/api/admin/uploads/sign/route.ts",
+      "kind": "handler",
+      "portal": "system",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "requireAdminAal2 (super_admin + AAL2, else 401/403)",
+          "at": "src/app/api/admin/uploads/sign/route.ts:12"
+        }
+      ],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "methods": [
+        "POST"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/api/api-admin-uploads-sign.md"
+    },
+    {
+      "path": "/api/analytics/export",
+      "file": "src/app/api/analytics/export/route.ts",
+      "kind": "handler",
+      "portal": "system",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "getRestaurantAccess()",
+          "at": "src/app/api/analytics/export/route.ts:13"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "flags": [],
+      "redirects": [],
+      "methods": [
+        "GET"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/api/api-analytics-export.md"
+    },
+    {
+      "path": "/api/cron/subscriptions",
+      "file": "src/app/api/cron/subscriptions/route.ts",
+      "kind": "handler",
+      "portal": "system",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "cron secret",
+          "at": "src/app/api/cron/subscriptions/route.ts:11"
+        }
+      ],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "methods": [
+        "POST",
+        "GET"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/api/api-cron-subscriptions.md"
+    },
+    {
+      "path": "/api/cron/tick",
+      "file": "src/app/api/cron/tick/route.ts",
+      "kind": "handler",
+      "portal": "system",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "cron secret",
+          "at": "src/app/api/cron/tick/route.ts:26"
+        }
+      ],
+      "roles": null,
+      "flags": [
+        {
+          "flag": "V2_EVENTS",
+          "at": "src/app/api/cron/tick/route.ts:25"
+        }
+      ],
+      "redirects": [],
+      "methods": [
+        "POST"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/api/api-cron-tick.md"
+    },
+    {
+      "path": "/api/events",
+      "file": "src/app/api/events/route.ts",
+      "kind": "handler",
+      "portal": "system",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [
+        {
+          "flag": "V2_ANALYTICS",
+          "at": "src/app/api/events/route.ts:25"
+        },
+        {
+          "flag": "V2_CUSTOMERS",
+          "at": "src/app/api/events/route.ts:25"
+        }
+      ],
+      "redirects": [],
+      "methods": [
+        "POST"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/api/api-events.md"
+    },
+    {
+      "path": "/api/feedback/export",
+      "file": "src/app/api/feedback/export/route.ts",
+      "kind": "handler",
+      "portal": "system",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "getRestaurantAccess([\"owner\", \"manager\"])",
+          "at": "src/app/api/feedback/export/route.ts:15"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "flags": [],
+      "redirects": [],
+      "methods": [
+        "GET"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/api/api-feedback-export.md"
+    },
+    {
+      "path": "/api/health",
+      "file": "src/app/api/health/route.ts",
+      "kind": "handler",
+      "portal": "system",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "methods": [
+        "GET"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/api/api-health.md"
+    },
+    {
+      "path": "/api/menu-import",
+      "file": "src/app/api/menu-import/route.ts",
+      "kind": "handler",
+      "portal": "system",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "getRestaurantAccess([\"owner\", \"manager\"])",
+          "at": "src/app/api/menu-import/route.ts:25"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "flags": [],
+      "redirects": [],
+      "methods": [
+        "POST"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/api/api-menu-import.md"
+    },
+    {
+      "path": "/api/payments/proof",
+      "file": "src/app/api/payments/proof/route.ts",
+      "kind": "handler",
+      "portal": "system",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "getRestaurantAccess([\"owner\"])",
+          "at": "src/app/api/payments/proof/route.ts:24"
+        }
+      ],
+      "roles": [
+        "owner"
+      ],
+      "flags": [],
+      "redirects": [],
+      "methods": [
+        "POST"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/api/api-payments-proof.md"
+    },
+    {
+      "path": "/api/qr/[id]",
+      "file": "src/app/api/qr/[id]/route.ts",
+      "kind": "handler",
+      "portal": "system",
+      "params": [
+        "id"
+      ],
+      "instance": "access point id of Caffé Praha's Main QR (owner session)",
+      "guards": [
+        {
+          "guard": "getSessionUser (optional session)",
+          "at": "src/app/api/qr/[id]/route.ts:15"
+        }
+      ],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "methods": [
+        "GET"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/api/api-qr-id.md"
+    },
+    {
+      "path": "/api/unsubscribe/[token]",
+      "file": "src/app/api/unsubscribe/[token]/route.ts",
+      "kind": "handler",
+      "portal": "system",
+      "params": [
+        "token"
+      ],
+      "instance": "same token as /u/[token]",
+      "guards": [],
+      "roles": null,
+      "flags": [
+        {
+          "flag": "V2_BROADCASTS",
+          "at": "src/app/api/unsubscribe/[token]/route.ts:14"
+        }
+      ],
+      "redirects": [
+        {
+          "to": "(NextResponse.redirect, target computed)",
+          "at": "src/app/api/unsubscribe/[token]/route.ts:27"
+        }
+      ],
+      "methods": [
+        "POST",
+        "GET"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/api/api-unsubscribe-token.md"
+    },
+    {
+      "path": "/api/uploads/sign",
+      "file": "src/app/api/uploads/sign/route.ts",
+      "kind": "handler",
+      "portal": "system",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "getSessionUser (optional session)",
+          "at": "src/app/api/uploads/sign/route.ts:20"
+        }
+      ],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "methods": [
+        "POST"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/api/api-uploads-sign.md"
+    },
+    {
+      "path": "/api/whatsapp/webhook",
+      "file": "src/app/api/whatsapp/webhook/route.ts",
+      "kind": "handler",
+      "portal": "system",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "WhatsApp signature",
+          "at": "src/app/api/whatsapp/webhook/route.ts:27"
+        }
+      ],
+      "roles": null,
+      "flags": [
+        {
+          "flag": "V2_CUSTOMERS",
+          "at": "src/app/api/whatsapp/webhook/route.ts:13"
+        },
+        {
+          "flag": "V2_CUSTOMERS",
+          "at": "src/app/api/whatsapp/webhook/route.ts:21"
+        }
+      ],
+      "redirects": [
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/api/whatsapp/webhook/route.ts:13"
+        },
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/api/whatsapp/webhook/route.ts:21"
+        }
+      ],
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/api/api-whatsapp-webhook.md"
+    },
+    {
+      "path": "/api/wifi",
+      "file": "src/app/api/wifi/route.ts",
+      "kind": "handler",
+      "portal": "system",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "methods": [
+        "POST"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/api/api-wifi.md"
+    },
+    {
+      "path": "/auth/callback",
+      "file": "src/app/auth/callback/route.ts",
+      "kind": "handler",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [
+        {
+          "to": "(NextResponse.redirect, target computed)",
+          "at": "src/app/auth/callback/route.ts:34"
+        },
+        {
+          "to": "(NextResponse.redirect, target computed)",
+          "at": "src/app/auth/callback/route.ts:37"
+        }
+      ],
+      "methods": [
+        "GET"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/public/auth-callback.md"
+    },
+    {
+      "path": "/auth/verify",
+      "file": "src/app/auth/verify/page.tsx",
+      "kind": "page",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [
+        {
+          "to": "/login",
+          "at": "src/app/auth/verify/page.tsx:39"
+        }
+      ],
+      "title": "Enter your code",
+      "spec": "docs/site-spec/public/auth-verify.md"
+    },
+    {
+      "path": "/b/[slug]/[code]",
+      "file": "src/app/b/[slug]/[code]/route.ts",
+      "kind": "handler",
+      "portal": "customer",
+      "params": [
+        "slug",
+        "code"
+      ],
+      "instance": "/b/cafe-praha/qd4snur258",
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "methods": [
+        "GET"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/customer/b-slug-code.md"
+    },
+    {
+      "path": "/b/[slug]/menu",
+      "file": "src/app/b/[slug]/menu/page.tsx",
+      "kind": "page",
+      "portal": "customer",
+      "params": [
+        "slug"
+      ],
+      "instance": "/b/cafe-praha/menu",
+      "guards": [
+        {
+          "guard": "requirePublicRestaurant (published restaurant)",
+          "at": "src/app/b/[slug]/menu/page.tsx:43"
+        },
+        {
+          "guard": "getPublicRestaurant",
+          "at": "src/app/b/[slug]/menu/page.tsx:16"
+        }
+      ],
+      "roles": null,
+      "flags": [],
+      "redirects": [
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/b/[slug]/menu/page.tsx:44"
+        }
+      ],
+      "title": "Mooko",
+      "spec": "docs/site-spec/customer/b-slug-menu.md"
+    },
+    {
+      "path": "/b/[slug]",
+      "file": "src/app/b/[slug]/not-found.tsx",
+      "kind": "not-found",
+      "portal": "customer",
+      "params": [
+        "slug"
+      ],
+      "instance": "/b/cafe-praha",
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null
+    },
+    {
+      "path": "/b/[slug]/opengraph-image",
+      "file": "src/app/b/[slug]/opengraph-image.tsx",
+      "kind": "metadata",
+      "portal": "customer",
+      "params": [
+        "slug"
+      ],
+      "instance": "/b/cafe-praha/opengraph-image",
+      "guards": [
+        {
+          "guard": "getPublicRestaurant",
+          "at": "src/app/b/[slug]/opengraph-image.tsx:34"
+        }
+      ],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null
+    },
+    {
+      "path": "/b/[slug]",
+      "file": "src/app/b/[slug]/page.tsx",
+      "kind": "page",
+      "portal": "customer",
+      "params": [
+        "slug"
+      ],
+      "instance": "/b/cafe-praha",
+      "guards": [
+        {
+          "guard": "requirePublicRestaurant (published restaurant)",
+          "at": "src/app/b/[slug]/page.tsx:55"
+        },
+        {
+          "guard": "getPublicRestaurant",
+          "at": "src/app/b/[slug]/page.tsx:35"
+        }
+      ],
+      "roles": null,
+      "flags": [
+        {
+          "flag": "V2_LOYALTY",
+          "at": "src/app/b/[slug]/page.tsx:60"
+        }
+      ],
+      "redirects": [],
+      "title": "Mooko",
+      "spec": "docs/site-spec/customer/b-slug.md"
+    },
+    {
+      "path": "/b/mooko",
+      "file": "src/app/b/mooko/page.tsx",
+      "kind": "page",
+      "portal": "customer",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null,
+      "spec": "docs/site-spec/customer/b-mooko.md"
+    },
+    {
+      "path": "/dashboard/analytics",
+      "file": "src/app/dashboard/analytics/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getRestaurantAccess()",
+          "at": "src/app/dashboard/analytics/page.tsx:96"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "flags": [
+        {
+          "flag": "V2_ANALYTICS",
+          "at": "src/app/dashboard/analytics/page.tsx:109"
+        },
+        {
+          "flag": "V2_LOYALTY",
+          "at": "src/app/dashboard/analytics/page.tsx:538"
+        },
+        {
+          "flag": "V2_ORDERS",
+          "at": "src/app/dashboard/analytics/page.tsx:121"
+        }
+      ],
+      "redirects": [],
+      "title": "Analytics",
+      "spec": "docs/site-spec/owner/dashboard-analytics.md"
+    },
+    {
+      "path": "/dashboard/broadcasts",
+      "file": "src/app/dashboard/broadcasts/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getRestaurantAccess()",
+          "at": "src/app/dashboard/broadcasts/page.tsx:32"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "flags": [
+        {
+          "flag": "V2_LOYALTY",
+          "at": "src/app/dashboard/broadcasts/page.tsx:20"
+        },
+        {
+          "flag": "V2_BROADCASTS",
+          "at": "src/app/dashboard/broadcasts/page.tsx:19"
+        }
+      ],
+      "redirects": [
+        {
+          "to": "/dashboard/loyalty?tab=messages",
+          "at": "src/app/dashboard/broadcasts/page.tsx:20"
+        },
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/dashboard/broadcasts/page.tsx:19"
+        }
+      ],
+      "title": "Broadcasts",
+      "spec": "docs/site-spec/owner/dashboard-broadcasts.md"
+    },
+    {
+      "path": "/dashboard",
+      "file": "src/app/dashboard/error.tsx",
+      "kind": "error",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        }
+      ],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null
+    },
+    {
+      "path": "/dashboard/feedback",
+      "file": "src/app/dashboard/feedback/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getRestaurantAccess([\"owner\", \"manager\", \"staff\"])",
+          "at": "src/app/dashboard/feedback/page.tsx:104"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager",
+        "staff"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": "Feedback",
+      "spec": "docs/site-spec/owner/dashboard-feedback.md"
+    },
+    {
+      "path": "/dashboard",
+      "file": "src/app/dashboard/layout.tsx",
+      "kind": "layout",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        }
+      ],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null
+    },
+    {
+      "path": "/dashboard/loyalty",
+      "file": "src/app/dashboard/loyalty/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getRestaurantAccess([\"owner\", \"manager\"])",
+          "at": "src/app/dashboard/loyalty/page.tsx:40"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "flags": [
+        {
+          "flag": "V2_ANALYTICS",
+          "at": "src/app/dashboard/loyalty/page.tsx:54"
+        },
+        {
+          "flag": "V2_LOYALTY",
+          "at": "src/app/dashboard/loyalty/page.tsx:25"
+        },
+        {
+          "flag": "V2_BROADCASTS",
+          "at": "src/app/dashboard/loyalty/page.tsx:53"
+        },
+        {
+          "flag": "V2_NOTIFICATIONS",
+          "at": "src/app/dashboard/loyalty/page.tsx:47"
+        }
+      ],
+      "redirects": [
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/dashboard/loyalty/page.tsx:25"
+        }
+      ],
+      "title": "Loyalty",
+      "spec": "docs/site-spec/owner/dashboard-loyalty.md"
+    },
+    {
+      "path": "/dashboard/loyalty/scan",
+      "file": "src/app/dashboard/loyalty/scan/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getRestaurantAccess([\"owner\", \"manager\"])",
+          "at": "src/app/dashboard/loyalty/scan/page.tsx:35"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "flags": [
+        {
+          "flag": "V2_LOYALTY",
+          "at": "src/app/dashboard/loyalty/scan/page.tsx:16"
+        }
+      ],
+      "redirects": [
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/dashboard/loyalty/scan/page.tsx:16"
+        }
+      ],
+      "title": "Scan a card",
+      "spec": "docs/site-spec/owner/dashboard-loyalty-scan.md"
+    },
+    {
+      "path": "/dashboard/menu",
+      "file": "src/app/dashboard/menu/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getRestaurantAccess([\"owner\", \"manager\", \"staff\"])",
+          "at": "src/app/dashboard/menu/page.tsx:31"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager",
+        "staff"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": "Menu",
+      "spec": "docs/site-spec/owner/dashboard-menu.md"
+    },
+    {
+      "path": "/dashboard/orders",
+      "file": "src/app/dashboard/orders/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getRestaurantAccess()",
+          "at": "src/app/dashboard/orders/page.tsx:28"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "flags": [
+        {
+          "flag": "V2_ORDERS",
+          "at": "src/app/dashboard/orders/page.tsx:19"
+        }
+      ],
+      "redirects": [
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/dashboard/orders/page.tsx:19"
+        }
+      ],
+      "title": "Orders",
+      "spec": "docs/site-spec/owner/dashboard-orders.md"
+    },
+    {
+      "path": "/dashboard/orders/tables",
+      "file": "src/app/dashboard/orders/tables/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        }
+      ],
+      "roles": null,
+      "flags": [
+        {
+          "flag": "V2_ORDERS",
+          "at": "src/app/dashboard/orders/tables/page.tsx:6"
+        }
+      ],
+      "redirects": [
+        {
+          "to": "/dashboard/qr#tables",
+          "at": "src/app/dashboard/orders/tables/page.tsx:7"
+        },
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/dashboard/orders/tables/page.tsx:6"
+        }
+      ],
+      "title": null,
+      "spec": "docs/site-spec/owner/dashboard-orders-tables.md"
+    },
+    {
+      "path": "/dashboard/orders/tables/print",
+      "file": "src/app/dashboard/orders/tables/print/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        }
+      ],
+      "roles": null,
+      "flags": [
+        {
+          "flag": "V2_ORDERS",
+          "at": "src/app/dashboard/orders/tables/print/page.tsx:8"
+        }
+      ],
+      "redirects": [
+        {
+          "to": "/dashboard/qr/print?tables=${typeof branch === ",
+          "at": "src/app/dashboard/orders/tables/print/page.tsx:10"
+        },
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/dashboard/orders/tables/print/page.tsx:8"
+        }
+      ],
+      "title": null,
+      "spec": "docs/site-spec/owner/dashboard-orders-tables-print.md"
+    },
+    {
+      "path": "/dashboard",
+      "file": "src/app/dashboard/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getRestaurantAccess()",
+          "at": "src/app/dashboard/page.tsx:51"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "flags": [],
+      "redirects": [
+        {
+          "to": "/dashboard/menu",
+          "at": "src/app/dashboard/page.tsx:62"
+        }
+      ],
+      "title": "Home",
+      "spec": "docs/site-spec/owner/dashboard.md"
+    },
+    {
+      "path": "/dashboard/profile",
+      "file": "src/app/dashboard/profile/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getRestaurantAccess()",
+          "at": "src/app/dashboard/profile/page.tsx:41"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": "Restaurant profile",
+      "spec": "docs/site-spec/owner/dashboard-profile.md"
+    },
+    {
+      "path": "/dashboard/qr",
+      "file": "src/app/dashboard/qr/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getRestaurantAccess()",
+          "at": "src/app/dashboard/qr/page.tsx:46"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "flags": [
+        {
+          "flag": "V2_ORDERS",
+          "at": "src/app/dashboard/qr/page.tsx:296"
+        }
+      ],
+      "redirects": [],
+      "title": "QR & NFC",
+      "spec": "docs/site-spec/owner/dashboard-qr.md"
+    },
+    {
+      "path": "/dashboard/qr/print",
+      "file": "src/app/dashboard/qr/print/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getRestaurantAccess()",
+          "at": "src/app/dashboard/qr/print/page.tsx:37"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "flags": [
+        {
+          "flag": "V2_ORDERS",
+          "at": "src/app/dashboard/qr/print/page.tsx:16"
+        }
+      ],
+      "redirects": [],
+      "title": "(generateMetadata)",
+      "spec": "docs/site-spec/owner/dashboard-qr-print.md"
+    },
+    {
+      "path": "/dashboard/settings/account",
+      "file": "src/app/dashboard/settings/account/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getRestaurantAccess()",
+          "at": "src/app/dashboard/settings/account/page.tsx:79"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "flags": [
+        {
+          "flag": "V2_ANALYTICS",
+          "at": "src/app/dashboard/settings/account/page.tsx:86"
+        },
+        {
+          "flag": "V2_NOTIFICATIONS",
+          "at": "src/app/dashboard/settings/account/page.tsx:86"
+        }
+      ],
+      "redirects": [],
+      "title": "Account",
+      "spec": "docs/site-spec/owner/dashboard-settings-account.md"
+    },
+    {
+      "path": "/dashboard/settings/billing",
+      "file": "src/app/dashboard/settings/billing/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getRestaurantAccess([\"owner\"])",
+          "at": "src/app/dashboard/settings/billing/page.tsx:30"
+        }
+      ],
+      "roles": [
+        "owner"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": "Plan & billing",
+      "spec": "docs/site-spec/owner/dashboard-settings-billing.md"
+    },
+    {
+      "path": "/dashboard/settings",
+      "file": "src/app/dashboard/settings/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getRestaurantAccess()",
+          "at": "src/app/dashboard/settings/page.tsx:76"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "flags": [
+        {
+          "flag": "V2_IDENTITY",
+          "at": "src/app/dashboard/settings/page.tsx:80"
+        }
+      ],
+      "redirects": [],
+      "title": "Settings",
+      "spec": "docs/site-spec/owner/dashboard-settings.md"
+    },
+    {
+      "path": "/dashboard/staff",
+      "file": "src/app/dashboard/staff/page.tsx",
+      "kind": "page",
+      "portal": "owner",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getRestaurantAccess()",
+          "at": "src/app/dashboard/staff/page.tsx:35"
+        }
+      ],
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "flags": [
+        {
+          "flag": "V2_ANALYTICS",
+          "at": "src/app/dashboard/staff/page.tsx:68"
+        },
+        {
+          "flag": "V2_IDENTITY",
+          "at": "src/app/dashboard/staff/page.tsx:20"
+        },
+        {
+          "flag": "V2_IDENTITY",
+          "at": "src/app/dashboard/staff/page.tsx:41"
+        }
+      ],
+      "redirects": [],
+      "title": "(generateMetadata)",
+      "spec": "docs/site-spec/owner/dashboard-staff.md"
+    },
+    {
+      "path": "/",
+      "file": "src/app/error.tsx",
+      "kind": "error",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null
+    },
+    {
+      "path": "/favicon.ico",
+      "file": "src/app/favicon.ico",
+      "kind": "metadata",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null
+    },
+    {
+      "path": "/feedback/[restaurantSlug]",
+      "file": "src/app/feedback/[restaurantSlug]/page.tsx",
+      "kind": "page",
+      "portal": "customer",
+      "params": [
+        "restaurantSlug"
+      ],
+      "instance": "/feedback/cafe-praha",
+      "guards": [
+        {
+          "guard": "requirePublicRestaurant (published restaurant)",
+          "at": "src/app/feedback/[restaurantSlug]/page.tsx:30"
+        },
+        {
+          "guard": "getPublicRestaurant",
+          "at": "src/app/feedback/[restaurantSlug]/page.tsx:14"
+        }
+      ],
+      "roles": null,
+      "flags": [],
+      "redirects": [
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/feedback/[restaurantSlug]/page.tsx:31"
+        }
+      ],
+      "title": "(generateMetadata)",
+      "spec": "docs/site-spec/customer/feedback-restaurantSlug.md"
+    },
+    {
+      "path": "/",
+      "file": "src/app/global-error.tsx",
+      "kind": "global-error",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null
+    },
+    {
+      "path": "/icon.png",
+      "file": "src/app/icon.png",
+      "kind": "metadata",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null
+    },
+    {
+      "path": "/install",
+      "file": "src/app/install/page.tsx",
+      "kind": "page",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": "Full screen",
+      "spec": "docs/site-spec/public/install.md"
+    },
+    {
+      "path": "/",
+      "file": "src/app/layout.tsx",
+      "kind": "layout",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": "Mooko"
+    },
+    {
+      "path": "/",
+      "file": "src/app/loading.tsx",
+      "kind": "loading",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null
+    },
+    {
+      "path": "/login",
+      "file": "src/app/login/page.tsx",
+      "kind": "page",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": "Sign in",
+      "spec": "docs/site-spec/public/login.md"
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "file": "src/app/manifest.ts",
+      "kind": "metadata",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null
+    },
+    {
+      "path": "/me/card/[slug]",
+      "file": "src/app/me/card/[slug]/page.tsx",
+      "kind": "page",
+      "portal": "member",
+      "params": [
+        "slug"
+      ],
+      "instance": "/me/card/cafe-praha",
+      "guards": [
+        {
+          "guard": "getPublicRestaurant",
+          "at": "src/app/me/card/[slug]/page.tsx:52"
+        },
+        {
+          "guard": "getCurrentCustomer (guest profile cookie, optional)",
+          "at": "src/app/me/card/[slug]/page.tsx:55"
+        }
+      ],
+      "roles": null,
+      "flags": [
+        {
+          "flag": "V2_ANALYTICS",
+          "at": "src/app/me/card/[slug]/page.tsx:58"
+        },
+        {
+          "flag": "V2_LOYALTY",
+          "at": "src/app/me/card/[slug]/page.tsx:26"
+        },
+        {
+          "flag": "V2_BROADCASTS",
+          "at": "src/app/me/card/[slug]/page.tsx:105"
+        }
+      ],
+      "redirects": [
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/me/card/[slug]/page.tsx:26"
+        },
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/me/card/[slug]/page.tsx:53"
+        }
+      ],
+      "title": "Loyalty card",
+      "spec": "docs/site-spec/member/me-card-slug.md"
+    },
+    {
+      "path": "/me",
+      "file": "src/app/me/page.tsx",
+      "kind": "page",
+      "portal": "member",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "getCurrentCustomer (guest profile cookie, optional)",
+          "at": "src/app/me/page.tsx:55"
+        }
+      ],
+      "roles": null,
+      "flags": [
+        {
+          "flag": "V2_CUSTOMERS",
+          "at": "src/app/me/page.tsx:30"
+        },
+        {
+          "flag": "V2_LOYALTY",
+          "at": "src/app/me/page.tsx:66"
+        }
+      ],
+      "redirects": [
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/me/page.tsx:30"
+        }
+      ],
+      "title": "My profile",
+      "spec": "docs/site-spec/member/me.md"
+    },
+    {
+      "path": "/",
+      "file": "src/app/not-found.tsx",
+      "kind": "not-found",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": "Page not found"
+    },
+    {
+      "path": "/o/[code]",
+      "file": "src/app/o/[code]/page.tsx",
+      "kind": "page",
+      "portal": "customer",
+      "params": [
+        "code"
+      ],
+      "instance": "/o/8gfayxwq95 (Table 1)",
+      "guards": [
+        {
+          "guard": "requirePublicRestaurant (published restaurant)",
+          "at": "src/app/o/[code]/page.tsx:46"
+        }
+      ],
+      "roles": null,
+      "flags": [
+        {
+          "flag": "V2_ORDERS",
+          "at": "src/app/o/[code]/page.tsx:22"
+        }
+      ],
+      "redirects": [
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/o/[code]/page.tsx:22"
+        }
+      ],
+      "title": "Order",
+      "spec": "docs/site-spec/customer/o-code.md"
+    },
+    {
+      "path": "/offline",
+      "file": "src/app/offline/page.tsx",
+      "kind": "page",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": "You're offline",
+      "spec": "docs/site-spec/public/offline.md"
+    },
+    {
+      "path": "/onboarding",
+      "file": "src/app/onboarding/page.tsx",
+      "kind": "page",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "requireUser (signed in, else /login)",
+          "at": "src/app/onboarding/page.tsx:28"
+        }
+      ],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": "Set up your restaurant",
+      "spec": "docs/site-spec/public/onboarding.md"
+    },
+    {
+      "path": "/opengraph-image",
+      "file": "src/app/opengraph-image.tsx",
+      "kind": "metadata",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null
+    },
+    {
+      "path": "/orders/[id]",
+      "file": "src/app/orders/[id]/page.tsx",
+      "kind": "page",
+      "portal": "customer",
+      "params": [
+        "id"
+      ],
+      "instance": "an order id: none exists locally yet; Step 5 places a local test order",
+      "guards": [
+        {
+          "guard": "getCurrentCustomer (guest profile cookie, optional)",
+          "at": "src/app/orders/[id]/page.tsx:50"
+        }
+      ],
+      "roles": null,
+      "flags": [
+        {
+          "flag": "V2_BROADCASTS",
+          "at": "src/app/orders/[id]/page.tsx:49"
+        },
+        {
+          "flag": "V2_ORDERS",
+          "at": "src/app/orders/[id]/page.tsx:20"
+        }
+      ],
+      "redirects": [
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/orders/[id]/page.tsx:20"
+        }
+      ],
+      "title": "Your order",
+      "spec": "docs/site-spec/customer/orders-id.md"
+    },
+    {
+      "path": "/",
+      "file": "src/app/page.tsx",
+      "kind": "page",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null,
+      "spec": "docs/site-spec/public/home.md"
+    },
+    {
+      "path": "/pricing",
+      "file": "src/app/pricing/page.tsx",
+      "kind": "page",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null,
+      "spec": "docs/site-spec/public/pricing.md"
+    },
+    {
+      "path": "/privacy",
+      "file": "src/app/privacy/page.tsx",
+      "kind": "page",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [
+        {
+          "flag": "V2_ANALYTICS",
+          "at": "src/app/privacy/page.tsx:20"
+        },
+        {
+          "flag": "V2_CUSTOMERS",
+          "at": "src/app/privacy/page.tsx:16"
+        },
+        {
+          "flag": "V2_LOYALTY",
+          "at": "src/app/privacy/page.tsx:17"
+        },
+        {
+          "flag": "V2_BROADCASTS",
+          "at": "src/app/privacy/page.tsx:22"
+        },
+        {
+          "flag": "V2_NOTIFICATIONS",
+          "at": "src/app/privacy/page.tsx:19"
+        },
+        {
+          "flag": "V2_ORDERS",
+          "at": "src/app/privacy/page.tsx:21"
+        }
+      ],
+      "redirects": [],
+      "title": "Guests visiting a restaurant page",
+      "spec": "docs/site-spec/public/privacy.md"
+    },
+    {
+      "path": "/register",
+      "file": "src/app/register/page.tsx",
+      "kind": "page",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null,
+      "spec": "docs/site-spec/public/register.md"
+    },
+    {
+      "path": "/robots.txt",
+      "file": "src/app/robots.ts",
+      "kind": "metadata",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null
+    },
+    {
+      "path": "/sitemap.xml",
+      "file": "src/app/sitemap.ts",
+      "kind": "metadata",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": null
+    },
+    {
+      "path": "/staff",
+      "file": "src/app/staff/page.tsx",
+      "kind": "page",
+      "portal": "staff",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "getStaffSession (counter PIN session)",
+          "at": "src/app/staff/page.tsx:59"
+        },
+        {
+          "guard": "getCounterDevice (registered counter device)",
+          "at": "src/app/staff/page.tsx:134"
+        }
+      ],
+      "roles": null,
+      "flags": [
+        {
+          "flag": "V2_IDENTITY",
+          "at": "src/app/staff/page.tsx:38"
+        },
+        {
+          "flag": "V2_LOYALTY",
+          "at": "src/app/staff/page.tsx:82"
+        },
+        {
+          "flag": "V2_ORDERS",
+          "at": "src/app/staff/page.tsx:63"
+        }
+      ],
+      "redirects": [
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/staff/page.tsx:38"
+        }
+      ],
+      "title": "Counter",
+      "spec": "docs/site-spec/staff/staff.md"
+    },
+    {
+      "path": "/super-admin/audit-logs",
+      "file": "src/app/super-admin/audit-logs/page.tsx",
+      "kind": "page",
+      "portal": "admin",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/audit-logs/page.tsx:50"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": "Audit log",
+      "spec": "docs/site-spec/admin/super-admin-audit-logs.md"
+    },
+    {
+      "path": "/super-admin/brand-page",
+      "file": "src/app/super-admin/brand-page/page.tsx",
+      "kind": "page",
+      "portal": "admin",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/brand-page/page.tsx:26"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": "Mooko page",
+      "spec": "docs/site-spec/admin/super-admin-brand-page.md"
+    },
+    {
+      "path": "/super-admin/categories",
+      "file": "src/app/super-admin/categories/page.tsx",
+      "kind": "page",
+      "portal": "admin",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/categories/page.tsx:22"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": "Categories",
+      "spec": "docs/site-spec/admin/super-admin-categories.md"
+    },
+    {
+      "path": "/super-admin",
+      "file": "src/app/super-admin/error.tsx",
+      "kind": "error",
+      "portal": "admin",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": null
+    },
+    {
+      "path": "/super-admin/events",
+      "file": "src/app/super-admin/events/page.tsx",
+      "kind": "page",
+      "portal": "admin",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/events/page.tsx:57"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [
+        {
+          "flag": "V2_EVENTS",
+          "at": "src/app/super-admin/events/page.tsx:48"
+        }
+      ],
+      "redirects": [
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/super-admin/events/page.tsx:48"
+        }
+      ],
+      "title": "Event deliveries",
+      "spec": "docs/site-spec/admin/super-admin-events.md"
+    },
+    {
+      "path": "/super-admin/inbox",
+      "file": "src/app/super-admin/inbox/page.tsx",
+      "kind": "page",
+      "portal": "admin",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/inbox/page.tsx:54"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": "Inbox",
+      "spec": "docs/site-spec/admin/super-admin-inbox.md"
+    },
+    {
+      "path": "/super-admin",
+      "file": "src/app/super-admin/layout.tsx",
+      "kind": "layout",
+      "portal": "admin",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/layout.tsx:165"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [
+        {
+          "flag": "V2_EVENTS",
+          "at": "src/app/super-admin/layout.tsx:73"
+        }
+      ],
+      "redirects": [],
+      "title": null
+    },
+    {
+      "path": "/super-admin",
+      "file": "src/app/super-admin/page.tsx",
+      "kind": "page",
+      "portal": "admin",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/page.tsx:261"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": null,
+      "spec": "docs/site-spec/admin/super-admin.md"
+    },
+    {
+      "path": "/super-admin/payment-settings",
+      "file": "src/app/super-admin/payment-settings/page.tsx",
+      "kind": "page",
+      "portal": "admin",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/payment-settings/page.tsx:22"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": "Payment methods",
+      "spec": "docs/site-spec/admin/super-admin-payment-settings.md"
+    },
+    {
+      "path": "/super-admin/payments/[id]",
+      "file": "src/app/super-admin/payments/[id]/page.tsx",
+      "kind": "page",
+      "portal": "admin",
+      "params": [
+        "id"
+      ],
+      "instance": "a payment id: none exists locally; not rendered without TOTP",
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/payments/[id]/page.tsx:22"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": "Payment review",
+      "spec": "docs/site-spec/admin/super-admin-payments-id.md"
+    },
+    {
+      "path": "/super-admin/payments",
+      "file": "src/app/super-admin/payments/page.tsx",
+      "kind": "page",
+      "portal": "admin",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/payments/page.tsx:51"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": "Payments",
+      "spec": "docs/site-spec/admin/super-admin-payments.md"
+    },
+    {
+      "path": "/super-admin/plans",
+      "file": "src/app/super-admin/plans/page.tsx",
+      "kind": "page",
+      "portal": "admin",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/plans/page.tsx:24"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [
+        {
+          "flag": "V2_BROADCASTS",
+          "at": "src/app/super-admin/plans/page.tsx:30"
+        },
+        {
+          "flag": "V2_ORDERS",
+          "at": "src/app/super-admin/plans/page.tsx:29"
+        }
+      ],
+      "redirects": [],
+      "title": "Plans",
+      "spec": "docs/site-spec/admin/super-admin-plans.md"
+    },
+    {
+      "path": "/super-admin/restaurants/[id]",
+      "file": "src/app/super-admin/restaurants/[id]/page.tsx",
+      "kind": "page",
+      "portal": "admin",
+      "params": [
+        "id"
+      ],
+      "instance": "Caffé Praha's restaurant id (admin session; not rendered without TOTP)",
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/restaurants/[id]/page.tsx:50"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [],
+      "redirects": [
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/super-admin/restaurants/[id]/page.tsx:100"
+        },
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/super-admin/restaurants/[id]/page.tsx:103"
+        }
+      ],
+      "title": "Restaurant",
+      "spec": "docs/site-spec/admin/super-admin-restaurants-id.md"
+    },
+    {
+      "path": "/super-admin/restaurants/create",
+      "file": "src/app/super-admin/restaurants/create/page.tsx",
+      "kind": "page",
+      "portal": "admin",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/restaurants/create/page.tsx:20"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": "New restaurant",
+      "spec": "docs/site-spec/admin/super-admin-restaurants-create.md"
+    },
+    {
+      "path": "/super-admin/restaurants",
+      "file": "src/app/super-admin/restaurants/page.tsx",
+      "kind": "page",
+      "portal": "admin",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/restaurants/page.tsx:183"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": "Restaurants",
+      "spec": "docs/site-spec/admin/super-admin-restaurants.md"
+    },
+    {
+      "path": "/super-admin/subscriptions",
+      "file": "src/app/super-admin/subscriptions/page.tsx",
+      "kind": "page",
+      "portal": "admin",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/subscriptions/page.tsx:72"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": "Subscriptions",
+      "spec": "docs/site-spec/admin/super-admin-subscriptions.md"
+    },
+    {
+      "path": "/super-admin/users",
+      "file": "src/app/super-admin/users/page.tsx",
+      "kind": "page",
+      "portal": "admin",
+      "params": [],
+      "instance": null,
+      "guards": [
+        {
+          "guard": "layout Gate → getAdminGate",
+          "at": "src/app/super-admin/layout.tsx:165",
+          "inherited": true
+        },
+        {
+          "guard": "proxy: signed-out → 307 /login?next=…",
+          "at": "src/lib/supabase/proxy.ts:36",
+          "inherited": true
+        },
+        {
+          "guard": "getAdminGate (super_admin else 404; AAL2 else MFA screen)",
+          "at": "src/app/super-admin/users/page.tsx:49"
+        }
+      ],
+      "roles": [
+        "super_admin (AAL2)"
+      ],
+      "flags": [],
+      "redirects": [],
+      "title": "Admins",
+      "spec": "docs/site-spec/admin/super-admin-users.md"
+    },
+    {
+      "path": "/t-not-found",
+      "file": "src/app/t-not-found/page.tsx",
+      "kind": "page",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": "Code not active",
+      "spec": "docs/site-spec/public/t-not-found.md"
+    },
+    {
+      "path": "/t/[code]",
+      "file": "src/app/t/[code]/route.ts",
+      "kind": "handler",
+      "portal": "customer",
+      "params": [
+        "code"
+      ],
+      "instance": "/t/qd4snur258",
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "methods": [
+        "GET"
+      ],
+      "title": null,
+      "spec": "docs/site-spec/customer/t-code.md"
+    },
+    {
+      "path": "/terms",
+      "file": "src/app/terms/page.tsx",
+      "kind": "page",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": "Accounts and approval",
+      "spec": "docs/site-spec/public/terms.md"
+    },
+    {
+      "path": "/u/[token]",
+      "file": "src/app/u/[token]/page.tsx",
+      "kind": "page",
+      "portal": "customer",
+      "params": [
+        "token"
+      ],
+      "instance": "an unsubscribe token: none exists locally yet; Step 5 creates one from a local test broadcast",
+      "guards": [],
+      "roles": null,
+      "flags": [
+        {
+          "flag": "V2_BROADCASTS",
+          "at": "src/app/u/[token]/page.tsx:16"
+        }
+      ],
+      "redirects": [
+        {
+          "to": "404 (notFound)",
+          "at": "src/app/u/[token]/page.tsx:16"
+        }
+      ],
+      "title": "Stop offers",
+      "spec": "docs/site-spec/customer/u-token.md"
+    },
+    {
+      "path": "/unavailable",
+      "file": "src/app/unavailable/page.tsx",
+      "kind": "page",
+      "portal": "public",
+      "params": [],
+      "instance": null,
+      "guards": [],
+      "roles": null,
+      "flags": [],
+      "redirects": [],
+      "title": "Temporarily unavailable",
+      "spec": "docs/site-spec/public/unavailable.md"
+    },
+    {
+      "path": "/b/:slug/play",
+      "file": "next.config.ts",
+      "kind": "redirect",
+      "portal": "customer",
+      "target": "/b/:slug",
+      "status": 308,
+      "at": "next.config.ts:97"
+    },
+    {
+      "path": "/dashboard/branches",
+      "file": "next.config.ts",
+      "kind": "redirect",
+      "portal": "owner",
+      "target": "/dashboard/profile?tab=locations",
+      "status": 308,
+      "at": "next.config.ts:99"
+    },
+    {
+      "path": "/dashboard/settings/notifications",
+      "file": "next.config.ts",
+      "kind": "redirect",
+      "portal": "owner",
+      "target": "/dashboard/profile?tab=hours",
+      "status": 308,
+      "at": "next.config.ts:100"
+    },
+    {
+      "path": "/dashboard/settings/security",
+      "file": "next.config.ts",
+      "kind": "redirect",
+      "portal": "owner",
+      "target": "/dashboard/settings/account",
+      "status": 308,
+      "at": "next.config.ts:101"
+    },
+    {
+      "path": "/dashboard/settings/privacy",
+      "file": "next.config.ts",
+      "kind": "redirect",
+      "portal": "owner",
+      "target": "/dashboard/settings/account",
+      "status": 308,
+      "at": "next.config.ts:102"
+    },
+    {
+      "path": "/dashboard/settings/devices",
+      "file": "next.config.ts",
+      "kind": "redirect",
+      "portal": "owner",
+      "target": "/dashboard/staff#devices",
+      "status": 308,
+      "at": "next.config.ts:104"
+    },
+    {
+      "path": "/forgot-password",
+      "file": "next.config.ts",
+      "kind": "redirect",
+      "portal": "public",
+      "target": "/login",
+      "status": 308,
+      "at": "next.config.ts:106"
+    },
+    {
+      "path": "/index",
+      "file": "next.config.ts",
+      "kind": "redirect",
+      "portal": "public",
+      "target": "/",
+      "status": 301,
+      "at": "next.config.ts:108"
+    },
+    {
+      "path": "/features",
+      "file": "next.config.ts",
+      "kind": "redirect",
+      "portal": "public",
+      "target": "/#features",
+      "status": 308,
+      "at": "next.config.ts:91"
+    },
+    {
+      "path": "/how-it-works",
+      "file": "next.config.ts",
+      "kind": "redirect",
+      "portal": "public",
+      "target": "/#how-it-works",
+      "status": 308,
+      "at": "next.config.ts:91"
+    },
+    {
+      "path": "/about",
+      "file": "next.config.ts",
+      "kind": "redirect",
+      "portal": "public",
+      "target": "/#about",
+      "status": 308,
+      "at": "next.config.ts:91"
+    },
+    {
+      "path": "/contact",
+      "file": "next.config.ts",
+      "kind": "redirect",
+      "portal": "public",
+      "target": "/#contact",
+      "status": 308,
+      "at": "next.config.ts:91"
+    },
+    {
+      "path": "/updates",
+      "file": "next.config.ts",
+      "kind": "redirect",
+      "portal": "public",
+      "target": "/#updates",
+      "status": 308,
+      "at": "next.config.ts:91"
+    },
+    {
+      "path": "/((?!b/|feedback/).*)",
+      "file": "next.config.ts",
+      "kind": "headers",
+      "portal": "system",
+      "set": "securityHeaders",
+      "at": "next.config.ts:114"
+    },
+    {
+      "path": "/b/:path*",
+      "file": "next.config.ts",
+      "kind": "headers",
+      "portal": "system",
+      "set": "guestPageHeaders",
+      "at": "next.config.ts:115"
+    },
+    {
+      "path": "/feedback/:path*",
+      "file": "next.config.ts",
+      "kind": "headers",
+      "portal": "system",
+      "set": "guestPageHeaders",
+      "at": "next.config.ts:116"
+    },
+    {
+      "path": "/staff, /staff/:path*, /dashboard, /dashboard/:path* (only when V2_LOYALTY is \"on\")",
+      "file": "next.config.ts",
+      "kind": "headers",
+      "portal": "system",
+      "set": "Permissions-Policy camera=(self)",
+      "at": "next.config.ts:59"
+    },
+    {
+      "path": "/sw.js",
+      "file": "next.config.ts",
+      "kind": "headers",
+      "portal": "system",
+      "set": "Cache-Control no-store, Service-Worker-Allowed /",
+      "at": "next.config.ts:121"
+    },
+    {
+      "path": "/sw.js",
+      "file": "public/sw.js",
+      "kind": "service-worker",
+      "portal": "system",
+      "headers": "next.config.ts:121"
+    },
+    {
+      "path": "(proxy)",
+      "file": "src/proxy.ts",
+      "kind": "proxy",
+      "portal": "system",
+      "matcher": "src/proxy.ts:11",
+      "protected": "src/lib/navigation.ts:23 (/dashboard, /super-admin)"
+    },
+    {
+      "path": "cron:subscriptions-maintenance",
+      "file": "supabase/migrations/20261203095627_subscriptions_cron.sql",
+      "kind": "job",
+      "portal": "system",
+      "name": "subscriptions-maintenance",
+      "schedule": "0 * * * *",
+      "runs": "select public.subscriptions_maintenance()",
+      "at": "supabase/migrations/20261203095627_subscriptions_cron.sql:34"
+    },
+    {
+      "path": "cron:subscriptions-emails",
+      "file": "supabase/migrations/20261212100000_fix_cron_secret_and_url.sql",
+      "kind": "job",
+      "portal": "system",
+      "name": "subscriptions-emails",
+      "schedule": "0 * * * *",
+      "runs": "POST https://www.mooko.app/api/cron/subscriptions (Bearer from vault)",
+      "at": "supabase/migrations/20261212100000_fix_cron_secret_and_url.sql:29"
+    },
+    {
+      "path": "cron:rate-limits-purge",
+      "file": "supabase/migrations/20261206210043_rate_limits_purge.sql",
+      "kind": "job",
+      "portal": "system",
+      "name": "rate-limits-purge",
+      "schedule": "17 * * * *",
+      "runs": "select app.purge_rate_limits()",
+      "at": "supabase/migrations/20261206210043_rate_limits_purge.sql:27"
+    },
+    {
+      "path": "cron:events-tick",
+      "file": "supabase/migrations/20261216120000_v2_event_engine.sql",
+      "kind": "job",
+      "portal": "system",
+      "name": "events-tick",
+      "schedule": "* * * * *",
+      "runs": "POST <base>/api/cron/tick, only after app.set_event_tick(true, base) is called",
+      "at": "supabase/migrations/20261216120000_v2_event_engine.sql:478"
+    },
+    {
+      "path": "cron:events-purge",
+      "file": "supabase/migrations/20261216120000_v2_event_engine.sql",
+      "kind": "job",
+      "portal": "system",
+      "name": "events-purge",
+      "schedule": "27 3 * * *",
+      "runs": "select app.purge_events(), scheduled with events-tick",
+      "at": "supabase/migrations/20261216120000_v2_event_engine.sql:492"
+    }
+  ]
+}
