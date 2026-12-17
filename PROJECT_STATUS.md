@@ -1,8 +1,22 @@
 # Mooko — Project Status
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-18_
 
-> **2026-12-17: UX audit Step 3 (menu), built, not committed.** See `docs/ui-inventory.md` rows
+> **2026-12-18: UX audit Step 4 (Home), built, not committed.** No database change.
+> - **Wayfinding:** Home's H1 and browser title now say "Home" (small label in the black strip);
+>   the restaurant name is the strip's h2 and no longer a link.
+> - **Page link once:** below xl the strip's pill (open, copy, share); from xl the live preview's
+>   QR card (Copy link, Preview), so the pill hides there. Removed the H1 link and the "Web address"
+>   row in Plan & usage.
+> - **Removed the 4 shortcut tiles:** Menu, QR & NFC and Feedback repeat the sidebar; their
+>   numbers already sit in Plan & usage and the Feedback card ("Open inbox · N new"). "Edit
+>   profile" is now a button in the strip (the logo is no longer a second link to it).
+>   `countActiveAccessPoints` lost its only caller and is gone; the Home skeleton lost its tiles.
+> - **Wording:** the usage meter's screen-reader noun follows the limit ("1 of 25 QR / NFC codes").
+> - **Gates:** typecheck, lint, 483 unit tests, build green. The e2e Home test was updated (not
+>   run: e2e needs the owner's OK). Steps 3 and 4 still need the 320 px browser check.
+
+> **2026-12-17: UX audit Step 3 (menu), committed `dddd561`.** See `docs/ui-inventory.md` rows
 > for `/dashboard/menu` and the counter Menu tab.
 > - **Dashboard Menu:** the 17 anchor chips are now real tabs (shared `src/components/ui/tabs.tsx`):
 >   All, Sold out (filter) and one tab per category, kept in `?tab=`. It opens on the first category.

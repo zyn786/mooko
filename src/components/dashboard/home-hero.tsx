@@ -12,8 +12,8 @@ type Tone = "live" | "warn" | "off"
 export type { HeroStat }
 
 /**
- * Black strip at the top of the dashboard home: logo, name (opens the guest page when live),
- * page status, the page link, and the last 7 days at a glance.
+ * Black strip at the top of the dashboard home: the page's H1 (Home), logo, name, page status,
+ * the page link (the only one on Home) with Edit profile, and the last 7 days at a glance.
  */
 export function HomeHero({
   name,
@@ -66,11 +66,8 @@ export function HomeHero({
       />
 
       <div className="relative flex flex-wrap items-center gap-x-4 gap-y-3">
-        <Link
-          href="/dashboard/profile"
-          className="pressable shrink-0 rounded-2xl ring-2 ring-white/10 hover:ring-brand-lime/60"
-          aria-label="Edit profile"
-        >
+        {/* Not a link: "Edit profile" (live) or "Finish your profile" sits beside it. */}
+        <span className="shrink-0 rounded-2xl ring-2 ring-white/10">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- Cloudinary already resizes it.
             <img
@@ -85,32 +82,15 @@ export function HomeHero({
               {name.trim().charAt(0).toUpperCase() || "M"}
             </span>
           )}
-        </Link>
+        </span>
 
         <div className="min-w-0 flex-1 basis-48">
-          <h1 className="font-heading text-xl leading-tight font-bold tracking-tight sm:text-2xl">
-            {live ? (
-              <Link
-                href={`/b/${slug}`}
-                target="_blank"
-                rel="noopener"
-                className="group relative hit-target inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg underline-offset-4 hover:underline"
-              >
-                <span className="break-words">{name}</span>
-                {badge}
-                <ArrowUpRightIcon
-                  className="size-5 shrink-0 text-white/60 transition-transform duration-200 group-hover:text-brand-lime motion-reduce:transition-none"
-                  aria-hidden
-                />
-                <span className="sr-only"> — view public page (opens in a new tab)</span>
-              </Link>
-            ) : (
-              <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="break-words">{name}</span>
-                {badge}
-              </span>
-            )}
-          </h1>
+          {/* The page is Home (same word as the nav); the restaurant name is the strip's subject. */}
+          <h1 className="text-xs font-semibold tracking-wide text-white/60 uppercase">Home</h1>
+          <h2 className="mt-0.5 inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 font-heading text-xl leading-tight font-bold tracking-tight sm:text-2xl">
+            <span className="break-words">{name}</span>
+            {badge}
+          </h2>
           {address ? (
             <p className="mt-1 flex min-w-0 items-center gap-1 text-sm text-white/60">
               <MapPinIcon className="size-3.5 shrink-0" aria-hidden />
@@ -121,16 +101,19 @@ export function HomeHero({
         </div>
 
         {live ? (
-          <div className="flex h-9 max-w-full items-center rounded-full bg-white/10 pl-3 ring-1 ring-white/15">
+          <div className="flex max-w-full flex-wrap items-center gap-2">
+          {/* Home shows the page link once: here below xl, in the live preview's QR card from xl. */}
+          <div className="flex h-9 max-w-full min-w-0 items-center rounded-full bg-white/10 pl-3 ring-1 ring-white/15 xl:hidden">
             <a
               href={`/b/${slug}`}
               target="_blank"
               rel="noopener"
               title={url}
-              className="relative hit-target min-w-0 truncate text-xs font-medium text-white/80 underline-offset-4 hover:text-white hover:underline"
+              className="relative hit-target inline-flex min-w-0 items-center gap-1 text-xs font-medium text-white/80 underline-offset-4 hover:text-white hover:underline"
             >
-              {host}
-              <span className="sr-only"> (opens in a new tab)</span>
+              <span className="truncate">{host}</span>
+              <ArrowUpRightIcon className="size-3.5 shrink-0" aria-hidden />
+              <span className="sr-only"> (opens your page in a new tab)</span>
             </a>
             <CopyIconButton
               value={url}
@@ -143,6 +126,13 @@ export function HomeHero({
               label="Share page link"
               className="pressable relative hit-target grid h-9 w-11 place-items-center rounded-full text-white/80 hover:bg-white/10 hover:text-white sm:hidden"
             />
+          </div>
+          <Link
+            href="/dashboard/profile"
+            className="pressable relative hit-target inline-flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/10"
+          >
+            Edit profile
+          </Link>
           </div>
         ) : (
           <Link

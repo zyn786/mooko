@@ -1,19 +1,8 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Suspense } from "react"
-import {
-  ArrowRightIcon,
-  ArrowUpRightIcon,
-  CheckCircle2Icon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  CircleIcon,
-  MessageSquareHeartIcon,
-  QrCodeIcon,
-  StarIcon,
-  StoreIcon,
-  UtensilsIcon,
-} from "lucide-react"
+import { ArrowRightIcon, CheckCircle2Icon, ChevronDownIcon, ChevronRightIcon, CircleIcon, StarIcon } from "lucide-react"
 import { cn } from "cn"
 import { AutoRefresh } from "@/components/dashboard/auto-refresh"
 import { LivePreview } from "@/components/dashboard/live-preview"
@@ -27,7 +16,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { METRICS } from "@/features/analytics/metrics"
 import { getAnalytics } from "@/features/analytics/queries"
 import { resolveRange } from "@/features/analytics/range"
-import { countActiveAccessPoints } from "@/features/access-points/queries"
 import { getFeedbackSummary } from "@/features/feedback/queries"
 import { getMenuForDashboard } from "@/features/menu/queries"
 import { hasAnyHours, parseOpeningHours } from "@/features/public-page/hours"
@@ -35,10 +23,10 @@ import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getRestaurant, type RestaurantStatus } from "@/features/restaurants/queries"
 import { limitNoun, type LimitKind, type Usage } from "@/features/subscriptions/limits"
 import { getBillingData, getPlanUsage, type BillingData } from "@/features/subscriptions/queries"
-import { CopyLinkButton } from "@/components/dashboard/copy-link-button"
-import { appUrl } from "@/config/env"
 import { getEntitlement } from "@/lib/subscriptions/entitlement"
 import { DashboardHomeSkeleton } from "@/components/dashboard/page-skeletons"
+
+export const metadata: Metadata = { title: "Home" }
 
 export default function DashboardOverviewPage() {
   return (
@@ -77,7 +65,7 @@ async function Overview() {
   const restaurantId = access.active.restaurant.id
   const isOwner = access.active.role === "owner"
   // The membership row carries the time zone, so analytics runs in the same batch as everything else.
-  const [restaurant, menu, feedback, entitlement, billing, month, qrCodes, usage] = await Promise.all([
+  const [restaurant, menu, feedback, entitlement, billing, month, usage] = await Promise.all([
     getRestaurant(restaurantId),
     getMenuForDashboard(restaurantId),
     getFeedbackSummary(restaurantId),
@@ -86,7 +74,6 @@ async function Overview() {
     isOwner ? getBillingData(restaurantId) : Promise.resolve(null),
     // One 30-day fetch: the hero uses its last 7 days, the feedback card all 30.
     getAnalytics(restaurantId, resolveRange({ range: "30" }, access.active.restaurant.timezone)),
-    countActiveAccessPoints(restaurantId),
     getPlanUsage(restaurantId),
   ])
   if (!restaurant) return <ForbiddenState />
@@ -129,34 +116,6 @@ async function Overview() {
   // One thing needs attention at a time on phones: a plan/payment banner first, else setup.
   const banner = billing ? planBanner(billing, entitled) : null
 
-  const quickActions = [
-    {
-      href: "/dashboard/menu",
-      label: "Edit menu",
-      icon: UtensilsIcon,
-      status: menuItems ? `${menuItems} ${menuItems === 1 ? "item" : "items"}` : "Add your first dish",
-    },
-    {
-      href: "/dashboard/qr",
-      label: "QR codes",
-      icon: QrCodeIcon,
-      status: qrCodes ? `${qrCodes} active` : "Create your first code",
-    },
-    {
-      href: "/dashboard/feedback",
-      label: "Feedback",
-      icon: MessageSquareHeartIcon,
-      count: feedback.unread,
-      status: feedback.unread ? `${feedback.unread > 99 ? "99+" : feedback.unread} new` : "All caught up",
-    },
-    {
-      href: "/dashboard/profile",
-      label: "Edit profile",
-      icon: StoreIcon,
-      status: setupDone ? "Complete" : `${completed}/${steps.length} done`,
-    },
-  ]
-
   return (
     <div className="flex gap-8">
       <div className="min-w-0 flex-1 space-y-6 max-sm:space-y-4">
@@ -186,51 +145,6 @@ async function Overview() {
 
         {/* Install prompt only when nothing else needs attention (it also lives in Settings and /install). */}
         {!banner && setupDone ? <InstallCard /> : null}
-
-        <nav aria-label="Quick actions" className="rise grid grid-cols-2 gap-3 sm:grid-cols-4 [--i:1]">
-          {/* Black badge with a lime icon, label, and a live status line. New feedback tints its tile. */}
-          {quickActions.map(({ href, label, icon: Icon, count, status }) => (
-            <Link
-              key={href}
-              href={href}
-              className={cn(
-                "pressable group flex min-h-32 flex-col justify-between gap-4 rounded-2xl border p-4 transition-colors max-sm:min-h-0 max-sm:flex-row max-sm:items-center max-sm:justify-start max-sm:gap-2.5 min-[370px]:max-sm:gap-3 max-sm:p-2.5 min-[370px]:max-sm:p-3",
-                count ? "border-brand-lime bg-accent-tint hover:bg-accent-tint/70" : "bg-white hover:bg-muted/40",
-              )}
-            >
-              <span className="flex items-start justify-between gap-2 max-sm:shrink-0">
-                <span
-                  aria-hidden
-                  className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-black text-brand-lime max-sm:size-9 min-[370px]:max-sm:size-10"
-                >
-                  <Icon className="size-5" />
-                </span>
-                {count ? (
-                  // The status line says "N new"; the badge is visual only.
-                  <span
-                    aria-hidden
-                    className="h-6 min-w-7 rounded-full bg-brand-black px-2 text-center text-xs leading-6 font-bold text-white tabular-nums"
-                  >
-                    {count > 99 ? "99+" : count}
-                  </span>
-                ) : (
-                  <ArrowUpRightIcon
-                    aria-hidden
-                    className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none max-sm:hidden"
-                  />
-                )}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-base leading-tight font-semibold break-words lg:text-sm max-sm:text-sm min-[370px]:max-sm:text-[15px]">
-                  {label}
-                </span>
-                <span className="mt-1 block text-sm leading-snug text-muted-foreground tabular-nums lg:text-xs max-sm:mt-0.5 max-sm:text-xs min-[370px]:max-sm:text-[13px]">
-                  {status}
-                </span>
-              </span>
-            </Link>
-          ))}
-        </nav>
 
         <div className="rise grid grid-cols-1 gap-4 md:grid-cols-2 [--i:3]">
           <Card>
@@ -298,13 +212,6 @@ async function Overview() {
                   <UsageMeter label="QR / NFC codes" kind="access_points" usage={usage.access_points} href="/dashboard/qr" />
                 </div>
               ) : null}
-              <div className="border-t pt-3">
-                <p className="text-muted-foreground">Web address</p>
-                <div className="mt-1 flex items-center gap-1">
-                  <p className="min-w-0 flex-1 truncate font-medium">mooko.app/b/{restaurant.slug}</p>
-                  <CopyLinkButton url={`${appUrl}/b/${restaurant.slug}`} />
-                </div>
-              </div>
             </CardContent>
           </Card>
         </div>
@@ -584,7 +491,8 @@ function UsageMeter({ label, kind, usage, href }: { label: string; kind: LimitKi
         <span className="font-semibold tabular-nums sm:group-hover:underline sm:underline-offset-4">
           {used}
           {limit !== null ? <span className="font-normal text-muted-foreground"> of {limit}</span> : null}
-          <span className="sr-only"> {limitNoun(kind, used)}{limit === null ? ", no limit" : ""}</span>
+          {/* "1 of 25 QR / NFC codes": the noun follows the limit when there is one. */}
+          <span className="sr-only"> {limitNoun(kind, limit ?? used)}{limit === null ? ", no limit" : ""}</span>
         </span>
       </span>
       {limit !== null ? (

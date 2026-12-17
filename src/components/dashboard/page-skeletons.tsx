@@ -208,14 +208,6 @@ export function DashboardHomeSkeleton() {
           ))}
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 sm:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="flex items-center gap-3 rounded-2xl border bg-white p-4 sm:min-h-32 sm:flex-col sm:items-start sm:justify-between">
-            <Skeleton className="size-9 shrink-0 rounded-xl sm:size-10" />
-            <Skeleton className="h-4 w-24" />
-          </div>
-        ))}
-      </div>
       <div className="grid gap-4 md:grid-cols-2">
         <TextCard className="h-80" lines={5} />
         <TextCard className="h-80" lines={5} />

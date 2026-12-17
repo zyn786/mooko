@@ -54,10 +54,13 @@ test.describe("owner", () => {
     await expect(page.getByRole("menu").getByRole("button", { name: "Sign out" })).toBeVisible()
   })
 
-  test("overview quick actions; tab bar on small screens, live preview on wide ones", async ({ page }, info) => {
+  test("Home heading and profile link; tab bar on small screens, live preview on wide ones", async ({ page }, info) => {
     await page.goto("/dashboard")
-    const quick = page.getByRole("navigation", { name: "Quick actions" })
-    await expect(quick.getByRole("link", { name: /Edit menu/ })).toHaveAttribute("href", "/dashboard/menu")
+    await expect(page).toHaveTitle(/^Home · /)
+    await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible()
+    await expect(page.getByRole("link", { name: "Edit profile", exact: true })).toHaveAttribute("href", "/dashboard/profile")
+    // The sidebar already links Menu, QR & NFC and Feedback: Home has no shortcut tiles.
+    await expect(page.getByRole("navigation", { name: "Quick actions" })).toHaveCount(0)
 
     const tabs = page.getByRole("navigation", { name: "Quick navigation" })
     const preview = page.getByRole("complementary", { name: "Live preview" })
