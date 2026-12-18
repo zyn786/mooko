@@ -13,7 +13,7 @@ unticked item, without redoing finished pages. No secrets, keys, PINs or cookies
   (16 email screenshots under `screenshots/emails/`), `08-feature-flags.md`, `09-pwa-and-caching.md`
 - [x] Step 4: public site and sign-in pages (2026-12-18): 12 pages complete, `auth-callback.md` partial (code only), plus `public/not-found.md` for the root 404
 - [x] Step 5: customer pages (2026-12-18): 7 pages complete (flags on and off, sample, small, new, suspended and lapsed cafés), 2 scan handlers partial
-- [ ] Step 6: member pages
+- [x] Step 6: member pages (2026-12-19): both pages complete; no profile, no cards, one card, several cards, reward ready (unverified and verified), redeemed, paused, no offer, deleted
 - [ ] Step 7: counter staff console
 - [ ] Step 8: owner dashboard
 - [ ] Step 9: admin portal
@@ -174,8 +174,8 @@ One box per spec file (`routes.json` → `spec`). Ticked when the file is writte
 
 ### Member (Step 6, 2)
 
-- [ ] `/me` (page) → `member/me.md`
-- [ ] `/me/card/[slug]` (page) → `member/me-card-slug.md`
+- [x] `/me` (page) → `member/me.md`
+- [x] `/me/card/[slug]` (page) → `member/me-card-slug.md`
 
 ### Staff (Step 7, 1)
 
