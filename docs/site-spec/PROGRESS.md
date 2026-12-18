@@ -14,7 +14,7 @@ unticked item, without redoing finished pages. No secrets, keys, PINs or cookies
 - [x] Step 4: public site and sign-in pages (2026-12-18): 12 pages complete, `auth-callback.md` partial (code only), plus `public/not-found.md` for the root 404
 - [x] Step 5: customer pages (2026-12-18): 7 pages complete (flags on and off, sample, small, new, suspended and lapsed cafés), 2 scan handlers partial
 - [x] Step 6: member pages (2026-12-19): both pages complete; no profile, no cards, one card, several cards, reward ready (unverified and verified), redeemed, paused, no offer, deleted
-- [ ] Step 7: counter staff console
+- [x] Step 7: counter staff console (2026-12-19): unregistered device, tiles, PIN pad, wrong PIN, lock, end shift; Orders (empty, 20 open, long name, slow connection), Loyalty and Menu tabs at 390, 768 and 1440; outbox handlers not delivered locally
 - [ ] Step 8: owner dashboard
 - [ ] Step 9: admin portal
 - [ ] Step 10: handlers and background jobs
@@ -179,7 +179,7 @@ One box per spec file (`routes.json` → `spec`). Ticked when the file is writte
 
 ### Staff (Step 7, 1)
 
-- [ ] `/staff` (page) → `staff/staff.md`
+- [x] `/staff` (page) → `staff/staff.md`
 
 ### Owner (Step 8, 17)
 

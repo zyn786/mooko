@@ -141,7 +141,7 @@ Verbatim at 390px, in reading order, one line per text block.
 | add your email address | link | main | always | → the guest profile to add an email | 167×19 | 156×17 |
 | Order something else | link | main | always | → `/o/<tag>` | 350×48 | 536×48 |
 
-Role required: none (anonymous). Keyboard: links and buttons activate with Enter (buttons also Space); no custom key handling in the page code.
+Role required: the browser that placed the order (its `mooko_customer` cookie). Keyboard: links and buttons activate with Enter (buttons also Space); no custom key handling in the page code.
 
 ## 7. Forms
 
