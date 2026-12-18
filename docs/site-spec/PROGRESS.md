@@ -12,7 +12,7 @@ unticked item, without redoing finished pages. No secrets, keys, PINs or cookies
   `06-api-and-jobs.md` (index; the per-handler `api/*.md` files are Step 10), `07-emails-and-notifications.md`
   (16 email screenshots under `screenshots/emails/`), `08-feature-flags.md`, `09-pwa-and-caching.md`
 - [x] Step 4: public site and sign-in pages (2026-12-18): 12 pages complete, `auth-callback.md` partial (code only), plus `public/not-found.md` for the root 404
-- [ ] Step 5: customer pages
+- [x] Step 5: customer pages (2026-12-18): 7 pages complete (flags on and off, sample, small, new, suspended and lapsed cafés), 2 scan handlers partial
 - [ ] Step 6: member pages
 - [ ] Step 7: counter staff console
 - [ ] Step 8: owner dashboard
@@ -162,15 +162,15 @@ One box per spec file (`routes.json` → `spec`). Ticked when the file is writte
 
 ### Customer (Step 5, 9)
 
-- [ ] `/b/[slug]` (page) → `customer/b-slug.md`
-- [ ] `/b/[slug]/[code]` (handler) → `customer/b-slug-code.md`
-- [ ] `/b/[slug]/menu` (page) → `customer/b-slug-menu.md`
-- [ ] `/b/mooko` (page) → `customer/b-mooko.md`
-- [ ] `/feedback/[restaurantSlug]` (page) → `customer/feedback-restaurantSlug.md`
-- [ ] `/o/[code]` (page) → `customer/o-code.md`
-- [ ] `/orders/[id]` (page) → `customer/orders-id.md`
-- [ ] `/t/[code]` (handler) → `customer/t-code.md`
-- [ ] `/u/[token]` (page) → `customer/u-token.md`
+- [x] `/b/[slug]` (page) → `customer/b-slug.md`
+- [x] `/b/[slug]/[code]` (handler) → `customer/b-slug-code.md` (partial: valid-code branch from code)
+- [x] `/b/[slug]/menu` (page) → `customer/b-slug-menu.md`
+- [x] `/b/mooko` (page) → `customer/b-mooko.md`
+- [x] `/feedback/[restaurantSlug]` (page) → `customer/feedback-restaurantSlug.md`
+- [x] `/o/[code]` (page) → `customer/o-code.md`
+- [x] `/orders/[id]` (page) → `customer/orders-id.md`
+- [x] `/t/[code]` (handler) → `customer/t-code.md` (partial: valid-code branch from code)
+- [x] `/u/[token]` (page) → `customer/u-token.md`
 
 ### Member (Step 6, 2)
 
