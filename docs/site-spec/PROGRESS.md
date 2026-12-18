@@ -8,7 +8,9 @@ unticked item, without redoing finished pages. No secrets, keys, PINs or cookies
 - [x] Step 0: set up and safety check (2026-12-18)
 - [x] Step 1: route inventory and coverage check (2026-12-18)
 - [x] Step 2: design system and components (2026-12-18): `01-design-system.md`, `02-components.md`
-- [ ] Step 3: cross-cutting systems
+- [x] Step 3: cross-cutting systems (2026-12-18): `03-auth-and-roles.md`, `04-navigation.md`, `05-data-model.md`,
+  `06-api-and-jobs.md` (index; the per-handler `api/*.md` files are Step 10), `07-emails-and-notifications.md`
+  (16 email screenshots under `screenshots/emails/`), `08-feature-flags.md`, `09-pwa-and-caching.md`
 - [ ] Step 4: public site and sign-in pages
 - [ ] Step 5: customer pages
 - [ ] Step 6: member pages
