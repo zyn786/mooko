@@ -11,7 +11,7 @@ unticked item, without redoing finished pages. No secrets, keys, PINs or cookies
 - [x] Step 3: cross-cutting systems (2026-12-18): `03-auth-and-roles.md`, `04-navigation.md`, `05-data-model.md`,
   `06-api-and-jobs.md` (index; the per-handler `api/*.md` files are Step 10), `07-emails-and-notifications.md`
   (16 email screenshots under `screenshots/emails/`), `08-feature-flags.md`, `09-pwa-and-caching.md`
-- [ ] Step 4: public site and sign-in pages
+- [x] Step 4: public site and sign-in pages (2026-12-18): 12 pages complete, `auth-callback.md` partial (code only), plus `public/not-found.md` for the root 404
 - [ ] Step 5: customer pages
 - [ ] Step 6: member pages
 - [ ] Step 7: counter staff console
@@ -146,19 +146,19 @@ One box per spec file (`routes.json` → `spec`). Ticked when the file is writte
 
 ### Public site (Step 4, 13)
 
-- [ ] `/` (page) → `public/home.md`
-- [ ] `/auth/callback` (handler) → `public/auth-callback.md`
-- [ ] `/auth/verify` (page) → `public/auth-verify.md`
-- [ ] `/install` (page) → `public/install.md`
-- [ ] `/login` (page) → `public/login.md`
-- [ ] `/offline` (page) → `public/offline.md`
-- [ ] `/onboarding` (page) → `public/onboarding.md`
-- [ ] `/pricing` (page) → `public/pricing.md`
-- [ ] `/privacy` (page) → `public/privacy.md`
-- [ ] `/register` (page) → `public/register.md`
-- [ ] `/t-not-found` (page) → `public/t-not-found.md`
-- [ ] `/terms` (page) → `public/terms.md`
-- [ ] `/unavailable` (page) → `public/unavailable.md`
+- [x] `/` (page) → `public/home.md`
+- [x] `/auth/callback` (handler) → `public/auth-callback.md` (partial: code only)
+- [x] `/auth/verify` (page) → `public/auth-verify.md`
+- [x] `/install` (page) → `public/install.md`
+- [x] `/login` (page) → `public/login.md`
+- [x] `/offline` (page) → `public/offline.md`
+- [x] `/onboarding` (page) → `public/onboarding.md`
+- [x] `/pricing` (page) → `public/pricing.md`
+- [x] `/privacy` (page) → `public/privacy.md`
+- [x] `/register` (page) → `public/register.md`
+- [x] `/t-not-found` (page) → `public/t-not-found.md`
+- [x] `/terms` (page) → `public/terms.md`
+- [x] `/unavailable` (page) → `public/unavailable.md`
 
 ### Customer (Step 5, 9)
 
