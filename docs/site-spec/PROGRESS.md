@@ -7,7 +7,7 @@ unticked item, without redoing finished pages. No secrets, keys, PINs or cookies
 
 - [x] Step 0: set up and safety check (2026-12-18)
 - [x] Step 1: route inventory and coverage check (2026-12-18)
-- [ ] Step 2: design system and components
+- [x] Step 2: design system and components (2026-12-18): `01-design-system.md`, `02-components.md`
 - [ ] Step 3: cross-cutting systems
 - [ ] Step 4: public site and sign-in pages
 - [ ] Step 5: customer pages
