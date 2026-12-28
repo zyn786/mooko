@@ -16,8 +16,8 @@ unticked item, without redoing finished pages. No secrets, keys, PINs or cookies
 - [x] Step 6: member pages (2026-12-19): both pages complete; no profile, no cards, one card, several cards, reward ready (unverified and verified), redeemed, paused, no offer, deleted
 - [x] Step 7: counter staff console (2026-12-19): unregistered device, tiles, PIN pad, wrong PIN, lock, end shift; Orders (empty, 20 open, long name, slow connection), Loyalty and Menu tabs at 390, 768 and 1440; outbox handlers not delivered locally
 - [x] Step 8: owner dashboard (2026-12-19 / 2026-12-29): 17 pages complete. 8a Home, Menu, QR, QR print, Orders, two tables redirects; 8b Feedback, Analytics, Loyalty, Loyalty scan, Broadcasts; 8c Restaurant profile, Settings, Account, Plan & billing, Team & devices (trial, paid up, overdue, expired, suspended, payment under review and rejected; recent sign-in for counter PINs). From 8c, full-page screenshots grow the window to the page height and wait 1.6 s before the shot: Playwright's own full-page resize restarted the `rise` entry animation, so lower cards looked faded in some earlier owner screenshots
-- [ ] Step 9: admin portal
-- [ ] Step 10: handlers and background jobs
+- [x] Step 9: admin portal (2026-12-29): 15 pages complete, rendered with local two-factor switched on for this step only (see "Not available"). States use invented local rows (ids `5bec0000-…`) or recorded values, restored after each capture; error states send input the server refuses before any write. Found: soft 404s (HTTP 200) across the admin area, horizontal overflow on the Mooko page editor (320/390) and two restaurant tabs (390), a 16px-wide status button in the restaurant header, Zod's built-in English messages on Categories and Plans, the Plans page claiming limits are not enforced, and several `window.confirm` dialogs
+- [x] Step 10: handlers and background jobs (2026-12-29): 15 `api/*.md` files (5 complete, 10 partial). Code read in full, plus 51 harmless HTTP probes against both local builds (no valid cron secret, webhook signature or upload; only rate-limit counters written). Partial where the success branch needs something not set up locally (Cloudinary, AI key, WhatsApp, `CRON_SECRET`, a broadcast message, an admin AAL2 session) or would write data (proof upload, Wi-Fi reveal). Found: the subscriptions cron compares its secret with `!==` (the tick uses constant time) and reports `ok` after a failed sweep; signed-out CSV exports and menu scans redirect to sign-in instead of 401; `/api/payments/proof` drops `no-store` after the rate-limit check; `/api/events` has no rate limit; `/api/wifi` serves main-location Wi-Fi only; the two upload signers share one rate-limit key
 - [ ] Step 11: journeys
 - [ ] Step 12: coverage and accuracy checks
 
@@ -76,7 +76,7 @@ All local, invented, created for this job (credentials kept in a scratchpad outs
 | New account, nothing set up | `spec.new@example.test` | none | email code | lands on `/dashboard`, H1 "Welcome to Mooko" |
 | Counter staff | tile "Ayesha" | Caffé Praha | registered device "Spec counter" + 4-digit PIN | `/staff` shows tabs Orders, Loyalty, Menu |
 | Member | a guest profile (cookie) | Caffé Praha stamp card, 0 stamps | profile cookie on the device | `/me/card/cafe-praha` shows the card and "At the counter" |
-| Super Admin | `admin.check@example.test` | – | email code, then authenticator | stops at "Two-factor verification" |
+| Super Admin | `admin.check@example.test` | – | email code, then authenticator (local TOTP, Step 9 only) | lands on `/super-admin`, H1 "Overview" |
 
 ### Sample data
 
@@ -93,9 +93,12 @@ production.
 ### Not available
 
 - **Super Admin (two-factor):** local TOTP is off in `supabase/config.jsonc` (`totp.enroll_enabled`
-  and `verify_enabled` false), so no local admin can reach the second factor. Turning it on means
-  editing a committed config file; the owner was asked on 2026-12-18 and has not approved. Until
-  then, Step 9 documents admin pages from code and marks them "not rendered".
+  and `verify_enabled` false). For Step 9 the owner approved (2026-12-29) switching both on locally,
+  restarting local Supabase, enrolling an authenticator for the local test admin, capturing, then
+  putting the file back with `git checkout` and restarting again. The config change was never
+  committed and production is untouched. The local admin keeps its enrolled factor in the local
+  database; with TOTP off again it cannot reach AAL2, so admin pages can be re-captured only by
+  repeating that switch.
 - **Uploads, web push, WhatsApp, menu scan, non-auth email:** provider keys are not set locally
   (see above); those controls are documented from code, with the "not configured" state as seen.
 
@@ -203,36 +206,36 @@ One box per spec file (`routes.json` → `spec`). Ticked when the file is writte
 
 ### Admin (Step 9, 15)
 
-- [ ] `/super-admin` (page) → `admin/super-admin.md`
-- [ ] `/super-admin/audit-logs` (page) → `admin/super-admin-audit-logs.md`
-- [ ] `/super-admin/brand-page` (page) → `admin/super-admin-brand-page.md`
-- [ ] `/super-admin/categories` (page) → `admin/super-admin-categories.md`
-- [ ] `/super-admin/events` (page) → `admin/super-admin-events.md`
-- [ ] `/super-admin/inbox` (page) → `admin/super-admin-inbox.md`
-- [ ] `/super-admin/payment-settings` (page) → `admin/super-admin-payment-settings.md`
-- [ ] `/super-admin/payments` (page) → `admin/super-admin-payments.md`
-- [ ] `/super-admin/payments/[id]` (page) → `admin/super-admin-payments-id.md`
-- [ ] `/super-admin/plans` (page) → `admin/super-admin-plans.md`
-- [ ] `/super-admin/restaurants` (page) → `admin/super-admin-restaurants.md`
-- [ ] `/super-admin/restaurants/[id]` (page) → `admin/super-admin-restaurants-id.md`
-- [ ] `/super-admin/restaurants/create` (page) → `admin/super-admin-restaurants-create.md`
-- [ ] `/super-admin/subscriptions` (page) → `admin/super-admin-subscriptions.md`
-- [ ] `/super-admin/users` (page) → `admin/super-admin-users.md`
+- [x] `/super-admin` (page) → `admin/super-admin.md`
+- [x] `/super-admin/audit-logs` (page) → `admin/super-admin-audit-logs.md`
+- [x] `/super-admin/brand-page` (page) → `admin/super-admin-brand-page.md`
+- [x] `/super-admin/categories` (page) → `admin/super-admin-categories.md`
+- [x] `/super-admin/events` (page) → `admin/super-admin-events.md`
+- [x] `/super-admin/inbox` (page) → `admin/super-admin-inbox.md`
+- [x] `/super-admin/payment-settings` (page) → `admin/super-admin-payment-settings.md`
+- [x] `/super-admin/payments` (page) → `admin/super-admin-payments.md`
+- [x] `/super-admin/payments/[id]` (page) → `admin/super-admin-payments-id.md`
+- [x] `/super-admin/plans` (page) → `admin/super-admin-plans.md`
+- [x] `/super-admin/restaurants` (page) → `admin/super-admin-restaurants.md`
+- [x] `/super-admin/restaurants/[id]` (page) → `admin/super-admin-restaurants-id.md`
+- [x] `/super-admin/restaurants/create` (page) → `admin/super-admin-restaurants-create.md`
+- [x] `/super-admin/subscriptions` (page) → `admin/super-admin-subscriptions.md`
+- [x] `/super-admin/users` (page) → `admin/super-admin-users.md`
 
 ### System (route handlers) (Step 10, 15)
 
-- [ ] `/api/admin/payments/[id]/proof` (handler) → `api/api-admin-payments-id-proof.md`
-- [ ] `/api/admin/uploads/sign` (handler) → `api/api-admin-uploads-sign.md`
-- [ ] `/api/analytics/export` (handler) → `api/api-analytics-export.md`
-- [ ] `/api/cron/subscriptions` (handler) → `api/api-cron-subscriptions.md`
-- [ ] `/api/cron/tick` (handler) → `api/api-cron-tick.md`
-- [ ] `/api/events` (handler) → `api/api-events.md`
-- [ ] `/api/feedback/export` (handler) → `api/api-feedback-export.md`
-- [ ] `/api/health` (handler) → `api/api-health.md`
-- [ ] `/api/menu-import` (handler) → `api/api-menu-import.md`
-- [ ] `/api/payments/proof` (handler) → `api/api-payments-proof.md`
-- [ ] `/api/qr/[id]` (handler) → `api/api-qr-id.md`
-- [ ] `/api/unsubscribe/[token]` (handler) → `api/api-unsubscribe-token.md`
-- [ ] `/api/uploads/sign` (handler) → `api/api-uploads-sign.md`
-- [ ] `/api/whatsapp/webhook` (handler) → `api/api-whatsapp-webhook.md`
-- [ ] `/api/wifi` (handler) → `api/api-wifi.md`
+- [x] `/api/admin/payments/[id]/proof` (handler) → `api/api-admin-payments-id-proof.md`
+- [x] `/api/admin/uploads/sign` (handler) → `api/api-admin-uploads-sign.md`
+- [x] `/api/analytics/export` (handler) → `api/api-analytics-export.md`
+- [x] `/api/cron/subscriptions` (handler) → `api/api-cron-subscriptions.md`
+- [x] `/api/cron/tick` (handler) → `api/api-cron-tick.md`
+- [x] `/api/events` (handler) → `api/api-events.md`
+- [x] `/api/feedback/export` (handler) → `api/api-feedback-export.md`
+- [x] `/api/health` (handler) → `api/api-health.md`
+- [x] `/api/menu-import` (handler) → `api/api-menu-import.md`
+- [x] `/api/payments/proof` (handler) → `api/api-payments-proof.md`
+- [x] `/api/qr/[id]` (handler) → `api/api-qr-id.md`
+- [x] `/api/unsubscribe/[token]` (handler) → `api/api-unsubscribe-token.md`
+- [x] `/api/uploads/sign` (handler) → `api/api-uploads-sign.md`
+- [x] `/api/whatsapp/webhook` (handler) → `api/api-whatsapp-webhook.md`
+- [x] `/api/wifi` (handler) → `api/api-wifi.md`
