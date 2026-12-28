@@ -15,7 +15,7 @@ unticked item, without redoing finished pages. No secrets, keys, PINs or cookies
 - [x] Step 5: customer pages (2026-12-18): 7 pages complete (flags on and off, sample, small, new, suspended and lapsed cafés), 2 scan handlers partial
 - [x] Step 6: member pages (2026-12-19): both pages complete; no profile, no cards, one card, several cards, reward ready (unverified and verified), redeemed, paused, no offer, deleted
 - [x] Step 7: counter staff console (2026-12-19): unregistered device, tiles, PIN pad, wrong PIN, lock, end shift; Orders (empty, 20 open, long name, slow connection), Loyalty and Menu tabs at 390, 768 and 1440; outbox handlers not delivered locally
-- [ ] Step 8: owner dashboard
+- [x] Step 8: owner dashboard (2026-12-19 / 2026-12-29): 17 pages complete. 8a Home, Menu, QR, QR print, Orders, two tables redirects; 8b Feedback, Analytics, Loyalty, Loyalty scan, Broadcasts; 8c Restaurant profile, Settings, Account, Plan & billing, Team & devices (trial, paid up, overdue, expired, suspended, payment under review and rejected; recent sign-in for counter PINs). From 8c, full-page screenshots grow the window to the page height and wait 1.6 s before the shot: Playwright's own full-page resize restarted the `rise` entry animation, so lower cards looked faded in some earlier owner screenshots
 - [ ] Step 9: admin portal
 - [ ] Step 10: handlers and background jobs
 - [ ] Step 11: journeys
@@ -184,22 +184,22 @@ One box per spec file (`routes.json` → `spec`). Ticked when the file is writte
 ### Owner (Step 8, 17)
 
 - [x] `/dashboard` (page) → `owner/dashboard.md`
-- [ ] `/dashboard/analytics` (page) → `owner/dashboard-analytics.md`
-- [ ] `/dashboard/broadcasts` (page) → `owner/dashboard-broadcasts.md`
-- [ ] `/dashboard/feedback` (page) → `owner/dashboard-feedback.md`
-- [ ] `/dashboard/loyalty` (page) → `owner/dashboard-loyalty.md`
-- [ ] `/dashboard/loyalty/scan` (page) → `owner/dashboard-loyalty-scan.md`
+- [x] `/dashboard/analytics` (page) → `owner/dashboard-analytics.md`
+- [x] `/dashboard/broadcasts` (page) → `owner/dashboard-broadcasts.md`
+- [x] `/dashboard/feedback` (page) → `owner/dashboard-feedback.md`
+- [x] `/dashboard/loyalty` (page) → `owner/dashboard-loyalty.md`
+- [x] `/dashboard/loyalty/scan` (page) → `owner/dashboard-loyalty-scan.md`
 - [x] `/dashboard/menu` (page) → `owner/dashboard-menu.md`
 - [x] `/dashboard/orders` (page) → `owner/dashboard-orders.md`
 - [x] `/dashboard/orders/tables` (page) → `owner/dashboard-orders-tables.md`
 - [x] `/dashboard/orders/tables/print` (page) → `owner/dashboard-orders-tables-print.md`
-- [ ] `/dashboard/profile` (page) → `owner/dashboard-profile.md`
+- [x] `/dashboard/profile` (page) → `owner/dashboard-profile.md`
 - [x] `/dashboard/qr` (page) → `owner/dashboard-qr.md`
 - [x] `/dashboard/qr/print` (page) → `owner/dashboard-qr-print.md`
-- [ ] `/dashboard/settings` (page) → `owner/dashboard-settings.md`
-- [ ] `/dashboard/settings/account` (page) → `owner/dashboard-settings-account.md`
-- [ ] `/dashboard/settings/billing` (page) → `owner/dashboard-settings-billing.md`
-- [ ] `/dashboard/staff` (page) → `owner/dashboard-staff.md`
+- [x] `/dashboard/settings` (page) → `owner/dashboard-settings.md`
+- [x] `/dashboard/settings/account` (page) → `owner/dashboard-settings-account.md`
+- [x] `/dashboard/settings/billing` (page) → `owner/dashboard-settings-billing.md`
+- [x] `/dashboard/staff` (page) → `owner/dashboard-staff.md`
 
 ### Admin (Step 9, 15)
 
