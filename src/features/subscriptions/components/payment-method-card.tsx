@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react"
 import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -17,6 +18,7 @@ export function PaymentMethodCard({ method }: { method: AdminPaymentMethod }) {
   const [isActive, setIsActive] = useState(method.isActive)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [pending, startTransition] = useTransition()
+  const [confirming, setConfirming] = useState(false)
   const prefix = method.id || "new-method"
   const formRef = useRef<HTMLFormElement>(null)
 
@@ -45,7 +47,6 @@ export function PaymentMethodCard({ method }: { method: AdminPaymentMethod }) {
   }
 
   function remove() {
-    if (!window.confirm(`Remove "${method.name}"? This fails if payments reference it.`)) return
     startTransition(async () => {
       const result = await deletePaymentMethodAction({ id: method.id })
       if (result.ok) toast.success(result.message ?? "Removed.")
@@ -127,13 +128,26 @@ export function PaymentMethodCard({ method }: { method: AdminPaymentMethod }) {
               {isNew ? "Add method" : "Save"}
             </Button>
             {!isNew ? (
-              <Button type="button" variant="outline" className="h-11 text-destructive" onClick={remove} disabled={pending}>
+              <Button type="button" variant="outline" className="h-11 text-destructive" onClick={() => setConfirming(true)} disabled={pending}>
                 <Trash2Icon aria-hidden />
                 <span className="sr-only">Remove {method.name}</span>
               </Button>
             ) : null}
           </div>
         </form>
+        <ConfirmDialog
+          open={confirming}
+          onOpenChange={setConfirming}
+          title={`Remove "${method.name}"?`}
+          description={
+            method.payments > 0
+              ? `${method.payments} payment(s) use this method, so it can't be removed. Switch it off instead to hide it from owners.`
+              : "Owners won't see this account on their billing page any more."
+          }
+          confirmLabel="Remove method"
+          destructive
+          onConfirm={remove}
+        />
       </CardContent>
     </Card>
   )

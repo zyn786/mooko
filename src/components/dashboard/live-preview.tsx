@@ -14,12 +14,19 @@ export async function LivePreview({
   live,
   version,
   page = "",
+  status,
+  published,
+  entitled = true,
 }: {
   slug: string
   live: boolean
   version?: string
   /** Which guest page the phone shows: the profile page, or its menu. The QR always opens the profile page. */
   page?: "" | "/menu"
+  /** Why the page isn't live, so the empty frame names the real reason. */
+  status?: string
+  published?: boolean
+  entitled?: boolean
 }) {
   const url = `${appUrl}/b/${slug}`
   const qr = live ? await qrSvgDataUrl(url) : null
@@ -36,9 +43,7 @@ export async function LivePreview({
           <div className="space-y-2">
             <EyeOffIcon className="mx-auto size-6 text-muted-foreground" aria-hidden />
             <p className="font-heading font-semibold">Your page isn&apos;t live yet</p>
-            <p className="text-sm text-muted-foreground">
-              The preview appears here once Mooko approves your restaurant and you publish it.
-            </p>
+            <p className="text-sm text-muted-foreground">{notLiveReason(status, published, entitled)}</p>
           </div>
         </div>
       )}
@@ -65,4 +70,13 @@ export async function LivePreview({
       ) : null}
     </aside>
   )
+}
+
+/** The one reason a page isn't public, in the order the gates apply (status, publish switch, plan). */
+export function notLiveReason(status: string | undefined, published: boolean | undefined, entitled: boolean): string {
+  if (status === "suspended") return "Your restaurant is suspended, so guests can't open the page. Contact Mooko support."
+  if (status === "archived") return "This restaurant is archived, so guests can't open the page."
+  if (status === "active" && published === false) return "Switch Publish on in Restaurant profile and the preview appears here."
+  if (status === "active" && !entitled) return "Your plan has ended, so guests can't open the page. Renew it in Plan & billing."
+  return "The preview appears here once Mooko approves your restaurant and you publish it."
 }

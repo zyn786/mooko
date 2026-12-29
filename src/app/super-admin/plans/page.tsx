@@ -34,7 +34,8 @@ async function Content() {
       <AdminSectionHeader section="billing" description="The plans owners can buy, with their prices and limits." />
 
       <p className="-mt-2 mb-5 text-sm text-muted-foreground">
-        Prices and features owners see on their billing page. Limits are recorded for reference, not enforced yet.
+        Prices and features owners see on their billing page. Limits stop owners adding more once reached; nothing they
+        already have is hidden.
       </p>
       <ul className="space-y-4">
         {plans.map((p) => (

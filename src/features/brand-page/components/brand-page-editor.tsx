@@ -5,6 +5,7 @@ import type { ReactNode } from "react"
 import { ArrowDownIcon, ArrowUpIcon, Loader2Icon, PencilIcon, PlusIcon, Trash2Icon, type LucideIcon } from "lucide-react"
 import { cn } from "cn"
 import { toast } from "sonner"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -450,7 +451,9 @@ function FoldRow({
   children: ReactNode
 }) {
   return (
-    <fieldset className="rounded-xl border">
+    // min-w-0: a fieldset defaults to min-width: min-content, which stops the summary truncating
+    // and pushed rows up to 202px past a 320px screen.
+    <fieldset className="min-w-0 rounded-xl border">
       <legend className="sr-only">{legend}</legend>
       <div className="flex min-h-14 items-center gap-3 py-1.5 pr-1.5 pl-3">
         <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted">
@@ -496,8 +499,18 @@ function RowControls({
   onMove: (dir: -1 | 1) => void
   onRemove: () => void
 }) {
+  const [confirming, setConfirming] = useState(false)
   return (
     <div className="flex items-center gap-1">
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`Remove ${name}?`}
+        description="It leaves the form now and leaves the live page when you save. Undo changes brings it back until then."
+        confirmLabel="Remove"
+        destructive
+        onConfirm={onRemove}
+      />
       <Button
         type="button"
         variant="ghost"
@@ -523,7 +536,7 @@ function RowControls({
         variant="ghost"
         size="icon-lg"
         className="text-destructive"
-        onClick={onRemove}
+        onClick={() => setConfirming(true)}
         aria-label={`Remove ${name}`}
       >
         <Trash2Icon aria-hidden />

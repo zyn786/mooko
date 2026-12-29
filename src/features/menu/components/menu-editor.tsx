@@ -845,7 +845,8 @@ function CategoryBlock({
 
   // Phones: the name truncates and a small count pill replaces the "8 items" line.
   const title = (
-    <div className="min-w-0 flex-1">
+    // basis-full under 400px: in the wrapping header the name takes its own line.
+    <div className="min-w-0 flex-1 max-[399px]:basis-full">
       <h2
         className={cn(
           "flex min-w-0 items-center gap-x-2 font-heading font-bold lg:flex-wrap lg:break-words",
@@ -1027,7 +1028,8 @@ function CategoryBlock({
       </div>
     ) : (
       // Phones: [name + count] [Select] [Reorder] [⋯] on one row. Desktop: handle · name · ⋯.
-      <div className="flex min-h-[52px] items-center gap-1.5 ps-5 pe-2 pt-2 pb-1 lg:min-h-0 lg:gap-3 lg:ps-4">
+      // Under 400px the name gets its own line (the pills cut it to "B…" at 320); the pills follow.
+      <div className="flex min-h-[52px] items-center gap-1.5 ps-5 pe-2 pt-2 pb-1 max-[399px]:flex-wrap lg:min-h-0 lg:gap-3 lg:ps-4">
         {dragHandle}
         {title}
         {sortable ? (
@@ -1068,13 +1070,6 @@ function CategoryBlock({
       {mode === "reorder" ? (
         <p className="ps-5 pe-4 pb-2 text-sm text-muted-foreground">Drag a row by its handle, or focus a handle and use ↑ ↓.</p>
       ) : null}
-
-      {/* Column headers (visual only: every control has its own label). */}
-      <div aria-hidden className={cn(ROW_GRID, "hidden px-3 pb-1 text-xs text-muted-foreground lg:grid lg:pe-2")}>
-        <span className="lg:col-start-3">Item</span>
-        <span className="lg:col-start-5">Price</span>
-        <span className="lg:col-start-6">Available</span>
-      </div>
 
       <SortableList
         ids={ids}
@@ -1403,7 +1398,9 @@ const ItemRow = memo(function ItemRow({
         {/* 44px tall tap area without adding height (negative margin). Text and switch share the label. */}
         <label className="relative z-10 -my-2.5 flex min-h-11 shrink-0 items-center gap-2 text-xs lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:my-0 lg:min-h-9">
           {/* Both labels share one grid cell, so the switch doesn't jump sideways when toggled. */}
-          <span className="inline-grid justify-items-end lg:sr-only">
+          {/* Under 360px the row is 178px: price + word + switch don't fit, so the word is visual-only
+              from 360 (the switch keeps its name; a sold-out row is greyed). */}
+          <span className="inline-grid justify-items-end max-[359px]:sr-only lg:sr-only">
             <span
               className={cn("col-start-1 row-start-1 font-medium text-muted-foreground", !available && "invisible")}
               aria-hidden={!available || undefined}

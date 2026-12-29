@@ -71,7 +71,7 @@ async function Content({ searchParams }: Pick<PageProps<"/super-admin/events">, 
     <>
       <AdminSectionHeader
         section="security"
-        description="Background deliveries that failed: retry or skip them. Payloads hold ids and numbers only."
+        description="Background deliveries that failed: replay them once the cause is fixed. Payloads hold ids and numbers only."
       />
       <nav aria-label="Delivery status" className="no-scrollbar -mx-1 mb-6 flex gap-2 overflow-x-auto px-1 pb-1">
         {TABS.map((t) => (

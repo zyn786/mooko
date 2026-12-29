@@ -1,5 +1,6 @@
 import { after, NextResponse, type NextRequest } from "next/server"
 import type { ScanResponse } from "@/features/menu-import/schema"
+import { getSessionUser } from "@/features/auth/session"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { extractMenu, ImportError, menuImportDailyLimit, menuReader, readUploads } from "@/lib/menu-import"
 import { isSameOrigin } from "@/lib/security/origin"
@@ -22,6 +23,8 @@ function fail(error: ImportError) {
  */
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return fail(new ImportError("forbidden", "Forbidden"))
+  // Signed out: the dialog expects this JSON shape, not a redirect to the sign-in page.
+  if (!(await getSessionUser())) return fail(new ImportError("unauthorized", "Your session ended. Sign in again to scan a menu."))
   const access = await getRestaurantAccess(["owner", "manager"])
   if (access.kind !== "ok") return fail(new ImportError("forbidden", "Only owners and managers can scan a menu."))
   const read = menuReader()

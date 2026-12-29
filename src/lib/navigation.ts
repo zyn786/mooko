@@ -19,8 +19,17 @@ export function safeNextPath(next: unknown, fallback = "/dashboard"): string {
   }
 }
 
-/** Route prefixes that require a signed-in user (optimistic check in the proxy). */
-export const PROTECTED_PREFIXES = ["/dashboard", "/super-admin"] as const
+/**
+ * Route prefixes that require a signed-in user (optimistic check in the proxy). Redirecting here,
+ * before the page streams, gives a real 307; a page's own redirect after streaming starts is a
+ * 200 with a client-side redirect.
+ */
+export const PROTECTED_PREFIXES = ["/dashboard", "/super-admin", "/onboarding"] as const
+
+/** The Super Admin area: the proxy answers 404 to signed-in users without the role. */
+export function isSuperAdminPath(pathname: string): boolean {
+  return pathname === "/super-admin" || pathname.startsWith("/super-admin/")
+}
 
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { CopyButton } from "@/components/copy-button"
 import { describedBy, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
@@ -170,22 +171,29 @@ export function SubscriptionControl({
 }
 export function EndSubscriptionButton({ restaurantId, subscriptionId }: { restaurantId: string; subscriptionId: string }) {
   const [pending, startTransition] = useTransition()
+  const [confirming, setConfirming] = useState(false)
   return (
-    <Button
-      variant="ghost"
-      className="h-11 text-destructive"
-      disabled={pending}
-      onClick={() => {
-        if (!window.confirm("Cancel this subscription?")) return
-        startTransition(async () => {
-          const result = await endSubscription({ restaurantId, subscriptionId, status: "cancelled" })
-          if (result.ok) toast.success(result.message ?? "Saved.")
-          else toast.error(result.error)
-        })
-      }}
-    >
-      Cancel
-    </Button>
+    <>
+      <Button variant="ghost" className="h-11 text-destructive" disabled={pending} onClick={() => setConfirming(true)}>
+        Cancel
+      </Button>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title="Cancel this subscription?"
+        description="The restaurant has no active plan from now on, so its public page pauses until a plan is set again."
+        confirmLabel="Cancel subscription"
+        cancelLabel="Keep it"
+        destructive
+        onConfirm={() =>
+          startTransition(async () => {
+            const result = await endSubscription({ restaurantId, subscriptionId, status: "cancelled" })
+            if (result.ok) toast.success(result.message ?? "Saved.")
+            else toast.error(result.error)
+          })
+        }
+      />
+    </>
   )
 }
 

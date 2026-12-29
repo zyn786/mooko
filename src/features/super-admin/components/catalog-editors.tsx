@@ -40,20 +40,21 @@ export function CategoryList({ categories }: { categories: (Category & { id: str
     const next = [...categories]
     ;[next[index], next[target]] = [next[target]!, next[index]!]
     startTransition(async () => {
-      // Renumber 10, 20, 30… and save only rows whose position changed.
+      // Renumber 10, 20, 30… and save only rows whose position changed (usually just the two
+      // swapped rows). Each row is its own save, so if one fails the rows already saved are put
+      // back: the order is never left half-changed.
       const changed = next.map((c, i) => ({ c, order: (i + 1) * 10 })).filter(({ c, order }) => c.sortOrder !== order)
+      const save = (c: Category & { id: string }, order: number) =>
+        saveCategory({ id: c.id, name: c.name, slug: c.slug, sortOrder: String(order), isActive: c.isActive })
+      const saved: (Category & { id: string })[] = []
       for (const { c, order } of changed) {
-        const result = await saveCategory({
-          id: c.id,
-          name: c.name,
-          slug: c.slug,
-          sortOrder: String(order),
-          isActive: c.isActive,
-        })
+        const result = await save(c, order)
         if (!result.ok) {
-          toast.error(result.error)
+          for (const done of saved) await save(done, done.sortOrder)
+          toast.error(`${result.error} The order was left as it was.`)
           return
         }
+        saved.push(c)
       }
       toast.success(`${categories[index]!.name} moved ${dir < 0 ? "up" : "down"}.`)
     })
@@ -123,7 +124,8 @@ export function CategoryListItem({
       </div>
       <span
         className={cn(
-          "hidden shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold sm:inline",
+          // Shown on phones too: grey text alone was the only sign of a hidden category there.
+          "shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold",
           category.isActive ? "bg-brand-lime text-brand-black" : "bg-muted text-muted-foreground",
         )}
       >

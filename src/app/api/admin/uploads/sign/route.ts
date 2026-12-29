@@ -11,7 +11,8 @@ export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: "Forbidden" }, { status: 403, headers: noStore })
   const admin = await requireAdminAal2()
   if (!admin) return NextResponse.json({ error: "Admin verification required." }, { status: 403, headers: noStore })
-  if (!(await rateLimit(`upload:${admin.id}`, 60, 60 * 60))) {
+  // Own bucket: an admin who also owns a restaurant keeps a separate budget for that restaurant's uploads.
+  if (!(await rateLimit(`brand-upload:${admin.id}`, 60, 60 * 60))) {
     return NextResponse.json({ error: "Too many uploads. Try again later." }, { status: 429, headers: noStore })
   }
   const signed = createBrandUploadSignature()

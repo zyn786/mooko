@@ -173,6 +173,8 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
           .update(JSON.stringify([restaurant.updated_at, extras]))
           .digest("hex")
           .slice(0, 12)}
+        status={restaurant.status}
+        published={restaurant.is_published}
       />
     </div>
   )

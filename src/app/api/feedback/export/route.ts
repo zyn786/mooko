@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { feedbackCsv } from "@/features/feedback/csv"
 import { getFeedbackForExport } from "@/features/feedback/queries"
 import { feedbackFilterSchema } from "@/features/feedback/schemas"
+import { getSessionUser } from "@/features/auth/session"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { rateLimit } from "@/lib/security/rate-limit"
 
@@ -9,9 +10,10 @@ import { rateLimit } from "@/lib/security/rate-limit"
  * Feedback of the active restaurant as CSV, with the inbox's filters (?status=&rating=&sort=&q=),
  * every page. Contains guest names, phones and emails, so: owners and managers only (staff never
  * see contact details), RLS still applies, private/no-store, rate limited per user.
- * Signed-out requests redirect to login (getRestaurantAccess).
+ * Signed-out requests get 401 (a download must fail, not save the sign-in page as a CSV).
  */
 export async function GET(request: NextRequest) {
+  if (!(await getSessionUser())) return new NextResponse("Sign in required", { status: 401, headers: { "Cache-Control": "no-store" } })
   const access = await getRestaurantAccess(["owner", "manager"])
   if (access.kind !== "ok") {
     return new NextResponse(access.kind === "no-restaurant" ? "Not found" : "Forbidden", {

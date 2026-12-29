@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server"
+import { getSessionUser } from "@/features/auth/session"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { sniffFileType } from "@/lib/file-sniff"
 import { isSameOrigin } from "@/lib/security/origin"
@@ -12,7 +13,9 @@ const ALLOWED_TYPES: Record<string, string> = {
   "application/pdf": "pdf",
 }
 const MAX_BYTES = 5 * 1024 * 1024
-const noStore = { "Cache-Control": "no-store" }
+/** Every answer is private to this request: never cached anywhere. */
+const reply = (body: Record<string, string>, status: number) =>
+  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } })
 
 /**
  * Owner uploads payment proof into the private `payment-proofs` bucket.
@@ -20,35 +23,24 @@ const noStore = { "Cache-Control": "no-store" }
  * restaurant (and super admins) to read it, nobody else (spec §5/§13).
  */
 export async function POST(request: NextRequest) {
-  if (!isSameOrigin(request)) return NextResponse.json({ error: "Forbidden" }, { status: 403, headers: noStore })
+  if (!isSameOrigin(request)) return reply({ error: "Forbidden" }, 403)
+  if (!(await getSessionUser())) return reply({ error: "Sign in required" }, 401)
   const access = await getRestaurantAccess(["owner"])
-  if (access.kind !== "ok") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403, headers: noStore })
-  }
+  if (access.kind !== "ok") return reply({ error: "Forbidden" }, 403)
   if (!(await rateLimit(`proof:${access.active.restaurant.id}`, 20, 60 * 60))) {
-    return NextResponse.json({ error: "Too many uploads. Try again later." }, { status: 429, headers: noStore })
+    return reply({ error: "Too many uploads. Try again later." }, 429)
   }
 
   const form = await request.formData().catch(() => null)
   const file = form?.get("file")
   const restaurantId = String(form?.get("restaurantId") ?? "")
-  if (restaurantId !== access.active.restaurant.id) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-  }
-  if (!(file instanceof File) || file.size === 0) {
-    return NextResponse.json({ error: "Attach a payment proof file." }, { status: 400 })
-  }
+  if (restaurantId !== access.active.restaurant.id) return reply({ error: "Forbidden" }, 403)
+  if (!(file instanceof File) || file.size === 0) return reply({ error: "Attach a payment proof file." }, 400)
   const ext = ALLOWED_TYPES[file.type]
-  if (!ext) {
-    return NextResponse.json({ error: "Unsupported file type. Use JPG, PNG, WebP or PDF." }, { status: 400 })
-  }
-  if (file.size > MAX_BYTES) {
-    return NextResponse.json({ error: "File too large (max 5 MB)." }, { status: 400 })
-  }
+  if (!ext) return reply({ error: "Unsupported file type. Use JPG, PNG, WebP or PDF." }, 400)
+  if (file.size > MAX_BYTES) return reply({ error: "File too large (max 5 MB)." }, 400)
   const real = sniffFileType(new Uint8Array(await file.slice(0, 16).arrayBuffer()))
-  if (real !== file.type) {
-    return NextResponse.json({ error: "That file doesn't look like a JPG, PNG, WebP or PDF." }, { status: 400, headers: noStore })
-  }
+  if (real !== file.type) return reply({ error: "That file doesn't look like a JPG, PNG, WebP or PDF." }, 400)
 
   const supabase = await createClient()
   const path = `${restaurantId}/${crypto.randomUUID()}.${ext}`
@@ -58,7 +50,7 @@ export async function POST(request: NextRequest) {
   })
   if (error) {
     console.error("[billing] proof upload failed", error.message)
-    return NextResponse.json({ error: "Upload failed. Try again." }, { status: 500 })
+    return reply({ error: "Upload failed. Try again." }, 500)
   }
-  return NextResponse.json({ path })
+  return reply({ path }, 200)
 }

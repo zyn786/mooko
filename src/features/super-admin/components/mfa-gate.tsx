@@ -99,6 +99,12 @@ export function MfaGate() {
           <p className="text-center text-xs break-all text-muted-foreground">
             Can&apos;t scan? Enter this key: <span className="font-mono text-foreground">{state.secret}</span>
           </p>
+          {/* Supabase shows a factor's secret only when it is created, so an unfinished setup can't be
+              resumed: each visit starts a fresh one. Say so, so an earlier scan isn't a mystery. */}
+          <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
+            Finish setup on this screen. Leaving it starts a new code next time; if you scanned an earlier one, delete that
+            &ldquo;Mooko admin&rdquo; entry in your app.
+          </p>
         </div>
       ) : null}
 

@@ -30,7 +30,8 @@ export async function MenuTab({ restaurantId }: { restaurantId: string }) {
         {menu.categories.length} {menu.categories.length === 1 ? "category" : "categories"} · {items}{" "}
         {items === 1 ? "item" : "items"}
       </p>
-      <div className="grid gap-4 lg:grid-cols-2">
+      {/* grid-cols-1 (minmax(0,1fr)): an implicit auto column grew to long item names, 465px at 390. */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {menu.categories.map((c) => (
           <Card key={c.id}>
             <CardHeader>

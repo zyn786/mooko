@@ -1,4 +1,5 @@
 import type { NextConfig } from "next"
+import { isV2Enabled } from "./src/config/flag-rules"
 
 const isDev = process.env.NODE_ENV !== "production"
 const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : ""
@@ -56,7 +57,9 @@ const securityHeaders = [
 ]
 // V2 loyalty (M5): the counter and the dashboard scan guests' card QR codes with the camera.
 // All of /dashboard, because a client-side navigation keeps the first document's policy.
-const cameraPaths = process.env.V2_LOYALTY === "on" ? ["/staff", "/staff/:path*", "/dashboard", "/dashboard/:path*"] : []
+// Same rule as the app (trimmed value, dependencies on), so the camera is allowed only when the
+// loyalty pages that need it are actually served.
+const cameraPaths = isV2Enabled("LOYALTY") ? ["/staff", "/staff/:path*", "/dashboard", "/dashboard/:path*"] : []
 
 // Public guest pages may be framed by Mooko itself only — the dashboard's live preview.
 const guestPageHeaders = [

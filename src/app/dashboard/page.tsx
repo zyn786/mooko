@@ -222,7 +222,14 @@ async function Overview() {
         </div>
       </div>
 
-      <LivePreview slug={restaurant.slug} live={live} version={restaurant.updated_at} />
+      <LivePreview
+        slug={restaurant.slug}
+        live={live}
+        version={restaurant.updated_at}
+        status={restaurant.status}
+        published={restaurant.is_published}
+        entitled={entitled}
+      />
       <AutoRefresh />
     </div>
   )

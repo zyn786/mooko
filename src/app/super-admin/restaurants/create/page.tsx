@@ -24,7 +24,7 @@ async function Create() {
     <div className="mx-auto max-w-2xl">
       <PageHeader
         title="New restaurant"
-        description="Creates the restaurant (pending approval), its main branch, and invites the owner."
+        description="Creates the restaurant (pending, or approved with Approve now), its main branch, and invites the owner."
       />
       <CreateRestaurantForm categories={categories} />
     </div>

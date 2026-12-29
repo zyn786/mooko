@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isProtectedPath, safeNextPath } from "@/lib/navigation"
+import { isProtectedPath, isSuperAdminPath, safeNextPath } from "@/lib/navigation"
 
 describe("safeNextPath", () => {
   it.each([
@@ -35,10 +35,18 @@ describe("safeNextPath", () => {
 })
 
 describe("isProtectedPath", () => {
-  it.each(["/dashboard", "/dashboard/menu", "/super-admin", "/super-admin/restaurants"])("protects %s", (path) =>
-    expect(isProtectedPath(path)).toBe(true),
+  it.each(["/dashboard", "/dashboard/menu", "/super-admin", "/super-admin/restaurants", "/onboarding"])(
+    "protects %s",
+    (path) => expect(isProtectedPath(path)).toBe(true),
   )
-  it.each(["/", "/login", "/b/cafe", "/dashboards", "/super-administrator"])("does not protect %s", (path) =>
+  it.each(["/", "/login", "/b/cafe", "/dashboards", "/super-administrator", "/onboardings"])("does not protect %s", (path) =>
     expect(isProtectedPath(path)).toBe(false),
+  )
+})
+
+describe("isSuperAdminPath", () => {
+  it.each(["/super-admin", "/super-admin/events"])("matches %s", (path) => expect(isSuperAdminPath(path)).toBe(true))
+  it.each(["/super-administrator", "/dashboard", "/"])("does not match %s", (path) =>
+    expect(isSuperAdminPath(path)).toBe(false),
   )
 })

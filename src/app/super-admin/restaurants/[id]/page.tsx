@@ -459,7 +459,9 @@ function TeamTab({ d }: { d: Detail }) {
 function PlanTab({ d, current, renewsAt }: { d: Detail; current: Subscription | undefined; renewsAt: string | null }) {
   const r = d.restaurant
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    // grid-cols-1 (minmax(0,1fr)): with an implicit auto column the payment line (method,
+    // reference, date) widened the column to 544px at 390 instead of truncating.
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="space-y-4">
         <Card>
           <CardHeader>

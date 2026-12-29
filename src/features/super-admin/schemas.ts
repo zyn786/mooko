@@ -45,14 +45,24 @@ const kebab = z
   .string()
   .trim()
   .toLowerCase()
+  .min(1, "Enter a short web name, e.g. coffee-shop.")
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens.")
-  .max(40)
+  .max(40, "Keep it under 40 characters.")
+
+// Written messages for every rule the admin forms can hit (Zod's defaults read
+// "Too small: expected string to have >=2 characters").
+const displayName = z.string().trim().min(2, "Name must be at least 2 characters.").max(60, "Keep the name under 60 characters.")
+const sortOrder = z.coerce
+  .number({ error: "Enter a whole number." })
+  .int("Enter a whole number.")
+  .min(0, "Use 0 or more.")
+  .max(10000, "Use 10,000 or less.")
 
 export const categorySchema = z.object({
   id: z.uuid().optional(),
   slug: kebab,
-  name: z.string().trim().min(2).max(60),
-  sortOrder: z.coerce.number().int().min(0).max(10000),
+  name: displayName,
+  sortOrder,
   isActive: z.boolean(),
 })
 
@@ -81,11 +91,11 @@ export type V2PlanLimitKey = (typeof V2_PLAN_LIMIT_KEYS)[number]
 export const planSchema = z.object({
   id: z.uuid().optional(),
   slug: kebab,
-  name: z.string().trim().min(2).max(60),
+  name: displayName,
   description: z
     .string()
     .trim()
-    .max(300)
+    .max(300, "Keep the description under 300 characters.")
     .transform((v) => v || null),
   price: z
     .string()
@@ -129,11 +139,11 @@ export const planSchema = z.object({
     )
     .pipe(z.array(z.string().max(120, "Keep each feature under 120 characters.")).max(20, "Up to 20 features.")),
   isActive: z.boolean(),
-  sortOrder: z.coerce.number().int().min(0).max(10000),
+  sortOrder,
 })
 
 const limitField = z
-  .union([z.literal(""), z.coerce.number().int("Whole numbers only.").min(0, "Can't be negative.").max(1_000_000)])
+  .union([z.literal(""), z.coerce.number().int("Whole numbers only.").min(0, "Can't be negative.").max(1_000_000, "Use 1,000,000 or less.")])
   .optional()
   .transform((v) => (v === "" || v === undefined ? undefined : v))
 

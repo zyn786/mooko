@@ -1,8 +1,10 @@
 "use client"
 
-import { useTransition } from "react"
+import { useState, useTransition } from "react"
 import { Loader2Icon, MoreHorizontalIcon } from "lucide-react"
 import { toast } from "sonner"
+import { cn } from "cn"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { setRestaurantStatus } from "../actions"
@@ -39,13 +41,11 @@ export function StatusActions({
   className?: string
 }) {
   const [pending, startTransition] = useTransition()
+  const [confirming, setConfirming] = useState<Status | null>(null)
   const options = TRANSITIONS[status]
   if (options.length === 0) return null
 
-  function change(to: Status, destructive?: boolean) {
-    if (destructive && !window.confirm(`${to === "archived" ? "Archive" : "Suspend"} ${name}? Its public page goes offline.`)) {
-      return
-    }
+  function change(to: Status) {
     startTransition(async () => {
       const result = await setRestaurantStatus({ restaurantId, status: to })
       if (result.ok) toast.success(`${name}: ${to}`)
@@ -53,10 +53,29 @@ export function StatusActions({
     })
   }
 
+  const verb = confirming === "archived" ? "Archive" : "Suspend"
+
   return (
+    <>
+    <ConfirmDialog
+      open={confirming !== null}
+      onOpenChange={(open) => !open && setConfirming(null)}
+      title={`${verb} ${name}?`}
+      description="Its public page goes offline for guests until it is reactivated."
+      confirmLabel={verb}
+      destructive
+      onConfirm={() => confirming && change(confirming)}
+    />
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-lg" className={className} aria-label={`Change status of ${name}`} disabled={pending}>
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          // shrink-0: in the restaurant header's flex row the trigger was squeezed to 16px wide.
+          className={cn("shrink-0", className)}
+          aria-label={`Change status of ${name}`}
+          disabled={pending}
+        >
           {pending ? <Loader2Icon className="animate-spin" /> : <MoreHorizontalIcon />}
         </Button>
       </DropdownMenuTrigger>
@@ -64,7 +83,7 @@ export function StatusActions({
         {options.map((o) => (
           <DropdownMenuItem
             key={o.to}
-            onSelect={() => change(o.to, o.destructive)}
+            onSelect={() => (o.destructive ? setConfirming(o.to) : change(o.to))}
             className={o.destructive ? "text-destructive focus:text-destructive" : undefined}
           >
             {o.label}
@@ -72,5 +91,6 @@ export function StatusActions({
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
+    </>
   )
 }

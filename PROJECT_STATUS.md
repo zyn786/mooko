@@ -1,6 +1,32 @@
 # Mooko — Project Status
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-29_
+
+> **2026-12-29: fixes for the site-spec findings, committed.** No database change. The spec in
+> `docs/site-spec/` documents the code before this pass (`cf0297f`); `docs/site-spec/FIXES.md` maps
+> each finding to its fix.
+> - **Status codes:** signed-in non-admins get a real 404 on `/super-admin*` (was a 200 soft 404),
+>   decided in the proxy; `/super-admin/events` 404s with `V2_EVENTS` off. Signed-out `/onboarding`
+>   is a 307 to sign-in (was 200 + streamed redirect). Signed-out CSV exports, payment proof and menu
+>   scan answer 401 / JSON instead of redirecting to the sign-in page.
+> - **Security:** both cron routes check the bearer secret in constant time (`src/lib/security/secret.ts`);
+>   the subscriptions cron answers 500 when its sweep fails. Rate limits on `/api/events` (120/h per
+>   visitor per café, dropped silently), analytics export (30/h) and QR download (120/h); the admin
+>   brand-upload signer has its own bucket. Payment-proof replies are all `no-store`. The camera header
+>   reads `V2_LOYALTY` with the app's own rule (`src/config/flag-rules.ts`, shared with the proxy).
+> - **UI:** every `window.confirm` replaced by `ConfirmDialog`; approving a payment and granting admin
+>   now confirm too. Overflow fixed on the Mooko page editor (320/390) and two restaurant tabs (390);
+>   restaurant status button no longer squeezed to 16px; Menu card header at 320 gives the name its own
+>   line. Written Zod messages on Categories and Plans; Plans page no longer says limits aren't enforced;
+>   the live preview names the real reason a page isn't live (suspended, archived, unpublished, plan ended).
+> - **Amplify build:** `pnpm-workspace.yaml` sets `nodeLinker: hoisted` (flat `node_modules`); the Amplify
+>   Next.js adapter refused next's linked `@swc/helpers` when packaging the proxy. Not deployed.
+> - **Open (owner):** branch Wi-Fi is never served to guests (`/api/wifi` serves main location only);
+>   the local database's `subscriptions-emails` pg_cron job posts to the production URL; the event tick
+>   job is still off in production.
+> - **Checks:** typecheck, lint, 526 unit tests, build green. Local build against local Supabase: signed
+>   out `/super-admin` and `/onboarding` 307, exports 401; owner on `/super-admin*` 404 with the app's
+>   "Page not found" page; admin at AAL1 200 (two-factor screen). E2E not run (PAYKARO).
 
 > **2026-12-18: UX audit close-out (scoreboard after, leftover inventory items, drift), committed.** No database
 > change. Figures beside the Step 0 ones in `docs/ui-scoreboard-after.md` (`docs/ui-inventory.md`

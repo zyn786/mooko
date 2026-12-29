@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { EyeIcon, EyeOffIcon, Loader2Icon, LockIcon } from "lucide-react"
 import { toast } from "sonner"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { describedBy, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -20,6 +21,7 @@ export function WifiForm({ restaurantId, initial }: { restaurantId: string; init
   const [isVisible, setIsVisible] = useState(initial?.isVisible ?? true)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [pending, startTransition] = useTransition()
+  const [confirming, setConfirming] = useState(false)
 
   function save() {
     startTransition(async () => {
@@ -33,7 +35,6 @@ export function WifiForm({ restaurantId, initial }: { restaurantId: string; init
   }
 
   function remove() {
-    if (!window.confirm("Remove the Wi-Fi network from your page?")) return
     startTransition(async () => {
       const result = await removeWifi({ restaurantId })
       if (result.ok) {
@@ -123,11 +124,20 @@ export function WifiForm({ restaurantId, initial }: { restaurantId: string; init
             Save Wi-Fi
           </Button>
           {initial ? (
-            <Button type="button" variant="ghost" className="h-11 text-destructive" onClick={remove} disabled={pending}>
+            <Button type="button" variant="ghost" className="h-11 text-destructive" onClick={() => setConfirming(true)} disabled={pending}>
               Remove Wi-Fi
             </Button>
           ) : null}
         </div>
+        <ConfirmDialog
+          open={confirming}
+          onOpenChange={setConfirming}
+          title="Remove the Wi-Fi network?"
+          description="Guests won't see the Wi-Fi button on your page any more. You can add the network again later."
+          confirmLabel="Remove Wi-Fi"
+          destructive
+          onConfirm={remove}
+        />
       </CardContent>
     </Card>
   )

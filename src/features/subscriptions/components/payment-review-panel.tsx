@@ -4,6 +4,7 @@ import { useState, useTransition } from "react"
 import Link from "next/link"
 import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Button } from "@/components/ui/button"
 import { FormError } from "@/components/ui/form-error"
 import { Label } from "@/components/ui/label"
@@ -16,6 +17,8 @@ export function PaymentReviewPanel({ payment }: { payment: AdminPaymentRow }) {
   const [note, setNote] = useState(payment.internalNote ?? "")
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  // Approving activates the plan and emails the owner: one deliberate step more.
+  const [confirmApprove, setConfirmApprove] = useState(false)
 
   const reviewable = payment.status === "pending" || payment.status === "under_review"
 
@@ -50,11 +53,11 @@ export function PaymentReviewPanel({ payment }: { payment: AdminPaymentRow }) {
     })
   }
 
+  const amount = new Intl.NumberFormat("en-PK", { style: "currency", currency: payment.currency, currencyDisplay: "code" }).format(
+    payment.amountMinor / 100,
+  )
   const rows: [string, React.ReactNode][] = [
-    [
-      "Amount",
-      `${new Intl.NumberFormat("en-PK", { style: "currency", currency: payment.currency, currencyDisplay: "code" }).format(payment.amountMinor / 100)}`,
-    ],
+    ["Amount", amount],
     [
       "Transaction reference",
       <span key="ref" className="font-mono text-xs">
@@ -104,13 +107,21 @@ export function PaymentReviewPanel({ payment }: { payment: AdminPaymentRow }) {
             <Textarea id="reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="bg-white" />
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Button className="h-11 flex-1" onClick={() => review(true)} disabled={pending}>
+            <Button className="h-11 flex-1" onClick={() => setConfirmApprove(true)} disabled={pending}>
               {pending && <Loader2Icon className="animate-spin" aria-hidden />} Approve &amp; activate
             </Button>
             <Button variant="destructive" className="h-11 flex-1" onClick={() => review(false)} disabled={pending}>
               {pending && <Loader2Icon className="animate-spin" aria-hidden />} Reject
             </Button>
           </div>
+          <ConfirmDialog
+            open={confirmApprove}
+            onOpenChange={setConfirmApprove}
+            title={`Approve ${amount} from ${payment.restaurant?.name ?? "this restaurant"}?`}
+            description={`Only if the money is in the account. This activates ${payment.plan?.name ?? "the plan"} (${payment.billingInterval.replace("_", "-")}) at once and emails the owner.`}
+            confirmLabel="Approve & activate"
+            onConfirm={() => review(true)}
+          />
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">

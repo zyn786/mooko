@@ -4,6 +4,7 @@ import { accessPointUrl } from "@/features/access-points/queries"
 import { getSessionUser } from "@/features/auth/session"
 import { slugify } from "@/features/restaurants/slug"
 import { qrPng, qrSvg } from "@/lib/qr"
+import { rateLimit } from "@/lib/security/rate-limit"
 import { createClient } from "@/lib/supabase/server"
 
 /** Authenticated download of a print-ready QR code (SVG or 1024px PNG). */
@@ -14,6 +15,10 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/q
 
   const user = await getSessionUser()
   if (!user) return new NextResponse("Sign in required", { status: 401 })
+  // Each download renders a QR (PNG up to 1,024 px): 120 per hour per user is plenty for printing.
+  if (!(await rateLimit(`qr:${user.id}`, 120, 60 * 60))) {
+    return new NextResponse("Too many downloads. Try again later.", { status: 429, headers: { "Retry-After": "3600" } })
+  }
 
   // RLS: only owners/managers of the restaurant can read the access point.
   const supabase = await createClient()

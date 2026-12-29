@@ -100,6 +100,8 @@ async function MenuContent() {
         slug={restaurant.slug}
         live={live}
         version={version}
+        status={restaurant.status}
+        published={restaurant.is_published}
         page={menuSectionOn ? "/menu" : ""}
       />
     </div>

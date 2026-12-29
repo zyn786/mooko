@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { optionalServerEnv } from "@/config/server-env"
 import { notifyRestaurantOwner } from "@/features/subscriptions/notify"
+import { bearerMatches } from "@/lib/security/secret"
 
 /**
  * Internal cron endpoint (spec §9/§10), poked hourly by pg_cron → pg_net with a
@@ -10,8 +11,9 @@ import { notifyRestaurantOwner } from "@/features/subscriptions/notify"
 export async function POST(request: NextRequest) {
   const secret = optionalServerEnv("CRON_SECRET")
   if (!secret) return NextResponse.json({ error: "Cron disabled" }, { status: 503 })
-  const auth = request.headers.get("authorization") ?? ""
-  if (auth !== `Bearer ${secret}`) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+  if (!bearerMatches(request.headers.get("authorization"), secret)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+  }
 
   const admin = createAdminClient()
   if (!admin) return NextResponse.json({ error: "Unavailable" }, { status: 503 })
@@ -90,6 +92,9 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // The emails above are independent of the sweep, so they still go out; the job reports the
+  // failed sweep instead of a plain "ok" (500, so pg_net's response log shows it).
+  if (sweepError) return NextResponse.json({ ok: false, sweep: "failed", sent }, { status: 500 })
   return NextResponse.json({ ok: true, sent })
 }
 

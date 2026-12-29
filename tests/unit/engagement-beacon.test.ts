@@ -15,6 +15,9 @@ const isCustomersEnabled = vi.fn(() => true)
 vi.mock("@/lib/engines/identity", () => ({ recordVisit, isCustomersEnabled }))
 const isAnalyticsEnabled = vi.fn(() => true)
 vi.mock("@/lib/engines/analytics", () => ({ isAnalyticsEnabled }))
+const rateLimit = vi.fn(async () => true)
+vi.mock("@/lib/security/rate-limit", () => ({ rateLimit }))
+vi.mock("@/lib/security/request", () => ({ getClientIp: async () => "203.0.113.9", hashIdentifier: (v: string) => `h:${v}` }))
 
 const { POST } = await import("@/app/api/events/route")
 
@@ -31,6 +34,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   isAnalyticsEnabled.mockReturnValue(true)
   isCustomersEnabled.mockReturnValue(true)
+  rateLimit.mockResolvedValue(true)
 })
 
 describe("engagement beacon and V2 visits", () => {
@@ -52,6 +56,14 @@ describe("engagement beacon and V2 visits", () => {
     isCustomersEnabled.mockReturnValue(false)
     await post("menu_view")
     expect(recordEvent).toHaveBeenCalledTimes(2)
+    expect(recordVisit).not.toHaveBeenCalled()
+  })
+
+  it("drops beacons over the per-visitor limit but still answers 204", async () => {
+    rateLimit.mockResolvedValue(false)
+    expect((await post("profile_view")).status).toBe(204)
+    expect(rateLimit).toHaveBeenCalledWith(`events:h:203.0.113.9:${R}`, 120, 3600)
+    expect(recordEvent).not.toHaveBeenCalled()
     expect(recordVisit).not.toHaveBeenCalled()
   })
 })
