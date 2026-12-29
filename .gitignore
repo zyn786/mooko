@@ -15,5 +15,8 @@ supabase/.temp/
 supabase/.branches/
 tests/e2e/.auth/
 
+# Local production builds for UI checks (flags on / off), copies of the app
+.e2e-ui-*/
+
 # Local database dumps (contain personal data; never commit)
 backups/

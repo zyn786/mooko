@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local production builds for UI checks (copies of the app, git-ignored).
+    ".e2e-ui-*/**",
   ]),
 ]);
 
