@@ -120,6 +120,21 @@ API and images; `object-src 'none'`; `form-action 'self'`; `frame-ancestors 'non
 `/b/*` and `/feedback/*`; `upgrade-insecure-requests` only when the app URL is https. The comment explains
 why there is no nonce: a nonce would make every page dynamic.
 
+## Metadata routes
+
+Probed on the flags-on build (port 3100), 2026-12-29. All answer without a session; the proxy matcher
+skips the static ones (`src/proxy.ts`).
+
+| Route | Source | Local answer | Cache-Control | What it is |
+|---|---|---|---|---|
+| `/favicon.ico` | `src/app/favicon.ico` | 200 `image/x-icon` | `public, max-age=0, must-revalidate` | browser tab icon |
+| `/icon.png` | `src/app/icon.png` | 200 `image/png` | same | app icon link for browsers |
+| `/opengraph-image` | `src/app/opengraph-image.tsx` | 200 PNG 1200×630, black with the lime mark, "Mooko" and the tagline | same | default share image for every page without its own |
+| `/b/<slug>/opengraph-image` | `src/app/b/[slug]/opengraph-image.tsx` | 200 PNG: the café's name and a QR code of `https://www.mooko.app/b/<slug>`; a missing, unpublished, lapsed or suspended café (and any lookup error) gets the generic card with no name or QR | live café `public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400`; generic `public, max-age=300, s-maxage=300` | link preview for WhatsApp, Facebook, X; the QR uses the canonical page, not a counted table code, so previews never add scans |
+| `/robots.txt` | `src/app/robots.ts` | on the canonical host: allow `/`, disallow `/api/`, `/auth/`, `/dashboard`, `/super-admin`, `/onboarding`, `/login`, `/feedback/`, `/t/`, `/t-not-found`, `/offline`, `/unavailable`, `/u/`, plus the sitemap; on any other host (previews, localhost) `Disallow: /` (seen locally) | `public, max-age=0, must-revalidate` | decided by the request host, not by `NEXT_PUBLIC_APP_URL` |
+| `/sitemap.xml` | `src/app/sitemap.ts` | 7 URLs: `/`, `/pricing`, `/register`, `/b/mooko`, `/install`, `/privacy`, `/terms` | same | restaurant pages are left out on purpose (listing them would publish the customer list) |
+| `/manifest.webmanifest` | `src/app/manifest.ts` | 200 `application/manifest+json` | same | see Install flow |
+
 ## Known issues
 
 - **Guest pages are not cacheable by the CDN.** `/b/<slug>`, its menu and `/feedback/<slug>` answer

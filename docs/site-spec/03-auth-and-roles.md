@@ -65,7 +65,8 @@ than 15 minutes old, read from the JWT `amr` timestamps (`src/lib/engines/identi
 the UI shows `RecentAuthNotice` (`src/features/identity/components/recent-auth-notice.tsx`).
 
 **Guards.** The proxy redirects a signed-out request for `/dashboard*` or `/super-admin*` to
-`/login?next=<path>` (307) and a signed-in `/login` to `/dashboard` (`src/lib/supabase/proxy.ts:34-47`,
+`/login?next=<path>` (307) and a signed-in `/login` to `/dashboard` (entry `src/proxy.ts`, whose matcher
+skips `/api/health`, static files, icons, the manifest and `sw.js`; logic `src/lib/supabase/proxy.ts:34-47`,
 `src/lib/navigation.ts:23-27`). This is optimistic; every page checks again with `requireUser`
 (`src/features/auth/session.ts:34-40`, verifies the JWT signature with `getClaims`, `:19-32`) and
 `getRestaurantAccess(roles)` (`src/features/restaurants/context.ts:33-38`, default roles owner and

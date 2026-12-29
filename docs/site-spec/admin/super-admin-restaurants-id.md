@@ -60,7 +60,7 @@ Every link on the page (390 and 1440 combined):
 | Plan & payments | /super-admin/restaurants/<uuid>?tab=plan | main |  |
 | Activity | /super-admin/restaurants/<uuid>?tab=activity | main |  |
 | <phone> | tel:<phone> | main |  |
-| info@caffepraha.com | mailto:info@caffepraha.com | main |  |
+| <email> | mailto:<email> | main |  |
 | Find a restaurant | /super-admin/restaurants | header |  |
 
 ## 3. Layout
@@ -201,7 +201,7 @@ Verbatim at 390px, in reading order, one line per text block.
 - Phone
 - <phone>
 - Email
-- info@caffepraha.com
+- <email>
 - Address
 - Ground Floor, Shop 2, Plot 18 Agha Khan Rd, F-6 Markaz F 6 Markaz F-6, Islamabad, 04403, Pakistan, Islamabad
 - Branches
@@ -255,7 +255,7 @@ Verbatim at 390px, in reading order, one line per text block.
 - Description
 - Experience European café culture at Caffè Praha, Islamabad. Enjoy great coffee, delicious food, and
 - Website
-- https://www.caffepraha.com/
+- https://<website>/
 - Google Maps
 - Open in Maps
 - Google reviews
@@ -324,7 +324,7 @@ Verbatim at 390px, in reading order, one line per text block.
 | What is "Menu views · 30 days"? | button | main | always |  | 32×32 | 32×32 |
 | What is "Rating · 30 days"? | button | main | always |  | 32×32 | 32×32 |
 | <phone> | link | main | always | navigates to `tel:<phone>` | 131×19 | 123×17 |
-| info@caffepraha.com | link | main | always | navigates to `mailto:info@caffepraha.com` | 155×19 | 145×17 |
+| <email> | link | main | always | navigates to `mailto:<email>` | 155×19 | 145×17 |
 | Quick search: restaurants | input (search) | other | 1440 only |  | hidden | 224×44 |
 | Overview | link | other | 1440 only | navigates to `/super-admin` | hidden | 232×44 |
 | Restaurants | link | other | 1440 only | navigates to `/super-admin/restaurants` | hidden | 232×44 |
@@ -462,7 +462,7 @@ Focus order (Tab from the top, 390, ring = computed outline or box-shadow on foc
 | 19 | button | What is "Menu views · 30 days"? | outline 1px #111111 @0.5 |
 | 20 | button | What is "Rating · 30 days"? | outline 1px #111111 @0.5 |
 | 21 | a | <phone> | outline 1px #111111 @0.5 |
-| 22 | a | info@caffepraha.com | outline 1px #111111 @0.5 |
+| 22 | a | <email> | outline 1px #111111 @0.5 |
 
 Contrast (text colour over the nearest solid background; text on images or gradients skipped), lowest first:
 
@@ -479,7 +479,7 @@ Contrast (text colour over the nearest solid background; text on images or gradi
 | 7.44 | yes | #3F4A28 (hard-coded) | #C7F36B (brand lime) | 15px / 400 | Visitors · 30 days | 1 |
 | 11.36 | yes | #C7F36B (brand lime) | #292929 (hard-coded) | 13px / 600 | Published | 1 |
 
-Controls under 44px in either dimension at 390: "ADMIN" 157×24, "Change status of Caffé Praha" 16×44, "What is "Visitors · 30 days"?" 32×32, "What is "Scans · 30 days"?" 32×32, "What is "Menu views · 30 days"?" 32×32, "What is "Rating · 30 days"?" 32×32, "<phone>" 131×19, "info@caffepraha.com" 155×19 (inline text links and controls with an invisible `hit-target` extension measure smaller than their tap area; see notes).
+Controls under 44px in either dimension at 390: "ADMIN" 157×24, "Change status of Caffé Praha" 16×44, "What is "Visitors · 30 days"?" 32×32, "What is "Scans · 30 days"?" 32×32, "What is "Menu views · 30 days"?" 32×32, "What is "Rating · 30 days"?" 32×32, "<phone>" 131×19, "<email>" 155×19 (inline text links and controls with an invisible `hit-target` extension measure smaller than their tap area; see notes).
 
 Reduced motion: no animation runs.
 

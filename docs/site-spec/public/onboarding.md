@@ -15,7 +15,7 @@ Evidence: **browser** = local production build (`next start`), Chromium via Play
 |---|---|---|
 | Page file | `src/app/onboarding/page.tsx` | code |
 | Layout | `src/components/auth/auth-shell.tsx` `AuthShell` (a second, older auth shell: logo, h1, description; no points, no step label) | code |
-| Who can open it | any signed-in user (`requireUser("/onboarding")`, `page.tsx:28`); signed out → `/login?next=%2Fonboarding` (browser state signed-out); counter-staff accounts → `/staff` | code, browser |
+| Who can open it | any signed-in user (`requireUser("/onboarding")`, `page.tsx:28`); signed out → `/login?next=%2Fonboarding` (browser state signed-out; over HTTP the answer is 200 with a streamed `NEXT_REDIRECT` and a 1-second meta refresh, not a 307, because the proxy does not guard this path, Step 12); counter-staff accounts → `/staff` | code, browser |
 | Redirects out | success → `/dashboard?welcome=1` and the active-restaurant cookie (`features/onboarding/actions.ts:123-130`) | code |
 | Title | "Set up your restaurant · Mooko" | browser |
 | Description | "Mooko gives cafés and restaurants one beautiful digital profile — menu, Wi-Fi, reviews and feedback — behind a single QR code or NFC tap." | browser |
@@ -252,4 +252,5 @@ Largest scripts loaded (encoded KB): 3bpfh95c-ol_i.js 72, 159uqo7mb-fgu.js 43, 0
 
 - Owners who already have a restaurant can open `/onboarding` and create more (up to 3); the page does not say so or link back (browser state owner-with-restaurant).
 - The waiting-for-approval branch and the `pending_exists` message are dead paths: restaurants are created `active` (D1 2026-12-03, local `register_restaurant`).
+- Signed-out requests get HTTP 200 and a client-side redirect to sign-in (streamed `NEXT_REDIRECT`, meta refresh after 1 s) instead of a 307: `/onboarding` is not in the proxy's protected prefixes (`src/lib/navigation.ts:23`), so the page's own `requireUser` redirect happens after streaming has started (HTTP, Step 12).
 - Uses a different `AuthShell` (`components/auth/auth-shell.tsx`) from login and register (`components/auth-shell.tsx`): no lime aside at 1440 (browser: single column at every width), no step bar; "Step 2 of 2" is plain text in the description.
