@@ -1,3 +1,7 @@
+# Flat node_modules (no symlinks into the pnpm store). AWS Amplify's Next.js adapter packages
+# the proxy's traced files and refuses linked package folders (it failed on next's @swc/helpers).
+nodeLinker: hoisted
+
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
