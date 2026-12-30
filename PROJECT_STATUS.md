@@ -30,12 +30,12 @@ _Last updated: 2026-12-31_
 >   order, cancel, sold out and paid checked in Chromium on the local database at 320 to 1440px. The
 >   Playwright specs were updated but not run. Not tested: Safari, a real phone.
 
-> **2026-12-31: restaurant page rebuilt to the owner's final design. Not deployed; one migration to apply
-> first.** Details in `docs/DESIGN_SYSTEM.md` 7.3 and 9.2. `/b/[slug]` has the new layout, Mooko the
+> **2026-12-31: restaurant page rebuilt to the owner's final design. Code not deployed; migration
+> applied to PAYKARO.** Details in `docs/DESIGN_SYSTEM.md` 7.3 and 9.2. `/b/[slug]` has the new layout, Mooko the
 > mascot, a new Wi-Fi sheet and a new feedback form (also on `/feedback/[slug]`).
-> - **Before deploying:** apply `20261231120000_feedback_topics.sql` to PAYKARO (backup first). It only
->   allows more topics on `feedback.highlights`. Without it, feedback with a new topic is refused. So far
->   it is only on the local database.
+> - **PAYKARO (owner approved, 2026-12-31):** backup `backups/paykaro-20261231-0618/` (schema + data,
+>   complete; restore not tested), then `20261231120000_feedback_topics.sql`. It only allows more topics on
+>   `feedback.highlights`. Version and constraint verified, all 11 feedback rows unchanged.
 > - **Changed for guests:** name and phone are optional on feedback; the Wi-Fi password shows as soon as
 >   the sheet opens. **For owners:** feedback cards and the CSV say "Topics" instead of "What stood out".
 > - **Guest limits fixed:** guests on one café Wi-Fi shared one feedback limit (5 an hour) and one Wi-Fi
