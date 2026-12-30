@@ -1,6 +1,17 @@
 # Mooko — Project Status
 
-_Last updated: 2026-12-30_
+_Last updated: 2026-12-31_
+
+> **2026-12-31: restaurant page improved after the owner's mock. Local only, no migration.** Details in
+> `docs/DESIGN_SYSTEM.md` 9.2. New on `/b/[slug]`: cards open their own dish, a large featured dish,
+> favourites, a menu bar at the bottom (phones and tablets), "Closes in N min", directions per branch,
+> a Wi-Fi QR for a second phone with help and "Did it connect?", and the guest's own stamps (loyalty flag).
+> - **Waiting for the owner:** optional name and phone on feedback, the Mooko mascot, Call staff / Ask for bill.
+> - **Left out of the mock:** ordering and `?table=` on the public page, "Guests love", "Today's pick",
+>   parking, booking.
+> - **Checks:** typecheck, lint, unit tests and a production build of a copy are green; checked in
+>   Chromium at 320, 390, 768 and 1440px on the local database. The Playwright specs were updated but not
+>   run. Not tested: Safari, a real phone.
 
 > **2026-12-30: guest menu redesigned to the owner's mock. Local only, no migration.** Details in
 > `docs/DESIGN_SYSTEM.md` 9.3. New: filter row (Vegetarian, Spicy, a price cap from the menu),

@@ -12,6 +12,12 @@ export function itemPriceLabel(item: Priced): string {
   return formatMoney(item.priceMinor, item.currency)
 }
 
+/** "42 dishes · 8 categories" (singulars handled). */
+export function menuCountLine(dishes: number, categories: number): string {
+  const d = `${dishes} ${dishes === 1 ? "dish" : "dishes"}`
+  return categories > 1 ? `${d} · ${categories} categories` : d
+}
+
 /** A bare number ("2") reads as "Serves 2"; anything else ("250 ml") is shown as typed. */
 export function servingLabel(servingSize: string | null): string | null {
   const value = servingSize?.trim()

@@ -238,7 +238,12 @@ test.describe("compact title bar", () => {
       await expect(bar).toHaveAttribute("aria-hidden", "false", { timeout: 1_000 })
     }).toPass({ timeout: 10_000 })
     await expect(bar).toHaveAttribute("aria-hidden", "false")
-    await expect(bar.getByRole("link", { name: "Menu" })).toHaveAttribute("href", `/b/${E2E.restaurantSlug}/menu`)
+    // Phones and tablets: the menu link slides in at the bottom once its card has scrolled away.
+    if (width < 1024) {
+      const menuBar = page.locator("[data-menu-bar]")
+      await expect(menuBar).toHaveAttribute("aria-hidden", "false")
+      await expect(menuBar.getByRole("link")).toHaveAttribute("href", `/b/${E2E.restaurantSlug}/menu`)
+    }
     await noHorizontalOverflow(page)
   })
 })

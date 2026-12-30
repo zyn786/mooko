@@ -71,10 +71,13 @@ export function formatShortTime(hhmm: string): string {
   return formatTime(hhmm).replace(":00 ", " ")
 }
 
-export type StatusLine = { known: false } | { known: true; open: boolean; text: string }
+/** `soon`: open, and closing within CLOSING_SOON_MINUTES. */
+export type StatusLine = { known: false } | { known: true; open: boolean; soon: boolean; text: string }
+
+export const CLOSING_SOON_MINUTES = 30
 
 /**
- * One-line status for the guest page meta line: "Open until 11 PM", "Closed · Opens 6 PM",
+ * One-line status for the guest page meta line: "Open until 11 PM", "Closes in 12 min", "Closed · Opens 6 PM",
  * "Closed · Opens tomorrow 9 AM", "Closed · Opens Monday 9 AM".
  */
 export function statusLine(hours: OpeningHours, timeZone: string, now: Date): StatusLine {
@@ -93,7 +96,16 @@ export function statusLine(hours: OpeningHours, timeZone: string, now: Date): St
         const close = toMinutes(c)
         return close > open ? minutes >= open && minutes < close : minutes >= open
       })
-    return { known: true, open: true, text: current ? `Open until ${formatShortTime(current[1])}` : "Open now" }
+    if (!current) return { known: true, open: true, soon: false, text: "Open now" }
+    const [opens, closes] = current
+    const pastMidnight = toMinutes(closes) < toMinutes(opens) && minutes >= toMinutes(opens)
+    const left = toMinutes(closes) + (pastMidnight ? 24 * 60 : 0) - minutes
+    // Open around the clock is stored as days that end at midnight and start again: not closing.
+    const carriesOn =
+      (closes === "23:59" || closes === "00:00") &&
+      (hours[DAYS[(index + 1) % 7]!] ?? []).some(([o]) => o === "00:00")
+    const soon = left <= CLOSING_SOON_MINUTES && !carriesOn
+    return { known: true, open: true, soon, text: soon ? `Closes in ${left} min` : `Open until ${formatShortTime(closes)}` }
   }
 
   for (let offset = 0; offset < 7; offset++) {
@@ -104,10 +116,10 @@ export function statusLine(hours: OpeningHours, timeZone: string, now: Date): St
       .sort()[0]
     if (next) {
       const when = offset === 0 ? "" : offset === 1 ? "tomorrow " : `${DAY_LABELS[key]} `
-      return { known: true, open: false, text: `Closed · Opens ${when}${formatShortTime(next)}` }
+      return { known: true, open: false, soon: false, text: `Closed · Opens ${when}${formatShortTime(next)}` }
     }
   }
-  return { known: true, open: false, text: "Closed now" }
+  return { known: true, open: false, soon: false, text: "Closed now" }
 }
 
 export function formatDay(intervals: [string, string][] | undefined): string {

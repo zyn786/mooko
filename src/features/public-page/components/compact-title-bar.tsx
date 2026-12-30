@@ -1,15 +1,13 @@
 "use client"
 
-import Link from "next/link"
 import { useEffect, useState } from "react"
-import { UtensilsIcon } from "lucide-react"
 import { cn } from "cn"
 
 /**
  * iOS "large title → inline title": once the page header scrolls away, a frosted bar
- * slides down with the restaurant's name (and a Menu shortcut). Watches #profile-header.
+ * slides down with the restaurant's name. Watches #profile-header. The menu link is in MenuBar.
  */
-export function CompactTitleBar({ name, menuHref }: { name: string; menuHref: string | null }) {
+export function CompactTitleBar({ name }: { name: string }) {
   const [show, setShow] = useState(false)
 
   useEffect(() => {
@@ -32,18 +30,9 @@ export function CompactTitleBar({ name, menuHref }: { name: string; menuHref: st
         show ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0",
       )}
     >
-      {/* 44px tall at most so it never crowds the page; the Menu pill keeps a 44px hit area. */}
-      <div className="safe-px mx-auto flex h-11 max-w-xl items-center justify-between gap-3">
+      {/* 44px tall at most so it never crowds the page. */}
+      <div className="safe-px mx-auto flex h-11 max-w-xl items-center md:max-w-3xl">
         <p className="min-w-0 truncate font-heading text-[1.0625rem] font-bold tracking-[-0.01em]">{name}</p>
-        {menuHref ? (
-          <Link
-            href={menuHref}
-            className="pressable relative hit-target inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-brand-black px-3.5 text-sm font-semibold text-white"
-            tabIndex={show ? 0 : -1}
-          >
-            <UtensilsIcon className="size-4" aria-hidden /> Menu
-          </Link>
-        ) : null}
       </div>
     </div>
   )

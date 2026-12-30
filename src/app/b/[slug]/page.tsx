@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { ArrowRightIcon, ChevronDownIcon, ClockIcon, PhoneIcon, Share2Icon, StarIcon, StoreIcon, UtensilsIcon } from "lucide-react"
+import { ChevronDownIcon, ClockIcon, MapPinIcon, PhoneIcon, Share2Icon, StarIcon, StoreIcon } from "lucide-react"
 import { Logo } from "@/components/brand/logo"
 import { MenuHero } from "@/components/menu-hero"
 import { ScanIntro, ScanIntroGate } from "@/components/scan-intro"
@@ -10,13 +10,15 @@ import { Tracker } from "@/features/engagement/components/tracker"
 import { FeedbackSheet } from "@/features/feedback/components/feedback-sheet"
 import { LoyaltyTeaser } from "@/features/loyalty/components/loyalty-teaser"
 import { getCachedOffer } from "@/features/loyalty/queries"
-import { FEATURED_BADGE_LABELS, MAX_FEATURED } from "@/features/menu/featured"
-import { Price, SoldOut } from "@/features/menu/components/public/item-parts"
+import { menuCountLine } from "@/features/menu/format"
+import { MAX_FEATURED } from "@/features/menu/featured"
+import { FeaturedDishes, type DishCard } from "@/features/menu/components/public/featured-dishes"
 import { getPublicMenu, type MenuItem } from "@/features/menu/queries"
 import { CoverStatusPill, HoursList, TodayHours } from "@/features/public-page/components/open-status"
 import { ActionLinkTile } from "@/features/public-page/components/action-tile"
 import { CompactTitleBar } from "@/features/public-page/components/compact-title-bar"
 import { ContactList, type Contact } from "@/features/public-page/components/contact-list"
+import { MenuBar } from "@/features/public-page/components/menu-bar"
 import { DirectionsSheet } from "@/features/public-page/components/directions-sheet"
 import { ShareButton } from "@/features/public-page/components/share-button"
 import { SocialIcon } from "@/features/public-page/components/social-icon"
@@ -25,6 +27,7 @@ import { WifiButton } from "@/features/public-page/components/wifi-button"
 import { hasAnyHours } from "@/features/public-page/hours"
 import { getPublicRestaurant, requirePublicRestaurant, type PublicRestaurant } from "@/features/public-page/queries"
 import { SOCIAL_LABELS } from "@/features/public-page/schemas"
+import { cn } from "cn"
 import { cldSrcSet, cldUrl } from "@/lib/cloudinary-url"
 import { formatPhoneForDisplay } from "@/lib/phone"
 import { buildRestaurantMetadata } from "@/lib/seo/restaurant"
@@ -62,10 +65,13 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
   const menuHref = `/b/${r.slug}/menu`
   const items = menu?.categories.flatMap((c) => c.items) ?? []
   const featured = items.filter((i) => i.isFeatured).slice(0, MAX_FEATURED)
+  // The large card: the first featured dish guests can order that has a photo.
+  const lead = featured.find((i) => i.isAvailable && i.imageUrl) ?? null
+  const categoryCount = (menu?.categories ?? []).filter((c) => c.items.length > 0).length
   const mapsUrl =
     r.googleMapsUrl ??
     (r.address
-      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([r.name, r.address, r.city].filter(Boolean).join(", "))}`
+      ? mapsLink(r.name, r.address, r.city)
       : null)
 
   // Contact card (accordion under Opening hours): phone, email, website.
@@ -95,7 +101,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
 
   // Dock: always this order (Wi-Fi, Map, Feedback, Reviews); a missing one is left out.
   const dock = [
-    s.wifi && r.hasWifi ? <WifiButton key="wifi" restaurantId={r.id} networkName={r.wifiName} /> : null,
+    s.wifi && r.hasWifi ? <WifiButton key="wifi" restaurantId={r.id} networkName={r.wifiName} menuHref={hasMenu ? menuHref : null} /> : null,
     showLocation ? (
       <DirectionsSheet
         key="directions"
@@ -134,11 +140,18 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
   return (
     // Phones: one column (unchanged). Tablets: a wider column. Desktop: the identity card pinned on
     // the left, everything else on the right. Only md:/lg: classes differ from the phone layout.
-    <article className="mx-auto min-h-dvh max-w-xl bg-surface pb-8 sm:min-h-0 sm:overflow-hidden sm:rounded-3xl sm:border md:max-w-3xl lg:max-w-6xl lg:overflow-visible">
+    <article
+      className={cn(
+        "mx-auto min-h-dvh max-w-xl bg-surface pb-8 sm:min-h-0 sm:overflow-hidden sm:rounded-3xl sm:border md:max-w-3xl lg:max-w-6xl lg:overflow-visible",
+        // Room for the menu bar at the end of the page.
+        hasMenu && "max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))]",
+      )}
+    >
       {/* Fixed overlay; rendered here because it needs the name. The gate script above already ran. */}
       <ScanIntro name={r.name} />
       <Tracker restaurantId={r.id} view="profile_view" />
-      <CompactTitleBar name={r.name} menuHref={hasMenu ? menuHref : null} />
+      <CompactTitleBar name={r.name} />
+      {hasMenu ? <MenuBar href={menuHref} detail={menuCountLine(items.length, categoryCount)} /> : null}
 
       <div className="safe-px space-y-4 pt-4 sm:px-6 sm:pt-6 md:px-8 md:pt-8 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start xl:grid-cols-[26rem_minmax(0,1fr)] lg:gap-x-8 lg:gap-y-5 lg:space-y-0">
         {/* Dark identity card: cover + status + share, logo, name, meta, description, socials row.
@@ -197,7 +210,7 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
               menuHref={menuHref}
               thumbs={thumbs}
               dishCount={items.length}
-              categoryCount={(menu?.categories ?? []).filter((c) => c.items.length > 0).length}
+              categoryCount={categoryCount}
               className="lg:col-start-2"
             />
             <SwipeNav left={menuHref} />
@@ -214,14 +227,24 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
         ) : null}
 
         {offer ? (
-          <LoyaltyTeaser href={`/me/card/${r.slug}`} headline={offerHeadline(offer)} className="rise [--i:3] lg:col-start-2" />
+          <LoyaltyTeaser
+            slug={r.slug}
+            headline={offerHeadline(offer)}
+            stampsRequired={offer.stampsRequired}
+            rewardLabel={offer.rewardLabel}
+            className="rise [--i:3] lg:col-start-2"
+          />
         ) : null}
 
-        {hasMenu && featured.length ? <FeaturedMenu
-            items={featured}
-            menuHref={menuHref}
-            categoryOf={new Map((menu?.categories ?? []).flatMap((c) => c.items.map((i) => [i.id, c.name] as const)))}
-          /> : null}
+        {hasMenu ? (
+          <FeaturedDishes
+            lead={lead ? { ...dishCard(lead), description: lead.description } : null}
+            featured={featured.filter((i) => i !== lead).map(dishCard)}
+            dishes={items.map(dishCard)}
+            restaurantSlug={r.slug}
+            className="rise [--i:3] lg:col-start-2"
+          />
+        ) : null}
 
         {/* Hours, contact, branches. Phones: pt-2 + the 16px gap above = the 24px this always had.
             Tablets and up: two cards side by side. */}
@@ -255,18 +278,33 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
           >
             <ul className="divide-y">
               {otherBranches.map((b) => (
-                <li key={b.id} className="py-3 text-sm first:pt-0 last:pb-0">
-                  <p className="font-semibold">{b.name}</p>
-                  {b.address || b.city ? (
-                    <p className="text-muted-foreground">{[b.address, b.city].filter(Boolean).join(", ")}</p>
-                  ) : null}
-                  {b.phone ? (
+                <li key={b.id} className="flex items-start justify-between gap-3 py-3 text-sm first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="font-semibold break-words">{b.name}</p>
+                    {b.address || b.city ? (
+                      <p className="break-words text-muted-foreground">{[b.address, b.city].filter(Boolean).join(", ")}</p>
+                    ) : null}
+                    {b.phone ? (
+                      <a
+                        href={`tel:${b.phone}`}
+                        data-track="contact_click"
+                        className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+                      >
+                        {formatPhoneForDisplay(b.phone)}
+                      </a>
+                    ) : null}
+                  </div>
+                  {/* A city alone would only find the city. */}
+                  {b.address ? (
                     <a
-                      href={`tel:${b.phone}`}
-                      data-track="contact_click"
-                      className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+                      href={mapsLink(r.name, b.address, b.city)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-track="directions_click"
+                      aria-label={`Directions to ${b.name}`}
+                      className="pressable grid size-11 shrink-0 place-items-center rounded-full border bg-white hover:bg-muted"
                     >
-                      {formatPhoneForDisplay(b.phone)}
+                      <MapPinIcon className="size-5" aria-hidden />
                     </a>
                   ) : null}
                 </li>
@@ -346,91 +384,22 @@ function SocialRow({ r }: { r: PublicRestaurant }) {
   )
 }
 
-/** Items the owner marked Featured (up to 6), as a snap-scroll row of cards. */
-function FeaturedMenu({
-  items,
-  menuHref,
-  categoryOf,
-}: {
-  items: MenuItem[]
-  menuHref: string
-  categoryOf: Map<string, string>
-}) {
-  return (
-    <section aria-labelledby="featured-heading" className="rise [--i:3] space-y-2.5 lg:col-start-2">
-      <div className="flex items-center justify-between gap-2">
-        <h2 id="featured-heading" className="font-heading text-[1.0625rem] font-bold tracking-[-0.015em]">
-          Featured menu
-        </h2>
-        <Link
-          href={menuHref}
-          className="pressable relative hit-target inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-muted-foreground hover:text-foreground"
-        >
-          See all
-          <ArrowRightIcon className="size-4" aria-hidden />
-        </Link>
-      </div>
-      {/* Same card as the menu page's Featured carousel (menu-browser.tsx), as links to the menu.
-          Phones: a swipe row. Tablets and up: a two-column grid, every card fully visible. */}
-      <ul className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 no-scrollbar overflow-x-auto overscroll-x-contain px-5 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0">
-        {items.map((item) => (
-          <li key={item.id} className="w-[78%] shrink-0 snap-start sm:w-[60%] md:w-auto">
-            <Link
-              href={menuHref}
-              className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-white text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-muted/60"
-            >
-              <span className="relative block h-32 w-full shrink-0 bg-muted">
-                {item.imageUrl ? (
-                  <picture className="contents">
-                    <source
-                      media="(max-width:639px)"
-                      sizes="calc((100vw - 2.5rem) * .78)"
-                      srcSet={[320, 480, 640, 960].map(
-                        (w) => `${cldUrl(item.imageUrl!, { width: w, height: Math.round(w / 2.1) })} ${w}w`,
-                      ).join(", ")}
-                    />
-                    <img
-                      src={cldUrl(item.imageUrl, { width: 600, height: 320 })}
-                      srcSet={`${cldUrl(item.imageUrl, { width: 600, height: 320 })} 1x, ${cldUrl(item.imageUrl, { width: 1200, height: 640 })} 2x`}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className={`size-full object-cover ${item.isAvailable ? "" : "grayscale"}`}
-                    />
-                  </picture>
-                ) : (
-                  <span className="grid size-full place-items-center">
-                    <UtensilsIcon className="size-6 text-muted-foreground/60" aria-hidden />
-                  </span>
-                )}
-                {!item.isAvailable ? (
-                  <SoldOut className="absolute top-2 left-2" />
-                ) : item.featuredBadge ? (
-                  <span className="absolute top-2 left-2 rounded-full bg-brand-lime px-2.5 py-0.5 text-xs font-semibold text-brand-black">
-                    {FEATURED_BADGE_LABELS[item.featuredBadge]}
-                  </span>
-                ) : null}
-              </span>
-              <span className="flex flex-1 flex-col gap-2 p-3.5">
-                <span className="min-w-0">
-                  <span className="block truncate font-heading text-[1.0625rem] leading-snug font-semibold sm:text-base">
-                    {item.name}
-                  </span>
-                  {item.description ? (
-                    <span className="mt-1 line-clamp-1 text-[13px] text-muted-foreground sm:line-clamp-2">{item.description}</span>
-                  ) : null}
-                </span>
-                <span className="mt-auto flex items-center justify-between gap-3 border-t pt-2.5">
-                  <Price item={item} tag />
-                  <span className="truncate text-xs text-muted-foreground">{categoryOf.get(item.id)}</span>
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
+/** Only what the dish cards show: this list is sent with the page. */
+function dishCard(i: MenuItem): DishCard {
+  return {
+    id: i.id,
+    name: i.name,
+    imageUrl: i.imageUrl,
+    priceMinor: i.priceMinor,
+    regularPriceMinor: i.regularPriceMinor,
+    currency: i.currency,
+    isAvailable: i.isAvailable,
+    featuredBadge: i.featuredBadge,
+  }
+}
+
+function mapsLink(...place: (string | null)[]) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.filter(Boolean).join(", "))}`
 }
 
 /** Native <details>: keyboard and screen-reader friendly, works before hydration. */

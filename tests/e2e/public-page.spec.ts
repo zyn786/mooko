@@ -156,6 +156,8 @@ test.describe("owner → visitor", () => {
     await expect(sheet).toContainText("WPA / WPA2 / WPA3")
     await sheet.getByRole("button", { name: "Copy Password" }).click()
     await expect(sheet.getByRole("button", { name: "Password copied" })).toBeVisible()
+    await sheet.getByText("Connect another phone").click()
+    await expect(sheet.getByRole("img", { name: "QR code to join E2E-Guest" })).toBeVisible()
     await sheet.getByRole("button", { name: "Close" }).click()
     await expect(sheet).toHaveCount(0)
     await visitor.close()

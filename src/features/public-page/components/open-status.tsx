@@ -30,9 +30,10 @@ function useNow(): Date | null {
 }
 
 /**
- * Status pill on the dark cover of the guest page: "● Open until 10 PM" (green dot that pings) or
- * "● Closed · Opens 9 AM" (grey dot, still). Client-only; nothing until the time is known or when
- * no hours are set. It sits in an absolutely placed row, so appearing moves nothing.
+ * Status pill on the dark cover of the guest page: "● Open until 10 PM" (green dot), "● Closes in
+ * 12 min" (amber dot) or "● Closed · Opens 9 AM" (grey dot). Client-only; nothing until the time is
+ * known or when no hours are set. It sits in an absolutely placed row, so appearing moves nothing.
+ * Not a live region: a screen reader would read the countdown out every minute.
  */
 export function CoverStatusPill({ hours, timeZone }: { hours: OpeningHours; timeZone: string }) {
   const now = useNow()
@@ -41,13 +42,12 @@ export function CoverStatusPill({ hours, timeZone }: { hours: OpeningHours; time
   if (!status.known) return null
   return (
     <span
-      role="status"
       // No blur and no pulsing dot (house rules: borders over blur, no idle loops); a solid dark pill.
       className="relative z-10 inline-flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-black/80 px-2.5 text-[0.75rem] font-medium text-white ring-1 ring-white/20"
     >
       <span
         aria-hidden
-        className={cn("inline-flex size-1.5 shrink-0 rounded-full", status.open ? "bg-emerald-400" : "bg-white/45")}
+        className={cn("inline-flex size-1.5 shrink-0 rounded-full", status.soon ? "bg-amber-400" : status.open ? "bg-emerald-400" : "bg-white/45")}
       />
       <span className="truncate">{status.text}</span>
     </span>

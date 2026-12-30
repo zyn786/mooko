@@ -33,7 +33,15 @@ export function SoldOut({ className }: { className?: string }) {
  * Price as plain text (small muted currency code), the struck regular price after it, and, with
  * `tag`, a lime "−20%" tag. Sold out: muted and struck through.
  */
-export function Price({ item, tag = false, large = false }: { item: MenuItem; tag?: boolean; large?: boolean }) {
+export function Price({
+  item,
+  tag = false,
+  large = false,
+}: {
+  item: Pick<MenuItem, "priceMinor" | "regularPriceMinor" | "currency" | "isAvailable">
+  tag?: boolean
+  large?: boolean
+}) {
   const [currency, amount] = splitMoney(itemPriceLabel(item))
   const percent = percentOff(item)
   return (
@@ -122,7 +130,7 @@ export function FavouriteButton({
   onToggle,
   className,
 }: {
-  item: MenuItem
+  item: Pick<MenuItem, "id" | "name">
   on: boolean
   onToggle: (id: string) => void
   className?: string

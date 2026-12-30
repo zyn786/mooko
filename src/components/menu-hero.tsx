@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useMemo, useSyncExternalStore } from "react"
 import { cn } from "cn"
+import { menuCountLine } from "@/features/menu/format"
 
 // part-of-day greeting + short line
 const PARTS = [
@@ -25,12 +26,6 @@ const subscribeMinute = (onChange: () => void) => {
 }
 const minuteSnapshot = () => Math.floor(Date.now() / 60_000)
 const serverSnapshot = () => null
-
-/** "42 dishes · 8 categories" (singulars handled). */
-function countLine(dishes: number, categories: number) {
-  const d = `${dishes} ${dishes === 1 ? "dish" : "dishes"}`
-  return categories > 1 ? `${d} · ${categories} categories` : d
-}
 
 /**
  * One lime card, all of it one link to the menu: a time-of-day greeting line, "Explore the menu"
@@ -63,7 +58,7 @@ export function MenuHero({
   const more = Math.max(0, dishCount - shown.length)
 
   return (
-    <section aria-label="Menu" className={cn("rise [--i:1]", className)}>
+    <section id="menu-hero" aria-label="Menu" className={cn("rise [--i:1]", className)}>
       <Link
         href={menuHref}
         className="group pressable relative block overflow-hidden rounded-2xl bg-brand-lime bg-linear-to-b from-[#D6FA66] to-brand-lime text-brand-black ring-1 ring-black/10 ring-inset hover:from-brand-lime hover:to-brand-lime-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -103,7 +98,7 @@ export function MenuHero({
             <span className="min-w-0">
               <span className="block font-heading text-lg leading-tight font-bold">Explore the menu</span>
               <span className="mt-0.5 block truncate text-[0.8125rem] leading-tight font-medium text-brand-black/65">
-                {countLine(dishCount, categoryCount)}
+                {menuCountLine(dishCount, categoryCount)}
               </span>
             </span>
           </span>

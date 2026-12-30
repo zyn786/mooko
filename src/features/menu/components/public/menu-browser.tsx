@@ -21,15 +21,15 @@ import {
 } from "lucide-react"
 import { cn } from "cn"
 import { Input } from "@/components/ui/input"
-import { useStoredString } from "@/lib/browser-store"
 import { cldUrl } from "@/lib/cloudinary-url"
 import { formatMoney } from "@/lib/money"
 import { dietaryOptions, matchesMenuFilter, searchWords } from "../../diet"
 import { FEATURED_BADGE_LABELS } from "../../featured"
 import { servingLabel } from "../../format"
-import { alsoLike, parseFavourites, priceCap } from "../../guest-picks"
+import { alsoLike, priceCap } from "../../guest-picks"
 import type { MenuCategory, MenuItem } from "../../queries"
 import { TAG_LABEL, type MenuTag } from "../../tags"
+import { useFavourites } from "../../use-favourites"
 import { useCategoryBarSync } from "../category-chip-bar"
 import { ChiliIcon } from "../tag-pills"
 import { HelpChoose } from "./help-choose"
@@ -72,9 +72,7 @@ export function MenuBrowser({
   const [underCap, setUnderCap] = useState(false)
   const [onlyFavourites, setOnlyFavourites] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
-  // Favourites stay in this browser: no account, nothing sent to Mooko.
-  const [favRaw, storeFavs] = useStoredString("local", `mooko:favourites:${restaurantSlug}`, "[]")
-  const favourites = useMemo(() => new Set(parseFavourites(favRaw)), [favRaw])
+  const [favourites, toggleFavourite] = useFavourites(restaurantSlug)
   const deferred = useDeferredValue(query)
   const searchRef = useRef<HTMLInputElement>(null)
   const topRef = useRef<HTMLDivElement>(null)
@@ -96,6 +94,22 @@ export function MenuBrowser({
     [categories],
   )
   const allItems = useMemo(() => sections.flatMap((c) => c.items), [sections])
+
+  // "?dish=<id>" (cards on the restaurant page) opens that dish. The address is cleaned right away,
+  // so a reload after closing the dish shows the plain menu.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const url = new URL(window.location.href)
+      const id = url.searchParams.get("dish")
+      if (!id) return
+      url.searchParams.delete("dish")
+      window.history.replaceState(window.history.state, "", url)
+      const dish = allItems.find((i) => i.id === id)
+      if (dish) setSelected(dish)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [allItems])
+
   const featured = useMemo(() => allItems.filter((i) => i.isFeatured), [allItems])
   // Search text per item: name, description, tags and category (folded once, not on every keystroke).
   const haystack = useMemo(
@@ -157,12 +171,6 @@ export function MenuBrowser({
     setUnderCap(false)
     setOnlyFavourites(false)
     toResults()
-  }
-
-  function toggleFavourite(id: string) {
-    const next = new Set(favourites)
-    if (!next.delete(id)) next.add(id)
-    storeFavs(JSON.stringify([...next]))
   }
 
   const orderBar = orderCounts !== undefined && orderCounts.size > 0

@@ -318,11 +318,14 @@ One primary action per view. On guest pages the primary is lime; in the dashboar
 | Component | Description |
 |---|---|
 | `ActionTile` / `ActionLinkTile` | 2-up quick-action tile: `min-h-[6rem] rounded-2xl border bg-white`; black icon circle top-left, arrow top-right, 16px semibold label + 1-line hint (only when informative). An odd last tile spans both columns. Button form opens sheets; link form opens new tab. |
-| `WifiButton` | Tile (hint = **network name**, public via `restaurant_wifi_ssid`) → bottom sheet: network + hidden password rows (17px mono on phones, Show/Hide), security type, lime **Copy password**, ghost **Done**. The password is fetched on open via `POST /api/wifi`, never in the HTML. |
+| `WifiButton` | Tile (hint = **network name**, public via `restaurant_wifi_ssid`) → bottom sheet: network + hidden password rows (17px mono on phones, Show/Hide), security type, lime **Copy password**. After copying, coming back to the page asks **Did it connect?** (Yes → See the menu; Not yet → opens the help). Rows below: **Connect another phone** (a Wi-Fi QR drawn on the guest's phone, `wifi-qr.ts`) and **Not connecting?**. Title and close button stay put, the rest scrolls. The password is fetched on open via `POST /api/wifi`, never in the HTML. |
 | `DirectionsSheet` | Tile → sheet: address (17px), Open in Google Maps, phone/email/website (16px labels), hours. |
 | `FeedbackSheet` → `FeedbackForm` | Tile → sheet with the private feedback form (same form as `/feedback/[slug]`). |
-| `OpenBadge`, `OpenStatusText`, `TodayHours`, `HoursList` | Open/closed status in the restaurant's time zone. `statusLine()` (`hours-core.ts`) gives "Open until 11 PM", "Closed · Opens tomorrow 9 AM"…; `OpenStatusText pill` renders it as a green/grey pill. Client-only (renders after hydration). |
-| `CompactTitleBar` | Sticky 44px mini header (17px name + Menu pill) that appears after scrolling past the hero. |
+| `OpenBadge`, `OpenStatusText`, `TodayHours`, `HoursList` | Open/closed status in the restaurant's time zone. `statusLine()` (`hours-core.ts`) gives "Open until 11 PM", "Closes in 12 min" (last 30 minutes, amber dot), "Closed · Opens tomorrow 9 AM"…; `OpenStatusText pill` renders it as a green/grey pill. Client-only (renders after hydration). |
+| `CompactTitleBar` | Sticky 44px mini header (17px name) that appears after scrolling past the hero. |
+| `MenuBar` | Below 1024px: the lime "Explore the menu" link, fixed at the bottom once its card has scrolled off the top. |
+| `FeaturedDishes` | Featured dishes and the guest's favourites (9.2). |
+| `LoyaltyTeaser` | V2 loyalty: the stamp card offer; a guest with a card sees their own stamps (one segment per stamp). |
 | `ShareButton` | Web Share API, black/lime circle on the cover. |
 | `SwipeNav` | Swipe left from profile → menu. |
 | `InfoAccordion` (in page) | Native `<details>` row: icon, title, summary line, chevron rotates. Works before hydration. |
@@ -492,6 +495,9 @@ decoration — the only place invented content is allowed, because it's clearly 
 - The rating reads and copies as one line ("5.0 (9)"); its accessible name is "Rated 5.0 out of 5 from 9 guest ratings".
 
 - Sections are owner-toggleable (`r.sections`): menu, wifi, feedback, reviews, contact, hours, socials, branches. Hidden section = not rendered, never an empty block.
+- **Featured menu:** the first featured dish in stock with a photo is a large card; the others are a swipe row (3 columns from 768px) with a **Featured / Favourites** switch. Every card opens that dish on the menu (`/b/<slug>/menu?dish=<id>`; the menu removes the query at once). Hearts use the same on-device favourites as the menu (`use-favourites.ts`).
+- **Stamps:** the page is cached for everyone, so it shows the offer first and loads the guest's own card after (`cardSnapshotAction`), again whenever the guest comes back to the page.
+- **Branches:** each one with an address has a directions button.
 - Swipe left → menu. Track events via `Tracker` + `data-track` attributes.
 - Skeleton mirrors layout (hero, CTA, 2 tiles).
 
