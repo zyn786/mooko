@@ -257,7 +257,7 @@ test.describe("stress content: Urdu, long names, 150 items with photos", () => {
 
       await page.goto(`/b/${E2E.bigRestaurantSlug}/menu`)
       // 150 items in the category lists (featured items also appear in the Featured strip).
-      await expect(page.locator('main section:not([aria-label="Featured"]) li button')).toHaveCount(150)
+      await expect(page.locator('main section[id^="menu-"] li h3 button')).toHaveCount(150)
       await expect(page.getByText("Extraordinarily long item name", { exact: false }).first()).toBeVisible()
       expect(await overflow(page), `menu @${width}`).toBeLessThanOrEqual(0)
       // Below-the-fold photos are lazy; the first rows load eagerly.
@@ -266,7 +266,7 @@ test.describe("stress content: Urdu, long names, 150 items with photos", () => {
     }
     // Urdu search works (Arabic script, no case folding issues).
     await page.getByRole("searchbox", { name: "Search the menu" }).fill("کشمیری")
-    await expect(page.getByRole("region", { name: "Search results" })).toContainText("30 results")
+    await expect(page.locator('main section[id^="menu-"] li:not([hidden])')).toHaveCount(30)
   })
 
   test.describe("owner of the big restaurant", () => {

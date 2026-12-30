@@ -56,7 +56,8 @@ async function TableMenu({ params }: Pick<PageProps<"/o/[code]">, "params">) {
         currency={table.currency}
         categories={menu.categories}
       />
-      <footer className="safe-pb border-t py-6 text-center text-xs text-muted-foreground">
+      {/* Room for the floating help button and, below lg, the "View order" bar. */}
+      <footer className="border-t pt-6 pb-[calc(10rem+env(safe-area-inset-bottom))] lg:pb-22 text-center text-xs text-muted-foreground">
         <Link href="/" className="inline-flex min-h-11 items-center gap-2 hover:text-foreground">
           Powered by <Logo className="text-sm" />
         </Link>

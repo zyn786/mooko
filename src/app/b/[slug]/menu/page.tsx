@@ -45,10 +45,11 @@ async function MenuContent({ params }: Pick<PageProps<"/b/[slug]/menu">, "params
   const menu = await getPublicMenu(r.id)
 
   return (
-    <article className="push-in mx-auto min-h-dvh max-w-xl bg-background lg:max-w-5xl sm:min-h-0 sm:overflow-clip sm:rounded-3xl sm:border">
+    <article className="push-in mx-auto min-h-dvh max-w-xl bg-background sm:min-h-0 md:max-w-5xl sm:overflow-clip sm:rounded-3xl sm:border">
       <Tracker restaurantId={r.id} view="menu_view" />
       <MenuBrowser categories={menu.categories} restaurantName={r.name} restaurantSlug={r.slug} />
-      <footer className="safe-pb border-t py-6 text-center text-xs text-muted-foreground">
+      {/* Room for the floating "Help me choose" button. */}
+      <footer className="border-t pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-center text-xs text-muted-foreground">
         <Link href="/" className="inline-flex min-h-11 items-center gap-2 hover:text-foreground">
           Powered by <Logo className="text-sm" />
         </Link>
@@ -59,33 +60,34 @@ async function MenuContent({ params }: Pick<PageProps<"/b/[slug]/menu">, "params
 
 function MenuSkeleton() {
   return (
-    <div className="mx-auto max-w-xl sm:rounded-3xl sm:border lg:max-w-5xl" aria-busy="true" aria-label="Loading menu">
-      <div className="flex h-[3.25rem] items-center gap-2 border-b px-4">
+    <div className="mx-auto max-w-xl sm:rounded-3xl sm:border md:max-w-5xl" aria-busy="true" aria-label="Loading menu">
+      <div className="flex items-center gap-3 px-5 pt-3 pb-1">
         <Skeleton className="size-11 rounded-full" />
-        <Skeleton className="size-8 rounded-full" />
-        <Skeleton className="h-5 w-32" />
-        <Skeleton className="ml-auto size-11 rounded-full" />
+        <div className="space-y-1.5">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-4 w-24" />
+        </div>
       </div>
-      <div className="space-y-4 px-4 py-4">
-        <Skeleton className="h-5 w-28" />
-        <div className="flex gap-2">
-          <Skeleton className="h-11 w-14 rounded-full" />
-          <Skeleton className="h-11 w-24 rounded-full" />
-          <Skeleton className="h-11 w-24 rounded-full" />
+      <div className="space-y-2.5 border-b px-5 pt-2 pb-2.5">
+        <Skeleton className="h-11 w-full rounded-full" />
+        <div className="flex gap-2 overflow-hidden">
+          <Skeleton className="h-10 w-28 shrink-0 rounded-full" />
+          <Skeleton className="h-10 w-24 shrink-0 rounded-full" />
+          <Skeleton className="h-10 w-24 shrink-0 rounded-full" />
         </div>
-        <Skeleton className="h-6 w-32" />
-        <div className="divide-y rounded-2xl border bg-white">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="flex gap-3 px-4 py-3">
-              <div className="flex-1 space-y-2 pt-1">
-                <Skeleton className="h-5 w-2/3" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-5 w-1/3" />
-              </div>
-              <Skeleton className="size-[88px] rounded-xl" />
+      </div>
+      <div className="space-y-3 px-5 py-5">
+        <Skeleton className="h-7 w-32" />
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="flex gap-3.5 rounded-2xl border bg-white p-3.5">
+            <div className="flex-1 space-y-2 pt-1">
+              <Skeleton className="h-5 w-2/3" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-5 w-1/3" />
             </div>
-          ))}
-        </div>
+            <Skeleton className="size-28 rounded-xl" />
+          </div>
+        ))}
       </div>
     </div>
   )

@@ -42,6 +42,8 @@ export type CategoryBarSyncOptions = {
 export type CategoryBarSync = {
   /** Scroll to a category and make it active. Waits (≈1s) for the section to exist. */
   jumpTo: (id: string) => void;
+  /** Re-reads the current category: a filter hides and shows sections without a scroll event. */
+  refresh: () => void;
   destroy: () => void;
 };
 
@@ -87,7 +89,8 @@ export function createCategoryBarSync(opts: CategoryBarSyncOptions): CategoryBar
 
   // ── 1. which category is "current"? ────────────────────────────────────────
   const detectActive = (): string | null => {
-    const list = chips();
+    // Chips hidden by a filter have hidden sections (no position), so they are never "current".
+    const list = chips().filter((c) => !c.hidden);
     if (!list.length) return null;
     const lastId = list[list.length - 1].dataset.chip!;
     const doc = document.documentElement;
@@ -113,6 +116,11 @@ export function createCategoryBarSync(opts: CategoryBarSyncOptions): CategoryBar
     }
     const chip = chipFor(id);
     if (!chip) return;
+    // First category: rest at the very start, so whatever sits before the chips stays in view.
+    if (chip === chips().find((c) => !c.hidden)) {
+      scroller.scrollTo({ left: 0, behavior: instant ? 'auto' : behavior() });
+      return;
+    }
     const sr = scroller.getBoundingClientRect();
     const cr = chip.getBoundingClientRect();
     // Free zone = the scroller minus the pinned pill. Direction-agnostic (works in RTL).
@@ -229,6 +237,9 @@ export function createCategoryBarSync(opts: CategoryBarSyncOptions): CategoryBar
 
   return {
     jumpTo: (id) => jumpTo(id),
+    refresh: () => {
+      if (!locked) onWindowScroll();
+    },
     destroy() {
       destroyed = true;
       window.removeEventListener('scroll', onWindowScroll);

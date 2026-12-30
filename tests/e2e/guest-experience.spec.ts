@@ -57,28 +57,33 @@ test.describe("restaurant page", () => {
 })
 
 test.describe("menu", () => {
-  test("search, results, no results, item details and empty category", async ({ page }) => {
+  test("search, results, no results, favourites and item details", async ({ page }) => {
     await page.goto(`/b/${E2E.restaurantSlug}/menu`)
     await expect(page.getByRole("region", { name: "Featured" })).toContainText("Fixture Espresso")
-    await expect(page.getByRole("region", { name: "E2E Empty" })).toContainText("Nothing in this category yet")
+    // A category without dishes shows neither a section nor a chip.
+    await expect(page.getByRole("region", { name: "E2E Empty" })).toHaveCount(0)
 
     const search = page.getByRole("searchbox", { name: "Search the menu" })
     await search.fill("kashmiri")
-    const results = page.getByRole("region", { name: "Search results" })
-    await expect(results).toContainText("1 result")
-    await expect(results).toContainText("Fixture Kashmiri Chai")
+    const dishes = page.locator('main section[id^="menu-"] li:not([hidden])')
+    await expect(dishes).toHaveCount(1)
+    await expect(dishes).toContainText("Fixture Kashmiri Chai")
+    await expect(page.getByRole("region", { name: "Featured" })).toHaveCount(0)
 
     await search.fill("zzzz-not-on-menu")
-    await expect(results).toContainText("No matches")
+    await expect(page.getByText("No dishes match")).toBeVisible()
 
     await page.getByRole("button", { name: "Clear search" }).click()
     await expect(search).toHaveValue("")
 
-    // Category tabs filter the list.
-    await page.getByRole("button", { name: "E2E Empty", exact: true }).click()
-    await expect(page.getByRole("region", { name: "Featured" })).toHaveCount(0)
-    await expect(page.getByRole("region", { name: "E2E Empty" })).toBeVisible()
-    await page.getByRole("button", { name: "All", exact: true }).click()
+    // Favourites: saved on this device, and the chip filters the menu.
+    await page.getByRole("button", { name: "Favourites", exact: true }).click()
+    await expect(page.getByText("No favourites yet")).toBeVisible()
+    await page.getByRole("button", { name: "Show full menu" }).click()
+    await page.getByRole("button", { name: "Favourite: Fixture Kashmiri Chai" }).click()
+    await page.getByRole("button", { name: "Favourites", exact: true }).click()
+    await expect(dishes).toHaveCount(1)
+    await page.getByRole("button", { name: "Clear all" }).click()
     const sheet = page.getByRole("dialog")
     await openUntilVisible(page.getByRole("button", { name: /Fixture Kashmiri Chai/ }).first(), sheet)
     await expect(sheet.getByRole("heading", { name: "Fixture Kashmiri Chai" })).toBeVisible()

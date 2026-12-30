@@ -13,7 +13,7 @@ import type { MenuCategory, MenuItem } from "@/features/menu/queries"
 import { addToCart, MAX_QTY, NOTE_MAX, setQty, unitPrice, type CartLine } from "@/lib/engines/order/core"
 import { formatMoney } from "@/lib/money"
 import { placeOrderAction } from "../actions"
-import { useStoredString } from "./browser-store"
+import { useStoredString } from "@/lib/browser-store"
 
 function parseCart(raw: string): CartLine[] {
   try {
@@ -109,7 +109,7 @@ export function TableOrder({
 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className={cn("min-w-0", count > 0 && "max-lg:pb-24")}>
+      <div className="min-w-0">
         <MenuBrowser
           categories={categories}
           restaurantName={restaurantName}
@@ -117,7 +117,7 @@ export function TableOrder({
           orderCounts={orderCounts}
           // Under the menu's own bar, so the table page opens like /b's menu (UX audit Step 14).
           notice={
-            <p className="mx-4 mt-3 flex min-h-11 items-center justify-center rounded-xl bg-brand-lime px-4 text-center text-sm font-semibold text-brand-black sm:mx-6">
+            <p className="mx-5 mt-3 flex min-h-11 items-center justify-center rounded-xl bg-brand-lime px-4 text-center text-sm font-semibold text-brand-black sm:mx-6">
               Ordering for {tableLabel} · pay at the counter
             </p>
           }

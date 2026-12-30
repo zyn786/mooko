@@ -9,6 +9,7 @@ import { createCategoryBarSync, type CategoryBarSync, type CategoryBarSyncOption
  *   const bar = useCategoryBarSync(categories[0]?.id, categories.length > 0, { sectionId });
  *   <div ref={bar.stickyRef} className="sticky ...">  // the whole sticky block (search + chips)
  *   ...
+ *   bar.refresh(); // after a filter hid or showed sections
  *   bar.jumpTo(id); // waits up to ~1s for the section to render
  *
  * `enabled`: the bar isn't rendered while the menu has no categories, so the controller attaches
@@ -43,5 +44,6 @@ export function useCategoryBarSync(
   }, [enabled]);
 
   const jumpTo = useCallback((id: string) => syncRef.current?.jumpTo(id), []);
-  return { scrollerRef, stickyRef, activeId, jumpTo };
+  const refresh = useCallback(() => syncRef.current?.refresh(), []);
+  return { scrollerRef, stickyRef, activeId, jumpTo, refresh };
 }

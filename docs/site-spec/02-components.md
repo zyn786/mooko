@@ -1523,6 +1523,8 @@ single route are described in that route's page file. Local build, branch `v2-mi
 
 ### features/orders/components/browser-store.ts
 
+> Moved to `src/lib/browser-store.ts` on 2026-12-30 (guest menu favourites use it too).
+
 | | |
 |---|---|
 | What it is | A string kept in this tab's sessionStorage or this browser's localStorage, read with useSyncExternalStore: the server and the first client render see `fallback`, then the stored value. Writes notify every hook using the same key (and other tabs, for localStorage). *(code comment)* |

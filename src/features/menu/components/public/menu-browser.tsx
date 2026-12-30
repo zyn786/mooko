@@ -1,15 +1,18 @@
 "use client"
 
-import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import {
   ArrowLeftIcon,
-  CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   FlameIcon,
+  HeartIcon,
+  LeafIcon,
   PlusIcon,
   SearchIcon,
+  SearchXIcon,
+  SlidersHorizontalIcon,
   TimerIcon,
   UsersIcon,
   UtensilsIcon,
@@ -18,34 +21,31 @@ import {
 } from "lucide-react"
 import { cn } from "cn"
 import { Input } from "@/components/ui/input"
+import { useStoredString } from "@/lib/browser-store"
 import { cldUrl } from "@/lib/cloudinary-url"
 import { formatMoney } from "@/lib/money"
-import { itemPriceLabel, servingLabel } from "../../format"
+import { dietaryOptions, matchesMenuFilter, searchWords } from "../../diet"
+import { FEATURED_BADGE_LABELS } from "../../featured"
+import { servingLabel } from "../../format"
+import { alsoLike, parseFavourites, priceCap } from "../../guest-picks"
 import type { MenuCategory, MenuItem } from "../../queries"
-import { dietaryOptions, matchesMenuFilter } from "../../diet"
 import { TAG_LABEL, type MenuTag } from "../../tags"
 import { useCategoryBarSync } from "../category-chip-bar"
-import { TagPills } from "../tag-pills"
+import { ChiliIcon } from "../tag-pills"
+import { HelpChoose } from "./help-choose"
+import { FavouriteButton, ItemBadges, percentOff, Price, SoldOut } from "./item-parts"
 import { ItemSheet } from "./item-sheet"
 
 /** Accent- and case-insensitive matching ("cafe" finds "Café"). */
-const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+const fold = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
 
 /** Each category section has `id="menu-<category id>"` (chip anchors). */
 const SECTION_PREFIX = "menu-"
 const sectionId = (id: string) => `${SECTION_PREFIX}${id}`
-const countLabel = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+const countLabel = (n: number) => `${n} ${n === 1 ? "item" : "items"}`
 
-function reducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
-}
-const smooth = (): ScrollBehavior => (reducedMotion() ? "auto" : "smooth")
-
-/** Whole percent off (integer math: 1 - 1156/1445 is 0.1999… in floating point). 0 = no discount. */
-function percentOff(item: Pick<MenuItem, "priceMinor" | "regularPriceMinor">) {
-  const regular = item.regularPriceMinor
-  if (!regular || regular <= item.priceMinor) return 0
-  return Math.round(((regular - item.priceMinor) * 100) / regular)
+function smooth(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
 }
 
 export function MenuBrowser({
@@ -63,13 +63,21 @@ export function MenuBrowser({
   itemAction?: (item: MenuItem, close: () => void) => ReactNode
   /** V2 table orders: how many of each item are in the order. Cards then show "+" or the count. */
   orderCounts?: ReadonlyMap<string, number>
-  /** V2 table orders: a line under the bar ("Ordering for Table 4"), so the page opens like /b's menu. */
+  /** V2 table orders: a line under the header ("Ordering for Table 4"), so the page opens like /b's menu. */
   notice?: ReactNode
 }) {
   const [query, setQuery] = useState("")
   const [selected, setSelected] = useState<MenuItem | null>(null)
+  const [diet, setDiet] = useState<MenuTag[]>([])
+  const [underCap, setUnderCap] = useState(false)
+  const [onlyFavourites, setOnlyFavourites] = useState(false)
+  const [showFilters, setShowFilters] = useState(false)
+  // Favourites stay in this browser: no account, nothing sent to Mooko.
+  const [favRaw, storeFavs] = useStoredString("local", `mooko:favourites:${restaurantSlug}`, "[]")
+  const favourites = useMemo(() => new Set(parseFavourites(favRaw)), [favRaw])
   const deferred = useDeferredValue(query)
   const searchRef = useRef<HTMLInputElement>(null)
+  const topRef = useRef<HTMLDivElement>(null)
 
   // A guest can type before the page is interactive (slow phones, Safari). React keeps the
   // server value ("") and would ignore that text, so adopt it once hydrated.
@@ -87,268 +95,315 @@ export function MenuBrowser({
       })),
     [categories],
   )
-  const allItems = useMemo(() => sections.flatMap((c) => c.items.map((item) => ({ item, category: c.name }))), [sections])
-  const featured = useMemo(() => allItems.filter((x) => x.item.isFeatured).map((x) => x.item), [allItems])
-  const categoryOf = useMemo(() => new Map(allItems.map((x) => [x.item.id, x.category])), [allItems])
-  // Search text per item: name, description and tag labels (folded once, not on every keystroke).
+  const allItems = useMemo(() => sections.flatMap((c) => c.items), [sections])
+  const featured = useMemo(() => allItems.filter((i) => i.isFeatured), [allItems])
+  // Search text per item: name, description, tags and category (folded once, not on every keystroke).
   const haystack = useMemo(
     () =>
       new Map(
-        allItems.map(({ item }) => [
-          item.id,
-          fold(`${item.name} ${item.description ?? ""} ${item.tags.map((t) => TAG_LABEL[t]).join(" ")}`),
-        ]),
+        sections.flatMap((c) =>
+          c.items.map((i) => [
+            i.id,
+            fold(`${i.name} ${i.description ?? ""} ${i.tags.map((t) => TAG_LABEL[t]).join(" ")} ${c.name}`),
+          ]),
+        ),
       ),
-    [allItems],
+    [sections],
   )
-  // One offer banner when every item has the same discount; otherwise a tag per discounted item.
+  // One offer banner when every item has the same discount; otherwise a badge per discounted item.
   const offer = useMemo(() => {
-    const first = allItems[0] ? percentOff(allItems[0].item) : 0
-    return first > 0 && allItems.every(({ item }) => percentOff(item) === first) ? first : null
+    const first = allItems[0] ? percentOff(allItems[0]) : 0
+    return first > 0 && allItems.every((i) => percentOff(i) === first) ? first : null
   }, [allItems])
 
-  // Dietary chips: only for tags some item on this menu carries (no chip that would find nothing).
-  const dietOptions = useMemo(() => dietaryOptions(allItems.map(({ item }) => item)), [allItems])
-  const [diet, setDiet] = useState<MenuTag | null>(null)
+  // Only filters that would find something on this menu.
+  const dietOptions = useMemo(() => dietaryOptions(allItems), [allItems])
+  const cap = useMemo(() => priceCap(allItems.map((i) => i.priceMinor)), [allItems])
+  const drawerCount = diet.length + (underCap ? 1 : 0)
 
-  const q = fold(deferred.trim())
-  // Search and the dietary chip narrow the same list; either one hides the category chips.
-  const searching = q !== "" || diet !== null
-  const matches = useMemo(
-    () => (item: MenuItem) => matchesMenuFilter(item, haystack.get(item.id)!, q, diet),
-    [q, diet, haystack],
-  )
-  const counts = useMemo(() => {
-    if (!searching) return null
-    const perSection = new Map<string, number>()
-    let total = 0
-    for (const c of sections) {
-      const n = c.items.filter(matches).length
-      perSection.set(c.id, n)
-      total += n
-    }
-    return { perSection, total }
-  }, [searching, sections, matches])
+  const words = useMemo(() => searchWords(fold(deferred)), [deferred])
+  const filtering = words.length > 0 || drawerCount > 0 || onlyFavourites
+  const visible = useMemo(() => {
+    if (!filtering) return null
+    return new Set(
+      allItems
+        .filter(
+          (i) =>
+            matchesMenuFilter(i, haystack.get(i.id)!, words, diet) &&
+            (!underCap || cap === null || i.priceMinor < cap) &&
+            (!onlyFavourites || favourites.has(i.id)),
+        )
+        .map((i) => i.id),
+    )
+  }, [filtering, allItems, haystack, words, diet, underCap, cap, onlyFavourites, favourites])
 
   const hasItems = allItems.length > 0
-  const hasChips = sections.length > 1
+  const shown = sections.map((c) => ({ ...c, count: visible ? c.items.filter((i) => visible.has(i.id)).length : c.items.length }))
   // Chips follow the page: tapping one scrolls to its section, scrolling moves the highlight.
-  const { scrollerRef, stickyRef, activeId } = useCategoryBarSync(sections[0]?.id, hasChips, { sectionId })
+  const { scrollerRef, stickyRef, activeId, refresh } = useCategoryBarSync(sections[0]?.id, hasItems, { sectionId })
+  useEffect(refresh, [visible, refresh])
+  const inView = shown.filter((c) => c.count > 0)
+  const currentId = inView.some((c) => c.id === activeId) ? activeId : inView[0]?.id
 
-  function clearSearch() {
-    setQuery("")
-    setDiet(null)
-    searchRef.current?.focus()
+  /** A changed filter shows its results from the start (only ever scrolls up). */
+  function toResults() {
+    const top = topRef.current ? window.scrollY + topRef.current.getBoundingClientRect().top : 0
+    if (window.scrollY > top) window.scrollTo({ top, behavior: "instant" })
   }
+
+  function reset() {
+    setQuery("")
+    setDiet([])
+    setUnderCap(false)
+    setOnlyFavourites(false)
+    toResults()
+  }
+
+  function toggleFavourite(id: string) {
+    const next = new Set(favourites)
+    if (!next.delete(id)) next.add(id)
+    storeFavs(JSON.stringify([...next]))
+  }
+
+  const orderBar = orderCounts !== undefined && orderCounts.size > 0
 
   return (
     <>
-      {/* Bar (owner design 2026-12-06): back · restaurant name + "Menu · N items" · search button.
-          Solid (base design: no blur). Its hairline and the search button fade in on scroll via a
-          scroll-driven animation (globals.css .menu-bar), so no scroll listener. */}
-      <header className="menu-bar safe-px safe-pt sticky top-0 z-30 border-b bg-background sm:px-6">
-        <div className="grid h-14 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3">
+      {/* Scrolls away with the page; the toolbar below stays. */}
+      <header className="safe-px safe-pt sm:px-6">
+        <div className="flex items-center gap-3 pt-3 pb-1">
           <Link
             href={`/b/${restaurantSlug}`}
-            className="pressable grid size-11 place-items-center rounded-full border bg-white transition-colors hover:bg-muted"
+            className="pressable grid size-11 shrink-0 place-items-center rounded-full border bg-white hover:bg-muted"
             aria-label={`Back to ${restaurantName}`}
           >
             <ArrowLeftIcon className="size-5" aria-hidden />
           </Link>
-          <h1 className="flex min-w-0 flex-col items-center text-center">
-            <span className="max-w-full truncate font-heading text-[1.0625rem] leading-5 font-semibold tracking-[-0.01em]">
-              {restaurantName}
-            </span>
+          <h1 className="min-w-0 flex-1">
+            <span className="block truncate font-heading text-[1.375rem] leading-7 font-bold tracking-tight">{restaurantName}</span>
             <span className="sr-only"> · </span>
-            <span className="text-xs leading-4 font-normal text-muted-foreground tabular-nums">
-              Menu{hasItems ? ` · ${countLabel(allItems.length, "item", "items")}` : ""}
+            <span className="block text-[13px] leading-[1.1875rem] font-normal text-muted-foreground tabular-nums">
+              Menu{hasItems ? ` · ${countLabel(allItems.length)}` : ""}
             </span>
           </h1>
-          {hasItems ? (
-            <button
-              type="button"
-              aria-label="Search the menu"
-              onClick={() => {
-                window.scrollTo({ top: 0, behavior: smooth() })
-                searchRef.current?.focus({ preventScroll: true })
-              }}
-              className="menu-bar-search pressable grid size-11 place-items-center rounded-full hover:bg-muted"
-            >
-              <SearchIcon className="size-5" aria-hidden />
-            </button>
-          ) : (
-            <span aria-hidden />
-          )}
         </div>
       </header>
       {notice}
-
-      {hasItems ? (
-        // Not sticky: scrolls away with the page; the bar's search button brings it back. Works
-        // before hydration (text typed early is adopted, see the effect above).
-        <form
-          role="search"
-          className="safe-px pt-1 pb-3 sm:px-6"
-          onSubmit={(e) => {
-            e.preventDefault()
-            searchRef.current?.blur()
-          }}
-        >
-          <div className="relative">
-            <SearchIcon
-              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              ref={searchRef}
-              type="search"
-              inputMode="search"
-              enterKeyHint="search"
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={query}
-              onChange={(e) => {
-                // Starting a search from far down the menu: show the results from the top.
-                if (!query && e.target.value) window.scrollTo({ top: 0, behavior: "instant" })
-                setQuery(e.target.value)
-              }}
-              onKeyDown={(e) => {
-                if (e.key !== "Escape") return
-                if (query) setQuery("")
-                else e.currentTarget.blur()
-              }}
-              placeholder="Search dishes and drinks"
-              aria-label="Search the menu"
-              className="h-11 scroll-mt-[calc(4.5rem+env(safe-area-inset-top))] rounded-full bg-white pr-12 pl-11 text-base [&::-webkit-search-cancel-button]:hidden"
-            />
-            {query ? (
-              <button
-                type="button"
-                onClick={clearSearch}
-                className="pressable absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-                aria-label="Clear search"
-              >
-                <XIcon className="size-5" aria-hidden />
-              </button>
-            ) : null}
-          </div>
-          {dietOptions.length ? (
-            <div role="group" aria-label="Show only" className="flex flex-wrap gap-2 pt-3">
-              {dietOptions.map((t) => {
-                const on = diet === t
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => {
-                      if (!on) window.scrollTo({ top: 0, behavior: "instant" })
-                      setDiet(on ? null : t)
-                    }}
-                    className={cn(CHIP, on ? "border-brand-black bg-brand-black text-white" : "bg-white hover:bg-muted")}
-                  >
-                    {on ? <CheckIcon className="-ml-0.5 mr-1 size-4" aria-hidden /> : null}
-                    {TAG_LABEL[t]}
-                  </button>
-                )
-              })}
-            </div>
-          ) : null}
-          <p role="status" aria-live="polite" hidden={!searching} className="px-1 pt-2 text-sm text-muted-foreground">
-            {counts && counts.total > 0
-              ? [
-                  `${counts.total} ${diet ? `${TAG_LABEL[diet].toLowerCase()} ` : ""}${counts.total === 1 ? "dish" : "dishes"}`,
-                  q ? ` match “${deferred.trim()}”` : "",
-                ].join("")
-              : ""}
-          </p>
-        </form>
-      ) : null}
-
-      {hasItems && offer !== null ? (
-        <div hidden={searching} className="safe-px pb-3 sm:px-6">
-          <p className="flex items-center gap-2.5 rounded-xl bg-brand-lime/25 px-3 py-2 text-sm text-brand-black">
-            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-black text-xs font-bold text-brand-lime">
-              %
-            </span>
-            <span>
-              <b>{offer}% off every item</b> · already applied
-            </span>
-          </p>
-        </div>
-      ) : null}
+      <div ref={topRef} />
 
       {!hasItems ? (
         <EmptyMenu />
       ) : (
-        <div className="safe-px flex flex-col gap-4 pb-10 sm:px-6">
-          {hasChips ? (
-            <ChipRail
-              stickyRef={stickyRef}
-              scrollerRef={scrollerRef}
-              hidden={searching}
-              sections={sections}
-              activeId={activeId}
-            />
-          ) : null}
-          {featured.length ? (
-            <FeaturedCarousel items={featured} categoryOf={categoryOf} tag={offer === null} hidden={searching} onSelect={setSelected} />
-          ) : null}
+        <>
+          {/* Search, filters and categories stay in reach. ::before covers the notch area above it. */}
+          <div
+            ref={stickyRef}
+            className="sticky top-[env(safe-area-inset-top)] z-30 border-b bg-background before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top)] before:bg-background"
+          >
+            <form
+              role="search"
+              className="safe-px flex items-center gap-2 py-2 sm:px-6"
+              onSubmit={(e) => {
+                e.preventDefault()
+                searchRef.current?.blur()
+              }}
+            >
+              <div className="relative min-w-0 flex-1">
+                <SearchIcon
+                  className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden
+                />
+                <Input
+                  ref={searchRef}
+                  type="search"
+                  inputMode="search"
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={query}
+                  onChange={(e) => {
+                    if (!query && e.target.value) toResults()
+                    setQuery(e.target.value)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Escape") return
+                    if (query) setQuery("")
+                    else e.currentTarget.blur()
+                  }}
+                  placeholder="Search the menu"
+                  aria-label="Search the menu"
+                  className="h-11 rounded-full bg-white pr-12 pl-11 text-base [&::-webkit-search-cancel-button]:hidden"
+                />
+                {query ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery("")
+                      searchRef.current?.focus()
+                    }}
+                    className="pressable absolute top-0 right-0 grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground"
+                    aria-label="Clear search"
+                  >
+                    <XIcon className="size-4" aria-hidden />
+                  </button>
+                ) : null}
+              </div>
+              {dietOptions.length || cap !== null ? (
+                <button
+                  type="button"
+                  aria-label={drawerCount ? `Filters, ${drawerCount} active` : "Filters"}
+                  aria-expanded={showFilters}
+                  aria-controls="menu-filters"
+                  onClick={() => setShowFilters((v) => !v)}
+                  className="pressable relative grid size-11 shrink-0 place-items-center rounded-full border bg-white hover:bg-muted"
+                >
+                  <SlidersHorizontalIcon className="size-5" aria-hidden />
+                  {drawerCount ? (
+                    <span
+                      aria-hidden
+                      className="absolute -top-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-brand-lime text-xs font-semibold text-brand-black ring-2 ring-background"
+                    >
+                      {drawerCount}
+                    </span>
+                  ) : null}
+                </button>
+              ) : null}
+            </form>
 
-          {sections.map((category, ci) => {
-            const found = counts?.perSection.get(category.id)
-            return (
+            <div
+              id="menu-filters"
+              role="group"
+              aria-label="Filters"
+              hidden={!showFilters}
+              className="safe-px flex no-scrollbar gap-2 overflow-x-auto overscroll-x-contain pb-2 sm:px-6"
+            >
+              {dietOptions.map((t) => (
+                <FilterChip
+                  key={t}
+                  on={diet.includes(t)}
+                  onClick={() => {
+                    setDiet((d) => (d.includes(t) ? d.filter((x) => x !== t) : [...d, t]))
+                    toResults()
+                  }}
+                >
+                  {t === "spicy" ? <ChiliIcon className="size-4" /> : <LeafIcon className="size-4" aria-hidden />}
+                  {TAG_LABEL[t]}
+                </FilterChip>
+              ))}
+              {cap !== null ? (
+                <FilterChip
+                  on={underCap}
+                  onClick={() => {
+                    setUnderCap((v) => !v)
+                    toResults()
+                  }}
+                >
+                  Under {formatMoney(cap, allItems[0]!.currency)}
+                </FilterChip>
+              ) : null}
+            </div>
+
+            <CategoryRail scrollerRef={scrollerRef} sections={shown} currentId={currentId}>
+              <FilterChip
+                on={onlyFavourites}
+                onClick={() => {
+                  setOnlyFavourites((v) => !v)
+                  toResults()
+                }}
+              >
+                <HeartIcon className={cn("size-4", onlyFavourites && "fill-current")} aria-hidden />
+                Favourites
+              </FilterChip>
+            </CategoryRail>
+          </div>
+
+          <div className="@container safe-px flex flex-col gap-8 pt-5 pb-10 sm:px-6">
+            <div className={cn("-mb-5 flex min-h-11 items-center justify-between gap-3", !visible?.size && "sr-only")}>
+              <p role="status" className="text-[15px] font-semibold tabular-nums">
+                {visible?.size ? countLabel(visible.size) : ""}
+              </p>
+              {visible?.size ? (
+                <button type="button" onClick={reset} className="h-11 text-sm font-medium underline underline-offset-4">
+                  Clear all
+                </button>
+              ) : null}
+            </div>
+
+            {offer !== null && !filtering ? (
+              <p className="-mb-3 flex items-center gap-2.5 rounded-xl bg-brand-lime/25 px-3 py-2 text-sm text-brand-black">
+                <span
+                  aria-hidden
+                  className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-black text-xs font-bold text-brand-lime"
+                >
+                  %
+                </span>
+                <span>
+                  <b>{offer}% off every item</b> · already applied
+                </span>
+              </p>
+            ) : null}
+
+            {featured.length ? <Featured items={featured} hidden={filtering} onSelect={setSelected} /> : null}
+
+            {shown.map((category, ci) => (
               <section
                 key={category.id}
                 id={sectionId(category.id)}
                 aria-label={category.name}
-                hidden={found === 0}
-                className="flex scroll-mt-[calc(7rem+1px+env(safe-area-inset-top))] flex-col gap-3 pt-2 max-sm:scroll-mt-[calc(6.5rem+1px+env(safe-area-inset-top))]"
+                hidden={category.count === 0}
+                className="scroll-mt-[var(--category-offset,8rem)]"
               >
-                <div>
-                  <SectionHead
-                    title={category.name}
-                    count={found !== undefined ? `${found} found` : countLabel(category.items.length, "item", "items")}
-                  />
+                <div className="mb-3">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h2 className="min-w-0 font-heading text-[1.375rem] leading-7 font-bold tracking-tight break-words">
+                      {category.name}
+                    </h2>
+                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{countLabel(category.count)}</span>
+                  </div>
                   {category.description ? <p className="mt-0.5 text-sm text-muted-foreground">{category.description}</p> : null}
                 </div>
-                <ul className={GRID}>
+                <ul className="grid gap-3 @min-[44rem]:grid-cols-2">
                   {category.items.map((item, ii) => (
                     <MenuCard
                       key={item.id}
                       item={item}
                       eager={ci === 0 && ii < 2}
-                      tag={offer === null}
-                      hidden={searching && !matches(item)}
+                      discount={offer === null}
+                      hidden={visible !== null && !visible.has(item.id)}
+                      favourite={favourites.has(item.id)}
+                      onToggleFavourite={toggleFavourite}
                       onSelect={setSelected}
                       inOrder={orderCounts ? (orderCounts.get(item.id) ?? 0) : undefined}
                     />
                   ))}
                 </ul>
               </section>
-            )
-          })}
+            ))}
 
-          {counts && counts.total === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-16 text-center">
-              <p className="font-heading text-lg font-semibold">No dishes match</p>
-              <p className="max-w-64 text-sm text-muted-foreground">Check the spelling or try a shorter word.</p>
-              <button
-                type="button"
-                onClick={clearSearch}
-                className="pressable inline-flex h-11 items-center rounded-full border bg-white px-5 text-sm font-semibold hover:bg-muted"
-              >
-                {diet ? "Clear search and filter" : "Clear search"}
-              </button>
-            </div>
-          ) : null}
+            {visible?.size === 0 ? (
+              <NoResults noFavourites={onlyFavourites && !allItems.some((i) => favourites.has(i.id))} onReset={reset} />
+            ) : null}
 
-          <p className="mt-4 text-center text-xs text-muted-foreground">
-            Prices in {allItems[0]?.item.currency ?? "PKR"}. Ask staff about allergens.
-          </p>
-        </div>
+            <p className="text-center text-xs text-muted-foreground">
+              Prices in {allItems[0]!.currency}. Ask staff about allergens.
+            </p>
+          </div>
+
+          <div
+            className={cn(
+              "safe-px pointer-events-none fixed inset-x-0 z-30 mx-auto sm:px-6",
+              orderCounts ? "max-w-xl lg:max-w-6xl" : "max-w-xl md:max-w-5xl",
+              // Table orders: above the "View order" bar.
+              orderBar
+                ? "bottom-[calc(5.75rem+env(safe-area-inset-bottom))] lg:bottom-[calc(1rem+env(safe-area-inset-bottom))]"
+                : "bottom-[calc(1rem+env(safe-area-inset-bottom))]",
+            )}
+          >
+            <HelpChoose categories={sections} onSelect={setSelected} className="pointer-events-auto" />
+          </div>
+        </>
       )}
 
       <ItemSheet
@@ -356,45 +411,49 @@ export function MenuBrowser({
         onOpenChange={(open) => !open && setSelected(null)}
         showDiscountTag={offer === null}
         action={itemAction}
+        favourite={selected !== null && favourites.has(selected.id)}
+        onToggleFavourite={toggleFavourite}
+        more={selected ? alsoLike(allItems, selected) : []}
+        onSelect={setSelected}
       />
     </>
   )
 }
 
+/** 40px tall with a 44px touch area. */
 const CHIP =
-  "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors relative hit-target max-sm:min-h-8 max-sm:px-3.5 max-sm:text-[13px]"
+  "pressable relative hit-target inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium whitespace-nowrap"
+
+function FilterChip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(CHIP, on ? "border-brand-lime bg-brand-lime text-brand-black" : "bg-white hover:bg-muted")}
+    >
+      {children}
+    </button>
+  )
+}
 
 /**
- * Sticky, horizontally scrolling category chips (32px on phones, 44px tap area). Phones swipe; from
+ * Horizontally scrolling chips: `children` (Favourites), then the categories. Phones swipe; from
  * 640px arrow buttons sit at an edge while there are more chips that way, over a fade. The bar
  * controller (category-bar-sync) sets data-scrolled / data-end on the nav; the arrows hide via
- * peer-data. A hairline shows only while the bar is stuck (a shadow, so the height never changes).
+ * peer-data.
  */
-function ChipRail({
-  stickyRef,
+function CategoryRail({
   scrollerRef,
-  hidden,
   sections,
-  activeId,
+  currentId,
+  children,
 }: {
-  stickyRef: React.RefObject<HTMLDivElement | null>
   scrollerRef: React.RefObject<HTMLElement | null>
-  hidden: boolean
-  sections: { id: string; name: string }[]
-  activeId?: string
+  sections: { id: string; name: string; count: number }[]
+  currentId?: string
+  children: ReactNode
 }) {
-  useEffect(() => {
-    const sticky = stickyRef.current
-    if (!sticky) return
-    const update = () => {
-      const top = parseFloat(getComputedStyle(sticky).top) || 0
-      sticky.dataset.stuck = String(sticky.getBoundingClientRect().top <= top + 0.5 && window.scrollY > 0)
-    }
-    update()
-    window.addEventListener("scroll", update, { passive: true })
-    return () => window.removeEventListener("scroll", update)
-  }, [stickyRef])
-
   function page(dir: 1 | -1) {
     const rail = scrollerRef.current
     if (!rail) return
@@ -403,38 +462,34 @@ function ChipRail({
   }
 
   const arrow =
-    "absolute top-1/2 z-10 hidden size-9 -translate-y-1/2 place-items-center rounded-full border bg-white transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    "absolute top-[calc(50%-4px)] z-10 hidden size-9 -translate-y-1/2 place-items-center rounded-full border bg-white transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
   const fade = "pointer-events-none absolute inset-y-0 hidden w-16 from-background to-transparent sm:block"
 
   return (
-    // Hidden (not unmounted) while searching, so the bar controller keeps its elements.
-    <div
-      ref={stickyRef}
-      hidden={hidden}
-      className="sticky top-[calc(3.5rem+1px+env(safe-area-inset-top))] z-20 -mx-5 bg-background transition-shadow data-[stuck=true]:shadow-[0_1px_0_0_var(--color-border)] sm:-mx-6"
-    >
+    <div className="relative">
       <nav
         ref={scrollerRef}
         aria-label="Menu categories"
-        className="peer flex min-h-14 items-center gap-2 no-scrollbar overflow-x-auto overscroll-x-contain px-5 max-sm:min-h-12 max-sm:gap-1.5 sm:px-6"
+        className="peer safe-px flex no-scrollbar items-center gap-2 overflow-x-auto overscroll-x-contain pt-0.5 pb-2.5 sm:px-6"
       >
-        {sections.map((c) => {
-          const current = activeId === c.id
-          return (
-            <a
-              key={c.id}
-              href={`#${sectionId(c.id)}`}
-              data-chip={c.id}
-              aria-current={current ? "location" : undefined}
-              className={cn(
-                CHIP,
-                current ? "border-brand-lime bg-brand-lime text-brand-black" : "bg-white text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {c.name}
-            </a>
-          )
-        })}
+        {children}
+        {sections.length > 1 ? (
+          <>
+            <span className="h-5 w-px shrink-0 bg-input" aria-hidden />
+            {sections.map((c) => (
+              <a
+                key={c.id}
+                href={`#${sectionId(c.id)}`}
+                data-chip={c.id}
+                hidden={c.count === 0}
+                aria-current={currentId === c.id ? "location" : undefined}
+                className={cn(CHIP, currentId === c.id ? "border-brand-black bg-brand-black text-white" : "bg-white hover:bg-muted")}
+              >
+                {c.name}
+              </a>
+            ))}
+          </>
+        ) : null}
       </nav>
       <span aria-hidden className={cn(fade, "start-0 bg-gradient-to-r peer-data-[scrolled=false]:invisible rtl:bg-gradient-to-l")} />
       <button
@@ -458,21 +513,6 @@ function ChipRail({
   )
 }
 
-function SectionHead({ title, count }: { title: string; count?: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <h2 className="font-heading text-xl font-bold sm:text-base">{title}</h2>
-      {count ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums sm:text-sm">{count}</span> : null}
-    </div>
-  )
-}
-
-export function SoldOut({ className }: { className?: string }) {
-  return (
-    <span className={cn("rounded-full bg-brand-black px-2.5 py-0.5 text-xs font-semibold text-white", className)}>Sold out</span>
-  )
-}
-
 function EmptyMenu() {
   return (
     <div className="safe-px flex flex-col items-center gap-3 py-16 text-center sm:px-6">
@@ -485,179 +525,112 @@ function EmptyMenu() {
   )
 }
 
-/** "PKR 1,165" → ["PKR", "1,165"]. */
-function splitMoney(label: string): [string, string] {
-  const m = /^([A-Z]{3})[\s ]*(.*)$/.exec(label)
-  return m ? [m[1], m[2]] : ["", label]
-}
-
-/**
- * Price as plain text (small muted currency code), the struck regular price after it, and, when
- * discounts differ per item, a lime "−20%" tag. Sold out: muted and struck through.
- */
-export function Price({ item, tag }: { item: MenuItem; tag: boolean }) {
-  const [currency, amount] = splitMoney(itemPriceLabel(item))
-  const percent = percentOff(item)
+function NoResults({ noFavourites, onReset }: { noFavourites: boolean; onReset: () => void }) {
+  const Icon = noFavourites ? HeartIcon : SearchXIcon
   return (
-    <span className="inline-flex shrink-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      <span
-        className={cn(
-          "font-heading text-base font-bold whitespace-nowrap tabular-nums sm:text-sm",
-          !item.isAvailable && "text-muted-foreground line-through",
-        )}
-      >
-        <span className="text-[0.75rem] font-semibold tracking-wide text-muted-foreground">{currency}</span> {amount}
+    <div role="status" className="mx-auto flex max-w-xs flex-col items-center gap-3 py-12 text-center">
+      <span className="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground">
+        <Icon className="size-5" aria-hidden />
       </span>
-      {percent ? (
-        <>
-          <span className="sr-only">, regular price </span>
-          <s className="text-xs font-medium whitespace-nowrap text-muted-foreground tabular-nums">
-            {splitMoney(formatMoney(item.regularPriceMinor!, item.currency))[1]}
-          </s>
-          {tag && item.isAvailable ? (
-            <span className="rounded-full bg-brand-lime px-2 text-xs leading-5 font-semibold whitespace-nowrap text-brand-black tabular-nums">
-              <span aria-hidden>−{percent}%</span>
-              <span className="sr-only">, {percent}% off</span>
-            </span>
-          ) : null}
-        </>
-      ) : null}
-    </span>
+      <p className="font-heading text-lg font-semibold">{noFavourites ? "No favourites yet" : "No dishes match"}</p>
+      <p className="text-[15px] text-muted-foreground">
+        {noFavourites ? "Tap the heart on any dish to save it on this phone." : "Try another word or remove a filter."}
+      </p>
+      <button
+        type="button"
+        onClick={onReset}
+        className="pressable inline-flex h-12 items-center rounded-full bg-brand-lime px-6 text-[15px] font-semibold text-brand-black"
+      >
+        Show full menu
+      </button>
+    </div>
   )
 }
 
-const CARD =
-  "flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-white text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-muted/60"
-
-/** Phones: Featured images sized for a 78%-wide card at 2.1:1 (128px tall). */
-const FEATURED_WIDTHS = [320, 480, 640, 960]
-
-/** Featured items as swipeable photo cards. With more than one: dots (follow the swipe) and, from 640px, ←/→. */
-function FeaturedCarousel({
-  items,
-  categoryOf,
-  tag,
-  hidden,
-  onSelect,
-}: {
-  items: MenuItem[]
-  categoryOf: Map<string, string>
-  tag: boolean
-  hidden: boolean
-  onSelect: (item: MenuItem) => void
-}) {
+/** Featured items as swipeable 256px photo cards; from 640px also ←/→ while there is more that way. */
+function Featured({ items, hidden, onSelect }: { items: MenuItem[]; hidden: boolean; onSelect: (item: MenuItem) => void }) {
   const trackRef = useRef<HTMLUListElement>(null)
-  const [index, setIndex] = useState(0)
-  const many = items.length > 1
+  const [edge, setEdge] = useState({ start: true, end: false })
 
-  /** Distance between two cards (card + gap). */
-  function step() {
-    const track = trackRef.current
-    const [a, b] = Array.from(track?.children ?? []) as HTMLElement[]
-    return a && b ? b.offsetLeft - a.offsetLeft : (track?.clientWidth ?? 1)
-  }
-
-  function onScroll() {
+  useEffect(() => {
     const track = trackRef.current
     if (!track) return
-    // At the end the last card may not reach the start edge: treat it as current.
-    const atEnd = track.scrollLeft >= track.scrollWidth - track.clientWidth - 2
-    setIndex(atEnd ? items.length - 1 : Math.min(items.length - 1, Math.max(0, Math.round(track.scrollLeft / step()))))
-  }
+    const update = () =>
+      setEdge({ start: track.scrollLeft <= 2, end: track.scrollLeft >= track.scrollWidth - track.clientWidth - 2 })
+    const ro = new ResizeObserver(update)
+    ro.observe(track)
+    track.addEventListener("scroll", update, { passive: true })
+    return () => {
+      ro.disconnect()
+      track.removeEventListener("scroll", update)
+    }
+  }, [])
+
+  const move = (dir: 1 | -1) => trackRef.current?.scrollBy({ left: dir * 268, behavior: smooth() })
+  const arrow = "pressable grid size-11 place-items-center rounded-full border bg-white hover:bg-muted disabled:opacity-40"
 
   return (
-    <section aria-label="Featured" hidden={hidden} className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-heading text-xl font-bold sm:text-base">Featured</h2>
-        {many ? (
-          <div className="flex min-w-0 items-center gap-3">
-            <span aria-hidden className="flex items-center gap-1.5 max-[374px]:hidden">
-              {items.map((item, i) => (
-                <span
-                  key={item.id}
-                  className={cn("h-1 rounded-full transition-all", i === index ? "w-6 bg-brand-black" : "w-3 bg-border")}
-                />
-              ))}
-            </span>
-            {/* Phones: swipe and the dots are the control. */}
-            <div className="flex shrink-0 gap-2 max-sm:hidden">
-              <button
-                type="button"
-                onClick={() => trackRef.current?.scrollBy({ left: -step(), behavior: smooth() })}
-                disabled={index === 0}
-                aria-label="Previous featured item"
-                className="grid size-11 place-items-center rounded-full border bg-white transition-colors hover:bg-muted disabled:opacity-40"
-              >
-                <ChevronLeftIcon className="size-4" aria-hidden />
-              </button>
-              <button
-                type="button"
-                onClick={() => trackRef.current?.scrollBy({ left: step(), behavior: smooth() })}
-                disabled={index === items.length - 1}
-                aria-label="Next featured item"
-                className="grid size-11 place-items-center rounded-full border bg-white transition-colors hover:bg-muted disabled:opacity-40"
-              >
-                <ChevronRightIcon className="size-4" aria-hidden />
-              </button>
-            </div>
+    <section aria-label="Featured" hidden={hidden}>
+      <div className="mb-3 flex min-h-7 items-center justify-between gap-3">
+        <h2 className="font-heading text-[1.375rem] leading-7 font-bold tracking-tight">Featured</h2>
+        {edge.start && edge.end ? null : (
+          <div className="flex shrink-0 gap-2 max-sm:hidden">
+            <button type="button" className={arrow} disabled={edge.start} onClick={() => move(-1)} aria-label="Previous featured item">
+              <ChevronLeftIcon className="size-4" aria-hidden />
+            </button>
+            <button type="button" className={arrow} disabled={edge.end} onClick={() => move(1)} aria-label="Next featured item">
+              <ChevronRightIcon className="size-4" aria-hidden />
+            </button>
           </div>
-        ) : null}
+        )}
       </div>
       <ul
         ref={trackRef}
-        onScroll={many ? onScroll : undefined}
-        className={cn(
-          "flex gap-3",
-          many &&
-            "-mx-5 snap-x snap-mandatory scroll-px-5 no-scrollbar overflow-x-auto overscroll-x-contain px-5 sm:-mx-6 sm:scroll-px-6 sm:px-6",
-        )}
+        className="-mx-5 flex snap-x scroll-px-5 no-scrollbar gap-3 overflow-x-auto overscroll-x-contain px-5 sm:-mx-6 sm:scroll-px-6 sm:px-6"
       >
         {items.map((item, i) => (
-          <li
-            key={item.id}
-            className={cn("snap-start", many ? "w-[78%] shrink-0 sm:w-[60%] lg:w-[calc(50%-0.375rem)]" : "w-full lg:w-[calc(50%-0.375rem)]")}
-          >
-            <button type="button" onClick={() => onSelect(item)} className={CARD}>
-              <span className="relative block h-32 w-full shrink-0 bg-muted lg:h-48">
+          <li key={item.id} className="w-64 shrink-0 snap-start">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => onSelect(item)}
+              className="pressable flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-white text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <span className="relative block h-36 w-full shrink-0 bg-muted">
                 {item.imageUrl ? (
-                  <picture className="contents">
-                    <source
-                      media="(max-width:639px)"
-                      sizes="calc((100vw - 2.5rem) * .78)"
-                      srcSet={FEATURED_WIDTHS.map(
-                        (w) => `${cldUrl(item.imageUrl!, { width: w, height: Math.round(w / 2.1) })} ${w}w`,
-                      ).join(", ")}
-                    />
-                    <img
-                      src={cldUrl(item.imageUrl, { width: 600, height: 320 })}
-                      srcSet={`${cldUrl(item.imageUrl, { width: 600, height: 320 })} 1x, ${cldUrl(item.imageUrl, { width: 1200, height: 640 })} 2x`}
-                      alt=""
-                      loading={i < 2 ? "eager" : "lazy"}
-                      fetchPriority={i === 0 ? "high" : undefined}
-                      decoding="async"
-                      className={cn("size-full object-cover", !item.isAvailable && "grayscale")}
-                    />
-                  </picture>
+                  // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized image
+                  <img
+                    src={cldUrl(item.imageUrl, { width: 256, height: 144 })}
+                    srcSet={[1, 2, 3].map((d) => `${cldUrl(item.imageUrl!, { width: 256 * d, height: 144 * d })} ${d}x`).join(", ")}
+                    alt=""
+                    width={256}
+                    height={144}
+                    loading={i < 2 ? "eager" : "lazy"}
+                    fetchPriority={i === 0 ? "high" : undefined}
+                    decoding="async"
+                    className={cn("size-full object-cover", !item.isAvailable && "grayscale")}
+                  />
                 ) : (
                   <span className="grid size-full place-items-center">
                     <UtensilsIcon className="size-6 text-muted-foreground/60" aria-hidden />
                   </span>
                 )}
-                {!item.isAvailable ? <SoldOut className="absolute top-2 left-2" /> : null}
-              </span>
-              <span className="flex flex-1 flex-col gap-2 p-3.5">
-                <span className="min-w-0">
-                  <span className="block truncate font-heading text-[1.0625rem] leading-snug font-semibold sm:text-base">
-                    {item.name}
+                {!item.isAvailable ? (
+                  <SoldOut className="absolute top-2.5 left-2.5" />
+                ) : item.featuredBadge ? (
+                  <span
+                    className={cn(
+                      "absolute top-2.5 left-2.5 rounded-full px-2 py-0.5 text-xs font-medium",
+                      item.featuredBadge === "popular" ? "bg-brand-black text-white" : "bg-brand-lime text-brand-black",
+                    )}
+                  >
+                    {FEATURED_BADGE_LABELS[item.featuredBadge]}
                   </span>
-                  {item.description ? (
-                    <span className="mt-1 line-clamp-1 text-[13px] text-muted-foreground sm:line-clamp-2">{item.description}</span>
-                  ) : null}
-                </span>
-                <span className="mt-auto flex items-center justify-between gap-3 border-t pt-2.5">
-                  <Price item={item} tag={tag} />
-                  <span className="truncate text-xs text-muted-foreground">{categoryOf.get(item.id)}</span>
-                </span>
+                ) : null}
+              </span>
+              <span className="flex items-center justify-between gap-2 p-3">
+                <span className="min-w-0 truncate font-heading font-semibold">{item.name}</span>
+                <span className="shrink-0 text-[13px] font-medium tabular-nums">{formatMoney(item.priceMinor, item.currency)}</span>
               </span>
             </button>
           </li>
@@ -667,22 +640,8 @@ function FeaturedCarousel({
   )
 }
 
-/**
- * Phones: one white grouped card per category, items as rows with inset separators.
- * From 640px: a grid of cards, 2 columns (3 from 768px). Same markup, restyled per breakpoint.
- */
-const GRID =
-  "overflow-hidden rounded-2xl border bg-white sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent md:grid-cols-3 lg:grid-cols-4"
-
-/** Inset hairline between rows, starting at the text edge (phones only). */
-const ROW_SEPARATOR =
-  "relative not-first:before:absolute not-first:before:top-0 not-first:before:right-0 not-first:before:left-4 not-first:before:h-px not-first:before:bg-border sm:not-first:before:hidden"
-
-const ITEM =
-  "pressable flex min-h-24 w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-muted/60 sm:h-full sm:min-h-0 sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-hidden sm:rounded-2xl sm:border sm:bg-white sm:p-0 sm:focus-visible:outline-offset-2"
-
-/** Serving, prep time and calories for the price line; only the ones that are set. `label` is
- *  read by screen readers before the text ("Serves 2", "Ready in 15 min"). */
+/** Serving, prep time and calories; only the ones that are set. `label` is read by screen readers
+ *  before the text ("Serves 2", "Ready in 15 min"). */
 type Meta = { key: string; icon: LucideIcon; label?: string; text: string }
 function itemMeta(item: MenuItem): Meta[] {
   const serving = item.servingSize?.trim()
@@ -699,93 +658,101 @@ function itemMeta(item: MenuItem): Meta[] {
 }
 
 /**
- * Phones: text left (17px name, 13px two-line description, plain price), 88px photo right; no
- * photo → no thumb, the text takes the full width. From 640px: photo on top. Memoised: a search
- * keystroke only re-renders the rows whose `hidden` changes.
+ * One dish: badges, name, two lines of description and the price left; a 112px photo right (no photo:
+ * only the heart). The name's button stretches over the card, so the whole card opens the dish; the
+ * heart sits above it.
  */
-const MenuCard = memo(function MenuCard({
+function MenuCard({
   item,
-  eager = false,
-  tag,
+  eager,
+  discount,
   hidden,
+  favourite,
+  onToggleFavourite,
   onSelect,
   inOrder,
 }: {
   item: MenuItem
-  eager?: boolean
-  tag: boolean
+  eager: boolean
+  discount: boolean
   hidden: boolean
+  favourite: boolean
+  onToggleFavourite: (id: string) => void
   onSelect: (item: MenuItem) => void
   /** Table ordering only: this item's count in the order (0 shows a "+"). */
   inOrder?: number
 }) {
   const meta = itemMeta(item)
   return (
-    <li hidden={hidden} className={ROW_SEPARATOR}>
-      <button type="button" onClick={() => onSelect(item)} className={ITEM}>
-        {item.imageUrl ? (
-          <span className="relative order-last block size-[88px] shrink-0 overflow-hidden rounded-xl bg-muted sm:order-none sm:aspect-[4/3] sm:size-auto sm:w-full sm:rounded-none">
-            <picture className="contents">
-              {/* Phones: 88px squares at 1x/2x/3x instead of 320x240+. */}
-              <source
-                media="(max-width:639px)"
-                srcSet={[88, 176, 264].map((s, i) => `${cldUrl(item.imageUrl!, { width: s, height: s })} ${i + 1}x`).join(", ")}
-              />
-              <img
-                src={cldUrl(item.imageUrl, { width: 320, height: 240 })}
-                srcSet={`${cldUrl(item.imageUrl, { width: 320, height: 240 })} 1x, ${cldUrl(item.imageUrl, { width: 640, height: 480 })} 2x`}
-                alt=""
-                loading={eager ? "eager" : "lazy"}
-                decoding="async"
-                className={cn("size-full object-cover", !item.isAvailable && "grayscale sm:opacity-60")}
-              />
-            </picture>
-            {!item.isAvailable ? <SoldOut className="absolute top-2 left-2 max-sm:hidden" /> : null}
-          </span>
-        ) : null}
-
-        <span className="flex min-w-0 flex-1 flex-col gap-1 self-stretch sm:p-3">
-          <span
-            className={cn(
-              "truncate font-heading text-[1.0625rem] leading-snug font-semibold sm:text-sm",
-              !item.isAvailable && "sm:text-muted-foreground",
-            )}
+    <li
+      hidden={hidden}
+      className={cn(
+        "relative flex gap-3.5 rounded-2xl border p-3.5 transition-colors hover:border-input",
+        item.isAvailable ? "bg-white" : "bg-muted text-muted-foreground",
+      )}
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <ItemBadges item={item} discount={discount} />
+        <h3 className="font-heading leading-snug font-semibold text-pretty">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => onSelect(item)}
+            className="max-w-full text-left break-words outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
           >
             {item.name}
-          </span>
-          {item.description ? (
-            <span className="line-clamp-2 text-[13px] leading-snug text-muted-foreground sm:line-clamp-2 sm:text-xs sm:leading-relaxed">
-              {item.description}
+          </button>
+        </h3>
+        {item.description ? (
+          <p className="line-clamp-2 text-[13px] leading-[1.1875rem] text-muted-foreground">{item.description}</p>
+        ) : null}
+        {/* Price, then serving / prep time / calories as small icon + text. */}
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1">
+          <Price item={item} />
+          {meta.map(({ key, icon: Icon, label, text }) => (
+            <span key={key} className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground tabular-nums">
+              <Icon className="size-3.5 shrink-0" aria-hidden />
+              {label ? <span className="sr-only">{label} </span> : null}
+              {text}
             </span>
-          ) : null}
-          {/* One line: price, then serving / prep time / calories as small icon + text. Phones add
-              "Sold out" here; wider cards show it on the photo. */}
-          <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1">
-            <Price item={item} tag={tag} />
-            {!item.isAvailable ? <SoldOut className={item.imageUrl ? "sm:hidden" : undefined} /> : null}
-            <TagPills tags={item.tags} className="contents" />
-            {meta.map(({ key, icon: Icon, label, text }) => (
-              <span key={key} className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground tabular-nums">
-                <Icon className="size-3.5 shrink-0" aria-hidden />
-                {label ? <span className="sr-only">{label} </span> : null}
-                {text}
+          ))}
+          {inOrder !== undefined && item.isAvailable ? (
+            inOrder > 0 ? (
+              <span className="ml-auto inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-brand-lime px-2 text-xs font-bold text-brand-black tabular-nums">
+                <span className="sr-only">In your order: </span>
+                {inOrder}
               </span>
-            ))}
-            {inOrder !== undefined && item.isAvailable ? (
-              inOrder > 0 ? (
-                <span className="ml-auto inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-brand-lime px-2 text-xs font-bold text-brand-black tabular-nums">
-                  <span className="sr-only">In your order: </span>
-                  {inOrder}
-                </span>
-              ) : (
-                <span className="ml-auto grid size-7 place-items-center rounded-full bg-brand-black text-white" aria-hidden>
-                  <PlusIcon className="size-4" />
-                </span>
-              )
-            ) : null}
-          </span>
-        </span>
-      </button>
+            ) : (
+              <span className="ml-auto grid size-7 place-items-center rounded-full bg-brand-black text-white" aria-hidden>
+                <PlusIcon className="size-4" />
+              </span>
+            )
+          ) : null}
+        </div>
+      </div>
+      {item.imageUrl ? (
+        <div className="relative size-28 shrink-0 self-center max-[359px]:size-24">
+          {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized image */}
+          <img
+            src={cldUrl(item.imageUrl, { width: 112, height: 112 })}
+            srcSet={[1, 2, 3].map((d) => `${cldUrl(item.imageUrl!, { width: 112 * d, height: 112 * d })} ${d}x`).join(", ")}
+            alt=""
+            width={112}
+            height={112}
+            loading={eager ? "eager" : "lazy"}
+            decoding="async"
+            className={cn("size-full rounded-xl bg-muted object-cover", !item.isAvailable && "opacity-60 grayscale")}
+          />
+          <FavouriteButton item={item} on={favourite} onToggle={onToggleFavourite} className="absolute right-0 bottom-0 z-10 text-foreground" />
+        </div>
+      ) : (
+        <FavouriteButton
+          item={item}
+          on={favourite}
+          onToggle={onToggleFavourite}
+          className="relative z-10 -mr-1 -mb-1 self-end text-foreground"
+        />
+      )}
     </li>
   )
-})
+}

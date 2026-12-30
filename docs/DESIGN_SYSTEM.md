@@ -329,7 +329,7 @@ One primary action per view. On guest pages the primary is lime; in the dashboar
 
 ### 7.4 Menu components (`features/menu/components`)
 
-- **`MenuBrowser`** (guest): one 52px sticky bar (back, logo, name, expanding search), sticky category chips, featured carousel, item list/grid, item sheet.
+- **`MenuBrowser`** (guest): header that scrolls away, sticky toolbar (search, filters, Favourites + category chips), featured row, dish cards, "Help me choose", item sheet.
 - **`MenuCard`**: phones — a row in a grouped card (`min-h-24`, 17px name, 2-line description, bold 17px price, 88px `rounded-xl` thumbnail on the right **only when there is a photo**, inset hairline between rows); from 640px — a `rounded-2xl border bg-white` card with a 4:3 photo and `PricePill`. One markup, responsive classes.
 - **`FeaturedCarousel`**: scroll-snap cards 84% (60% ≥ sm) width; dots (visual) + ←/→ buttons (44px).
 - **`ItemSheet`**: large image, name, description, price, availability. **No ordering.**
@@ -499,25 +499,30 @@ decoration — the only place invented content is allowed, because it's clearly 
 
 ```
 ┌─────────────────────────────┐
-│ ←  (logo) Restaurant Name 🔍│  one 52px sticky bar; 🔍 is a 44px
-├─────────────────────────────┤  circle that widens over the name
-│ (All)(Starters)(Mains)(…) → │  sticky chips row (≈ 100px sticky total)
-│ Menu · 42 items             │
-│ Featured        ━ ─ ─  ‹ ›  │  snap carousel (All only)
-│ Starters (20px)     8 items │
-│ ┌──────────────────────────┐│  phones: grouped rows
-│ │ Name 17px          ┌───┐ ││  88px thumb only with a photo
-│ │ Description…       │img│ ││
-│ │ PKR 650            └───┘ ││  sold out: grey thumb, struck price
-│ ├──────────────────────────┤│  inset hairline
-│ └──────────────────────────┘│  ≥640: 2-col cards, 3-col ≥768
-│ Prices in PKR. Ask staff…   │
+│ (←) Restaurant Name         │  scrolls away
+│     Menu · 42 items         │
+├─────────────────────────────┤
+│ (🔍 Search the menu     ) (≡)│  sticky toolbar; ≡ opens the filter row
+│ (♡ Favourites)|(Starters)(… │  active category black, active filter lime
+├─────────────────────────────┤
+│ Featured (22px)             │  256px snap cards; hidden while filtering
+│ Starters (22px)     8 items │
+│ ┌──────────────────────────┐│  one card per dish, 2 columns when the
+│ │ badges             ┌───┐ ││  list is ≥ 704px wide
+│ │ Name (wraps)       │img│ ││  112px photo (96px under 360px)
+│ │ Description, 2 lines  ♡│ ││
+│ │ PKR 650  700       └───┘ ││  sold out: soft card, struck price
+│ └──────────────────────────┘│
+│ (✦ Help me choose)       (↑)│  floating
 └─────────────────────────────┘
 ```
 
-- Search: client-side, accent/case-insensitive, matches name + description + category; starting a search scrolls to the top; Esc clears (Esc again blurs); `aria-live` results. Hydration-safe (focus-within CSS; adopts text typed before JS).
-- Tap card → `ItemSheet`. No cart, no ordering.
-- States: empty menu ("Menu coming soon"), empty category, no results, sold out.
+- Search: client-side, accent/case-insensitive, all words in any order, plurals; matches name, description, tags and category. Esc clears (Esc again blurs). Hydration-safe (adopts text typed before JS).
+- Filters: Vegetarian and Spicy (only when a dish carries the tag) and "Under PKR X", a round price near the middle of this menu, only when it splits the menu. They combine with search and favourites.
+- Favourites: dish ids in `localStorage` per restaurant, on that device only.
+- Help me choose: up to three questions built from the menu (category, tag, budget), then up to three dishes in stock, featured first. Hidden with fewer than 6 dishes in stock. Rules in `guest-picks.ts`.
+- Tap card → `ItemSheet` (close button and swipe down) with "You might also like". No cart, no ordering here; table orders are `/o/[code]`, which reuses this browser.
+- States: empty menu ("Menu coming soon"), no match, no favourites, sold out. A category without dishes is not shown.
 
 ### 9.4 Guest feedback — `/feedback/[restaurantSlug]` (and sheet)
 

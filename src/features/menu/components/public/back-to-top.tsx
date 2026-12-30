@@ -29,7 +29,7 @@ export function BackToTop() {
           behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
         })
       }
-      className="pressable pointer-events-none fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 grid size-11 translate-y-3 place-items-center rounded-full bg-brand-black text-brand-lime opacity-0 shadow-lg transition-[opacity,translate] duration-200 data-[show=true]:pointer-events-auto data-[show=true]:translate-y-0 data-[show=true]:opacity-100 motion-reduce:transition-none"
+      className="pressable pointer-events-none fixed right-[max(1.25rem,calc(50%-31rem))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 grid size-12 translate-y-3 place-items-center rounded-full border bg-white opacity-0 shadow-lg transition-[opacity,translate] duration-200 data-[show=true]:pointer-events-auto data-[show=true]:translate-y-0 data-[show=true]:opacity-100 motion-reduce:transition-none"
     >
       <ArrowUpIcon className="size-5" aria-hidden />
     </button>

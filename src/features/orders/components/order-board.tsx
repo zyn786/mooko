@@ -11,7 +11,7 @@ import type { LiveBoard, OrderView } from "@/lib/engines/order"
 import { POLL_MS, STATUS_LABEL, waitLabel, waitedSeconds, type OrderStatus } from "@/lib/engines/order/core"
 import { formatMoney } from "@/lib/money"
 import { advanceOrderAction, liveOrdersAction, voidOrderAction } from "../actions"
-import { useStoredString } from "./browser-store"
+import { useStoredString } from "@/lib/browser-store"
 
 const COLUMNS: { status: OrderStatus; title: string }[] = [
   { status: "new", title: "New" },

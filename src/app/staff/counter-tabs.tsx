@@ -3,7 +3,7 @@
 import { useRef, type KeyboardEvent, type ReactNode } from "react"
 import { CreditCardIcon, ReceiptTextIcon, UtensilsIcon, type LucideIcon } from "lucide-react"
 import { cn } from "cn"
-import { useStoredString } from "@/features/orders/components/browser-store"
+import { useStoredString } from "@/lib/browser-store"
 
 export type CounterTab = { id: "orders" | "loyalty" | "menu"; label: string; panel: ReactNode }
 

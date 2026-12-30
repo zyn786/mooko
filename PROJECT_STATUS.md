@@ -2,6 +2,16 @@
 
 _Last updated: 2026-12-30_
 
+> **2026-12-30: guest menu redesigned to the owner's mock. Local only, no migration.** Details in
+> `docs/DESIGN_SYSTEM.md` 9.3. New: filter row (Vegetarian, Spicy, a price cap from the menu),
+> favourites on the guest's device, "Help me choose", "You might also like", a close button on the dish
+> sheet. The table page `/o/[code]` uses the same browser and keeps its cart.
+> - **Left out of the mock:** cart and "Place order" on the public menu (V1 has no ordering and no table
+>   is known there); taste, size and combo questions (Mooko has no such data).
+> - **Checks:** typecheck, lint, unit tests and a production build of a copy are green; checked in
+>   Chromium at 320, 390, 768, 1280 and 1440px on the local database, including a table order. The
+>   Playwright specs were updated but not run. Not tested: Safari, a real phone.
+
 > **2026-12-30: guest journey tested in a browser, three fixes. Local only, no migration.** Join, three
 > stamps, verify with a hidden number, redeem, next card and a second phone, against the local database.
 > - **Visit bug (M7):** opening the card never counted as a visit, because the page read the guest's
@@ -11,11 +21,13 @@ _Last updated: 2026-12-30_
 > - **Checks:** typecheck, lint, 531 unit tests and a production build of a copy are green. Not tested:
 >   a real WhatsApp message, camera scanning, Safari, push.
 
-> **2026-12-30: WhatsApp verification for guests with a hidden number. Local only; PAYKARO untouched.**
+> **2026-12-30: WhatsApp verification for guests with a hidden number. Migration applied to PAYKARO.**
 > WhatsApp usernames let Meta leave the phone number out of the webhook, so those guests could never
 > verify. Migration `20261230120000_customer_whatsapp_user_id.sql` stores Meta's user id beside the
 > number and either one verifies (`docs/v2/M4-customers.md`). `/me` and the privacy text cover it.
-> - **Before deploying this code:** back up and push the migration to PAYKARO first.
+> - **PAYKARO (owner approved):** backup `backups/paykaro-20261230-2054/` (schema + data; restore not
+>   tested), then the migration. Version, constraints and function grants verified, row counts
+>   unchanged, smoke test 20/20. The code itself is not deployed.
 > - **Owner:** Meta app, a new number and the four `WHATSAPP_*` values are still to be set up. Not
 >   tested with a real WhatsApp message yet.
 > - **Checks:** typecheck, lint, 528 unit tests, build green; all 18 SQL tests pass with leftover local
