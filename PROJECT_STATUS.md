@@ -1,6 +1,21 @@
 # Mooko — Project Status
 
-_Last updated: 2026-12-29_
+_Last updated: 2026-12-30_
+
+> **2026-12-30: two migrations applied to PAYKARO (owner approved).** Backup first:
+> `backups/paykaro-20261230-1815/` (schema + data, complete; restore not tested). Applied with
+> `pnpm supabase db push --remote`:
+> - `20261219100000_menu_category_availability`: RPC `set_menu_category_availability`.
+> - `20261229100000_cron_base_url_from_vault`: the `subscriptions-emails` job calls
+>   `app.run_subscriptions_cron()`, which reads the Vault secret `app-base-url` (seeded with
+>   `https://www.mooko.app`). Copies of the database without both secrets no longer call production.
+> - **Verified on PAYKARO:** both versions recorded, function grants, job command and schedule; smoke
+>   test 20/20. The new job's first hourly run was not observed.
+> - **Open (owner):** the job's last five hourly calls (06:00 to 10:00 UTC, before this change) all got
+>   403. The Vault secret `app-cron-secret` most likely differs from `CRON_SECRET` on Vercel; until they
+>   match, the subscription email sweep does not run.
+> - `pnpm test:db`: 10/18 on the local database because of leftover rows; the other 8 pass with those
+>   rows hidden in a rolled-back transaction.
 
 > **2026-12-29: fixes for the site-spec findings, committed.** No database change. The spec in
 > `docs/site-spec/` documents the code before this pass (`cf0297f`); `docs/site-spec/FIXES.md` maps
@@ -305,7 +320,7 @@ _Last updated: 2026-12-29_
 >   database (Step 0's Caffé Praha copy and rows from earlier smoke runs), not from this change. A
 >   clean `supabase db reset` would clear them but also the copy Step 18 needs. Not yet checked
 >   in a browser at 320 px. Migration `20261219100000_menu_category_availability.sql` is
->   **local only; production untouched.**
+>   **local only; production untouched.** (Applied to production 2026-12-30.)
 
 > **2026-12-17: V2 screen polish (no database change, all behind the existing V2 flags).**
 > - **Counter (`/staff`):** Orders, Loyalty and Menu are now tabs instead of one long page. Every

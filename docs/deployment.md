@@ -180,8 +180,9 @@ It checks:
 
 1. CI green: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`. E2E writes to the live
    database (single project), so run it only when deliberately chosen, and clean up after.
-2. New migrations: take a backup, then `pnpm supabase db push` (there is no staging DB to try
-   them on first, so keep migrations small and reversible).
+2. New migrations: take a backup, then `pnpm supabase db push --remote` (there is no staging DB to
+   try them on first, so keep migrations small and reversible). Without `--remote` the CLI targets
+   the local database. Run it with `--dry-run` first and check the target and the file list.
    Never edit an applied migration; add a new one.
 3. Deploy, then `pnpm smoke https://mooko.app`.
 
