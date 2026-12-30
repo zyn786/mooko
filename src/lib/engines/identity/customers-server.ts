@@ -265,13 +265,18 @@ export async function completeVerificationFromInbound(message: InboundTextMessag
   if (!admin) throw new Error("Service role client unavailable")
   const codes = codesInMessage(message.text)
   if (codes.length === 0) return "no_match"
-  if (!(await rateLimit(`customer:inbound:${hashIdentifier(message.from)}`, 10, 60 * 60))) return "limited"
+  // Guests with a WhatsApp username may have no visible number: their user id stands in for it.
+  const sender = message.from ?? message.userId
+  if (!sender) return "no_match"
+  if (!(await rateLimit(`customer:inbound:${hashIdentifier(sender)}`, 10, 60 * 60))) return "limited"
   let outcome: InboundOutcome = "no_match"
   for (const code of codes) {
     const { data, error } = await admin.rpc("customer_complete_verification", {
       p_code_hash: hashVerificationCode(code),
-      p_whatsapp: message.from,
+      // Either may be null; the generated types don't mark the arguments nullable.
+      p_whatsapp: message.from as string,
       p_message_id: message.id,
+      p_whatsapp_user: message.userId as string,
     })
     if (error) throw new Error(`Verification failed: ${error.message}`)
     outcome = data as InboundOutcome

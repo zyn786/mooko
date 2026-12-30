@@ -58,6 +58,17 @@ function inbound(text: string, { from = "923001234567", id = "wamid.A", phoneId 
   }
 }
 
+const USER_ID = "PK.13491208655302741918"
+
+/** A guest with a WhatsApp username: Meta leaves `from` out and sends the business-scoped user id. */
+function inboundHidden(text: string, userId: unknown = USER_ID) {
+  const payload = inbound(text)
+  const value = payload.entry[0].changes[0].value as { messages: Record<string, unknown>[] }
+  delete value.messages[0].from
+  value.messages[0].from_user_id = userId
+  return payload
+}
+
 function stubWhatsApp() {
   vi.stubEnv("V2_EVENTS", "on")
   vi.stubEnv("V2_CUSTOMERS", "on")
@@ -109,13 +120,28 @@ describe("Meta webhook helpers", () => {
 
   it("keeps only text messages sent to our number", () => {
     expect(meta.inboundTextMessages(inbound("Mooko code: AB3K9P"), PHONE_ID)).toEqual([
-      { id: "wamid.A", from: "+923001234567", text: "Mooko code: AB3K9P" },
+      { id: "wamid.A", from: "+923001234567", userId: null, text: "Mooko code: AB3K9P" },
     ])
     expect(meta.inboundTextMessages(inbound("x", { phoneId: "999" }), PHONE_ID)).toEqual([])
     expect(meta.inboundTextMessages(inbound("x", { type: "image" }), PHONE_ID)).toEqual([])
     expect(meta.inboundTextMessages(inbound("x", { from: "0300" }), PHONE_ID)).toEqual([])
     expect(meta.inboundTextMessages({ object: "page" }, PHONE_ID)).toEqual([])
     expect(meta.inboundTextMessages(null, PHONE_ID)).toEqual([])
+  })
+
+  it("keeps a sender whose number is hidden, by WhatsApp user id", () => {
+    expect(meta.inboundTextMessages(inboundHidden("Mooko code: AB3K9P"), PHONE_ID)).toEqual([
+      { id: "wamid.A", from: null, userId: USER_ID, text: "Mooko code: AB3K9P" },
+    ])
+    for (const bad of [null, "", 42, "13491208655302741918", "pk.123", "PK.", "PK.12 34", `PK.${"1".repeat(129)}`]) {
+      expect(meta.inboundTextMessages(inboundHidden("x", bad), PHONE_ID)).toEqual([])
+    }
+    // Both are sent for most guests: both are kept.
+    const both = inbound("x")
+    Object.assign(both.entry[0].changes[0].value.messages[0], { from_user_id: USER_ID })
+    expect(meta.inboundTextMessages(both, PHONE_ID)).toEqual([
+      { id: "wamid.A", from: "+923001234567", userId: USER_ID, text: "x" },
+    ])
   })
 
   it("builds a wa.me link with the text prefilled", () => {
@@ -261,9 +287,23 @@ describe("POST /api/whatsapp/webhook", () => {
       p_code_hash: customer.hashVerificationCode("AB3K9P"),
       p_whatsapp: "+923001234567",
       p_message_id: "wamid.A",
+      p_whatsapp_user: null,
     })
     // Loyalty hears about the verification right after the response.
     expect(drainAfterResponse).toHaveBeenCalled()
+  })
+
+  it("completes a verification when the guest's number is hidden, limited per user id", async () => {
+    adminRpc.mockResolvedValueOnce({ data: "verified", error: null })
+    const body = JSON.stringify(inboundHidden("Mooko code: AB3K9P"))
+    expect((await post(body, sign(body))).status).toBe(200)
+    expect(adminRpc).toHaveBeenCalledWith("customer_complete_verification", {
+      p_code_hash: customer.hashVerificationCode("AB3K9P"),
+      p_whatsapp: null,
+      p_message_id: "wamid.A",
+      p_whatsapp_user: USER_ID,
+    })
+    expect(rateLimit).toHaveBeenCalledWith(expect.stringMatching(/^customer:inbound:.+/), 10, 3600)
   })
 
   it("ignores messages without a code and never stores their text", async () => {

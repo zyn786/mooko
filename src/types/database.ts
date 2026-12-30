@@ -283,14 +283,14 @@ isOneToOne: false
                   ]
                 },"customers": {
                   Row: {
-                    "birth_day": number | null,"birth_month": number | null,"created_at": string,"deleted_at": string | null,"email": string | null,"id": string,"merged_into": string | null,"name": string | null,"updated_at": string,"verified_at": string | null,"whatsapp_e164": string | null
+                    "birth_day": number | null,"birth_month": number | null,"created_at": string,"deleted_at": string | null,"email": string | null,"id": string,"merged_into": string | null,"name": string | null,"updated_at": string,"verified_at": string | null,"whatsapp_e164": string | null,"whatsapp_user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "birth_day"?: number | null,"birth_month"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"id"?: string,"merged_into"?: string | null,"name"?: string | null,"updated_at"?: string,"verified_at"?: string | null,"whatsapp_e164"?: string | null
+                    "birth_day"?: number | null,"birth_month"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"id"?: string,"merged_into"?: string | null,"name"?: string | null,"updated_at"?: string,"verified_at"?: string | null,"whatsapp_e164"?: string | null,"whatsapp_user_id"?: string | null
                   }
                   Update: {
-                    "birth_day"?: number | null,"birth_month"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"id"?: string,"merged_into"?: string | null,"name"?: string | null,"updated_at"?: string,"verified_at"?: string | null,"whatsapp_e164"?: string | null
+                    "birth_day"?: number | null,"birth_month"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"id"?: string,"merged_into"?: string | null,"name"?: string | null,"updated_at"?: string,"verified_at"?: string | null,"whatsapp_e164"?: string | null,"whatsapp_user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1501,7 +1501,7 @@ isOneToOne: false
 { Args: { "p_restaurant": string,"p_role": Database["public"]['Enums']["member_role"] }; Returns: boolean
                            },
 "customer_complete_verification":
-{ Args: { "p_code_hash": string,"p_message_id": string,"p_whatsapp": string }; Returns: string
+{ Args: { "p_code_hash": string,"p_message_id": string,"p_whatsapp": string,"p_whatsapp_user"?: string }; Returns: string
                            },
 "customer_create":
 { Args: { "p_secret_hash": string }; Returns: Json

@@ -2,6 +2,16 @@
 
 _Last updated: 2026-12-30_
 
+> **2026-12-30: WhatsApp verification for guests with a hidden number. Local only; PAYKARO untouched.**
+> WhatsApp usernames let Meta leave the phone number out of the webhook, so those guests could never
+> verify. Migration `20261230120000_customer_whatsapp_user_id.sql` stores Meta's user id beside the
+> number and either one verifies (`docs/v2/M4-customers.md`). `/me` and the privacy text cover it.
+> - **Before deploying this code:** back up and push the migration to PAYKARO first.
+> - **Owner:** Meta app, a new number and the four `WHATSAPP_*` values are still to be set up. Not
+>   tested with a real WhatsApp message yet.
+> - **Checks:** typecheck, lint, 528 unit tests, build green; all 18 SQL tests pass with leftover local
+>   rows hidden in a rolled-back transaction. The new `/me` state was not checked in a browser.
+
 > **2026-12-30: two migrations applied to PAYKARO (owner approved).** Backup first:
 > `backups/paykaro-20261230-1815/` (schema + data, complete; restore not tested). Applied with
 > `pnpm supabase db push --remote`:

@@ -32,6 +32,13 @@ _2026-12-16. Plan and owner answers: `docs/v2/M4-customers-plan.md`. Behind `V2_
   (10/hour, hashed), and `customer_complete_verification` matches, checks expiry and stores the
   number. Meta's message id makes redelivery a no-op. The message text is never stored, and
   nothing is ever sent back.
+- **Hidden numbers (2026-12-30).** Guests with a WhatsApp username may reach the webhook without
+  a phone number, only with Meta's business-scoped user id (`from_user_id`). It is stored in
+  `customers.whatsapp_user_id` and verifies like a number (migration
+  `20261230120000_customer_whatsapp_user_id.sql`). The number is matched first, then the id; a
+  message that links two profiles joins them. The id is never sent to the browser: `/me` shows
+  "WhatsApp verified". Meta issues a new id when a guest changes number, so a guest who hides the
+  number and changes it starts a new profile.
 - **Merge.** If the number already belongs to another customer, the requesting one merges into it
   (the verified owner survives): devices and consents move (duplicates revoked), empty fields are
   filled, the old row is wiped and points to the survivor (`merged_into`). The other browser's
@@ -77,4 +84,5 @@ _2026-12-16. Plan and owner answers: `docs/v2/M4-customers-plan.md`. Behind `V2_
    `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_NUMBER`.
 4. Review the privacy text (`/privacy#customer-profiles`, Settings → Privacy & data) with the
    flag on, before switching it on in production.
-5. Back up, then push the migration (after M1 and M3's).
+5. Back up, then push the migrations (after M1 and M3's), including `20261230120000`, before
+   deploying this code: the webhook calls the four-argument `customer_complete_verification`.

@@ -111,10 +111,13 @@ async function Profile() {
           />
         </section>
 
-        {whatsappReady || customer.whatsapp ? (
+        {whatsappReady || customer.verifiedAt ? (
           <section className="space-y-4 rounded-2xl border bg-white p-6">
             <h2 className="font-heading text-lg font-semibold tracking-tight">WhatsApp number</h2>
-            <WhatsAppVerify whatsapp={customer.whatsapp ? formatWhatsapp(customer.whatsapp) : null} />
+            <WhatsAppVerify
+              verified={customer.verifiedAt !== null}
+              whatsapp={customer.whatsapp ? formatWhatsapp(customer.whatsapp) : null}
+            />
           </section>
         ) : null}
 

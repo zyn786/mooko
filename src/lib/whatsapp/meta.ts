@@ -8,8 +8,10 @@ import { createHmac, timingSafeEqual } from "node:crypto"
 export type InboundTextMessage = {
   /** Meta's message id (wamid…), unique per message: used for idempotency. */
   id: string
-  /** Sender in E.164, e.g. +923001234567. */
-  from: string
+  /** Sender in E.164, e.g. +923001234567. Null when Meta hides it (guests with a WhatsApp username). */
+  from: string | null
+  /** Meta's business-scoped user id, e.g. PK.1349…; null in payloads without one. Never both null. */
+  userId: string | null
   text: string
 }
 
@@ -40,6 +42,11 @@ export function toE164(waId: unknown): string | null {
   return /^[1-9]\d{7,14}$/.test(digits) ? `+${digits}` : null
 }
 
+/** Business-scoped user id: country code, a dot, up to 128 letters or digits ("ENT." for parent ids). */
+export function toWhatsAppUserId(value: unknown): string | null {
+  return typeof value === "string" && /^[A-Z]{2}\.(ENT\.)?[A-Za-z0-9]{1,128}$/.test(value) ? value : null
+}
+
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v)
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
@@ -60,9 +67,10 @@ export function inboundTextMessages(payload: unknown, phoneNumberId: string): In
       for (const message of list(value.messages)) {
         if (!isObj(message) || message.type !== "text" || !isObj(message.text)) continue
         const from = toE164(message.from)
+        const userId = toWhatsAppUserId(message.from_user_id)
         const id = typeof message.id === "string" && message.id.length <= 200 ? message.id : null
         const body = typeof message.text.body === "string" ? message.text.body.slice(0, 1000) : null
-        if (from && id && body) out.push({ id, from, text: body })
+        if ((from || userId) && id && body) out.push({ id, from, userId, text: body })
       }
     }
   }

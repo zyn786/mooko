@@ -5,7 +5,9 @@ do $$
 declare
   dev_a text := repeat('a', 64); dev_b text := repeat('b', 64); dev_c text := repeat('c', 64);
   code1 text := repeat('1', 64); code2 text := repeat('2', 64); code3 text := repeat('3', 64); code4 text := repeat('4', 64);
-  num text := '+923001234567';
+  num text := '+923009990001';  -- unlikely in a used local database
+  num2 text := '+923009990002'; wa text := 'PK.99900011122233344455'; wa2 text := 'PK.99900011122233344466';
+  h1 text := repeat('6', 64); h2 text := repeat('7', 64); h3 text := repeat('8', 64); c uuid; d uuid;
   r uuid; r_off uuid; u_owner uuid := gen_random_uuid();
   res jsonb; a uuid; b uuid; req uuid; n int; txt text; ok text := '';
 begin
@@ -157,6 +159,64 @@ begin
   perform public.customer_start_verification(dev_c, repeat('5', 64));
   if public.customer_complete_verification(repeat('5', 64), num, 'wamid.7') <> 'verified' then raise exception 'FAIL number-freed'; end if;
   ok := ok || 'delete ';
+
+  -- 8. Guests with a WhatsApp username: Meta may hide the number and send only a user id.
+  res := public.customer_create(h1);
+  c := (res ->> 'id')::uuid;
+  perform public.customer_start_verification(h1, repeat('6', 64));
+  if public.customer_complete_verification(repeat('6', 64), null, 'wamid.h1', wa) <> 'verified' then raise exception 'FAIL hidden-verify'; end if;
+  res := public.customer_get(h1);
+  if res ->> 'stage' <> 'verified' or res ->> 'whatsapp' is not null or not app.customer_is_verified(c) then
+    raise exception 'FAIL hidden-stage: %', res;
+  end if;
+  if res::text like '%' || wa || '%' then raise exception 'FAIL user-id-exposed'; end if;
+  select count(*) into n from public.events where type = 'customer.verified' and subject_id = c;
+  if n <> 1 then raise exception 'FAIL hidden-event'; end if;
+  -- Again on the same browser: nothing new.
+  perform public.customer_start_verification(h1, repeat('7', 64));
+  if public.customer_complete_verification(repeat('7', 64), null, 'wamid.h2', wa) <> 'already' then raise exception 'FAIL hidden-already'; end if;
+  -- Second browser, same user id: joins. The number, now visible, is added to the same profile.
+  res := public.customer_create(h2);
+  perform public.customer_start_verification(h2, repeat('8', 64));
+  if public.customer_complete_verification(repeat('8', 64), num2, 'wamid.h3', wa) <> 'merged' then raise exception 'FAIL hidden-merge'; end if;
+  res := public.customer_get(h2);
+  if (res ->> 'id')::uuid <> c or res ->> 'whatsapp' <> num2 then raise exception 'FAIL number-added: %', res; end if;
+  -- Hidden again later: the stored number stays, because the user id is the same.
+  perform public.customer_start_verification(h2, repeat('9', 64));
+  if public.customer_complete_verification(repeat('9', 64), null, 'wamid.h4', wa) <> 'already' then raise exception 'FAIL hidden-again'; end if;
+  if public.customer_get(h2) ->> 'whatsapp' <> num2 then raise exception 'FAIL number-kept'; end if;
+
+  -- One person with two profiles (number on one, user id on the other): one message joins both.
+  res := public.customer_create(h3);
+  d := (res ->> 'id')::uuid;
+  perform public.customer_start_verification(h3, repeat('a', 64));
+  if public.customer_complete_verification(repeat('a', 64), null, 'wamid.h5', wa2) <> 'verified' then raise exception 'FAIL second-user'; end if;
+  perform public.customer_start_verification(h3, repeat('b', 64));
+  if public.customer_complete_verification(repeat('b', 64), num2, 'wamid.h6', wa2) <> 'merged' then raise exception 'FAIL join-both'; end if;
+  select count(*) into n from public.customers where id = c and whatsapp_e164 = num2 and whatsapp_user_id = wa2 and deleted_at is null;
+  if n <> 1 then raise exception 'FAIL join-both-ids'; end if;
+  select count(*) into n from public.customers where id = d and merged_into = c and whatsapp_user_id is null and deleted_at is not null;
+  if n <> 1 then raise exception 'FAIL join-both-wiped'; end if;
+  -- A different account with a hidden number on this browser: the old number must not stay verified.
+  perform public.customer_start_verification(h3, repeat('c', 64));
+  if public.customer_complete_verification(repeat('c', 64), null, 'wamid.h7', wa) <> 'verified' then raise exception 'FAIL switch-account'; end if;
+  if public.customer_get(h3) ->> 'whatsapp' is not null then raise exception 'FAIL stale-number'; end if;
+  -- Neither, or a malformed user id: refused.
+  begin
+    perform public.customer_complete_verification(repeat('d', 64), null, 'wamid.h8', null);
+    raise exception 'FAIL no-sender';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.customer_complete_verification(repeat('d', 64), null, 'wamid.h9', 'not an id');
+    raise exception 'FAIL bad-user-id';
+  exception when invalid_parameter_value then null;
+  end;
+  -- Delete wipes the user id too.
+  perform public.customer_delete(h3);
+  select count(*) into n from public.customers where id = c and whatsapp_user_id is null and verified_at is null and deleted_at is not null;
+  if n <> 1 then raise exception 'FAIL user-id-wiped'; end if;
+  ok := ok || 'hidden_number ';
 
   raise exception 'ALL_PASSED: %', ok;
 end $$;

@@ -106,7 +106,8 @@ export default function PrivacyPage() {
             <li>The name, email and birthday you enter. For your birthday we keep only the day and month, never the year.</li>
             <li>
               Your WhatsApp number, if you confirm it. You confirm it by sending a code to Mooko&apos;s WhatsApp number; we read
-              only the sender&apos;s number and the code, don&apos;t keep the message, and never message you back.
+              only the sender and the code, don&apos;t keep the message, and never message you back. If you hide your number
+              with a WhatsApp username, we keep the ID WhatsApp gives us for you instead.
             </li>
             <li>
               If you confirm a number that already has a profile, for example from another phone, the two profiles are joined into

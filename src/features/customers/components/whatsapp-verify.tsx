@@ -12,9 +12,10 @@ const POLL_MS = 3000
 
 /**
  * The guest sends a prefilled code to Mooko's WhatsApp number; Meta's webhook confirms it and this
- * view polls until it does. Mooko never messages back.
+ * view polls until it does. Mooko never messages back. `whatsapp` is null for a verified guest whose
+ * number WhatsApp hides.
  */
-export function WhatsAppVerify({ whatsapp }: { whatsapp: string | null }) {
+export function WhatsAppVerify({ verified, whatsapp }: { verified: boolean; whatsapp: string | null }) {
   const [pending, startTransition] = useTransition()
   const [request, setRequest] = useState<Pending | null>(null)
   const [expired, setExpired] = useState(false)
@@ -32,7 +33,7 @@ export function WhatsAppVerify({ whatsapp }: { whatsapp: string | null }) {
       const result = await verificationStatusAction({ requestId: request.requestId }).catch(() => null)
       if (stopped) return
       if (result?.ok && result.data === "verified") {
-        toast.success("WhatsApp number verified.")
+        toast.success("WhatsApp verified.")
         setRequest(null)
         return
       }
@@ -61,12 +62,13 @@ export function WhatsAppVerify({ whatsapp }: { whatsapp: string | null }) {
     })
   }
 
-  if (whatsapp) {
+  if (verified) {
     return (
       <p className="flex items-center gap-2 text-sm">
         <CircleCheckIcon className="size-5 shrink-0 text-emerald-600" aria-hidden />
         <span>
-          <span className="font-medium">{whatsapp}</span> <span className="text-muted-foreground">verified</span>
+          <span className="font-medium">{whatsapp ?? "WhatsApp"}</span>{" "}
+          <span className="text-muted-foreground">verified</span>
         </span>
       </p>
     )
