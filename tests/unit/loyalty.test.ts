@@ -29,6 +29,7 @@ const core = await import("@/lib/engines/loyalty/core")
 const engine = await import("@/lib/engines/loyalty")
 const schemas = await import("@/features/loyalty/schemas")
 const actions = await import("@/features/loyalty/actions")
+const snapshot = await import("@/features/loyalty/card-snapshot")
 const { navForRole } = await import("@/components/dashboard/nav-config")
 const { isV2Enabled } = await import("@/config/flags")
 
@@ -307,6 +308,49 @@ describe("guest actions", () => {
       .mockResolvedValueOnce({ data: "2026-12-16T10:05:00Z", error: null })
     expect(await actions.counterCodeAction({ slug: "chai-spot" })).toMatchObject({ ok: true })
     expect(adminRpc).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe("live card", () => {
+  const active = { kind: "active", restaurant: { id: R, slug: "chai-spot" } }
+  const base = { stamps: 1, completedCount: 0, rewards: 0, verified: false }
+
+  it("returns only counts for the guest's own card", async () => {
+    getPublicRestaurant.mockResolvedValue(active)
+    getCurrentCustomer.mockResolvedValue({ id: C })
+    adminRpc.mockResolvedValue({
+      data: {
+        offer: null,
+        card: { id: "card-1", stamps: 2, completed_count: 1 },
+        rewards: [{ id: K, label: "Free chai", redeem_by: "2027-01-15T00:00:00Z" }],
+        verified: true,
+      },
+      error: null,
+    })
+    expect(await actions.cardSnapshotAction({ slug: "chai-spot" })).toEqual({
+      ok: true,
+      data: { stamps: 2, completedCount: 1, rewards: 1, verified: true },
+    })
+    expect(adminRpc).toHaveBeenCalledWith("loyalty_card_view", { p_customer: C, p_restaurant: R })
+  })
+
+  it("needs the guest's cookie and the flag", async () => {
+    getPublicRestaurant.mockResolvedValue(active)
+    getCurrentCustomer.mockResolvedValue(null)
+    expect(await actions.cardSnapshotAction({ slug: "chai-spot" })).toMatchObject({ ok: false })
+    flags(false)
+    getCurrentCustomer.mockResolvedValue({ id: C })
+    expect(await actions.cardSnapshotAction({ slug: "chai-spot" })).toMatchObject({ ok: false })
+    expect(adminRpc).not.toHaveBeenCalled()
+  })
+
+  it("announces stamps and full cards, and stays quiet otherwise", () => {
+    expect(snapshot.snapshotNews(base, { ...base, stamps: 2 })).toMatch(/Stamp added/)
+    expect(snapshot.snapshotNews({ ...base, stamps: 2 }, { ...base, stamps: 0, completedCount: 1, rewards: 1 })).toMatch(/reward is ready/)
+    expect(snapshot.snapshotNews({ ...base, rewards: 1 }, base)).toBeNull() // reward used
+    expect(snapshot.snapshotNews(base, { ...base, stamps: 0 })).toBeNull() // stamps expired
+    expect(snapshot.sameSnapshot(base, { ...base })).toBe(true)
+    expect(snapshot.sameSnapshot(base, { ...base, verified: true })).toBe(false)
   })
 })
 

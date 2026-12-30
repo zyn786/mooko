@@ -2,6 +2,15 @@
 
 _Last updated: 2026-12-30_
 
+> **2026-12-30: guest journey tested in a browser, three fixes. Local only, no migration.** Join, three
+> stamps, verify with a hidden number, redeem, next card and a second phone, against the local database.
+> - **Visit bug (M7):** opening the card never counted as a visit, because the page read the guest's
+>   cookie inside `after()`. The visit now starts during the render.
+> - **Live card (M5):** the open card shows a new stamp, a full card or a used reward without a reload.
+> - **Save your card (M5):** unverified guests are asked to confirm WhatsApp from the first stamp.
+> - **Checks:** typecheck, lint, 531 unit tests and a production build of a copy are green. Not tested:
+>   a real WhatsApp message, camera scanning, Safari, push.
+
 > **2026-12-30: WhatsApp verification for guests with a hidden number. Local only; PAYKARO untouched.**
 > WhatsApp usernames let Meta leave the phone number out of the webhook, so those guests could never
 > verify. Migration `20261230120000_customer_whatsapp_user_id.sql` stores Meta's user id beside the

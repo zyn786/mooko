@@ -47,6 +47,12 @@ desktop Chrome on Windows). Loaded only when the camera opens.
   and whenever the tab becomes visible. Only the SHA-256 (`counter:` prefix) is stored; issuing a
   new code ends the card's older ones. One code gives at most one stamp, so a screenshot is useless
   after one use or five minutes.
+- **Live card.** While the card page is on screen it asks `cardSnapshotAction` for its counts every 4
+  seconds (150 times at most, again when the guest returns to the tab). A new stamp or a full card
+  shows a toast and refreshes the page; a used reward only refreshes. The counter code is not
+  reissued then, because that would end the code staff still have open.
+- **Save your card.** From the first stamp, an unverified guest is asked to confirm WhatsApp (link to
+  `/me`), only when WhatsApp is configured. With a reward due, the rewards section asks instead.
 - **Stamping.** Staff scan or type the code: `loyalty_counter_open` shows stamps, the reward and
   open rewards, and why a stamp is blocked (paused, branch, cooldown, daily cap, code already
   used). "Add stamp" calls `loyalty_counter_stamp` with a per-open idempotency key, so a retried

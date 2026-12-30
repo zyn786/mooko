@@ -8,6 +8,7 @@ import { Logo } from "@/components/brand/logo"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmailOffers } from "@/features/broadcasts/components/email-offers"
+import { CardLiveUpdates } from "@/features/loyalty/components/card-live-updates"
 import { JoinCardButton } from "@/features/loyalty/components/join-card-button"
 import { LiveCode } from "@/features/loyalty/components/live-code"
 import { StampDots } from "@/features/loyalty/components/stamp-dots"
@@ -15,7 +16,7 @@ import { getCachedOffer } from "@/features/loyalty/queries"
 import { PushOptIn } from "@/features/notifications/components/push-opt-in"
 import { getPublicRestaurant } from "@/features/public-page/queries"
 import { isAnalyticsEnabled } from "@/lib/engines/analytics"
-import { customerHasConsent, getCurrentCustomer, recordVisit } from "@/lib/engines/identity"
+import { customerHasConsent, getCurrentCustomer, isWhatsAppConfigured, recordVisit } from "@/lib/engines/identity"
 import { getCardView, isLoyaltyEnabled, offerHeadline, type PublicOffer } from "@/lib/engines/loyalty"
 import { customerHasPushDevice, getPushPublicKey, isBroadcastsEnabled } from "@/lib/engines/notification"
 
@@ -54,8 +55,9 @@ async function Card({ params }: Pick<PageProps<"/me/card/[slug]">, "params">) {
   const r = state.restaurant
   const customer = await getCurrentCustomer()
   const view = customer ? await getCardView(customer.id, r.id) : null
-  // V2 (M7): opening your card counts as a visit (once a day), recorded after the response.
-  if (customer && isAnalyticsEnabled()) after(() => recordVisit(r.id, "card"))
+  // V2 (M7): opening your card counts as a visit (once a day). Started here because it reads the
+  // guest's cookie, which after() callbacks can't do in a page; after() lets it finish without delaying the response.
+  if (customer && isAnalyticsEnabled()) after(recordVisit(r.id, "card"))
   const offer = view ? view.offer : await getCachedOffer(r.id)
 
   const back = (
@@ -95,6 +97,11 @@ async function Card({ params }: Pick<PageProps<"/me/card/[slug]">, "params">) {
   const card = view.card
   const required = offer?.stampsRequired ?? card.stamps
   const paused = !offer
+  // Unverified stamps live only in this browser, so ask early instead of at the counter with a reward due
+  // (the rewards section has its own ask).
+  const askToSave =
+    !view.verified && !view.rewards.length && (card.stamps > 0 || card.completedCount > 0) && isWhatsAppConfigured()
+  const welcome = offer?.perks.find((p) => p.kind === "perk_profile")
   // Ask for notifications once there is something to be told about (after the first stamp).
   const pushKey = customer && (card.stamps > 0 || card.completedCount > 0 || view.rewards.length) ? getPushPublicKey() : null
   const [hasDevice, offers] =
@@ -108,6 +115,13 @@ async function Card({ params }: Pick<PageProps<"/me/card/[slug]">, "params">) {
   return (
     <>
       {back}
+      <CardLiveUpdates
+        slug={r.slug}
+        stamps={card.stamps}
+        completedCount={card.completedCount}
+        rewards={view.rewards.length}
+        verified={view.verified}
+      />
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start md:gap-6">
         <div className="space-y-4">
           <section className="space-y-4 rounded-3xl bg-brand-black p-5 text-white sm:p-6">
@@ -135,6 +149,24 @@ async function Card({ params }: Pick<PageProps<"/me/card/[slug]">, "params">) {
               <p className="text-sm text-white/80">{r.name} has paused its stamp card. You keep your stamps and rewards.</p>
             ) : null}
           </section>
+
+          {askToSave ? (
+            <section aria-labelledby="save-card" className="space-y-3 rounded-2xl border bg-white p-5">
+              <h2 id="save-card" className="font-heading text-lg font-semibold tracking-tight">
+                Save your card
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Your stamps are only in this browser. Confirm your WhatsApp number to keep them on any phone.
+                {welcome ? ` You also get: ${welcome.rewardLabel}.` : null}
+              </p>
+              <Button asChild className="h-12 w-full">
+                <Link href="/me">
+                  <MessageCircleIcon aria-hidden />
+                  Save with WhatsApp
+                </Link>
+              </Button>
+            </section>
+          ) : null}
 
           {view.rewards.length ? (
             <section aria-labelledby="rewards" className="space-y-3 rounded-2xl border bg-white p-5">

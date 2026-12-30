@@ -9,6 +9,7 @@ import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { createCustomerProfile, getCurrentCustomer, getStaffSession } from "@/lib/engines/identity"
 import {
   addStamp,
+  getCardView,
   isLoyaltyEnabled,
   issueCounterCode,
   joinCard,
@@ -19,6 +20,7 @@ import {
   type CounterCode,
   type Result,
 } from "@/lib/engines/loyalty"
+import { toCardSnapshot, type CardSnapshot } from "./card-snapshot"
 import {
   counterOpenSchema,
   counterRedeemSchema,
@@ -163,4 +165,15 @@ export async function counterCodeAction(input: unknown): Promise<ActionResult<Co
   const [restaurantId, customer] = await Promise.all([activeRestaurantId(parsed.data.slug), getCurrentCustomer()])
   if (!restaurantId || !customer) return { ok: false, error: "Open your card again." }
   return toAction(await issueCounterCode(customer.id, restaurantId))
+}
+
+/** Read only: the counts the guest's open card page polls to notice a new stamp. */
+export async function cardSnapshotAction(input: unknown): Promise<ActionResult<CardSnapshot>> {
+  if (!isLoyaltyEnabled()) return { ok: false, error: "This feature isn't available." }
+  const parsed = restaurantSlugSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Not found." }
+  const [restaurantId, customer] = await Promise.all([activeRestaurantId(parsed.data.slug), getCurrentCustomer()])
+  if (!restaurantId || !customer) return { ok: false, error: "Open your card again." }
+  const snapshot = toCardSnapshot(await getCardView(customer.id, restaurantId))
+  return snapshot ? { ok: true, data: snapshot } : { ok: false, error: "Open your card again." }
 }
