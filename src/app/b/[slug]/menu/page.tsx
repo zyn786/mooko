@@ -3,13 +3,13 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { preconnect } from "react-dom"
-import { Logo } from "@/components/brand/logo"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tracker } from "@/features/engagement/components/tracker"
-import { BackToTop } from "@/features/menu/components/public/back-to-top"
 import { MenuBrowser } from "@/features/menu/components/public/menu-browser"
 import { getPublicMenu } from "@/features/menu/queries"
+import { getCachedTakesOrders } from "@/features/orders/queries"
 import { getPublicRestaurant, requirePublicRestaurant } from "@/features/public-page/queries"
+import { isOrdersEnabled } from "@/lib/engines/order"
 
 export async function generateMetadata({ params }: PageProps<"/b/[slug]/menu">): Promise<Metadata> {
   const { slug } = await params
@@ -29,11 +29,10 @@ export default function MenuPage({ params }: PageProps<"/b/[slug]/menu">) {
   preconnect("https://res.cloudinary.com")
   return (
     // relative: screen-reader-only text in the carousels needs a positioned ancestor, or it widens the page.
-    <main className="relative min-h-dvh overflow-x-clip bg-background sm:py-6">
+    <main className="relative min-h-dvh overflow-x-clip bg-background">
       <Suspense fallback={<MenuSkeleton />}>
         <MenuContent params={params} />
       </Suspense>
-      <BackToTop />
     </main>
   )
 }
@@ -42,16 +41,26 @@ async function MenuContent({ params }: Pick<PageProps<"/b/[slug]/menu">, "params
   const { slug } = await params
   const r = await requirePublicRestaurant(slug.toLowerCase())
   if (!r.sections.menu) notFound()
-  const menu = await getPublicMenu(r.id)
+  const [menu, takesOrders] = await Promise.all([
+    getPublicMenu(r.id),
+    // V2 table orders (M8): only while the flag is on.
+    isOrdersEnabled() ? getCachedTakesOrders(r.id) : false,
+  ])
 
   return (
-    <article className="push-in mx-auto min-h-dvh max-w-xl bg-background sm:min-h-0 md:max-w-5xl sm:overflow-clip sm:rounded-3xl sm:border">
+    <article className="push-in min-h-dvh bg-background">
       <Tracker restaurantId={r.id} view="menu_view" />
-      <MenuBrowser categories={menu.categories} restaurantName={r.name} restaurantSlug={r.slug} />
-      {/* Room for the floating "Help me choose" button. */}
-      <footer className="border-t pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-center text-xs text-muted-foreground">
-        <Link href="/" className="inline-flex min-h-11 items-center gap-2 hover:text-foreground">
-          Powered by <Logo className="text-sm" />
+      <MenuBrowser
+        categories={menu.categories}
+        restaurantName={r.name}
+        restaurantSlug={r.slug}
+        place={(r.sections.contact ? r.address : null) ?? r.city}
+        scanHint={takesOrders}
+      />
+      {/* Room for the bottom bar and Mooko. */}
+      <footer className="pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-center text-xs font-medium text-muted-foreground">
+        <Link href="/" className="inline-flex min-h-11 items-center px-3 hover:text-foreground">
+          Powered by Mooko
         </Link>
       </footer>
     </article>
@@ -60,7 +69,7 @@ async function MenuContent({ params }: Pick<PageProps<"/b/[slug]/menu">, "params
 
 function MenuSkeleton() {
   return (
-    <div className="mx-auto max-w-xl sm:rounded-3xl sm:border md:max-w-5xl" aria-busy="true" aria-label="Loading menu">
+    <div className="mx-auto max-w-5xl md:px-3" aria-busy="true" aria-label="Loading menu">
       <div className="flex items-center gap-3 px-5 pt-3 pb-1">
         <Skeleton className="size-11 rounded-full" />
         <div className="space-y-1.5">

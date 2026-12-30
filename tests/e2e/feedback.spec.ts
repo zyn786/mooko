@@ -19,33 +19,30 @@ test("guest sends private feedback; owner triages it; other owners can't see it"
   await g.goto(`/feedback/${E2E.restaurantSlug}`)
   await noHorizontalOverflow(g)
 
-  // Rating, name and phone are required — and a failed attempt keeps what the guest typed.
-  const note = g.getByLabel(/Note for the team/)
-  await fillStable(note, "draft that must survive")
-  await g.getByRole("button", { name: "Send Private Feedback" }).click()
-  await expect(g.getByText("Tap a star to rate your visit.")).toBeVisible()
-  await expect(g.getByText("Please enter your name and phone number.")).toBeVisible()
-  await expect(note).toHaveValue("draft that must survive")
-
-  await g
-    .getByRole("radio", { name: /^2 stars/ })
-    .first()
-    .check({ force: true })
-  await expect(g.getByText("2 / 5 · Could be better")).toBeVisible()
-  const food = g.getByRole("button", { name: "Food" })
-  await food.click()
-  await expect(food).toHaveAttribute("aria-pressed", "true")
+  // Nothing to send before a rating.
+  await expect(g.getByRole("button", { name: "Send feedback" })).toHaveCount(0)
+  const note = g.getByLabel("Anything to add?")
+  await expect(async () => {
+    await g.getByRole("radio", { name: "Poor" }).dispatchEvent("click")
+    await expect(note).toBeVisible({ timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
   await fillStable(note, message)
-  await fillStable(g.getByLabel(/Your name/), "E2E Guest")
-  await fillStable(g.getByLabel(/Phone number/), "0300 1234567")
+  await g.getByLabel("Food wasn’t right").check({ force: true })
+  // A failed attempt keeps what the guest typed.
+  await g.getByRole("switch", { name: /Reply to me later/ }).check()
+  await fillStable(g.getByLabel("Name", { exact: true }), "E2E Guest")
+  await g.getByRole("button", { name: "Send feedback" }).click()
+  await expect(g.getByText(/Enter a full mobile number/)).toBeVisible()
+  await expect(note).toHaveValue(message)
+  await fillStable(g.getByLabel("Mobile number"), "0300 1234567")
   // Photo: shrunk in the browser, uploaded by the server into the private bucket.
-  await g.locator("#feedback-photo").setInputFiles("public/icons/icon-512.png")
-  await expect(g.getByText("Photo attached")).toBeVisible({ timeout: 10_000 })
-  await g.getByRole("button", { name: "Send Private Feedback" }).click()
+  await g.locator('input[type="file"]').setInputFiles("public/icons/icon-512.png")
+  await expect(g.getByText("Photo added")).toBeVisible({ timeout: 10_000 })
+  await g.getByRole("button", { name: "Send feedback" }).click()
 
-  await expect(g.getByRole("heading", { name: "Thanks, E2E Guest!" })).toBeVisible({ timeout: 15_000 })
+  await expect(g.getByRole("heading", { name: "Thanks, E2E" })).toBeVisible({ timeout: 15_000 })
   // Same optional Google prompt regardless of rating (no review gating).
-  await expect(g.getByRole("link", { name: /Leave a Google review/ })).toBeVisible()
+  await expect(g.getByRole("link", { name: /Review us on Google/ })).toBeVisible()
   await guest.close()
 
   // Owner inbox
@@ -57,7 +54,7 @@ test("guest sends private feedback; owner triages it; other owners can't see it"
   // Score header: big number, stars, "out of 5".
   await expect(card).toContainText(/2\s*out of 5/)
   await expect(card).toContainText("E2E Guest")
-  await expect(card.getByRole("list", { name: "What stood out" })).toHaveText("Food")
+  await expect(card.getByRole("list", { name: "Topics" })).toHaveText("Food")
   // Owner sees the guest's photo through a signed URL that actually loads.
   const photo = card.getByRole("img", { name: "Photo from the guest" })
   await expect(photo).toBeVisible()

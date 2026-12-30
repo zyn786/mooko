@@ -8,6 +8,7 @@ import { parseSections } from "@/features/public-page/schemas"
 import { restaurantTag } from "@/features/public-page/tags"
 import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { getEntitlement } from "@/lib/subscriptions/entitlement"
+import { guestLimit } from "@/lib/security/guest-limit"
 import { rateLimit } from "@/lib/security/rate-limit"
 import { CAPTCHA_FAILED, verifyTurnstile } from "@/lib/security/turnstile"
 import { getClientIp, hashIdentifier } from "@/lib/security/request"
@@ -18,7 +19,7 @@ import { submitFeedbackSchema } from "./schemas"
 
 /**
  * Public, unauthenticated submission. Defences: Next.js Server Action origin check,
- * Zod validation, honeypot, per-visitor and per-IP rate limits, and a server-side
+ * Zod validation, honeypot, per-browser and per-IP rate limits, and a server-side
  * check that the restaurant is live with feedback enabled. Inserted with the service
  * role because guests have no table privileges.
  */
@@ -55,14 +56,10 @@ export async function submitFeedback(input: unknown): Promise<ActionResult> {
   if (!admin) return { ok: false, error: "Feedback is unavailable right now." }
   if (await alreadyCreated(admin, "feedback", f.requestId)) return SENT
 
-  const session = await visitorSessionHash()
-  const ip = hashIdentifier(await getClientIp())
-  // Guests on a restaurant's Wi-Fi (and many on Pakistani mobile carriers) share one public IP:
-  // the IP cap is per restaurant, with a looser cap across restaurants against floods.
+  // The last cap is across all restaurants, against floods.
   const allowed =
-    (await rateLimit(`feedback:${session}:${f.restaurantId}`, 5, 60 * 60)) &&
-    (await rateLimit(`feedback-ip:${ip}:${f.restaurantId}`, 30, 60 * 60)) &&
-    (await rateLimit(`feedback-ip:${ip}`, 100, 60 * 60))
+    (await guestLimit("feedback", f.restaurantId, { perGuest: 5, perAddress: 30 })) &&
+    (await rateLimit(`feedback-ip:${hashIdentifier(await getClientIp())}`, 100, 60 * 60))
   if (!allowed) return { ok: false, error: "You've sent several messages already. Please try again later." }
 
   const token = (input as { turnstileToken?: unknown } | null)?.turnstileToken
@@ -119,7 +116,7 @@ export async function submitFeedback(input: unknown): Promise<ActionResult> {
     contact_email: f.contactEmail,
     contact_phone: f.contactPhone,
     photo_path: photoPath,
-    session_hash: session,
+    session_hash: await visitorSessionHash(),
   })
   if (error && photoPath) await admin.storage.from(PHOTO_BUCKET).remove([photoPath])
   if (error && isRepeatInsert(error, "feedback")) return SENT

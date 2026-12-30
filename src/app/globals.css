@@ -354,6 +354,17 @@
   animation: rise 620ms var(--ease-ios) backwards;
   animation-delay: calc(var(--i, 0) * 70ms);
 }
+/* A new step slides in: side with --from, order with [--i:N]. */
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 28px));
+  }
+}
+@utility slide-in {
+  animation: slide-in 320ms cubic-bezier(0.2, 0, 0, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
 /* Cover photo gently settles in, like iOS app launch. */
 @utility settle {
   animation: settle 1400ms var(--ease-ios) both;
@@ -438,6 +449,7 @@
   .push-in,
   .rise,
   .settle,
+  .slide-in,
   .pop,
   .reveal,
   .signal {
@@ -591,14 +603,10 @@
 @keyframes scan-failsafe { to { visibility: hidden; pointer-events: none } }
 @media (prefers-reduced-motion: reduce) { .scan-intro { display: none; } }
 
-/* ===== Profile page menu card (components/menu-hero.tsx) ===== */
-/* Lime card sheen: one sweep after the scan intro (no idle loop); off with reduced motion. */
-@keyframes sheenSweep { 0% { transform: translateX(-140%) skewX(-18deg) } 100% { transform: translateX(340%) skewX(-18deg) } }
-.anim-sheen { animation: sheenSweep 1.4s ease-in-out 2.6s 1 both; }
-[data-intro="seen"] .anim-sheen { animation-delay: .5s; }
-@media (prefers-reduced-motion: reduce) { .anim-sheen { animation: none !important; } }
-/* Greeting appears after the scan intro on the first visit, instantly on repeat visits. */
-.mh-late { animation: mh-in .5s cubic-bezier(.22,1,.36,1) 2.1s both; }
-[data-intro="seen"] .mh-late { animation-delay: 0s; }
-@keyframes mh-in { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
-@media (prefers-reduced-motion: reduce) { .mh-late { animation: none } }
+/* ===== Guest page cover: drifts slightly slower than the page while it scrolls away ===== */
+@keyframes cover-drift { to { transform: translateY(48px) } }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .cover-drift { animation: cover-drift linear both; animation-timeline: scroll(); animation-range: 0 320px; }
+  }
+}

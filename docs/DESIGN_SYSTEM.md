@@ -317,25 +317,25 @@ One primary action per view. On guest pages the primary is lime; in the dashboar
 
 | Component | Description |
 |---|---|
-| `ActionTile` / `ActionLinkTile` | 2-up quick-action tile: `min-h-[6rem] rounded-2xl border bg-white`; black icon circle top-left, arrow top-right, 16px semibold label + 1-line hint (only when informative). An odd last tile spans both columns. Button form opens sheets; link form opens new tab. |
-| `WifiButton` | Tile (hint = **network name**, public via `restaurant_wifi_ssid`) → bottom sheet: network + hidden password rows (17px mono on phones, Show/Hide), security type, lime **Copy password**. After copying, coming back to the page asks **Did it connect?** (Yes → See the menu; Not yet → opens the help). Rows below: **Connect another phone** (a Wi-Fi QR drawn on the guest's phone, `wifi-qr.ts`) and **Not connecting?**. Title and close button stay put, the rest scrolls. The password is fetched on open via `POST /api/wifi`, never in the HTML. |
-| `DirectionsSheet` | Tile → sheet: address (17px), Open in Google Maps, phone/email/website (16px labels), hours. |
-| `FeedbackSheet` → `FeedbackForm` | Tile → sheet with the private feedback form (same form as `/feedback/[slug]`). |
-| `OpenBadge`, `OpenStatusText`, `TodayHours`, `HoursList` | Open/closed status in the restaurant's time zone. `statusLine()` (`hours-core.ts`) gives "Open until 11 PM", "Closes in 12 min" (last 30 minutes, amber dot), "Closed · Opens tomorrow 9 AM"…; `OpenStatusText pill` renders it as a green/grey pill. Client-only (renders after hydration). |
-| `CompactTitleBar` | Sticky 44px mini header (17px name) that appears after scrolling past the hero. |
-| `MenuBar` | Below 1024px: the lime "Explore the menu" link, fixed at the bottom once its card has scrolled off the top. |
-| `FeaturedDishes` | Featured dishes and the guest's favourites (9.2). |
-| `LoyaltyTeaser` | V2 loyalty: the stamp card offer; a guest with a card sees their own stamps (one segment per stamp). |
+| `QuickActions` | One row of white tiles (40px grey icon, 12px label): Wi-Fi, Directions, Feedback, Review; one the café doesn't use is left out. Holds both sheets; `#wifi` and `#feedback` in the address open them. |
+| `GuestSheet` | Wi-Fi and feedback: bottom sheet on phones, centred from 768px, `max-w-md`, 44px close button that stays in view. |
+| `WifiSheet` | Black sheet with Mooko: network and password in large type, lime **Copy password**. Back from the phone's settings it asks **Did it connect?** Below: **Connect another phone** (QR, `wifi-qr.ts`) and **Not connecting?**, which can hand over to feedback. The password is fetched on open via `POST /api/wifi`, never in the HTML. |
+| `FeedbackForm` | Sheet and `/feedback/[slug]`. First only the rating (five words on a slider, also tap or arrow keys); then topics (`FEEDBACK_TOPICS`, one set for 1 to 3 and one for 4 to 5), a note with a photo, and **Reply to me later** for name and number (optional). Rating, topics and note are kept in the tab as a draft; name and number never. |
+| `OpenBadge`, `OpenNow`, `Greeting`, `WeekHours`, `HoursList` | Status, greeting and week in the restaurant's time zone (`hours-core.ts`), client-only. Badge dot: green open, amber closing within 30 minutes, red closed. |
+| `MenuCard`, `MenuBar` | The lime "Explore the menu" link. Below 1024px the bar repeats it at the bottom once the card has scrolled off the top. |
+| `FeaturedDishes` | Today's pick, "Guests love" and the guest's favourites (9.2). |
+| `LoyaltyTeaser` | V2 loyalty: Mooko on the edge of the stamp card, saying what is left. |
+| `Mascot` (`components/mascot`) | Mooko. `engine.ts` moves it (springs, then stops), writes only what changed and does nothing off screen. Its eyes follow the pointer anywhere on the page; it ducks when tapped and likes a stroke, but does not stretch (owner, 2026-12-31). Looks along when the page scrolls (on the menu it ducks), dozes after 45 quiet seconds (menu: 20). `MascotSays` puts a speech bubble beside it. Decorative and `aria-hidden`; everything it shows is also in words. Reduced motion: poses only. Blinking now and then, and breathing while asleep, are the one exception to "no idle loops" (owner's design, 2026-12-31). |
 | `ShareButton` | Web Share API, black/lime circle on the cover. |
 | `SwipeNav` | Swipe left from profile → menu. |
-| `InfoAccordion` (in page) | Native `<details>` row: icon, title, summary line, chevron rotates. Works before hydration. |
+| `Fold` (in page) | Native `<details>` row in one panel: icon, title, short text on the right, chevron. Works before hydration. |
 
 ### 7.4 Menu components (`features/menu/components`)
 
-- **`MenuBrowser`** (guest): header that scrolls away, sticky toolbar (search, filters, Favourites + category chips), featured row, dish cards, "Help me choose", item sheet.
+- **`MenuBrowser`** (guest): header that scrolls away, sticky toolbar (search, filters, Favourites + category chips), "Order again" and featured rows, dish cards, item sheet, bottom bar. Table orders plug in through `ordering` (`features/menu/ordering.ts`); without it the menu is only for reading.
 - **`MenuCard`**: phones — a row in a grouped card (`min-h-24`, 17px name, 2-line description, bold 17px price, 88px `rounded-xl` thumbnail on the right **only when there is a photo**, inset hairline between rows); from 640px — a `rounded-2xl border bg-white` card with a 4:3 photo and `PricePill`. One markup, responsive classes.
 - **`FeaturedCarousel`**: scroll-snap cards 84% (60% ≥ sm) width; dots (visual) + ←/→ buttons (44px).
-- **`ItemSheet`**: large image, name, description, price, availability. **No ordering.**
+- **`ItemSheet`**: photo with heart and close on it, badges, name, description, price, "Goes well with". Bottom sheet, centred from 768px. Size, note and Add only with `ordering`.
 - **`PricePill`**: formatted PKR price from minor units.
 - **`MenuEditor`**, **`MenuToolbar`**, **`ItemDialog`**, **`CategoryDialog`**, **`AvailabilityBoard`** (dashboard) — see `docs/menu-dashboard.md`.
 
@@ -466,68 +466,58 @@ decoration — the only place invented content is allowed, because it's clearly 
 
 ### 9.2 Guest restaurant page — `/b/[slug]`
 
-```
-┌─────────────────────────────┐
-│ CompactTitleBar (on scroll) │
-├─────────────────────────────┤
-│ ┌─ Hero card (rounded-3xl) ┐│
-│ │ Cover h-48   [Share ●]   ││
-│ │ [Logo]  (● Open until 10)││  phones: status pill beside the logo
-│ │ Restaurant Name (H1)     ││  (≥640: ★ rating + open badges here)
-│ │ ★ 5.0 (9) · Café · City  ││  one 15px meta line (rating sm:hidden)
-│ │ Description (15px muted) ││
-│ └──────────────────────────┘│
-│ ┌ View menu ● ─── ◉◉◉  → ─┐ │  lime, dish thumbnails, category hint
-│ └──────────────────────────┘│
-│ ┌ Wi-Fi ──┐ ┌ Feedback ─┐   │  quick actions, 2-up grid, min-h 96px
-│ │Cafe-Net │ │Share priv.│   │  Wi-Fi hint = network name
-│ └─────────┘ └───────────┘   │  (Wi-Fi, Feedback, Google review,
-│ ┌ Directions & contact ───┐ │   Directions — each only if configured;
-│ └──────────────────────────┘│   an odd last tile spans 2 columns)
-│ ▸ Opening hours  Today 9–11 │  accordions: 16px title, 15px summary
-│ ▸ Our branches   2 more     │
-│ Socials                     │  13px sentence-case label
-│ ● ● ● (3 cols < 360, else 4)│
-│       Powered by Mooko      │
-└─────────────────────────────┘
-```
+Built from the owner's design (2026-12-31). One column up to 1023px; from 1024px two equal columns
+(`max-w-5xl`): who and what on the left, dishes and details on the right.
 
-- The rating reads and copies as one line ("5.0 (9)"); its accessible name is "Rated 5.0 out of 5 from 9 guest ratings".
+```
+Left                                  Right
+Hero, black card (rounded-3xl)        Today's pick (photo card, h-80)
+  cover, status badge, share          Guests love: Popular / Favourites
+  logo, greeting, name                  cards of 176px, three per row on desktop
+  rating · category · city            Panel with folds
+  description, social links             Opening hours, Contact, Find us
+Lime menu card
+Wi-Fi · Directions · Feedback · Review
+Stamp card with Mooko                 Powered by Mooko
+```
 
 - Sections are owner-toggleable (`r.sections`): menu, wifi, feedback, reviews, contact, hours, socials, branches. Hidden section = not rendered, never an empty block.
-- **Featured menu:** the first featured dish in stock with a photo is a large card; the others are a swipe row (3 columns from 768px) with a **Featured / Favourites** switch. Every card opens that dish on the menu (`/b/<slug>/menu?dish=<id>`; the menu removes the query at once). Hearts use the same on-device favourites as the menu (`use-favourites.ts`).
-- **Stamps:** the page is cached for everyone, so it shows the offer first and loads the guest's own card after (`cardSnapshotAction`), again whenever the guest comes back to the page.
-- **Branches:** each one with an address has a directions button.
+- **Today's pick** is the first dish the owner marked Featured that is in stock and has a photo. **Popular** is the other featured dishes, not sales numbers. Every card opens that dish on the menu (`/b/<slug>/menu?dish=<id>`; the menu removes the query at once). Hearts use the same on-device favourites as the menu (`use-favourites.ts`).
+- **Stamps:** the page is cached for everyone, so it shows the offer first and loads the guest's own card after (`cardSnapshotAction`), again whenever the guest comes back to the page. Mooko's size and the room beside it follow the block's width (`.mascot-row`).
+- **Cover:** the photo fades out through a mask (`COVER_FADE`), not a dark layer on top, which left a thin line at the edge.
+- **Address:** not in the hero (owner, 2026-12-31); it is under Find us, and Directions opens the map.
 - Swipe left → menu. Track events via `Tracker` + `data-track` attributes.
-- Skeleton mirrors layout (hero, CTA, 2 tiles).
+- Skeleton mirrors layout (hero, menu card, tiles).
 
 ### 9.3 Guest menu — `/b/[slug]/menu`
 
 ```
 ┌─────────────────────────────┐
 │ (←) Restaurant Name         │  scrolls away
-│     Menu · 42 items         │
+│     Menu · address          │
 ├─────────────────────────────┤
 │ (🔍 Search the menu     ) (≡)│  sticky toolbar; ≡ opens the filter row
 │ (♡ Favourites)|(Starters)(… │  active category black, active filter lime
 ├─────────────────────────────┤
 │ Featured (22px)             │  256px snap cards; hidden while filtering
-│ Starters (22px)     8 items │
+│ Starters (22px)    8 dishes │
 │ ┌──────────────────────────┐│  one card per dish, 2 columns when the
-│ │ badges             ┌───┐ ││  list is ≥ 704px wide
-│ │ Name (wraps)       │img│ ││  112px photo (96px under 360px)
-│ │ Description, 2 lines  ♡│ ││
+│ │ badges             ┌───┐ ││  page is ≥ 768px wide
+│ │ Name (wraps)       │  ♡│ ││  112px photo (96px under 360px)
+│ │ Description, 2 lines  +│ ││  + only on /o/[code]
 │ │ PKR 650  700       └───┘ ││  sold out: soft card, struck price
 │ └──────────────────────────┘│
-│ (✦ Help me choose)       (↑)│  floating
+│ (✦ Help me choose)       (↑)│  Mooko sits on it; ↑ makes way for
+│                             │  "View order · 2   PKR 1,040"
 └─────────────────────────────┘
 ```
 
 - Search: client-side, accent/case-insensitive, all words in any order, plurals; matches name, description, tags and category. Esc clears (Esc again blurs). Hydration-safe (adopts text typed before JS).
 - Filters: Vegetarian and Spicy (only when a dish carries the tag) and "Under PKR X", a round price near the middle of this menu, only when it splits the menu. They combine with search and favourites.
 - Favourites: dish ids in `localStorage` per restaurant, on that device only.
-- Help me choose: up to three questions built from the menu (category, tag, budget), then up to three dishes in stock, featured first. Hidden with fewer than 6 dishes in stock. Rules in `guest-picks.ts`.
-- Tap card → `ItemSheet` (close button and swipe down) with "You might also like". No cart, no ordering here; table orders are `/o/[code]`, which reuses this browser.
+- Help me choose: Mooko asks up to three questions built from the menu (mood = food, drinks, sweets, drink + bite or a category; taste; budget) and stops as soon as three dishes or fewer are left. Answers that find nothing are not shown. "Surprise me" skips the questions. Results: three dishes in stock (favourites, then dishes with the taste in their name, featured, with a photo; categories take turns; "Surprise me" is always a mix of food, drink and sweet) with the reason on each, or a drink with a bite; "Show others" / "Another pair"; each answer is a chip that changes only that answer. Kept while the guest is on the menu, so looking at a dish loses nothing. What a dish is and tastes of is read from the owner's own names and descriptions (`dish-facts.ts`); "vegetarian" only from the owner's tag. Water and add-ons are never suggested. With a dish in the bag the button says "Help", and Mooko sits in the middle of it with the smile in view. Hidden with fewer than 6 dishes in stock. Rules in `guest-picks.ts`.
+- Tap card → `ItemSheet` (close button and swipe down) with "Goes well with" (a drink with food), else "You might also like"; sold out: "Try instead". No ordering here; table orders are `/o/[code]`, which reuses this browser. With V2_ORDERS on and an active table, the menu says to scan the table's code.
+- Table orders: + drops the dish's photo into the order button; after that Mooko may offer one thing that goes with it (at most twice a visit). Order page `/orders/[id]`: Mooko says the status, black card with four steps.
 - States: empty menu ("Menu coming soon"), no match, no favourites, sold out. A category without dishes is not shown.
 
 ### 9.4 Guest feedback — `/feedback/[restaurantSlug]` (and sheet)
@@ -538,6 +528,17 @@ Headline "How was your visit?" → 5-star overall rating (words per rating) → 
 feedback is private and goes directly to the restaurant." Success screen only after server
 success. Google review link offered to **everyone**, before and after, regardless of rating
 (no review gating).
+
+### 9.4b Stamp card (V2) — `/me/card/[slug]`
+
+Owner's design, 2026-12-31. Parts in `features/loyalty/components`; words and dates in `card-snapshot.ts`.
+
+- One column, two from 1024px: Mooko with a bubble on the black card, then rewards, recent stamps, how to earn.
+- **Stamps** can be tapped: when and where each came from (`getStamps` reads the ledger; stamps taken back are left out).
+- **Pass:** QR and typed code in a sheet. A reward that can be used puts the code on the card itself. A new code cancels the last one, so the page holds a single one (`use-live-code.ts`), only while it is shown, and never shows an old one while the next loads.
+- **New stamp:** the open page asks every 4 seconds. The stamp drops onto its slot, the number rolls, confetti; a full card does a wave. Reduced motion: the finished card at once.
+- **Share my card:** a 1080 × 1920 picture in black, lime or light, made on the phone (`share-picture.ts`). It never carries the code.
+- **States:** not joined, reward waiting but number not confirmed, offline (the pass needs a connection), paused, table order not paid yet.
 
 ### 9.5 Dashboard pages
 

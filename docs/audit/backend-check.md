@@ -83,8 +83,8 @@ build on :3100. ✅ = verified fine, 🔧 = fixed in this phase, ⚠️ = open (
 | -------- | ----- | ------------------------ |
 | QR/NFC scan `/t/<code>` | 120 / min per IP | A café's shared Wi-Fi is one IP; 120 scans a minute is far above real use |
 | Analytics events | 60 / min per visitor | Per visitor session, not per IP |
-| Feedback | 5 / h per visitor per restaurant, 30 / h per IP | |
-| Wi-Fi reveal | 20 / h per visitor per restaurant | |
+| Feedback | 5 / h per browser per restaurant, 30 / h per IP | |
+| Wi-Fi reveal | 20 / h per browser, 300 / h per IP, per restaurant | |
 | Uploads | 60 / h per user | |
 | Login codes | see above | |
 

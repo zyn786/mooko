@@ -8,9 +8,11 @@ import { Logo } from "@/components/brand/logo"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tracker } from "@/features/engagement/components/tracker"
 import { getPublicMenu } from "@/features/menu/queries"
+import { getCachedOffer } from "@/features/loyalty/queries"
 import { TableOrder } from "@/features/orders/components/table-order"
 import { requirePublicRestaurant } from "@/features/public-page/queries"
-import { isOrdersEnabled, lookupTable } from "@/lib/engines/order"
+import { isLoyaltyEnabled } from "@/lib/engines/loyalty"
+import { getMyVisit, isOrdersEnabled, lookupTable } from "@/lib/engines/order"
 
 export const metadata: Metadata = { title: "Order", robots: { index: false, follow: false } }
 
@@ -22,7 +24,7 @@ export default function TableOrderPage({ params }: PageProps<"/o/[code]">) {
   if (!isOrdersEnabled()) notFound()
   preconnect("https://res.cloudinary.com")
   return (
-    <main className="relative min-h-dvh overflow-x-clip bg-background sm:py-6">
+    <main className="relative min-h-dvh overflow-x-clip bg-background">
       <Suspense fallback={<OrderSkeleton />}>
         <TableMenu params={params} />
       </Suspense>
@@ -44,22 +46,30 @@ async function TableMenu({ params }: Pick<PageProps<"/o/[code]">, "params">) {
     )
   }
   const r = await requirePublicRestaurant(table.slug)
-  const menu = await getPublicMenu(r.id)
+  const [menu, visit, offer] = await Promise.all([
+    getPublicMenu(r.id),
+    getMyVisit(r.id),
+    isLoyaltyEnabled() ? getCachedOffer(r.id) : null,
+  ])
+  const branch = r.branches.find((b) => b.id === table.branchId)
   return (
-    <article className="push-in mx-auto min-h-dvh max-w-xl bg-background sm:min-h-0 sm:overflow-clip sm:rounded-3xl sm:border lg:max-w-6xl">
+    <article className="push-in min-h-dvh bg-background">
       <Tracker restaurantId={r.id} view="menu_view" />
       <TableOrder
         tag={code.toLowerCase()}
         tableLabel={table.label}
+        place={r.branches.length > 1 ? table.branchName : (branch?.address ?? r.address ?? r.city)}
         restaurantName={r.name}
         restaurantSlug={r.slug}
         currency={table.currency}
         categories={menu.categories}
+        visit={visit}
+        earnsStamp={offer !== null}
       />
-      {/* Room for the floating help button and, below lg, the "View order" bar. */}
-      <footer className="border-t pt-6 pb-[calc(10rem+env(safe-area-inset-bottom))] lg:pb-22 text-center text-xs text-muted-foreground">
-        <Link href="/" className="inline-flex min-h-11 items-center gap-2 hover:text-foreground">
-          Powered by <Logo className="text-sm" />
+      {/* Room for the bottom bar and Mooko. */}
+      <footer className="pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-center text-xs font-medium text-muted-foreground">
+        <Link href="/" className="inline-flex min-h-11 items-center px-3 hover:text-foreground">
+          Powered by Mooko
         </Link>
       </footer>
     </article>
@@ -69,7 +79,7 @@ async function TableMenu({ params }: Pick<PageProps<"/o/[code]">, "params">) {
 function OrderSkeleton() {
   return (
     <div
-      className="mx-auto max-w-xl space-y-4 px-4 py-4 sm:rounded-3xl sm:border lg:max-w-6xl"
+      className="mx-auto max-w-5xl space-y-4 px-5 py-4 md:px-8"
       aria-busy="true"
       aria-label="Loading menu"
     >

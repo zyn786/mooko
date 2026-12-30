@@ -1,0 +1,490 @@
+/*
+ * Mooko the mascot: glides between moods on small springs, then stops. No React in here: it moves
+ * the SVG drawn by ./mascot.tsx. With reduced motion it only takes up its pose.
+ * Kept cheap for older phones: only values that changed are written, and off screen it does nothing.
+ */
+
+/** 0 = waiting, 1 to 5 = the feedback ratings, from Bad to Great. */
+export type Mood = 0 | 1 | 2 | 3 | 4 | 5
+
+type Face = {
+  /** How far below the line (lower number = higher up). */
+  peek: number
+  /** How closed the eyes are, 0 to 1. */
+  lid: number
+  /** Eyelids: + angry, - sad. */
+  slant: number
+  /** Happy squint, 0 to 1. */
+  cheek: number
+  pupil: number
+  /** Smile (+) or frown (-). */
+  curve: number
+  open: number
+  width: number
+}
+type Pose = Face & {
+  look: number
+  lookY: number
+  heart: number
+  blush: number
+  lean: number
+}
+
+export const MOODS: Record<Mood, Face> = {
+  0: { peek: 34, lid: 0, slant: 0, cheek: 0, pupil: 7, curve: 4, open: 0, width: 5 },
+  1: { peek: 38, lid: 0.4, slant: 22, cheek: 0, pupil: 5.5, curve: -5, open: 0, width: 6 },
+  2: { peek: 23, lid: 0.3, slant: -20, cheek: 0, pupil: 7, curve: -5, open: 0, width: 6 },
+  3: { peek: 19, lid: 0.42, slant: 0, cheek: 0, pupil: 7, curve: 0, open: 0, width: 6 },
+  4: { peek: 15, lid: 0, slant: 0, cheek: 0, pupil: 8, curve: 8, open: 0, width: 8 },
+  5: { peek: 3, lid: 0, slant: 0, cheek: 0.3, pupil: 9, curve: 2, open: 15, width: 9 },
+}
+/** Sitting on a button at the bottom of the screen. */
+export const PERCHED: Face = { ...MOODS[4], peek: 11, pupil: 7.5 }
+/** Asking a question. */
+export const GREET: Face = { ...MOODS[4], peek: 18 }
+const UNSURE: Face = { ...MOODS[3], peek: 16, lid: 0.2, slant: -12, curve: -2 }
+const DUCKED: Partial<Pose> = { ...MOODS[0], peek: 56, lookY: 5 }
+const LOVE: Partial<Pose> = { ...MOODS[5], peek: 6, cheek: 0, heart: 1, blush: 1, open: 11 }
+const ASLEEP: Partial<Pose> = { ...MOODS[0], peek: 23, lid: 1, curve: 0, open: 7, width: 3, blush: 0.8, lean: 13 }
+
+/** On the stamp card Mooko climbs higher with every stamp. */
+export function stampMood(stamps: number, required: number): Face {
+  const part = Math.min(1, Math.max(0, stamps / required))
+  return part === 1 ? MOODS[5] : { ...MOODS[4], peek: 34 - part * 24, pupil: 7 }
+}
+
+/** Anywhere between two moods (1 to 5), e.g. 3.4 while the finger is still sliding. */
+export function blendMoods(value: number): Face {
+  const v = Math.min(5, Math.max(1, value))
+  const low = MOODS[Math.floor(v) as Mood]
+  const high = MOODS[Math.ceil(v) as Mood]
+  const part = v - Math.floor(v)
+  return Object.fromEntries(
+    (Object.keys(low) as (keyof Face)[]).map((k) => [k, low[k] + (high[k] - low[k]) * part]),
+  ) as Face
+}
+
+const MOVES: Record<Exclude<Mood, 0>, string[]> = {
+  1: ["none", "translateX(-7px) rotate(-4deg)", "translateX(7px) rotate(4deg)", "translateX(-5px) rotate(-3deg)", "translateX(3px)", "none"],
+  2: ["none", "translateY(4px) scale(1.05, .92)", "translateY(3px) scale(1.03, .95)", "none"],
+  3: ["none", "rotate(-7deg)", "rotate(5deg)", "none"],
+  4: ["none", "scale(1.06, .92)", "translateY(-10px) scale(.97, 1.05)", "scale(1.04, .95)", "none"],
+  5: ["none", "scale(1.1, .86)", "translateY(-20px) rotate(-9deg) scale(.95, 1.08)", "translateY(-12px) rotate(8deg)", "scale(1.07, .9)", "none"],
+}
+
+/** Small lucide glyphs that pop up beside Mooko. Fixed strings, never guest or owner text. */
+export const EMOTES = {
+  heart:
+    '<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>',
+  stamp:
+    '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  search: '<path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  gift: '<path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/>',
+}
+export type Emote = keyof typeof EMOTES
+
+// Body and eyes overshoot a little: [pull, how much speed is kept]. The rest eases in.
+const SPRING: Partial<Record<keyof Pose, [number, number]>> = {
+  peek: [0.16, 0.72],
+  look: [0.34, 0.6],
+  lookY: [0.34, 0.6],
+  lean: [0.2, 0.8],
+}
+/** These run from 0 to 1, so they settle on a finer step. */
+const FINE = new Set<keyof Pose>(["heart", "blush", "lid", "cheek"])
+const REST = { look: 0, lookY: 0, heart: 0, blush: 0, lean: 0 }
+
+const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+/** The Mooko on top (an open sheet, else the page) is the one that watches the guest. */
+const stack: MascotEngine[] = []
+
+export type Cheer = 4 | 5 | "love" | "unsure"
+
+/** A short reaction from the Mooko in view, if there is one. */
+export function cheerMascot(mood: Cheer, emote?: Emote) {
+  stack.at(-1)?.cheer(mood, emote)
+}
+
+/** Its eyes turn to a point on the screen, e.g. a dish on its way into the bag. */
+export function showMascot(x: number, y: number) {
+  stack.at(-1)?.lookAt(x, y)
+}
+
+export type MascotOptions = {
+  /** Dozes off after this many quiet milliseconds; 0 = never. */
+  sleepAfter: number
+  /** Ducks while the page scrolls. */
+  ducks: boolean
+  /** Starts out of sight and comes up. */
+  rises: boolean
+}
+
+export class MascotEngine {
+  private now: Pose = { ...MOODS[0], ...REST }
+  private goal: Pose = { ...MOODS[0], ...REST }
+  private speed: Partial<Record<keyof Pose, number>> = {}
+  private base: Face = MOODS[0]
+  private frame = 0
+  private timer = 0
+  private asleep = false
+  private lastMove = Date.now()
+  private taps = 0
+  private lastTap = 0
+  private stroked = 0
+  private lastX: number | null = null
+  private scrollY = window.scrollY
+  private seen = true
+  private readonly body: SVGGElement
+  private readonly eyes: SVGGElement
+  private readonly parts: Record<string, { el: Element; side: number; last: Record<string, string> }[]>
+  private readonly stop = new AbortController()
+
+  constructor(
+    private readonly el: HTMLElement,
+    private readonly options: MascotOptions,
+  ) {
+    if (options.rises) this.now.peek = 90
+    this.body = el.querySelector<SVGGElement>("[data-body]")!
+    this.eyes = el.querySelector<SVGGElement>("[data-eyes]")!
+    this.parts = Object.fromEntries(
+      ["peek", "turn", "pupil", "lid", "cheek", "heart", "blush", "shut", "mouth"].map((name) => [
+        name,
+        [...el.querySelectorAll(`[data-${name}]`)].map((part) => ({
+          el: part,
+          side: Number(part.getAttribute(`data-${name}`)),
+          last: {},
+        })),
+      ]),
+    )
+    stack.push(this)
+    this.listen()
+    this.paint()
+  }
+
+  destroy() {
+    this.stop.abort()
+    cancelAnimationFrame(this.frame)
+    clearTimeout(this.timer)
+    stack.splice(stack.indexOf(this), 1)
+  }
+
+  /** The mood it keeps, and comes back to after every short reaction. */
+  feel(mood: Mood | Face) {
+    this.base = typeof mood === "number" ? MOODS[mood] : mood
+    if (this.asleep) this.rouse()
+    this.settle()
+  }
+
+  /** Follows the rating slider: the eyes turn to the chosen word. 0 looks straight ahead. */
+  lookAtRating(rating: number) {
+    this.goal.look = rating ? (rating - 3) * 3 : 0
+    this.goal.lookY = rating ? 4 : 0
+    this.glide()
+  }
+
+  blend(rating: number) {
+    Object.assign(this.goal, blendMoods(rating))
+    this.lookAtRating(rating)
+  }
+
+  react(mood: Exclude<Mood, 0>) {
+    if (reduced()) return
+    for (const a of this.body.getAnimations()) if (a.id === "move") a.cancel()
+    this.body.animate(
+      MOVES[mood].map((transform) => ({ transform })),
+      { id: "move", duration: 550, easing: "ease-in-out" },
+    )
+    if (mood === 5) this.sparkle()
+  }
+
+  cheer(mood: Cheer, emote?: Emote) {
+    if (this.asleep) this.rouse()
+    this.pose(mood === "love" ? LOVE : mood === "unsure" ? UNSURE : MOODS[mood], 1500)
+    this.react(mood === "love" ? 5 : mood === "unsure" ? 3 : mood)
+    if (emote) this.emote(emote)
+  }
+
+  emote(name: Emote) {
+    this.el.querySelector(".mascot-emote")?.remove()
+    const tag = document.createElement("span")
+    tag.className = "mascot-emote"
+    tag.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${EMOTES[name]}</svg>`
+    this.el.append(tag)
+    setTimeout(() => tag.remove(), 1500)
+  }
+
+  private settle() {
+    clearTimeout(this.timer)
+    Object.assign(this.goal, { heart: 0, blush: 0, lean: 0 }, this.base)
+    this.glide()
+  }
+
+  /** A short expression on top of the current mood, then back to it. */
+  private pose(changes: Partial<Pose>, ms: number, then: () => void = () => this.settle()) {
+    clearTimeout(this.timer)
+    Object.assign(this.goal, { heart: 0, blush: 0, lean: 0 }, this.base, changes)
+    this.glide()
+    this.timer = window.setTimeout(then, ms)
+  }
+
+  private paint() {
+    const n = this.now
+    const r = (v: number) => Math.round(v * 100) / 100
+    const set = (name: string, attrs: (side: number) => Record<string, string | number>) => {
+      for (const { el, side, last } of this.parts[name]!) {
+        for (const [k, v] of Object.entries(attrs(side))) {
+          const next = String(v)
+          if (last[k] !== next) el.setAttribute(k, (last[k] = next))
+        }
+      }
+    }
+    // Hearts, blush and sleeping eyes are not drawn at all until they are needed.
+    const fade = (v: number): Record<string, string | number> => (v > 0.05 ? { display: "inline", opacity: r(v) } : { display: "none" })
+    const eye = (side: number) => 70 + side * 18.5
+    set("peek", () => ({
+      transform: `translate(${r(70 + n.lean * 0.35)} ${r(110 + n.peek)}) skewX(${r(-n.lean * 0.45)}) translate(-70 -110)`,
+    }))
+    set("turn", () => ({ transform: `translate(${r(n.look * 0.4)} ${r(n.lookY * 0.3)})` }))
+    set("pupil", (side) => ({
+      r: r(Math.max(0, n.pupil * (1 - n.heart))),
+      cx: r(eye(side) + n.look * 0.8),
+      cy: r(48 + n.lookY - n.cheek * 6),
+    }))
+    set("lid", (side) => ({ transform: `translate(${eye(side)} 48) rotate(${r(side * -n.slant)}) translate(0 ${r(n.lid * 28)})` }))
+    set("cheek", () => ({ cy: r(82 - n.cheek * 28) }))
+    set("heart", () => ({ ...fade(n.heart), transform: `translate(${r(n.look * 0.3)} 1)` }))
+    set("blush", () => fade(n.blush))
+    set("shut", () => ({ display: n.lid > 0.9 ? "inline" : "none" }))
+    set("mouth", () => ({
+      d: `M${r(70 - n.width)} 70Q70 ${r(70 + n.curve)} ${r(70 + n.width)} 70Q70 ${r(70 + n.curve + n.open)} ${r(70 - n.width)} 70Z`,
+    }))
+  }
+
+  private tick(): boolean {
+    let moving = false
+    for (const k of Object.keys(this.goal) as (keyof Pose)[]) {
+      const gap = this.goal[k] - this.now[k]
+      const spring = SPRING[k]
+      const v = spring ? ((this.speed[k] ?? 0) + gap * spring[0]) * spring[1] : gap * 0.2
+      const near = FINE.has(k) ? 0.004 : 0.05
+      if (Math.abs(gap) > near || Math.abs(v) > near) {
+        this.now[k] += v
+        this.speed[k] = v
+        moving = true
+      } else {
+        this.now[k] = this.goal[k]
+        this.speed[k] = 0
+      }
+    }
+    return moving
+  }
+
+  private glide() {
+    cancelAnimationFrame(this.frame)
+    // Nobody sees the way there: take up the pose at once.
+    if (reduced() || !this.seen) {
+      this.now = { ...this.goal }
+      this.paint()
+      return
+    }
+    let last = performance.now()
+    const step = (time: number) => {
+      // Same speed on 60 and 120 Hz screens.
+      let steps = Math.min(4, Math.round((time - last) / 16.7))
+      let moving = true
+      if (steps > 0) last = time
+      while (steps-- > 0) moving = this.tick()
+      this.paint()
+      if (moving) this.frame = requestAnimationFrame(step)
+    }
+    this.frame = requestAnimationFrame(step)
+  }
+
+  private sparkle() {
+    for (let i = 0; i < 12; i++) {
+      const dot = document.createElement("span")
+      dot.className = "mascot-spark"
+      this.el.append(dot)
+      const angle = (i / 12) * Math.PI * 2
+      const far = 78 + (i % 3) * 14
+      const at = (f: number, down: number, scale: number) =>
+        `translate(${Math.cos(angle) * f}px, ${Math.sin(angle) * f * 0.75 + down}px) scale(${scale})`
+      dot.animate(
+        [
+          { transform: "translate(-50%, -50%) scale(0)", opacity: 1 },
+          { transform: at(far, 0, 1.1), opacity: 1, offset: 0.6 },
+          { transform: at(far * 1.15, 14, 0), opacity: 0 },
+        ],
+        { duration: 750, delay: 120, easing: "cubic-bezier(.2, 0, 0, 1)", fill: "both" },
+      ).onfinish = () => dot.remove()
+    }
+  }
+
+  /* ---- Playing: it watches the pointer wherever it is, ducks when tapped and likes a stroke ---- */
+
+  private listen() {
+    const options = { passive: true, signal: this.stop.signal }
+    const mine = () => stack.at(-1) === this
+    const watcher = new IntersectionObserver(([entry]) => {
+      this.seen = entry!.isIntersecting
+      this.el.toggleAttribute("data-away", !this.seen)
+    })
+    watcher.observe(this.el)
+    this.stop.signal.addEventListener("abort", () => watcher.disconnect())
+
+    document.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (!mine()) return
+        this.wakeUp()
+        this.lookAt(e.clientX, e.clientY)
+      },
+      options,
+    )
+    document.addEventListener(
+      "pointermove",
+      (e) => {
+        if (!mine()) return
+        this.wakeUp()
+        this.lookAt(e.clientX, e.clientY)
+        this.stroke(e)
+      },
+      options,
+    )
+    this.el.addEventListener("click", () => this.poke(), options)
+    document.addEventListener("keydown", () => mine() && this.wakeUp(), options)
+    // Eyes follow the page: down when the guest scrolls down, up on the way back.
+    document.addEventListener(
+      "scroll",
+      () => {
+        const moved = window.scrollY - this.scrollY
+        this.scrollY = window.scrollY
+        if (!mine()) return
+        this.wakeUp()
+        if (Math.abs(moved) < 2 || reduced() || !this.seen) return
+        if (this.options.ducks) {
+          this.pose(DUCKED, 350, () => {
+            this.goal.lookY = 0
+            this.settle()
+          })
+          return
+        }
+        this.goal.lookY = moved > 0 ? 6 : -6
+        this.glide()
+      },
+      options,
+    )
+    // Keyboard users get the same attention: Mooko looks at whatever has focus.
+    document.addEventListener(
+      "focusin",
+      (e) => {
+        if (!mine() || !(e.target instanceof Element) || !e.target.matches(":focus-visible")) return
+        const box = e.target.getBoundingClientRect()
+        this.lookAt(box.left + box.width / 2, box.top + box.height / 2)
+      },
+      options,
+    )
+    // Left alone it blinks and looks around, then dozes off. Nothing runs while it can't be seen.
+    const idle = setInterval(() => {
+      if (!mine() || this.asleep || document.hidden || reduced() || !this.seen) return
+      if (Math.random() < 0.7) {
+        this.eyes.animate([{ transform: "none" }, { transform: "scaleY(.1)" }, { transform: "none" }], 240)
+      }
+      const quiet = Date.now() - this.lastMove
+      if (quiet < 4000) return
+      if (this.options.sleepAfter && quiet > this.options.sleepAfter) return this.sleep()
+      Object.assign(this.goal, { look: [-6, 0, 6][Math.floor(Math.random() * 3)], lookY: 0 })
+      this.glide()
+    }, 2600)
+    this.stop.signal.addEventListener("abort", () => clearInterval(idle))
+  }
+
+  private touches(e: Event) {
+    return e.target instanceof Node && this.el.contains(e.target)
+  }
+
+  lookAt(x: number, y: number) {
+    if (reduced() || !this.seen) return
+    const box = this.el.getBoundingClientRect()
+    const dx = x - (box.left + box.width / 2)
+    const dy = y - (box.top + box.height * 0.6)
+    const far = Math.hypot(dx, dy) || 1
+    const pull = Math.min(1, far / 90)
+    this.goal.look = (dx / far) * pull * 8
+    this.goal.lookY = (dy / far) * pull * 6
+    this.glide()
+  }
+
+  private poke() {
+    if (reduced()) return
+    const now = Date.now()
+    this.taps = now - this.lastTap < 1800 ? this.taps + 1 : 1
+    this.lastTap = now
+    // Every third tap it comes back grumpy; otherwise it ducks and pops up wide-eyed.
+    if (this.taps % 3 === 0) this.pose({ peek: 82 }, 500, () => this.pose({ ...MOODS[1], peek: 34 }, 1100))
+    else
+      this.pose({ peek: 82 }, 420, () =>
+        this.pose({ peek: Math.min(this.base.peek, 21), pupil: 5, lid: 0, cheek: 0 }, 480),
+      )
+    navigator.vibrate?.(8)
+  }
+
+  private stroke(e: PointerEvent) {
+    if (!this.touches(e)) {
+      this.stroked = 0
+      this.lastX = null
+      return
+    }
+    if (this.lastX !== null) this.stroked += Math.abs(e.clientX - this.lastX)
+    this.lastX = e.clientX
+    if (this.stroked < 260 || reduced()) return
+    this.stroked = 0
+    this.pose({ peek: Math.min(this.base.peek, 16), lid: 0, slant: 0, cheek: 0.55, curve: 9, open: 0, width: 8 }, 1200)
+  }
+
+  /** Eyes droop, the head nods, it catches itself once, then it's gone. */
+  private sleep() {
+    clearTimeout(this.timer)
+    this.asleep = true
+    const { peek } = this.goal
+    const steps: [number, Partial<Pose>][] = [
+      [900, { lid: 0.55, look: 0, lookY: 4, curve: 0, open: 0, cheek: 0 }],
+      [700, { lid: 0.85, peek: peek + 9, lean: 8 }],
+      [900, { lid: 0.3, peek, lean: 0 }],
+      [800, { lid: 0.8, peek: peek + 6, lean: 9 }],
+    ]
+    const next = (i: number) => {
+      const step = steps[i]
+      Object.assign(this.goal, step ? step[1] : ASLEEP)
+      this.glide()
+      if (step) {
+        this.timer = window.setTimeout(next, step[0], i + 1)
+        return
+      }
+      this.el.dataset.asleep = ""
+      const zzz = document.createElement("span")
+      zzz.className = "mascot-zzz"
+      for (const letter of ["z", "z", "Z"]) zzz.append(Object.assign(document.createElement("i"), { textContent: letter }))
+      this.el.append(zzz)
+    }
+    next(0)
+  }
+
+  private rouse() {
+    this.asleep = false
+    clearTimeout(this.timer)
+    delete this.el.dataset.asleep
+    this.el.querySelector(".mascot-zzz")?.remove()
+  }
+
+  /** The guest did something. Woken up it jumps, wide-eyed for a moment, then settles. */
+  private wakeUp() {
+    this.lastMove = Date.now()
+    if (!this.asleep) return
+    this.rouse()
+    this.pose({ peek: 12, lid: 0, pupil: 4.5, curve: 0, open: 6, width: 4, look: 0, lookY: 0 }, 550)
+    this.react(4)
+  }
+}

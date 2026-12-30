@@ -2,16 +2,50 @@
 
 _Last updated: 2026-12-31_
 
-> **2026-12-31: restaurant page improved after the owner's mock. Local only, no migration.** Details in
-> `docs/DESIGN_SYSTEM.md` 9.2. New on `/b/[slug]`: cards open their own dish, a large featured dish,
-> favourites, a menu bar at the bottom (phones and tablets), "Closes in N min", directions per branch,
-> a Wi-Fi QR for a second phone with help and "Did it connect?", and the guest's own stamps (loyalty flag).
-> - **Waiting for the owner:** optional name and phone on feedback, the Mooko mascot, Call staff / Ask for bill.
-> - **Left out of the mock:** ordering and `?table=` on the public page, "Guests love", "Today's pick",
->   parking, booking.
-> - **Checks:** typecheck, lint, unit tests and a production build of a copy are green; checked in
->   Chromium at 320, 390, 768 and 1440px on the local database. The Playwright specs were updated but not
->   run. Not tested: Safari, a real phone.
+> **2026-12-31: stamp card page rebuilt to the owner's design, better Help me choose picks. Not deployed,
+> no migration.** Details in `docs/DESIGN_SYSTEM.md` 9.3 and 9.4b.
+> - **Stamp card (V2_LOYALTY):** tappable stamps, pass sheet, rewards, recent stamps, a celebration when staff
+>   add a stamp, a picture to share, open table order.
+> - **Help me choose:** what a dish is and tastes of now comes from its name and description. The small
+>   button beside the order button says "Help".
+> - **Left out of the design:** SMS sign-in (guests confirm on WhatsApp), a permanent member number and an
+>   offline pass (codes live five minutes), reward photos (owners can't add one), asking for a stamp from
+>   the table and reporting a missing one (new staff features, need the owner's approval).
+> - **Checks:** typecheck, lint, 598 unit tests and a production build of a copy are green. Join, eight
+>   stamps by PIN staff, WhatsApp check (simulated message), redeeming, offline, paused and reduced motion
+>   checked in Chromium on the local database at 320, 390 and 1280px. The Playwright specs were not run.
+>   Not tested: Safari, a real phone, sharing through a phone's own share menu.
+
+> **2026-12-31: guest menu, table order and order page rebuilt to the owner's final menu design. Not
+> deployed, no migration.** Details in `docs/DESIGN_SYSTEM.md` 9.3 and `docs/v2/M8-orders.md`.
+> - **Mooko** no longer stretches; its eyes follow the pointer across the whole page (all guest pages).
+> - **Table orders (V2_ORDERS):** + on every dish, edit in the order sheet, bag kept three hours, open
+>   order on the bottom button, "Order again", "Change my order". The desktop side panel is gone: one
+>   layout for all sizes. Losing the connection while sending now says so and keeps the order.
+> - **Help me choose** improved after the design (owner's request): photo tiles, "Surprise me", a reason on
+>   every pick, "Show others", change one answer, answers kept while on the menu.
+> - **Left out of the design:** Call staff / Ask for bill (nothing on the staff side receives them; needs
+>   the owner's approval), allergens, taste questions (no such data).
+> - **Checks:** typecheck, lint, 581 unit tests and a production build of a copy are green; menu, table
+>   order, cancel, sold out and paid checked in Chromium on the local database at 320 to 1440px. The
+>   Playwright specs were updated but not run. Not tested: Safari, a real phone.
+
+> **2026-12-31: restaurant page rebuilt to the owner's final design. Not deployed; one migration to apply
+> first.** Details in `docs/DESIGN_SYSTEM.md` 7.3 and 9.2. `/b/[slug]` has the new layout, Mooko the
+> mascot, a new Wi-Fi sheet and a new feedback form (also on `/feedback/[slug]`).
+> - **Before deploying:** apply `20261231120000_feedback_topics.sql` to PAYKARO (backup first). It only
+>   allows more topics on `feedback.highlights`. Without it, feedback with a new topic is refused. So far
+>   it is only on the local database.
+> - **Changed for guests:** name and phone are optional on feedback; the Wi-Fi password shows as soon as
+>   the sheet opens. **For owners:** feedback cards and the CSV say "Topics" instead of "What stood out".
+> - **Guest limits fixed:** guests on one café Wi-Fi shared one feedback limit (5 an hour) and one Wi-Fi
+>   limit (20 an hour). Each browser now has its own, through a one-hour `mooko_guest` cookie; per address
+>   the caps are 30 and 300. The privacy page says so. No migration.
+> - **Left out of the design:** table mode, Call staff / Ask for bill, order in progress and add-to-order
+>   buttons on this page (orders live on `/o/[code]`), booking, parking note.
+> - **Checks:** typecheck, lint, 564 unit tests and a production build of a copy are green; checked in
+>   Chromium at 320, 390, 768, 1024, 1280 and 1440px on the local database. The Playwright specs were
+>   updated but not run. Not tested: Safari, a real phone.
 
 > **2026-12-30: guest menu redesigned to the owner's mock. Local only, no migration.** Details in
 > `docs/DESIGN_SYSTEM.md` 9.3. New: filter row (Vegetarian, Spicy, a price cap from the menu),

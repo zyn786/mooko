@@ -1,15 +1,16 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { FlameIcon, TimerIcon, UtensilsIcon, XIcon, type LucideIcon } from "lucide-react"
+import { FlameIcon, QrCodeIcon, TimerIcon, UtensilsIcon, XIcon, type LucideIcon } from "lucide-react"
 import { cn } from "cn"
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { cldUrl } from "@/lib/cloudinary-url"
-import { formatMoney } from "@/lib/money"
 import { useSheetSwipe } from "@/lib/sheet-mobile"
 import { servingLabel } from "../../format"
+import type { MenuOrdering } from "../../ordering"
 import type { MenuItem } from "../../queries"
 import { FavouriteButton, ItemBadges, Price } from "./item-parts"
+import { MiniCard, type QuickAdd } from "./mini-card"
 
 /** `label` is read by screen readers before the text, only where the text doesn't say it already. */
 type Detail = { key: string; icon: LucideIcon; label?: string; text: string }
@@ -24,20 +25,21 @@ function itemDetails(item: MenuItem): Detail[] {
   ].filter((d): d is Detail => d !== null)
 }
 
-/** 16:9 crops for the sheet photo. */
+/** 2:1 crops for the sheet photo. */
 const PHOTO_WIDTHS = [480, 800, 1200]
 
 /**
- * Menu item details: photo, badges, name, description, price, favourite, and other dishes to look at.
- * Phones: grab handle and swipe down to close (useSheetSwipe); only the inner area scrolls, so the
- * handle and the close button stay put. `action` (V2 table orders) adds a pinned footer, e.g. the
- * option picker and "Add".
+ * One dish: photo, badges, name, description, price and what goes with it. Bottom sheet on phones
+ * (grab handle, swipe down: useSheetSwipe), centred from 768px. With `ordering` it also holds size,
+ * note and a pinned Add button.
  */
 export function ItemSheet({
   item,
   onOpenChange,
   showDiscountTag = true,
-  action,
+  ordering,
+  onAdd,
+  scanHint,
   favourite,
   onToggleFavourite,
   more,
@@ -47,17 +49,34 @@ export function ItemSheet({
   onOpenChange: (open: boolean) => void
   /** False when the menu shows its single "N% off every item" banner. */
   showDiscountTag?: boolean
-  action?: (item: MenuItem, close: () => void) => ReactNode
+  ordering?: MenuOrdering
+  onAdd: QuickAdd
+  /** This café takes orders from its tables: say how. */
+  scanHint: boolean
   favourite: boolean
   onToggleFavourite: (id: string) => void
-  /** "You might also like": other dishes in stock. */
-  more: MenuItem[]
+  /** Other dishes in stock, and why they are shown. */
+  more: { title: string; items: MenuItem[] }
   onSelect: (item: MenuItem) => void
 }) {
   // Radix mounts the content in a later commit, so keep the element in state, not in a ref.
   const [el, setEl] = useState<HTMLElement | null>(null)
   useSheetSwipe(el, { onOpenChange, overlaySelector: '[data-slot="sheet-overlay"]' })
   const details = item ? itemDetails(item) : []
+  const canOrder = !!ordering && !!item?.isAvailable
+
+  const suggestions = more.items.length ? (
+    <section aria-labelledby="goes-with" className="mt-1 border-t pt-4 pb-1">
+      <h3 id="goes-with" className="mb-2.5 font-heading font-semibold">
+        {more.title}
+      </h3>
+      <ul className="-mx-5 flex snap-x scroll-px-5 no-scrollbar gap-2.5 overflow-x-auto overscroll-x-contain px-5 pb-1">
+        {more.items.map((m) => (
+          <MiniCard key={m.id} item={m} ordering={ordering} onAdd={onAdd} onSelect={onSelect} />
+        ))}
+      </ul>
+    </section>
+  ) : null
 
   return (
     <Sheet open={item !== null} onOpenChange={onOpenChange}>
@@ -67,36 +86,37 @@ export function ItemSheet({
         showCloseButton={false}
         swipeToDismiss={false}
         {...(item?.description ? {} : { "aria-describedby": undefined })}
-        className="mx-auto flex max-h-[92dvh] max-w-xl flex-col gap-0 overflow-hidden rounded-t-3xl"
+        className="mx-auto flex max-h-[90dvh] max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl bg-white md:top-1/2 md:bottom-auto md:-translate-y-1/2 md:rounded-3xl"
       >
         {item ? (
           <>
-            {/* Above the scroller: the grab handle (phones) and the close button never scroll away. */}
+            {/* Above the scroller: the grab handle (phones), heart and close button never scroll away. */}
             <div
               aria-hidden="true"
               data-sheet-drag-zone
-              className="absolute inset-x-16 top-0 z-10 flex h-8 items-start justify-center pt-2 sm:hidden"
+              className="absolute inset-x-28 top-0 z-10 flex h-8 items-start justify-center pt-2 sm:hidden"
             >
               <span data-sheet-handle className="h-1.5 w-10 rounded-full bg-white/90 shadow-[0_0_0_1px_rgb(0_0_0/0.12)]" />
             </div>
-            <SheetClose
-              aria-label="Close"
-              className="pressable absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-full border bg-white"
-            >
-              <XIcon className="size-5" aria-hidden />
-            </SheetClose>
+            <div className="absolute top-3 right-3 z-20 flex gap-2">
+              <FavouriteButton item={item} on={favourite} onToggle={onToggleFavourite} large />
+              <SheetClose
+                aria-label="Close"
+                className="pressable grid size-11 place-items-center rounded-full bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <XIcon className="size-5" aria-hidden />
+              </SheetClose>
+            </div>
 
             {/* Keyed: another dish opens at its top. */}
             <div key={item.id} data-slot="sheet-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               {item.imageUrl ? (
-                <div className="h-[min(14rem,34dvh)] w-full bg-muted sm:h-[min(18rem,42dvh)]">
+                <div className="h-[min(14rem,34dvh)] w-full bg-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized image */}
                   <img
-                    src={cldUrl(item.imageUrl, { width: 800, height: 450 })}
-                    srcSet={PHOTO_WIDTHS.map(
-                      (w) => `${cldUrl(item.imageUrl!, { width: w, height: Math.round((w * 9) / 16) })} ${w}w`,
-                    ).join(", ")}
-                    sizes="(min-width: 640px) 576px, 100vw"
+                    src={cldUrl(item.imageUrl, { width: 800, height: 400 })}
+                    srcSet={PHOTO_WIDTHS.map((w) => `${cldUrl(item.imageUrl!, { width: w, height: w / 2 })} ${w}w`).join(", ")}
+                    sizes="(min-width: 448px) 448px, 100vw"
                     // Decorative: the name is the title right below, so it isn't read twice.
                     alt=""
                     decoding="async"
@@ -108,27 +128,25 @@ export function ItemSheet({
               ) : null}
               <div
                 className={cn(
-                  "space-y-3 px-5 pt-5 sm:px-6",
-                  !item.imageUrl && "pt-9",
-                  action ? "pb-4" : "pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
+                  "flex flex-col gap-3 px-5",
+                  item.imageUrl ? "pt-4" : "pt-5",
+                  !canOrder && "pb-[max(1.25rem,env(safe-area-inset-bottom))]",
                 )}
               >
-                <ItemBadges item={item} discount={showDiscountTag} long className={item.imageUrl ? undefined : "pr-12"} />
-                <SheetTitle
-                  className={cn(
-                    "font-heading text-[1.375rem] leading-7 font-bold break-words text-pretty text-foreground",
-                    !item.imageUrl && "pr-12",
-                  )}
-                >
-                  {item.name}
-                </SheetTitle>
+                {/* Without a photo the buttons sit beside the first lines. */}
+                <div className={cn("flex flex-col gap-2", !item.imageUrl && "min-h-11 pr-26")}>
+                  <ItemBadges item={item} discount={showDiscountTag} long />
+                  <SheetTitle className="font-heading text-[1.375rem] leading-7 font-bold tracking-tight break-words text-pretty text-foreground">
+                    {item.name}
+                  </SheetTitle>
+                </div>
                 {item.description ? (
-                  <SheetDescription className="text-base leading-relaxed whitespace-pre-line text-pretty text-muted-foreground">
+                  <SheetDescription className="text-[15px] leading-[1.375rem] whitespace-pre-line text-pretty text-muted-foreground">
                     {item.description}
                   </SheetDescription>
                 ) : null}
                 {details.length ? (
-                  <ul aria-label="Details" className="flex flex-wrap gap-2 text-sm">
+                  <ul aria-label="Details" className="flex flex-wrap gap-2 text-[13px]">
                     {details.map(({ key, icon: Icon, label, text }) => (
                       <li
                         key={key}
@@ -141,65 +159,35 @@ export function ItemSheet({
                     ))}
                   </ul>
                 ) : null}
-                <div className="flex items-center justify-between gap-3">
-                  <Price item={item} large />
-                  <FavouriteButton item={item} on={favourite} onToggle={onToggleFavourite} className="-mr-1" />
-                </div>
+                {/* With several sizes, each size shows its own price. */}
+                {canOrder && item.variants.length > 1 ? null : <Price item={item} large />}
 
-                {more.length ? (
-                  <section aria-labelledby="also-like" className="border-t pt-4">
-                    <h3 id="also-like" className="mb-2.5 font-heading font-semibold">
-                      You might also like
-                    </h3>
-                    <ul className="-mx-5 flex snap-x scroll-px-5 no-scrollbar gap-2.5 overflow-x-auto overscroll-x-contain px-5 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6">
-                      {more.map((m) => (
-                        <li key={m.id} className="w-52 shrink-0 snap-start">
-                          <button
-                            type="button"
-                            onClick={() => onSelect(m)}
-                            className="pressable flex h-full w-full items-center gap-2.5 rounded-2xl border bg-white p-2 text-left hover:border-brand-black"
-                          >
-                            <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-muted">
-                              {m.imageUrl ? (
-                                // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized image
-                                <img
-                                  src={cldUrl(m.imageUrl, { width: 96, height: 96 })}
-                                  alt=""
-                                  width={48}
-                                  height={48}
-                                  decoding="async"
-                                  className="size-full object-cover"
-                                />
-                              ) : (
-                                <UtensilsIcon className="size-4 text-muted-foreground/60" aria-hidden />
-                              )}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-semibold">{m.name}</span>
-                              <span className="block text-xs text-muted-foreground tabular-nums">
-                                {formatMoney(m.priceMinor, m.currency)}
-                              </span>
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ) : null}
+                {canOrder ? (
+                  ordering.form(item, suggestions)
+                ) : (
+                  <>
+                    {!item.isAvailable ? (
+                      <Notice>Sold out right now.{more.items.length ? " Try one of these instead." : ""}</Notice>
+                    ) : scanHint ? (
+                      <Notice icon>Scan the code on your table to order.</Notice>
+                    ) : null}
+                    {suggestions}
+                  </>
+                )}
               </div>
             </div>
-            {action ? (
-              // Keyed: the quantity, option and note belong to one dish.
-              <div
-                key={`action-${item.id}`}
-                className="shrink-0 border-t bg-white px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6"
-              >
-                {action(item, () => onOpenChange(false))}
-              </div>
-            ) : null}
           </>
         ) : null}
       </SheetContent>
     </Sheet>
+  )
+}
+
+function Notice({ icon = false, children }: { icon?: boolean; children: ReactNode }) {
+  return (
+    <p className="flex items-center gap-3 rounded-xl bg-muted px-4 py-3 text-[15px]">
+      {icon ? <QrCodeIcon className="size-5 shrink-0" aria-hidden /> : null}
+      <span>{children}</span>
+    </p>
   )
 }

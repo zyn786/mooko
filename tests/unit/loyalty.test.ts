@@ -8,7 +8,19 @@ const updateTag = vi.fn()
 vi.mock("next/cache", () => ({ refresh, updateTag, cacheTag: vi.fn(), cacheLife: vi.fn() }))
 
 const adminRpc = vi.fn()
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc: adminRpc }) }))
+let ledger: { data: unknown[] | null; error: { message: string } | null } = { data: [], error: null }
+const asked: unknown[][] = []
+const rows = (name: string) => {
+  const query = {
+    select: () => query,
+    eq: (...args: unknown[]) => (asked.push([name, ...args]), query),
+    in: (...args: unknown[]) => (asked.push([name, ...args]), query),
+    order: () => query,
+    limit: async () => ledger,
+  }
+  return query
+}
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc: adminRpc, from: rows }) }))
 const userRpc = vi.fn()
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: userRpc }) }))
 vi.mock("@/lib/qr", () => ({ qrSvgDataUrl: async (text: string) => `data:image/svg+xml;base64,${btoa(text)}` }))
@@ -315,7 +327,7 @@ describe("live card", () => {
   const active = { kind: "active", restaurant: { id: R, slug: "chai-spot" } }
   const base = { stamps: 1, completedCount: 0, rewards: 0, verified: false }
 
-  it("returns only counts for the guest's own card", async () => {
+  it("returns counts and the reward's name, never ids, for the guest's own card", async () => {
     getPublicRestaurant.mockResolvedValue(active)
     getCurrentCustomer.mockResolvedValue({ id: C })
     adminRpc.mockResolvedValue({
@@ -329,7 +341,7 @@ describe("live card", () => {
     })
     expect(await actions.cardSnapshotAction({ slug: "chai-spot" })).toEqual({
       ok: true,
-      data: { stamps: 2, completedCount: 1, rewards: 1, verified: true },
+      data: { stamps: 2, completedCount: 1, rewards: 1, reward: "Free chai", verified: true },
     })
     expect(adminRpc).toHaveBeenCalledWith("loyalty_card_view", { p_customer: C, p_restaurant: R })
   })
@@ -344,11 +356,14 @@ describe("live card", () => {
     expect(adminRpc).not.toHaveBeenCalled()
   })
 
-  it("announces stamps and full cards, and stays quiet otherwise", () => {
-    expect(snapshot.snapshotNews(base, { ...base, stamps: 2 })).toMatch(/Stamp added/)
-    expect(snapshot.snapshotNews({ ...base, stamps: 2 }, { ...base, stamps: 0, completedCount: 1, rewards: 1 })).toMatch(/reward is ready/)
-    expect(snapshot.snapshotNews({ ...base, rewards: 1 }, base)).toBeNull() // reward used
-    expect(snapshot.snapshotNews(base, { ...base, stamps: 0 })).toBeNull() // stamps expired
+  it("celebrates stamps and full cards, and stays quiet otherwise", () => {
+    const celebrate = (before: object, after: object) => snapshot.celebrationOf({ ...base, ...before }, { ...base, ...after }, 5)
+    expect(celebrate({}, { stamps: 2 })).toEqual({ stamps: 2, full: false })
+    // The card starts again at 0 when it fills up: the guest still sees the last stamp land.
+    expect(celebrate({ stamps: 4 }, { stamps: 0, completedCount: 1, rewards: 1 })).toEqual({ stamps: 5, full: true })
+    expect(celebrate({ rewards: 1 }, {})).toBeNull() // reward used
+    expect(celebrate({}, { stamps: 0 })).toBeNull() // stamps expired or taken back
+    expect(celebrate({}, { verified: true })).toBeNull()
     expect(snapshot.sameSnapshot(base, { ...base })).toBe(true)
     expect(snapshot.sameSnapshot(base, { ...base, verified: true })).toBe(false)
   })
@@ -426,5 +441,79 @@ describe("event handlers", () => {
     adminRpc.mockResolvedValue({ data: null, error: { message: "boom" } })
     await expect(h.get("customer.verified|loyalty.onCustomerVerified")!(event({ customer_id: C }))).rejects.toThrow(/boom/)
     await expect(h.get("customer.verified|loyalty.onCustomerVerified")!(event({ customer_id: "nope" }))).rejects.toThrow()
+  })
+})
+
+describe("recent stamps", () => {
+  const row = (kind: string, key: string, at: string, after: number) => ({ kind, idempotency_key: key, created_at: at, stamps_after: after })
+
+  it("reads one card's stamps from the ledger, without the ones taken back", async () => {
+    asked.length = 0
+    ledger = {
+      data: [
+        row("stamp_reversed", "order:o2:void", "2026-12-30T10:00:00Z", 2),
+        row("stamp_earned", "order:o2", "2026-12-30T09:00:00Z", 3),
+        row("stamp_earned", "order:o1", "2026-12-29T09:00:00Z", 2),
+        row("stamp_earned", "stamp:k1", "2026-12-28T09:00:00Z", 1),
+      ],
+      error: null,
+    }
+    expect(await engine.getStamps("card-1")).toEqual([
+      { at: "2026-12-29T09:00:00Z", number: 2, from: "order" },
+      { at: "2026-12-28T09:00:00Z", number: 1, from: "counter" },
+    ])
+    expect(asked).toEqual([
+      ["loyalty_transactions", "card_id", "card-1"],
+      ["loyalty_transactions", "kind", ["stamp_earned", "stamp_reversed"]],
+    ])
+  })
+
+  it("the card still opens when they can't be read", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {})
+    ledger = { data: null, error: { message: "down" } }
+    expect(await engine.getStamps("card-1")).toEqual([])
+  })
+})
+
+describe("what the card says", () => {
+  const offer = { template: "visit" as const, stampsRequired: 8, rewardLabel: "Free Coffee", itemLabel: null, perks: [] }
+  const card = (over = {}) => ({ stamps: 0, completedCount: 0, rewards: 0, verified: true, ...over })
+
+  it("greets a new card, counts down, and is honest without a connection", () => {
+    expect(snapshot.cardSays(offer, null, false)).toBe("Collect 8 stamps, get your free Coffee")
+    expect(snapshot.cardSays(offer, card(), false)).toBe("Hi! Your first stamp is one visit away")
+    expect(snapshot.cardSays({ ...offer, template: "buy_x", itemLabel: "coffees" }, card(), false)).toBe("Hi! Your card is ready for its first stamp")
+    expect(snapshot.cardSays(offer, card({ stamps: 6 }), false)).toBe("2 more to your free Coffee")
+    expect(snapshot.cardSays(offer, card({ stamps: 6 }), true)).toBe("No connection. Your stamps are safe")
+  })
+  it("puts a waiting reward first, also on a paused card", () => {
+    expect(snapshot.cardSays(offer, card({ rewards: 1, reward: "Free Coffee" }), false)).toBe("Your free Coffee is ready!")
+    expect(snapshot.cardSays(null, card({ stamps: 3 }), false)).toBe("The stamp card is paused. You keep your stamps")
+    expect(snapshot.cardSays(null, card({ rewards: 1, reward: "Free Coffee" }), false)).toBe("Your free Coffee is ready!")
+  })
+  it("explains how stamps are earned from the owner's own rules", () => {
+    expect(snapshot.howToEarn(offer, false)).toBe("You get 1 stamp per visit. Show your code at the counter after you order.")
+    expect(snapshot.howToEarn({ ...offer, template: "buy_x", itemLabel: "coffees" }, true)).toBe(
+      "You get 1 stamp per coffee you buy. Show your code at the counter after you order. Ordered from your table? That order gives 1 stamp once it’s paid.",
+    )
+  })
+})
+
+describe("stamp card layout and dates", () => {
+  it("keeps rows even where it can", () => {
+    expect([2, 5, 6, 7, 8, 9, 10, 12, 18, 20, 30].map(snapshot.stampColumns)).toEqual([4, 5, 3, 5, 4, 3, 5, 4, 5, 5, 5])
+  })
+  it("counts the last week of a reward in the restaurant's days", () => {
+    const now = new Date("2026-12-31T18:30:00Z") // 23:30 in Karachi
+    const until = (iso: string) => snapshot.expiryText(iso, now, "Asia/Karachi")
+    expect(until("2027-01-31T10:00:00Z")).toEqual({ text: "Use by 31 January", soon: false })
+    expect(until("2027-01-03T10:00:00Z")).toEqual({ text: "3 days left", soon: true })
+    expect(until("2026-12-31T19:30:00Z")).toEqual({ text: "1 day left", soon: true })
+    expect(until("2026-12-31T18:45:00Z")).toEqual({ text: "Last day today", soon: true })
+  })
+  it("says today for today's stamp", () => {
+    const now = new Date("2026-12-31T18:30:00Z")
+    expect(snapshot.stampedAt("2026-12-31T09:15:00Z", now, "Asia/Karachi")).toMatch(/^Today · 2:15\spm$/i)
+    expect(snapshot.stampedAt("2026-12-29T09:15:00Z", now, "Asia/Karachi")).toMatch(/^29 Dec · 2:15\spm$/i)
   })
 })

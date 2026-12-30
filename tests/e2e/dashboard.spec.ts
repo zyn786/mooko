@@ -98,7 +98,7 @@ test.describe("owner", () => {
         )
         .toBeGreaterThan(0)
       // Dispatched: the frame is CSS-scaled to iPhone 17 size, which pointer actionability checks dislike.
-      await frame.getByRole("link", { name: "View menu" }).dispatchEvent("click")
+      await frame.getByRole("link", { name: "Explore the menu" }).dispatchEvent("click")
       await page.waitForTimeout(500)
       await expect(frame.getByRole("heading", { level: 1, name: "E2E Café" })).toBeVisible()
     } else {

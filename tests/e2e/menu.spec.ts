@@ -83,7 +83,7 @@ test("owner builds a menu and guests see it with correct prices and availability
   const guest = await browser.newContext()
   const g = await guest.newPage()
   await g.goto(`/b/${E2E.restaurantSlug}`)
-  await g.getByRole("link", { name: "View menu" }).click()
+  await g.getByRole("link", { name: "Explore the menu" }).click()
   await expect(g).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}/menu$`))
   await expect(g.getByRole("heading", { name: category })).toBeVisible()
   const row = g.getByRole("listitem").filter({ hasText: latte })
@@ -95,7 +95,7 @@ test("owner builds a menu and guests see it with correct prices and availability
   // Price line: serving and prep time as icon + text.
   await expect(karahiRow).toContainText("Serves 2")
   await expect(karahiRow).toContainText("25 min")
-  await karahiRow.getByRole("button").click()
+  await karahiRow.getByRole("button", { name: karahi, exact: true }).click()
   await expect(g.getByRole("region", { name: "Sizes and prices" })).toHaveCount(0)
   await g.keyboard.press("Escape")
   await noHorizontalOverflow(g)

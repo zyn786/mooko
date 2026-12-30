@@ -4,9 +4,8 @@ import { recordEvent, visitorSessionHash } from "@/features/engagement/record"
 import { parseSections } from "@/features/public-page/schemas"
 import { decryptSecret } from "@/lib/crypto"
 import { getEntitlement } from "@/lib/subscriptions/entitlement"
+import { guestLimit } from "@/lib/security/guest-limit"
 import { isSameOrigin } from "@/lib/security/origin"
-import { rateLimit } from "@/lib/security/rate-limit"
-import { getClientIp, hashIdentifier } from "@/lib/security/request"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 const bodySchema = z.object({ restaurantId: z.uuid() })
@@ -15,7 +14,7 @@ const headers = { "Cache-Control": "no-store, private", "X-Robots-Tag": "noindex
 /**
  * Reveals a restaurant's guest Wi-Fi password. The password is never in any public
  * table or page HTML: it is decrypted here, per request, for approved + published
- * restaurants with the Wi-Fi section enabled, and rate limited per visitor.
+ * restaurants with the Wi-Fi section enabled, and rate limited per browser and per address.
  */
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: "Forbidden" }, { status: 403, headers })
@@ -29,9 +28,8 @@ export async function POST(request: NextRequest) {
 
   // One parallel database round trip instead of four. Every check below still runs before
   // the password is decrypted or returned; denied requests reveal nothing.
-  const visitor = hashIdentifier(await getClientIp())
   const [allowed, { data: restaurant }, entitlement, { data: wifi }] = await Promise.all([
-    rateLimit(`wifi:${visitor}:${restaurantId}`, 20, 60 * 60),
+    guestLimit("wifi", restaurantId, { perGuest: 20, perAddress: 300 }),
     admin.from("restaurants").select("status, is_published, section_visibility").eq("id", restaurantId).maybeSingle(),
     getEntitlement(restaurantId),
     admin

@@ -231,6 +231,28 @@ export async function getCardView(customerId: string, restaurantId: string): Pro
   }
 }
 
+/** One stamp from the ledger. `number` is its place on the card it was put on. */
+export type Stamp = { at: string; number: number; from: "order" | "counter" }
+
+/** The newest stamps of a card, without those taken back (a voided order). Empty when they can't be read: the card opens anyway. */
+export async function getStamps(cardId: string): Promise<Stamp[]> {
+  const { data, error } = await admin()
+    .from("loyalty_transactions")
+    .select("kind, idempotency_key, stamps_after, created_at")
+    .eq("card_id", cardId)
+    .in("kind", ["stamp_earned", "stamp_reversed"])
+    .order("created_at", { ascending: false })
+    .limit(40)
+  if (error) {
+    console.error("loyalty.stamps", error.message)
+    return []
+  }
+  const takenBack = new Set(data.filter((t) => t.kind === "stamp_reversed").map((t) => t.idempotency_key))
+  return data
+    .filter((t) => t.kind === "stamp_earned" && !takenBack.has(`${t.idempotency_key}:void`))
+    .map((t) => ({ at: t.created_at, number: t.stamps_after ?? 0, from: t.idempotency_key.startsWith("order:") ? "order" : "counter" }))
+}
+
 /** cards.getOrCreate. */
 export async function joinCard(customerId: string, restaurantId: string): Promise<Result> {
   const { error } = await admin().rpc("loyalty_join", { p_customer: customerId, p_restaurant: restaurantId })

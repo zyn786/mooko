@@ -1,10 +1,9 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useEffectEvent } from "react"
 import { useRouter } from "next/navigation"
-import { toast } from "sonner"
-import { cardSnapshotAction } from "../actions"
-import { sameSnapshot, snapshotNews, type CardSnapshot } from "../card-snapshot"
+import { cardSnapshotAction } from "./actions"
+import { celebrationOf, sameSnapshot, type CardSnapshot, type Celebration } from "./card-snapshot"
 
 const POLL_MS = 4000
 /** A forgotten open tab stops asking; coming back to it starts again. */
@@ -12,14 +11,16 @@ const MAX_POLLS = 150
 
 /**
  * Keeps the guest's open card current: when staff add a stamp or hand over a reward, the page
- * refreshes and says so. Asks only while the page is on screen.
+ * refreshes, and a new stamp is passed on to be celebrated. Asks only while the page is on screen.
  */
-export function CardLiveUpdates({ slug, stamps, completedCount, rewards, verified }: { slug: string } & CardSnapshot) {
+export function useCardUpdates(slug: string, card: CardSnapshot, required: number, onStamp: (news: Celebration) => void) {
   const router = useRouter()
+  const { stamps, completedCount, rewards, verified } = card
+  const celebrate = useEffectEvent(onStamp)
 
   useEffect(() => {
     const shown: CardSnapshot = { stamps, completedCount, rewards, verified }
-    // The last state the guest was told about, so a slow refresh never announces a stamp twice.
+    // The last state the guest was told about, so a slow refresh never celebrates a stamp twice.
     let told = shown
     let stopped = false
     let polls = 0
@@ -31,9 +32,9 @@ export function CardLiveUpdates({ slug, stamps, completedCount, rewards, verifie
       if (stopped) return
       const now = result?.ok ? result.data : null
       if (now && !sameSnapshot(now, shown)) {
-        const news = snapshotNews(told, now)
+        const news = celebrationOf(told, now, required)
         told = now
-        if (news) toast.success(news)
+        if (news) celebrate(news)
         router.refresh()
       }
       schedule()
@@ -55,7 +56,5 @@ export function CardLiveUpdates({ slug, stamps, completedCount, rewards, verifie
       clearTimeout(timer)
       document.removeEventListener("visibilitychange", onVisible)
     }
-  }, [slug, stamps, completedCount, rewards, verified, router])
-
-  return null
+  }, [slug, stamps, completedCount, rewards, verified, required, router])
 }

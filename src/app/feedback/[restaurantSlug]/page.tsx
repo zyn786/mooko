@@ -48,15 +48,13 @@ async function Content({ params }: Pick<PageProps<"/feedback/[restaurantSlug]">,
           </span>
         </Link>
       </header>
-      <div className="safe-px pt-4 pb-6 sm:px-6">
-        <FeedbackForm
-          restaurantId={r.id}
-          restaurantSlug={r.slug}
-          restaurantName={r.name}
-          googleReviewUrl={r.sections.reviews ? r.googleReviewUrl : null}
-        />
-      </div>
-      <footer className="safe-pb pb-6 text-center text-xs text-muted-foreground">
+      <FeedbackForm
+        restaurantId={r.id}
+        restaurantSlug={r.slug}
+        restaurantName={r.name}
+        googleReviewUrl={r.sections.reviews ? r.googleReviewUrl : null}
+      />
+      <footer className="safe-pb pt-4 pb-6 text-center text-xs text-muted-foreground">
         <Link href="/" className="inline-flex min-h-11 items-center gap-2 hover:text-foreground">
           Powered by <Logo className="text-sm" />
         </Link>

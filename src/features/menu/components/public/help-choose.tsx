@@ -1,228 +1,599 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
-import { ArrowLeftIcon, ChevronRightIcon, SparklesIcon, UtensilsIcon, XIcon } from "lucide-react"
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import {
+  ArrowLeftIcon,
+  CakeSliceIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CoffeeIcon,
+  CupSodaIcon,
+  DicesIcon,
+  SparklesIcon,
+  UtensilsIcon,
+  XIcon,
+  type LucideIcon,
+} from "lucide-react"
 import { cn } from "cn"
+import { GREET, PERCHED } from "@/components/mascot/engine"
+import { Mascot, type MascotHandle } from "@/components/mascot/mascot"
+import { MascotSays } from "@/components/mascot/says"
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { cldUrl } from "@/lib/cloudinary-url"
 import { formatMoney } from "@/lib/money"
 import { useSheetSwipe } from "@/lib/sheet-mobile"
-import { dietaryOptions } from "../../diet"
-import { budgetCaps, fitting, recommend, type Answers } from "../../guest-picks"
+import { TASTE_LABEL, type Kind } from "../../dish-facts"
+import { FEATURED_BADGE_LABELS } from "../../featured"
+import {
+  capsToAsk,
+  comboPairs,
+  countFor,
+  nextQuestion,
+  rankPicks,
+  round,
+  surprise as surprisePicks,
+  tastesToAsk,
+  variedPairs,
+  type Answers,
+  type Dish as Facts,
+  type Pair,
+  type Question,
+} from "../../guest-picks"
+import type { MenuOrdering } from "../../ordering"
 import type { MenuCategory, MenuItem } from "../../queries"
 import { TAG_LABEL } from "../../tags"
-import { Price } from "./item-parts"
+import { percentOff } from "./item-parts"
+import { AddButton, Thumb, type QuickAdd } from "./mini-card"
 
-type Option = { label: string; answer: Answers }
-type Step = { title: string; options: Option[] }
+type Dish = MenuItem & Facts
+
+/** `photo`: of a dish that stands for this answer. */
+type Option = { key: string; label: string; answer: Answers; count: number; icon?: LucideIcon; photo?: string | null }
+
+type Props = {
+  categories: MenuCategory[]
+  /** What can be suggested. */
+  dishes: Dish[]
+  /** Dish ids saved on this device; they are suggested first. */
+  favourites: ReadonlySet<string>
+  ordering?: MenuOrdering
+  onAdd: QuickAdd
+  onSelect: (item: MenuItem) => void
+}
+
+/** Kept while the guest is on the menu, so a look at a dish doesn't lose the suggestions. */
+type Talk = {
+  answers: Answers
+  /** Questions answered, in order. */
+  asked: Question[]
+  /** The answer being changed from the results. */
+  editing: Question | null
+  /** Which group of suggestions is shown. */
+  turn: number
+}
+const FRESH: Talk = { answers: {}, asked: [], editing: null, turn: 0 }
+
+/** A short menu is quicker to read than to answer questions about. */
+export function canHelpChoose(items: readonly MenuItem[]) {
+  return items.filter((i) => i.isAvailable).length >= 6
+}
 
 /**
- * "Help me choose": up to three questions (category, preference, budget), then up to three dishes in
- * stock. Questions come from the menu itself; one that wouldn't narrow anything is left out.
+ * The button at the bottom of the menu with Mooko sitting behind it, and the questions it opens.
+ * Mooko ducks while the page scrolls and dozes off after 20 quiet seconds. `compact`: one word,
+ * to make room for the order button.
  */
-export function HelpChoose({
-  categories,
-  onSelect,
-  className,
-}: {
-  categories: MenuCategory[]
-  onSelect: (item: MenuItem) => void
-  className?: string
-}) {
+export function HelpChoose({ compact, tip, onOpen, ...props }: Props & { compact: boolean; tip: ReactNode; onOpen: () => void }) {
   const [open, setOpen] = useState(false)
-  const [picked, setPicked] = useState<Answers[]>([])
+  const [talk, setTalk] = useState(FRESH)
   const [el, setEl] = useState<HTMLElement | null>(null)
-  const titleRef = useRef<HTMLHeadingElement>(null)
+  const mascot = useRef<MascotHandle>(null)
   useSheetSwipe(el, { onOpenChange: setOpen, overlaySelector: '[data-slot="sheet-overlay"]' })
+  useEffect(() => mascot.current?.feel(PERCHED), [])
 
-  const items = useMemo(() => categories.flatMap((c) => c.items).filter((i) => i.isAvailable), [categories])
-  const answers = useMemo<Answers>(() => Object.assign({}, ...picked), [picked])
-
-  const steps = useMemo(() => {
-    const list: Step[] = []
-    const inStock = categories.filter((c) => c.items.some((i) => i.isAvailable))
-    if (inStock.length > 1) {
-      list.push({
-        title: "What are you in the mood for?",
-        options: [
-          ...inStock.map((c) => ({ label: c.name, answer: { categoryId: c.id } })),
-          { label: "Surprise me", answer: { categoryId: null } },
-        ],
-      })
-    }
-    const tags = dietaryOptions(items)
-    if (tags.length) {
-      list.push({
-        title: "Any preference?",
-        options: [
-          ...tags.map((t) => ({ label: TAG_LABEL[t], answer: { tag: t } })),
-          { label: "No preference", answer: { tag: null } },
-        ],
-      })
-    }
-    // Budgets that make sense for the chosen category (a coffee and a pizza differ).
-    const pool = fitting(items, { categoryId: answers.categoryId })
-    const caps = budgetCaps(pool.map((i) => i.priceMinor))
-    if (caps.length) {
-      list.push({
-        title: "What’s your budget?",
-        options: [
-          ...caps.map((cap) => ({ label: `Under ${formatMoney(cap, items[0]!.currency)}`, answer: { cap } })),
-          { label: "Any budget", answer: { cap: null } },
-        ],
-      })
-    }
-    return list
-  }, [categories, items, answers.categoryId])
-
-  const index = picked.length
-  const step = steps[index]
-  const results = step ? [] : recommend(items, answers)
-
-  // Each step replaces the last one: move focus to its title so screen readers announce it.
-  useEffect(() => {
-    if (open && index > 0) titleRef.current?.focus()
-  }, [open, index])
-
-  // A short menu is quicker to read than to answer questions about.
-  if (items.length < 6 || !steps.length) return null
+  function start() {
+    onOpen()
+    setOpen(true)
+  }
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <button
-        type="button"
-        onClick={() => {
-          setPicked([])
-          setOpen(true)
-        }}
-        aria-haspopup="dialog"
-        className={cn(
-          "pressable inline-flex h-12 items-center gap-2 rounded-full bg-brand-black px-5 text-sm font-semibold text-white shadow-lg",
-          className,
-        )}
-      >
-        <SparklesIcon className="size-5 text-brand-lime" aria-hidden />
-        Help me choose
-      </button>
+      <div className="relative isolate shrink-0">
+        <div role="status">{tip}</div>
+        {/* A second way in for the pointer; the button below is the real control. */}
+        <div className={cn("mascot-spot", compact && "mascot-spot-short")} onClick={start}>
+          <Mascot ref={mascot} line="none" ducks rises sleepAfter={20_000} />
+        </div>
+        <button
+          type="button"
+          data-help
+          onClick={start}
+          aria-haspopup="dialog"
+          aria-label="Help me choose"
+          className={cn(
+            "pressable pointer-events-auto inline-flex h-12 items-center justify-center rounded-full bg-brand-black text-[15px] font-semibold text-white shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            compact ? "w-21 gap-1.5 max-[359px]:w-18 max-[359px]:gap-1" : "gap-2 px-5",
+          )}
+        >
+          <SparklesIcon className={cn("shrink-0 text-brand-lime", compact ? "size-4" : "size-5")} aria-hidden />
+          {compact ? "Help" : "Help me choose"}
+        </button>
+      </div>
       <SheetContent
         ref={setEl}
         side="bottom"
         showCloseButton={false}
         swipeToDismiss={false}
         aria-describedby={undefined}
-        className="mx-auto flex max-h-[88dvh] max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl"
+        // The question gets the focus (Wizard), not the first button.
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        className="mx-auto flex max-h-[90dvh] max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl bg-white md:top-1/2 md:bottom-auto md:-translate-y-1/2 md:rounded-3xl"
       >
-        <div className="shrink-0 space-y-4 px-5 pt-5 pb-3">
-          <div className="flex items-center gap-3">
-            {index > 0 ? (
-              <button
-                type="button"
-                aria-label="Previous question"
-                onClick={() => setPicked((p) => p.slice(0, -1))}
-                className="pressable grid size-11 shrink-0 place-items-center rounded-full bg-muted"
-              >
-                <ArrowLeftIcon className="size-5" aria-hidden />
-              </button>
-            ) : null}
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-muted-foreground">
-                {step ? `Step ${index + 1} of ${steps.length}` : "In stock now"}
-              </p>
-              <SheetTitle ref={titleRef} tabIndex={-1} className="font-heading text-lg leading-snug font-semibold text-foreground outline-none">
-                {step ? step.title : "Picked from the menu"}
-              </SheetTitle>
-            </div>
-            <SheetClose aria-label="Close" className="pressable grid size-11 shrink-0 place-items-center rounded-full bg-muted">
-              <XIcon className="size-5" aria-hidden />
-            </SheetClose>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-            <div
-              className="h-full rounded-full bg-brand-lime"
-              style={{ width: `${step ? Math.round(((index + 1) * 100) / (steps.length + 1)) : 100}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-          {step ? (
-            <ul className="flex flex-col gap-2.5">
-              {step.options.map((o) => {
-                const n = fitting(items, { ...answers, ...o.answer }).length
-                return (
-                  <li key={o.label}>
-                    <button
-                      type="button"
-                      disabled={n === 0}
-                      onClick={() => setPicked((p) => [...p, o.answer])}
-                      className="pressable flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border bg-white px-4 py-2.5 text-left hover:border-brand-black disabled:border-border disabled:bg-muted disabled:text-muted-foreground"
-                    >
-                      <span className="min-w-0 font-heading font-semibold break-words">{o.label}</span>
-                      <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground tabular-nums">
-                        {n ? `${n} ${n === 1 ? "item" : "items"}` : "None"}
-                        <ChevronRightIcon className="size-5" aria-hidden />
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          ) : (
-            <>
-              <ul className="flex flex-col gap-2.5">
-                {results.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      aria-haspopup="dialog"
-                      onClick={() => {
-                        setOpen(false)
-                        onSelect(item)
-                      }}
-                      className="pressable flex w-full items-center gap-3 rounded-2xl border bg-white p-2.5 text-left hover:border-brand-black"
-                    >
-                      <Thumb item={item} />
-                      <span className="min-w-0 flex-1">
-                        <span className="line-clamp-2 font-heading font-semibold break-words">{item.name}</span>
-                        <Price item={item} />
-                      </span>
-                      <ChevronRightIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                onClick={() => setPicked([])}
-                className="pressable mt-4 h-12 w-full rounded-full bg-muted text-sm font-semibold"
-              >
-                Start over
-              </button>
-            </>
-          )}
-        </div>
+        <Wizard {...props} talk={talk} setTalk={setTalk} onClose={() => setOpen(false)} />
       </SheetContent>
     </Sheet>
   )
 }
 
-/** 64px photo, or a plate icon. */
-function Thumb({ item }: { item: MenuItem }) {
+const TITLE: Record<Question, string> = {
+  mood: "What are you in the mood for?",
+  taste: "Any preference?",
+  cap: "What’s your budget?",
+}
+const PROGRESS: Record<Question, number> = { mood: 25, taste: 50, cap: 75 }
+
+function without(a: Answers, q: Question): Answers {
+  return {
+    ...a,
+    ...(q === "mood" ? { categoryId: undefined, kind: undefined, combo: undefined } : q === "taste" ? { taste: undefined } : { cap: undefined }),
+  }
+}
+
+const KINDS: { kind: Kind; label: string; icon: LucideIcon }[] = [
+  { kind: "food", label: "Food", icon: UtensilsIcon },
+  { kind: "drink", label: "Drinks", icon: CupSodaIcon },
+  { kind: "sweet", label: "Sweets", icon: CakeSliceIcon },
+]
+
+/** Answers built from the menu itself; one that finds nothing is left out. */
+function optionsFor(q: Question, categories: MenuCategory[], items: Dish[], answers: Answers): Option[] {
+  const others = without(answers, q)
+  const option = (key: string, label: string, answer: Answers): Option => ({
+    key,
+    label,
+    answer,
+    count: countFor(items, { ...others, ...answer }),
+  })
+  if (q === "taste") {
+    return [
+      ...tastesToAsk(items, others).map((taste) => option(taste, TASTE_LABEL[taste], { taste })),
+      option("any", "No preference", { taste: null }),
+    ]
+  }
+  if (q === "cap") {
+    const currency = items[0]?.currency ?? "PKR"
+    return [
+      ...capsToAsk(items, others).map((cap) => option(String(cap), `Under ${formatMoney(cap, currency)}`, { cap })),
+      option("any", "Any budget", { cap: null }),
+    ]
+  }
+  // "Food" only helps where it stands for several categories, next to drinks or sweets.
+  const kinds = KINDS.filter(({ kind }) => new Set(items.filter((i) => i.kind === kind).map((i) => i.categoryId)).size > 1)
+  const mixed = new Set(items.map((i) => i.kind)).size > 1
+  const mood = (answer: Answers): Answers => ({ categoryId: undefined, kind: undefined, combo: undefined, ...answer })
+  return [
+    ...(mixed ? kinds.map(({ kind, label, icon }) => ({ ...option(kind, label, mood({ kind })), icon })) : []),
+    { ...option("combo", "Drink + bite", mood({ combo: true })), icon: CoffeeIcon },
+    ...categories.map((c) => {
+      const answer = mood({ categoryId: c.id })
+      const best = rankPicks(items, { ...others, ...answer }).find((i) => i.imageUrl)
+      return { ...option(c.id, c.name, answer), photo: best?.imageUrl ?? null }
+    }),
+  ].filter((o) => o.count > 0)
+}
+
+/** The given answer in words, for its chip on the results. */
+function answerLabel(q: Question, a: Answers, categories: MenuCategory[], currency: string): string {
+  if (q === "taste") return a.taste ? TASTE_LABEL[a.taste] : "No preference"
+  if (q === "cap") return a.cap ? `Under ${formatMoney(a.cap, currency)}` : "Any budget"
+  if (a.combo) return "Drink + bite"
+  return KINDS.find((k) => k.kind === a.kind)?.label ?? categories.find((c) => c.id === a.categoryId)?.name ?? ""
+}
+
+/** Why this dish: only what the guest saved, the café marked or the menu says. */
+function whyPicked(item: MenuItem, favourites: ReadonlySet<string>, taste: Answers["taste"]): string {
+  const off = percentOff(item)
+  const words = [
+    taste ? TASTE_LABEL[taste] : null,
+    favourites.has(item.id) ? "In your favourites" : null,
+    item.featuredBadge ? FEATURED_BADGE_LABELS[item.featuredBadge] : item.isFeatured ? "Featured by the café" : null,
+    off ? `${off}% off` : null,
+    ...item.tags.map((tag) => TAG_LABEL[tag]),
+  ]
+  return [...new Set(words.filter(Boolean))].slice(0, 3).join(" · ")
+}
+
+function unit({ count, answer }: Option) {
+  return `${count} ${answer.combo ? (count === 1 ? "pair" : "pairs") : count === 1 ? "dish" : "dishes"}`
+}
+
+/** One of the groups of three. */
+const anyTurn = (dishes: number) => Math.floor(Math.random() * Math.ceil(dishes / 3))
+
+const FOOT = "pressable h-12 flex-1 rounded-full text-[15px] font-semibold"
+
+function Wizard({
+  categories,
+  dishes,
+  favourites,
+  ordering,
+  onAdd,
+  onSelect,
+  onClose,
+  talk,
+  setTalk,
+}: Props & { onClose: () => void; talk: Talk; setTalk: (talk: Talk) => void }) {
+  const [back, setBack] = useState(false)
+  /** The option just tapped, lit up for a moment. */
+  const [lit, setLit] = useState<string | null>(null)
+  const mascot = useRef<MascotHandle>(null)
+  const title = useRef<HTMLHeadingElement>(null)
+  const timer = useRef(0)
+
+  const { answers, asked, editing, turn } = talk
+  const items = dishes.filter((i) => i.isAvailable)
+  const currency = items[0]?.currency ?? "PKR"
+  const question = editing ?? nextQuestion(items, answers)
+  const options = question ? optionsFor(question, categories, items, answers) : []
+  const fits = countFor(items, answers)
+
+  const pairs = !question && answers.combo ? variedPairs(comboPairs(items, answers)) : []
+  const pair = pairs[turn % Math.max(1, pairs.length)]
+  const ranked = question || answers.combo ? [] : rankPicks(items, answers, favourites)
+  const picks = answers.combo === false && !answers.kind && !answers.categoryId ? surprisePicks(ranked, turn) : round(ranked, turn, 3)
+  const surprised = !question && !asked.length
+
+  // Each step replaces the last one: move focus to its title so screen readers read it.
+  useEffect(() => {
+    title.current?.focus({ preventScroll: true })
+    mascot.current?.feel(question ? GREET : 5)
+    if (!question) mascot.current?.cheer("love", "heart")
+  }, [question, turn])
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  function go(next: Talk, backwards = false) {
+    setLit(null)
+    setBack(backwards)
+    setTalk(next)
+  }
+  function pick(key: string, next: Talk) {
+    if (lit) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return go(next)
+    navigator.vibrate?.(6)
+    setLit(key)
+    mascot.current?.cheer(4, "check")
+    timer.current = window.setTimeout(() => go(next), 200)
+  }
+  const answered = (q: Question, a: Answers): Talk => ({
+    answers: { ...answers, ...a },
+    asked: editing ? asked : [...asked, q],
+    editing: null,
+    turn: 0,
+  })
+  /** Straight to the picks, starting somewhere else each time. */
+  function surprise() {
+    pick("surprise", { ...FRESH, answers: { combo: false, taste: null, cap: null }, turn: anyTurn(items.length) })
+  }
+  function goBack() {
+    const last = asked.at(-1)
+    if (editing) go({ ...talk, editing: null }, true)
+    else if (last) go({ ...FRESH, answers: without(answers, last), asked: asked.slice(0, -1) }, true)
+    else go(FRESH, true)
+  }
+  const open = (item: MenuItem) => {
+    onClose()
+    onSelect(item)
+  }
+
   return (
-    <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-muted">
-      {item.imageUrl ? (
+    <div data-slot="sheet-scroll" className={cn("@container min-h-0 overflow-y-auto overscroll-contain p-5", question ? "pb-[max(1.5rem,env(safe-area-inset-bottom))]" : "pb-0")}>
+      <div className="flex min-h-11 items-center gap-3">
+        {question && !asked.length && !editing ? null : (
+          <button type="button" aria-label="Back" onClick={goBack} className="pressable grid size-11 shrink-0 place-items-center rounded-full bg-muted">
+            <ArrowLeftIcon className="size-5" aria-hidden />
+          </button>
+        )}
+        <p className="min-w-0 flex-1 text-[13px] font-medium text-muted-foreground tabular-nums">
+          {question
+            ? asked.length && !editing
+              ? `${fits} ${answers.combo ? "pairs" : "dishes"} fit so far`
+              : "Help me choose"
+            : pair
+              ? "A drink with something to eat"
+              : surprised
+                ? "A bit of everything"
+                : ranked.length > 3
+                  ? `3 of ${ranked.length} dishes that fit`
+                  : "What fits best"}
+        </p>
+        <SheetClose aria-label="Close" className="pressable grid size-11 shrink-0 place-items-center rounded-full bg-muted">
+          <XIcon className="size-5" aria-hidden />
+        </SheetClose>
+      </div>
+
+      <div className="mt-2">
+        <MascotSays ref={mascot}>
+          <SheetTitle ref={title} tabIndex={-1} className="font-semibold outline-none">
+            {question
+              ? TITLE[question]
+              : pair
+                ? "How about this pair?"
+                : surprised || turn > 0
+                  ? "How about these?"
+                  : picks.length === 1
+                    ? "This one’s for you"
+                    : "I think you’ll like these"}
+          </SheetTitle>
+        </MascotSays>
+      </div>
+      <div className="relative z-10 h-2.5 overflow-hidden rounded-full bg-brand-black" aria-hidden>
+        <div
+          className="h-full rounded-full bg-brand-lime transition-[width] duration-500 ease-out motion-reduce:transition-none"
+          style={{ width: `${question ? PROGRESS[question] : 100}%` }}
+        />
+      </div>
+
+      {/* Keyed: every step slides in, from the left on the way back. */}
+      <div key={`${question}:${turn}`} className="mt-4" style={{ "--from": back ? "-28px" : "28px" } as CSSProperties}>
+        {question === "mood" ? (
+          <>
+            {editing ? null : (
+              <button
+                type="button"
+                onClick={surprise}
+                className={cn(
+                  "slide-in pressable mb-2.5 flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left",
+                  lit === "surprise" ? "bg-brand-lime text-brand-black" : "bg-brand-black text-white",
+                )}
+              >
+                <DicesIcon className={cn("size-5 shrink-0", lit !== "surprise" && "text-brand-lime")} aria-hidden />
+                <span className="flex-1 font-heading font-semibold">Surprise me</span>
+                <ChevronRightIcon className="size-5 shrink-0" aria-hidden />
+              </button>
+            )}
+            <ul className="grid grid-cols-2 gap-2.5">
+              {options.map((o, i) => (
+                <li
+                  key={o.key}
+                  className="slide-in"
+                  style={{ "--i": Math.min(i + 1, 6) } as CSSProperties}
+                >
+                  <MoodTile option={o} photo={!o.icon && options.some((x) => x.photo)} lit={lit === o.key} onPick={() => pick(o.key, answered("mood", o.answer))} />
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : question ? (
+          <ul className="flex flex-col gap-2.5">
+            {options.map((o, i) => (
+              <li key={o.key} className="slide-in" style={{ "--i": i } as CSSProperties}>
+                <button
+                  type="button"
+                  onClick={() => pick(o.key, answered(question, o.answer))}
+                  className={cn(
+                    "pressable flex min-h-14 w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left",
+                    lit === o.key ? "border-brand-lime bg-brand-lime" : "hover:border-brand-black",
+                  )}
+                >
+                  <span className="min-w-0 flex-1 font-heading leading-[1.375rem] font-semibold break-words">{o.label}</span>
+                  <span className={cn("shrink-0 text-[13px] tabular-nums", lit !== o.key && "text-muted-foreground")}>{unit(o)}</span>
+                  <ChevronRightIcon className={cn("size-5 shrink-0", lit !== o.key && "text-muted-foreground")} aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <>
+            {asked.length ? (
+              <ul aria-label="Your answers" className="-mx-5 mb-2 flex no-scrollbar gap-x-2 overflow-x-auto overscroll-x-contain px-5">
+                {asked.map((q) => {
+                  const label = answerLabel(q, answers, categories, currency)
+                  return (
+                    <li key={q} className="shrink-0">
+                      <button
+                        type="button"
+                        aria-label={`Change: ${label}`}
+                        onClick={() => go({ ...talk, editing: q }, true)}
+                        className="group flex min-h-11 items-center"
+                      >
+                        <span className="pressable inline-flex min-h-9 items-center gap-1.5 rounded-full border bg-white px-3 text-[13px] font-medium whitespace-nowrap group-hover:border-brand-black">
+                          {label}
+                          <ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : null}
+            {pair ? (
+              <PairCard
+                pair={pair}
+                onOpen={open}
+                onAdd={
+                  ordering
+                    ? () => {
+                        if (!ordering.add([pair.drink, pair.bite])) return
+                        onClose()
+                        ordering.openBag()
+                      }
+                    : null
+                }
+              />
+            ) : picks.length ? (
+              <ul className="flex flex-col gap-2.5">
+                {picks.map((item, i) => (
+                  <PickCard key={item.id} item={item} index={i} why={whyPicked(item, favourites, answers.taste)} ordering={ordering} onAdd={onAdd} onOpen={open} />
+                ))}
+              </ul>
+            ) : (
+              // The menu changed while the answers were kept.
+              <p className="py-6 text-center text-[15px] text-muted-foreground">Those just sold out. Let’s try again.</p>
+            )}
+            <div className="sticky bottom-0 z-10 -mx-5 mt-1 flex gap-2 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <button type="button" onClick={() => go(FRESH, true)} className={cn(FOOT, "bg-muted")}>
+                Start over
+              </button>
+              {pairs.length > 1 || ranked.length > 3 ? (
+                <button type="button" onClick={() => go({ ...talk, turn: turn + 1 })} className={cn(FOOT, "bg-brand-black text-white")}>
+                  {pair ? "Another pair" : "Show others"}
+                </button>
+              ) : null}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** One mood: the name and how much there is; `photo`: under a picture of a dish from it, else beside an icon. */
+function MoodTile({
+  option,
+  photo,
+  lit,
+  onPick,
+}: {
+  option: Option
+  photo: boolean
+  lit: boolean
+  onPick: () => void
+}) {
+  const Icon = option.icon ?? UtensilsIcon
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      className={cn(
+        "pressable flex h-full w-full overflow-hidden rounded-2xl border text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        photo ? "flex-col" : "min-h-14 items-center pl-3",
+        lit ? "border-brand-lime bg-brand-lime" : "bg-white hover:border-brand-black",
+      )}
+    >
+      <span className={cn("grid shrink-0 place-items-center overflow-hidden", photo && "h-18 w-full bg-muted")}>
+        {option.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized image
+          <img
+            src={cldUrl(option.photo, { width: 400, height: 144 })}
+            alt=""
+            width={200}
+            height={72}
+            decoding="async"
+            className="size-full object-cover"
+          />
+        ) : (
+          <Icon className={photo ? "size-6 text-muted-foreground/60" : "size-5"} aria-hidden />
+        )}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col px-3 py-2.5">
+        <span className="line-clamp-2 font-heading text-[15px] leading-5 font-semibold break-words">{option.label}</span>
+        <span className={cn("text-xs tabular-nums", !lit && "text-muted-foreground")}>
+          {option.answer.combo ? "A pair" : unit(option)}
+        </span>
+      </span>
+    </button>
+  )
+}
+
+/** A suggestion and why; the first one large, with its photo and description. */
+function PickCard({
+  item,
+  index,
+  why,
+  ordering,
+  onAdd,
+  onOpen,
+}: {
+  item: MenuItem
+  index: number
+  why: string
+  ordering: MenuOrdering | undefined
+  onAdd: QuickAdd
+  onOpen: (item: MenuItem) => void
+}) {
+  const large = index === 0 && item.imageUrl !== null
+  return (
+    <li
+      style={{ "--i": index } as CSSProperties}
+      className="slide-in relative overflow-hidden rounded-2xl border bg-white transition-colors hover:border-input"
+    >
+      {large ? (
         // eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized image
         <img
-          src={cldUrl(item.imageUrl, { width: 128, height: 128 })}
+          src={cldUrl(item.imageUrl!, { width: 800, height: 288 })}
           alt=""
-          width={64}
-          height={64}
+          width={400}
+          height={144}
           decoding="async"
-          className="size-full object-cover"
+          className="h-36 w-full bg-muted object-cover"
         />
-      ) : (
-        <UtensilsIcon className="size-5 text-muted-foreground/60" aria-hidden />
-      )}
-    </span>
+      ) : null}
+      <div className={cn("flex items-center gap-3", large ? "px-3.5 py-3" : "p-2.5")}>
+        {large ? null : <Thumb item={item} className="size-16" />}
+        <span className="min-w-0 flex-1">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => onOpen(item)}
+            className="line-clamp-2 text-left font-heading leading-[1.375rem] font-semibold break-words outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
+          >
+            {item.name}
+          </button>
+          {large && item.description ? (
+            <span className="line-clamp-2 text-[13px] leading-[1.1875rem] text-muted-foreground">{item.description}</span>
+          ) : null}
+          <span className="block text-[13px] font-medium tabular-nums">{formatMoney(item.priceMinor, item.currency)}</span>
+          {why ? <span className="block text-xs text-muted-foreground">{why}</span> : null}
+        </span>
+        {ordering ? (
+          <AddButton item={item} ordering={ordering} onAdd={onAdd} className="relative" />
+        ) : (
+          <ChevronRightIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        )}
+      </div>
+    </li>
+  )
+}
+
+function PairCard({ pair, onOpen, onAdd }: { pair: Pair<MenuItem>; onOpen: (item: MenuItem) => void; onAdd: (() => void) | null }) {
+  const total = formatMoney(pair.totalMinor, pair.drink.currency)
+  return (
+    <div className="slide-in flex flex-col gap-3 rounded-2xl border bg-muted p-3.5">
+      <p className="flex items-center justify-between gap-2">
+        <span className="rounded-full bg-brand-lime px-2 py-0.5 text-xs font-medium text-brand-black">Drink + bite</span>
+        <span className="font-heading font-semibold tabular-nums">{total}</span>
+      </p>
+      {[pair.drink, pair.bite].map((d) => (
+        <button
+          key={d.id}
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => onOpen(d)}
+          className="pressable flex w-full items-center gap-3 rounded-xl bg-white p-2 text-left"
+        >
+          <Thumb item={d} />
+          <span className="min-w-0 flex-1">
+            <span className="line-clamp-2 font-heading text-[15px] leading-5 font-semibold break-words">{d.name}</span>
+            <span className="block text-xs text-muted-foreground tabular-nums">{formatMoney(d.priceMinor, d.currency)}</span>
+          </span>
+          <ChevronRightIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        </button>
+      ))}
+      {onAdd ? (
+        <button type="button" onClick={onAdd} className="pressable h-12 w-full rounded-full bg-brand-lime px-4 text-[15px] font-semibold text-brand-black tabular-nums">
+          Add both · {total}
+        </button>
+      ) : null}
+    </div>
   )
 }

@@ -8,7 +8,7 @@ import { getClientIp, hashIdentifier } from "@/lib/security/request"
 import { rateLimit } from "@/lib/security/rate-limit"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
-import type { CartLine, OrderStatus } from "./core"
+import { OPEN_STATUSES, type CartLine, type OrderStatus } from "./core"
 
 /**
  * Order engine (V2, M8; docs/v2/M8-orders.md). Owns order_tables, orders, order_items and
@@ -209,6 +209,46 @@ export async function getMyOrder(orderId: string): Promise<GuestOrder | null> {
     tagCode: d.tag_code,
     tableActive: d.table_active,
   }
+}
+
+export type Visit = { open: { id: string; ticket: number; status: OrderStatus } | null; past: string[] }
+
+/**
+ * The guest on this browser at one restaurant: the newest order still being made, and the dishes of
+ * their paid orders, newest first ("Order again"). Empty when it can't be read: the menu opens anyway.
+ */
+export async function getMyVisit(restaurantId: string): Promise<Visit> {
+  const customer = await getCurrentCustomer()
+  if (!customer) return { open: null, past: [] }
+  const { data, error } = await admin()
+    .from("orders")
+    .select("id, ticket, status, order_items(menu_item_id)")
+    .eq("customer_id", customer.id)
+    .eq("restaurant_id", restaurantId)
+    .order("placed_at", { ascending: false })
+    .limit(20)
+  if (error) {
+    console.error("orders.myVisit", error.message)
+    return { open: null, past: [] }
+  }
+  const open = data.find((o) => OPEN_STATUSES.includes(o.status as OrderStatus))
+  const past = data.filter((o) => o.status === "paid").flatMap((o) => o.order_items.map((i) => i.menu_item_id))
+  return {
+    open: open ? { id: open.id, ticket: open.ticket, status: open.status as OrderStatus } : null,
+    past: [...new Set(past.filter((id): id is string => id !== null))].slice(0, 8),
+  }
+}
+
+/** True when guests can order from at least one table here. */
+export async function takesTableOrders(restaurantId: string): Promise<boolean> {
+  const { data, error } = await admin()
+    .from("order_tables")
+    .select("id")
+    .eq("restaurant_id", restaurantId)
+    .eq("active", true)
+    .limit(1)
+  if (error) throw new Error(`Failed to load tables: ${error.message}`)
+  return data.length > 0
 }
 
 export async function cancelMyOrder(orderId: string): Promise<Result> {

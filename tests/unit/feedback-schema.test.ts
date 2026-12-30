@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
+import { FEEDBACK_HIGHLIGHTS, FEEDBACK_TOPICS } from "@/features/feedback/constants"
 import { feedbackFilterSchema, submitFeedbackSchema } from "@/features/feedback/schemas"
 
 const base = {
@@ -41,21 +43,32 @@ describe("submitFeedbackSchema", () => {
     expect(ok).toMatchObject({ contactEmail: null, message: null, food: null, contactPhone: "+923001234567" })
   })
 
-  it("requires a name and phone number", () => {
+  it("takes feedback without contact details, but a name needs a number to reply to", () => {
     const r = { ...base, overall: 4 }
-    const noName = submitFeedbackSchema.safeParse({ ...r, contactName: "  " })
-    expect(noName.success).toBe(false)
-    expect(noName.error?.issues.map((i) => i.path[0])).toEqual(["contactName"])
+    expect(submitFeedbackSchema.parse({ ...r, contactName: "", contactPhone: "" })).toMatchObject({
+      contactName: null,
+      contactPhone: null,
+    })
+    expect(submitFeedbackSchema.safeParse({ ...r, contactName: "" }).success).toBe(true)
     const noPhone = submitFeedbackSchema.safeParse({ ...r, contactPhone: "" })
     expect(noPhone.error?.issues.map((i) => i.path[0])).toEqual(["contactPhone"])
     expect(submitFeedbackSchema.safeParse({ ...r, contactPhone: "12" }).success).toBe(false)
   })
 
-  it("accepts known highlights only and drops duplicates", () => {
+  it("accepts known topics only and drops duplicates", () => {
     const r = { ...base, overall: 5 }
     expect(submitFeedbackSchema.parse(r).highlights).toEqual([])
-    expect(submitFeedbackSchema.parse({ ...r, highlights: ["food", "vibe", "food"] }).highlights).toEqual(["food", "vibe"])
+    expect(submitFeedbackSchema.parse({ ...r, highlights: ["food", "long_wait", "food"] }).highlights).toEqual(["food", "long_wait"])
     expect(submitFeedbackSchema.safeParse({ ...r, highlights: ["parking"] }).success).toBe(false)
+  })
+
+  it("offers only topics the database accepts", () => {
+    const sql = readFileSync("supabase/migrations/20261231120000_feedback_topics.sql", "utf8")
+    const allowed = [...sql.slice(sql.indexOf("array[")).matchAll(/'([a-z_]+)'/g)].map((m) => m[1])
+    expect(allowed.sort()).toEqual([...FEEDBACK_HIGHLIGHTS].sort())
+    for (const side of Object.values(FEEDBACK_TOPICS)) {
+      for (const [value] of side.topics) expect(FEEDBACK_HIGHLIGHTS).toContain(value)
+    }
   })
 
   it("rejects a filled honeypot and over-long messages", () => {

@@ -17,15 +17,17 @@ Loyalty stamps for paid orders also need `V2_LOYALTY`; order pushes need `V2_NOT
   (the old QR code stops working), delete (only a table that never had an order), print a QR
   sheet per branch. Each table has a 10-character tag; its link is `/o/<tag>` (QR or NFC).
   Plan limit `tables`: Starter 15, Growth 50, Chain unlimited; switched-off tables don't count.
-- **Guest ordering** (`/o/<tag>`). The restaurant's menu with "Add" in the item sheet (option,
-  quantity, item note), a cart bar and a cart sheet (quantities, order note), "Place order".
-  The cart stays in the tab (sessionStorage) and is never queued offline. Placing the first order
+- **Guest ordering** (`/o/<tag>`). The restaurant's menu with a + on every dish (adds the cheapest
+  option, whose price is on the card), a dish sheet (option, item note, quantity), a bottom button
+  and an order sheet (edit, quantities, note for staff), "Send order". The bag stays in this browser
+  for three hours, per table (`mooko:bag:<tag>`), and is never queued offline. While an order is open
+  the bottom button shows its status. "Order again" lists dishes of the guest's paid orders. Placing the first order
   quietly creates the guest's Mooko profile cookie (owner answer), so the paid order can earn a
   stamp. Names and prices are copied from the menu when the order is placed; sold-out or hidden
   items, unknown options, more than 20 lines or a quantity over 20 are refused.
 - **Order status** (`/orders/<id>`). Only the browser that placed it can open it. Progress (sent,
   preparing, served, paid) refreshes every 5 seconds; the guest can cancel while it is still
-  new; the notifications opt-in appears after ordering.
+  new, and put a cancelled order back in the bag ("Change my order", same tab only); the notifications opt-in appears after ordering.
 - **Counter** (`/staff`, PIN session). Orders section first: New / Preparing / Served columns for
   the device's branch, refreshed every 5 seconds, a chime for new orders (after one tap, browser
   rule), new orders waiting over 2 minutes highlighted, buttons Accept, Served, Paid, Cancel

@@ -1,30 +1,71 @@
 import { describe, expect, it } from "vitest"
+import { blendMoods, MOODS, stampMood } from "@/components/mascot/engine"
 import { teaserText, type CardSnapshot } from "@/features/loyalty/card-snapshot"
 import { menuCountLine } from "@/features/menu/format"
-import { statusLine, type OpeningHours } from "@/features/public-page/hours-core"
+import { formatDayShort, greetingAt, statusLine, type OpeningHours } from "@/features/public-page/hours-core"
 import { wifiQrText } from "@/features/public-page/wifi-qr"
 
 describe("teaserText", () => {
-  const offer = { headline: "After 8 visits: Free coffee", stampsRequired: 8, rewardLabel: "Free coffee" }
-  const card = (c: Partial<CardSnapshot>): CardSnapshot => ({ stamps: 0, completedCount: 0, rewards: 0, verified: true, ...c })
+  const offer = { stampsRequired: 8, rewardLabel: "Free Coffee" }
+  const discount = { stampsRequired: 8, rewardLabel: "50% off a cake" }
+  const card = (c: Partial<CardSnapshot>): CardSnapshot => ({
+    stamps: 0,
+    completedCount: 0,
+    rewards: 0,
+    verified: true,
+    ...c,
+  })
 
   it("shows the offer without a card", () => {
-    expect(teaserText(offer, null)).toEqual({ label: "Loyalty card", title: offer.headline, detail: "Collect 8 stamps" })
+    expect(teaserText(offer, null)).toEqual({ title: "Collect 8 stamps, get your free Coffee", line: "Get my stamp card" })
+    expect(teaserText(discount, null).title).toBe("Collect 8 stamps, get 50% off a cake")
   })
   it("counts down to the reward", () => {
-    expect(teaserText(offer, card({ stamps: 6 }))).toEqual({
-      label: "Your stamp card",
-      title: "2 more stamps: Free coffee",
-      detail: "6 of 8 stamps",
-    })
-    expect(teaserText(offer, card({ stamps: 7 })).title).toBe("1 more stamp: Free coffee")
+    expect(teaserText(offer, card({ stamps: 6 }))).toEqual({ title: "2 more to your free Coffee", line: "6 of 8 stamps" })
+    expect(teaserText(discount, card({ stamps: 7 })).title).toBe("1 more stamp: 50% off a cake")
   })
-  it("puts a waiting reward first", () => {
-    expect(teaserText(offer, card({ stamps: 1, rewards: 1 })).title).toBe("You have a reward to use")
-    expect(teaserText(offer, card({ rewards: 2 })).title).toBe("You have 2 rewards to use")
+  it("puts a waiting reward first, and names that reward rather than the offer's", () => {
+    expect(teaserText(offer, card({ stamps: 1, rewards: 1, reward: "Free cookie" }))).toEqual({
+      title: "Your free cookie is ready!",
+      line: "Claim my reward",
+    })
+    expect(teaserText(offer, card({ rewards: 1, reward: "10% off" })).title).toBe("Your reward is ready: 10% off")
+    expect(teaserText(offer, card({ rewards: 2, reward: "Free cookie" })).title).toBe("Your 2 rewards are ready!")
   })
   it("never shows more than a full card", () => {
-    expect(teaserText(offer, card({ stamps: 9 }))).toMatchObject({ title: "Your card is full", detail: "8 of 8 stamps" })
+    expect(teaserText(offer, card({ stamps: 9 }))).toEqual({ title: "Your card is full", line: "8 of 8 stamps" })
+  })
+})
+
+describe("greetingAt", () => {
+  const at = (iso: string) => greetingAt(new Date(iso), "Asia/Karachi") // UTC+5
+  it("follows the café's clock", () => {
+    expect(at("2026-12-07T00:00:00Z")).toBe("Good morning")
+    expect(at("2026-12-07T07:00:00Z")).toBe("Good afternoon")
+    expect(at("2026-12-07T12:00:00Z")).toBe("Good evening")
+    expect(at("2026-12-06T23:59:00Z")).toBe("Good evening")
+  })
+})
+
+describe("formatDayShort", () => {
+  it("drops :00 and keeps the rest", () => {
+    expect(formatDayShort([["08:00", "23:30"]])).toBe("8 AM – 11:30 PM")
+    expect(formatDayShort([])).toBe("Closed")
+    expect(formatDayShort(undefined)).toBe("—")
+  })
+})
+
+describe("mascot moods", () => {
+  it("blends between two ratings and stays inside 1 to 5", () => {
+    expect(blendMoods(4)).toEqual(MOODS[4])
+    expect(blendMoods(4.5).open).toBe((MOODS[4].open + MOODS[5].open) / 2)
+    expect(blendMoods(9)).toEqual(MOODS[5])
+    expect(blendMoods(0)).toEqual(MOODS[1])
+  })
+  it("climbs with every stamp and celebrates a full card", () => {
+    expect(stampMood(1, 8).peek).toBeGreaterThan(stampMood(6, 8).peek)
+    expect(stampMood(8, 8)).toBe(MOODS[5])
+    expect(stampMood(9, 8)).toBe(MOODS[5])
   })
 })
 

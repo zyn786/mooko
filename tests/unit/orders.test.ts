@@ -6,7 +6,19 @@ vi.mock("server-only", () => ({}))
 vi.mock("next/cache", () => ({ refresh: vi.fn() }))
 type RpcResult = { data: unknown; error: { message: string } | null }
 const adminRpc = vi.fn<(name: string, args: unknown) => Promise<RpcResult>>(async () => ({ data: null, error: null }))
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc: adminRpc }) }))
+let orderRows: unknown[] = []
+const asked: [string, string, unknown][] = []
+/** A stand-in for the query builder: remembers the filters and answers with `orderRows`. */
+const table = (name: string) => {
+  const query = {
+    select: () => query,
+    eq: (column: string, value: unknown) => (asked.push([name, column, value]), query),
+    order: () => query,
+    limit: async () => ({ data: orderRows, error: null }),
+  }
+  return query
+}
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc: adminRpc, from: table }) }))
 const userRpc = vi.fn<(name: string, args: unknown) => Promise<RpcResult>>(async () => ({ data: null, error: null }))
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: userRpc }) }))
 const getCurrentCustomer = vi.fn()
@@ -50,6 +62,31 @@ beforeEach(() => {
 
 describe("order rules (core)", () => {
   const line = (over: Partial<CartLine> = {}): CartLine => ({ menuItemId: I, variant: null, qty: 1, note: null, ...over })
+
+  it("an edited line keeps its place, and joins a line it has become equal to", () => {
+    const cart = [line({ variant: "Half" }), line({ variant: "Full", qty: 2 }), line({ note: "no ice" })]
+    expect(core.replaceLine(cart, 0, line({ variant: "Half", qty: 4 }))).toEqual([line({ variant: "Half", qty: 4 }), cart[1], cart[2]])
+    expect(core.replaceLine(cart, 0, line({ variant: "Full", qty: 1 }))).toEqual([line({ variant: "Full", qty: 3 }), cart[2]])
+  })
+
+  it("the quick + adds the option the card's price belongs to", () => {
+    const variants = [
+      { label: "Full", priceMinor: 220_000 },
+      { label: "Half", priceMinor: 120_000 },
+    ]
+    expect(core.defaultVariant({ variants })).toBe("Half")
+    expect(core.defaultVariant({ variants: [] })).toBeNull()
+  })
+
+  it("remembers the bag for three hours and ignores anything malformed", () => {
+    const at = 1_000_000
+    const raw = core.stringifyBag([line({ qty: 2 })], at)
+    expect(core.parseBag(raw, at + 60_000)).toEqual([line({ qty: 2 })])
+    expect(core.parseBag(raw, at + core.BAG_KEEP_MS + 1)).toEqual([])
+    for (const bad of ["", "nope", "[]", "{}", '{"at":1000000,"lines":[{"menuItemId":5,"qty":1},{"menuItemId":"x","qty":0}]}']) {
+      expect(core.parseBag(bad, at)).toEqual([])
+    }
+  })
 
   it("merges the same item, option and note into one line, capped at 20", () => {
     let cart = core.addToCart([], line({ qty: 2 }))
@@ -246,5 +283,31 @@ describe("order handlers", () => {
   it("fails the delivery on a database error so it retries", async () => {
     adminRpc.mockResolvedValueOnce({ data: null, error: { message: "boom" } })
     await expect(handlers.get("customer.merged|order.onCustomerMerged")!(merged)).rejects.toThrow("boom")
+  })
+})
+
+describe("the guest's visit (getMyVisit)", () => {
+  const row = (id: string, status: string, ...items: (string | null)[]) => ({
+    id,
+    ticket: 14,
+    status,
+    order_items: items.map((menu_item_id) => ({ menu_item_id })),
+  })
+
+  it("has nothing for a guest without a profile", async () => {
+    getCurrentCustomer.mockResolvedValue(null)
+    expect(await engine.getMyVisit(R)).toEqual({ open: null, past: [] })
+  })
+
+  it("gives the newest open order and the dishes of paid orders, each once", async () => {
+    getCurrentCustomer.mockResolvedValue({ id: C })
+    orderRows = [row("o3", "cancelled", "x"), row("o2", "preparing", "a"), row("o1", "new", "b"), row("o0", "paid", "c", null, "d", "c")]
+    asked.length = 0
+    expect(await engine.getMyVisit(R)).toEqual({ open: { id: "o2", ticket: 14, status: "preparing" }, past: ["c", "d"] })
+    // Only this guest's orders, only at this restaurant.
+    expect(asked).toEqual([
+      ["orders", "customer_id", C],
+      ["orders", "restaurant_id", R],
+    ])
   })
 })

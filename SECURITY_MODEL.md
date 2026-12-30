@@ -97,8 +97,8 @@ semi-public by nature (shown to every guest); encryption prevents bulk DB exposu
 - Server Actions: Next.js origin check (built-in) + SameSite cookies.
 - Route Handlers that mutate: verify `Origin` header against `NEXT_PUBLIC_APP_URL`.
 - Rate limits (Postgres-backed `app.check_rate_limit`, keyed by user id or hashed IP):
-  OTP request 5/15 min per email+IP, feedback 5/hour per IP per restaurant,
-  Wi-Fi reveal 20/hour per IP, terminal search 60/min per staff, awards via cooldown.
+  OTP request 5/15 min per email+IP, feedback 5/hour per browser and 30/hour per IP per restaurant,
+  Wi-Fi reveal 20/hour per browser and 300/hour per IP per restaurant, terminal search 60/min per staff, awards via cooldown.
 - Supabase Auth built-in rate limits + CAPTCHA (Turnstile) to be enabled on
   production auth endpoints — **open item**.
 
@@ -160,8 +160,8 @@ has no effect today; enable it in the Supabase dashboard anyway before productio
   additional authenticated data, so a ciphertext can't be moved to another restaurant.
 - DB check constraint only accepts `v1:` ciphertext; `restaurant_wifi` has no anon policy.
 - Dashboard never receives the password or ciphertext (only `hasPassword`).
-- Guests get it from `POST /api/wifi`: same-origin only, 20/hour per visitor per
-  restaurant, only for approved + published restaurants with the Wi-Fi section on,
+- Guests get it from `POST /api/wifi`: same-origin only, 20/hour per browser and 300/hour per IP
+  per restaurant (`guestLimit`), only for approved + published restaurants with the Wi-Fi section on,
   `Cache-Control: no-store`. The password is never in page HTML or the public cache.
 - `APP_ENCRYPTION_KEY`: 32 bytes as hex or base64. Rotating it requires re-entering Wi-Fi
   passwords (key-id versioning is future work).
@@ -173,6 +173,10 @@ has no effect today; enable it in the Supabase dashboard anyway before productio
 - Owners cannot set or change `scan_count` (column grants + insert policy).
 - Visitor identity for analytics is `HMAC(APP_ENCRYPTION_KEY, ip|user-agent|UTC date)`,
   truncated — rotates daily, not reversible, no cookies. Rate limited per visitor.
+- Guest limits (Wi-Fi, feedback) use their own cookie, because guests at a café share one IP and often
+  one user agent: `mooko_guest` is a random id, httpOnly, SameSite=Lax, one hour, set only on those two
+  actions, stored only as a keyed hash in `app.rate_limits`, and never used for analytics. Dropping it
+  gives a new per-browser count, so the per-IP cap is the real limit on scripts.
 - QR downloads are authenticated and RLS-scoped; codes contain only a public URL.
 
 ## 10d. Super Admin (Phase 8)

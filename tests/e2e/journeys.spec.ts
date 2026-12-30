@@ -27,7 +27,7 @@ test("guest: scan a QR code → restaurant page → menu → item → private fe
   await expect(page.getByRole("heading", { level: 1 })).toContainText("E2E")
 
   // Menu → item details
-  await page.getByRole("link", { name: "View menu" }).click()
+  await page.getByRole("link", { name: "Explore the menu" }).click()
   await expect(page).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}/menu$`))
   const sheet = page.getByRole("dialog")
   // Retries until hydrated: a tap before React attaches handlers does nothing.
@@ -120,7 +120,7 @@ test("owner: sign up → set up restaurant → first menu item → QR code → p
     const g = await guest.newPage()
     await g.goto(scanPath)
     await expect(g).toHaveURL(new RegExp(`/b/${slug}$`))
-    await g.getByRole("link", { name: "View menu" }).click()
+    await g.getByRole("link", { name: "Explore the menu" }).click()
     await expect(g.getByText("Doodh Patti")).toBeVisible()
     await guest.close()
   } finally {
@@ -256,7 +256,7 @@ test("V1 journey: admin creates → owner sets up → guest scans and gives feed
     await expect(g).toHaveURL(new RegExp(`/b/${slug}$`))
     await expect(g.getByRole("heading", { level: 1 })).toContainText(name)
 
-    await g.getByRole("link", { name: "View menu" }).click()
+    await g.getByRole("link", { name: "Explore the menu" }).click()
     await expect(g).toHaveURL(new RegExp(`/b/${slug}/menu$`))
     await expect(g.getByText("Doodh Patti").first()).toBeVisible()
     await g.goBack()

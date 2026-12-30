@@ -1,7 +1,8 @@
 "use client"
 
 import { Share2Icon } from "lucide-react"
-import { toast } from "sonner"
+import { copyText } from "@/lib/copy-text"
+import { guestToast } from "../guest-toast"
 
 /**
  * Share the restaurant page: the phone's share menu when there is one, otherwise copy the link.
@@ -28,12 +29,7 @@ export function ShareButton({
       }
       return
     }
-    try {
-      await navigator.clipboard.writeText(href)
-      toast.success("Link copied")
-    } catch {
-      toast.error("Couldn't copy the link. Copy it from the address bar.")
-    }
+    guestToast((await copyText(href)) ? "Link copied" : "Copy the link from the address bar")
   }
 
   return (

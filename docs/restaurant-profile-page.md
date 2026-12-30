@@ -1,8 +1,8 @@
 # Restaurant profile page (`/b/[slug]`)
 
 The public page a guest lands on after scanning a restaurant's QR code or tapping its NFC tag.
-Server-rendered, no login, mobile-first (designed at 390px, checked down to 320px). From 640px
-it shows as a centred card (`max-w-xl`, rounded border).
+Server-rendered, no login, mobile-first (checked down to 320px). From 1024px it has two columns.
+Layout and components: `docs/DESIGN_SYSTEM.md` 7.3 and 9.2 (rebuilt 2026-12-31; where this page differs, those win).
 
 Route: `src/app/b/[slug]/page.tsx` · menu: `src/app/b/[slug]/menu/page.tsx` ·
 not found: `src/app/b/[slug]/not-found.tsx` · Mooko's own demo: `src/app/b/mooko/page.tsx`.

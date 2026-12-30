@@ -3,15 +3,15 @@
 import { useTransition } from "react"
 import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
-import { Button } from "@/components/ui/button"
 import { joinLoyaltyAction } from "../actions"
 
 /** Opt-in: joining creates the guest's profile (one cookie) only when they tap. */
 export function JoinCardButton({ slug }: { slug: string }) {
   const [pending, startTransition] = useTransition()
   return (
-    <Button
-      className="h-12 w-full"
+    <button
+      type="button"
+      className="pressable inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-lime px-6 font-semibold text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-lime disabled:opacity-60"
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
@@ -21,8 +21,8 @@ export function JoinCardButton({ slug }: { slug: string }) {
         })
       }
     >
-      {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
+      {pending ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : null}
       Get my card
-    </Button>
+    </button>
   )
 }

@@ -29,7 +29,7 @@ export function feedbackCsv(rows: FeedbackExportRow[], timeZone: string): string
     "Food",
     "Service",
     "Atmosphere",
-    "What stood out",
+    "Topics",
     "Comment",
     "Name",
     "Phone",

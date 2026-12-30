@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { HeartIcon, LeafIcon } from "lucide-react"
 import { cn } from "cn"
+import { cheerMascot } from "@/components/mascot/engine"
 import { formatMoney } from "@/lib/money"
 import { FEATURED_BADGE_LABELS } from "../../featured"
 import { itemPriceLabel } from "../../format"
@@ -17,62 +18,37 @@ export function percentOff(item: Pick<MenuItem, "priceMinor" | "regularPriceMino
   return Math.round(((regular - item.priceMinor) * 100) / regular)
 }
 
-/** "PKR 1,165" → ["PKR", "1,165"]. */
-function splitMoney(label: string): [string, string] {
-  const m = /^([A-Z]{3})\s*(.*)$/.exec(label)
-  return m ? [m[1]!, m[2]!] : ["", label]
-}
-
 export function SoldOut({ className }: { className?: string }) {
   return (
     <span className={cn("rounded-full bg-brand-black px-2.5 py-0.5 text-xs font-semibold text-white", className)}>Sold out</span>
   )
 }
 
-/**
- * Price as plain text (small muted currency code), the struck regular price after it, and, with
- * `tag`, a lime "−20%" tag. Sold out: muted and struck through.
- */
+/** Price as plain text and the struck regular price after it. Sold out: muted and struck through. */
 export function Price({
   item,
-  tag = false,
   large = false,
 }: {
   item: Pick<MenuItem, "priceMinor" | "regularPriceMinor" | "currency" | "isAvailable">
-  tag?: boolean
   large?: boolean
 }) {
-  const [currency, amount] = splitMoney(itemPriceLabel(item))
-  const percent = percentOff(item)
   return (
     <span className="inline-flex shrink-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
       <span
         className={cn(
-          "font-heading font-bold whitespace-nowrap tabular-nums",
-          large ? "text-2xl" : "text-base",
+          "font-semibold whitespace-nowrap tabular-nums",
+          large ? "text-lg" : "text-[15px]",
           !item.isAvailable && "text-muted-foreground line-through",
         )}
       >
-        <span className={cn("font-semibold tracking-wide text-muted-foreground", large ? "text-sm" : "text-xs")}>{currency}</span>{" "}
-        {amount}
+        {itemPriceLabel(item)}
       </span>
-      {percent ? (
+      {percentOff(item) ? (
         <>
           <span className="sr-only">, regular price </span>
-          <s
-            className={cn(
-              "font-medium whitespace-nowrap text-muted-foreground tabular-nums",
-              large ? "text-base" : "text-xs",
-            )}
-          >
-            {splitMoney(formatMoney(item.regularPriceMinor!, item.currency))[1]}
+          <s className={cn("whitespace-nowrap text-muted-foreground tabular-nums", large ? "text-[15px]" : "text-[13px]")}>
+            {formatMoney(item.regularPriceMinor!, item.currency)}
           </s>
-          {tag && item.isAvailable ? (
-            <span className="rounded-full bg-brand-lime px-2 text-xs leading-5 font-semibold whitespace-nowrap text-brand-black tabular-nums">
-              <span aria-hidden>−{percent}%</span>
-              <span className="sr-only">, {percent}% off</span>
-            </span>
-          ) : null}
         </>
       ) : null}
     </span>
@@ -128,11 +104,14 @@ export function FavouriteButton({
   item,
   on,
   onToggle,
+  large = false,
   className,
 }: {
   item: Pick<MenuItem, "id" | "name">
   on: boolean
   onToggle: (id: string) => void
+  /** Fills the 44px, in the dish sheet. */
+  large?: boolean
   className?: string
 }) {
   return (
@@ -140,11 +119,14 @@ export function FavouriteButton({
       type="button"
       aria-pressed={on}
       aria-label={`Favourite: ${item.name}`}
-      onClick={() => onToggle(item.id)}
+      onClick={() => {
+        onToggle(item.id)
+        if (!on) cheerMascot("love", "heart")
+      }}
       className={cn("pressable grid size-11 shrink-0 place-items-center rounded-full", className)}
     >
-      <span className="grid size-9 place-items-center rounded-full border bg-white">
-        <HeartIcon className={cn("size-4", on && "fill-current")} aria-hidden />
+      <span className={cn("grid place-items-center rounded-full bg-white shadow-md", large ? "size-11" : "size-9")}>
+        <HeartIcon className={cn(large ? "size-5" : "size-4", on && "fill-current")} aria-hidden />
       </span>
     </button>
   )

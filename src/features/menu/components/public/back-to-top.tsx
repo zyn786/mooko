@@ -1,26 +1,25 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useState } from "react"
 import { ArrowUpIcon } from "lucide-react"
 
-/** Round "Back to top" button; shows once the guest has scrolled more than 1.2 screens. */
+/** Round "Back to top" button at the end of the bottom bar, once the guest has scrolled a little. */
 export function BackToTop() {
-  const ref = useRef<HTMLButtonElement>(null)
+  const [show, setShow] = useState(false)
 
   useEffect(() => {
-    const button = ref.current
-    if (!button) return
-    const update = () => {
-      button.dataset.show = String(window.scrollY > window.innerHeight * 1.2)
-    }
-    update()
+    const update = () => setShow(window.scrollY > 500)
+    const frame = requestAnimationFrame(update)
     window.addEventListener("scroll", update, { passive: true })
-    return () => window.removeEventListener("scroll", update)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener("scroll", update)
+    }
   }, [])
 
+  if (!show) return null
   return (
     <button
-      ref={ref}
       type="button"
       aria-label="Back to top"
       onClick={() =>
@@ -29,7 +28,7 @@ export function BackToTop() {
           behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
         })
       }
-      className="pressable pointer-events-none fixed right-[max(1.25rem,calc(50%-31rem))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 grid size-12 translate-y-3 place-items-center rounded-full border bg-white opacity-0 shadow-lg transition-[opacity,translate] duration-200 data-[show=true]:pointer-events-auto data-[show=true]:translate-y-0 data-[show=true]:opacity-100 motion-reduce:transition-none"
+      className="pop pressable pointer-events-auto ml-auto grid size-12 shrink-0 place-items-center rounded-full border bg-white shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <ArrowUpIcon className="size-5" aria-hidden />
     </button>

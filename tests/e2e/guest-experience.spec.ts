@@ -9,20 +9,16 @@ async function noHorizontalOverflow(page: Page) {
 }
 
 test.describe("restaurant page", () => {
-  test("View menu bar, quick tiles, Google button, no featured list", async ({ page }) => {
+  test("menu card, quick tiles, Google review and directions links", async ({ page }) => {
     await page.goto(`/b/${E2E.restaurantSlug}`)
-    await expect(page.getByRole("link", { name: "View menu" })).toHaveAttribute("href", `/b/${E2E.restaurantSlug}/menu`)
+    const menu = page.getByRole("region", { name: "Menu", exact: true }).getByRole("link", { name: /Explore the menu/ })
+    await expect(menu).toHaveAttribute("href", `/b/${E2E.restaurantSlug}/menu`)
     const actions = page.getByRole("navigation", { name: "Quick actions" })
-    await expect(actions.getByRole("button", { name: /^Feedback/ })).toBeVisible()
-    // Wi-Fi, Feedback, Google review, Directions at most (Wi-Fi depends on other tests' fixture state).
+    await expect(actions.getByRole("button", { name: "Feedback" })).toBeVisible()
+    // Wi-Fi, Directions, Feedback, Review at most (Wi-Fi depends on other tests' fixture state).
     expect(await actions.locator(":scope > *").count()).toBeLessThanOrEqual(4)
-    // Featured items live on the menu page only.
-    await expect(page.getByRole("region", { name: "Featured" })).toHaveCount(0)
-    await expect(actions.getByRole("link", { name: /^Google review/ })).toHaveAttribute(
-      "href",
-      "https://g.page/r/e2e-test/review",
-    )
-    await expect(actions.getByRole("button", { name: /^Directions/ })).toBeVisible()
+    await expect(actions.getByRole("link", { name: "Review" })).toHaveAttribute("href", "https://g.page/r/e2e-test/review")
+    await expect(actions.getByRole("link", { name: "Directions" })).toHaveAttribute("href", /google\.com\/maps/)
     // Share sits on the cover photo.
     await expect(page.getByRole("button", { name: /^Share / })).toBeVisible()
     await noHorizontalOverflow(page)
@@ -41,17 +37,14 @@ test.describe("restaurant page", () => {
     await expect(sheet).toBeHidden()
   })
 
-  test("directions sheet shows address, phone and Open in Maps", async ({ page }) => {
+  test("Find us and Contact open with the address and phone", async ({ page }) => {
     await page.goto(`/b/${E2E.restaurantSlug}`)
-    const sheet = page.getByRole("dialog", { name: "Directions & contact" })
-    await openUntilVisible(
-      page.getByRole("navigation", { name: "Quick actions" }).getByRole("button", { name: /^Directions/ }),
-      sheet,
-    )
-    await expect(sheet.getByText("12 Test Road, Gulberg, Lahore")).toBeVisible()
-    await expect(sheet.getByRole("link", { name: /1234567/ })).toHaveAttribute("href", "tel:+923001234567")
-    await expect(sheet.getByRole("link", { name: "Open in Maps" })).toHaveAttribute("href", /google\.com\/maps/)
-    await expect(sheet.getByRole("button", { name: "Copy address" })).toBeVisible()
+    const details = page.getByRole("region", { name: "Details" })
+    await details.getByText("Find us").click()
+    await expect(details.getByText("12 Test Road, Gulberg, Lahore")).toBeVisible()
+    await expect(details.getByRole("link", { name: /^Directions to/ }).first()).toHaveAttribute("href", /google\.com\/maps/)
+    await details.getByText("Contact").click()
+    await expect(details.getByRole("link", { name: /1234567/ })).toHaveAttribute("href", "tel:+923001234567")
     await noHorizontalOverflow(page)
   })
 })
@@ -94,50 +87,46 @@ test.describe("menu", () => {
 })
 
 test.describe("feedback copy", () => {
-  test("headline, privacy message and separate Google action", async ({ page }) => {
+  test("starts with one question; the rest appears with the rating", async ({ page }) => {
     await page.goto(`/feedback/${E2E.restaurantSlug}`)
     await expect(page.getByRole("heading", { level: 1, name: "How was your visit?" })).toBeVisible()
-    await expect(page.getByText(/sees your note, name, phone and photo/).first()).toBeVisible()
-    await expect(page.getByRole("button", { name: "Send Private Feedback" })).toBeVisible()
-    await expect(page.getByRole("link", { name: /Leave a Google review/ })).toBeVisible()
-    // Google Reviews is reachable from the restaurant page without sending feedback.
-    await page.goto(`/b/${E2E.restaurantSlug}`)
-    await expect(page.getByRole("link", { name: /^Google review/ })).toBeVisible()
+    const send = page.getByRole("button", { name: "Send feedback" })
+    await expect(send).toHaveCount(0)
+    await openUntilVisible(page.getByText("Good", { exact: true }).last(), send)
+    await expect(page.getByText(/Your rating counts toward the average/)).toBeVisible()
   })
 })
 
 test.describe("feedback sheet", () => {
-  test("opens over the restaurant page; name and phone are required", async ({ page }, info) => {
-    // Open item (docs/audit/testing.md): headless Firefox's content process crashes when a star
-    // is selected in this sheet; not reproduced outside the runner. Other engines cover the flow.
-    test.fixme(info.project.name === "desktop-firefox", "headless Firefox crashes selecting a star in the sheet")
+  test("opens over the restaurant page; a reply needs a phone number", async ({ page }, info) => {
     await page.goto(`/b/${E2E.restaurantSlug}`)
-    const sheet = page.getByRole("dialog", { name: "Private feedback" })
+    const sheet = page.getByRole("dialog", { name: "Feedback" })
     // Retries until hydrated: a tap before React attaches handlers does nothing.
     await openUntilVisible(
-      page.getByRole("navigation", { name: "Quick actions" }).getByRole("button", { name: /^Feedback/ }),
+      page.getByRole("navigation", { name: "Quick actions" }).getByRole("button", { name: "Feedback" }),
       sheet,
     )
     await expect(sheet.getByRole("heading", { level: 2, name: "How was your visit?" })).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}$`))
+
+    // Radios are visually hidden inside a scrolling sheet: dispatch the click directly.
+    await sheet.getByRole("radio", { name: "Bad" }).dispatchEvent("click")
+    await expect(sheet.getByRole("group", { name: "What went wrong?" })).toBeVisible()
+    await sheet.getByRole("radio", { name: "Good" }).dispatchEvent("click")
+    await expect(sheet.getByRole("group", { name: "What did you like?" })).toBeVisible()
     await noHorizontalOverflow(page)
 
-    // Let the opening animation finish before tapping.
-    await sheet.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null))))
-    // Radios are visually hidden inside a scrolling sheet: dispatch the click directly.
-    await sheet.getByRole("radio", { name: /^4 stars/ }).dispatchEvent("click")
-    await expect(sheet.getByRole("radio", { name: /^4 stars/ })).toBeChecked()
-    await expect(sheet.getByText("4 / 5 · Really good")).toBeVisible()
-    await sheet.getByRole("button", { name: "Send Private Feedback" }).click()
-    await expect(sheet.getByText("Please enter your name and phone number.")).toBeVisible()
-    await expect(sheet.getByLabel(/Your name/)).toBeFocused()
+    await sheet.getByRole("switch", { name: /Reply to me later/ }).check()
+    await sheet.getByLabel("Name", { exact: true }).fill("Sheet Guest")
+    await sheet.getByRole("button", { name: "Send feedback" }).click()
+    await expect(sheet.getByText(/Enter a full mobile number/)).toBeVisible()
+    await expect(sheet.getByLabel("Mobile number")).toBeFocused()
 
     // One real submission is enough (feedback is rate-limited per IP).
     if (info.project.name !== "desktop") return
-    await sheet.getByLabel(/Your name/).fill("Sheet Guest")
-    await sheet.getByLabel(/Phone number/).fill("0300 7654321")
-    await sheet.getByRole("button", { name: "Send Private Feedback" }).click()
-    await expect(sheet.getByRole("heading", { name: "Thanks, Sheet Guest!" })).toBeVisible({ timeout: 15_000 })
+    await sheet.getByLabel("Mobile number").fill("0300 7654321")
+    await sheet.getByRole("button", { name: "Send feedback" }).click()
+    await expect(sheet.getByRole("heading", { name: "Thanks, Sheet" })).toBeVisible({ timeout: 15_000 })
     await sheet.getByRole("button", { name: "Done" }).click()
     await expect(sheet).toBeHidden()
   })
@@ -223,27 +212,21 @@ test.describe("public guest rating", () => {
   })
 })
 
-test.describe("compact title bar", () => {
-  test("appears after scrolling past the header, hidden from assistive tech before", async ({ page }) => {
-    // Short viewport so even a small page scrolls past its header.
+test.describe("menu bar", () => {
+  test("slides in at the bottom once the menu card has scrolled away (phones and tablets)", async ({ page }) => {
     const width = page.viewportSize()?.width ?? 390
+    test.skip(width >= 1024, "not shown on desktop")
+    // Short viewport so even a small page scrolls past the card.
     await page.setViewportSize({ width, height: 420 })
     await page.goto(`/b/${E2E.restaurantSlug}`)
-    const bar = page.locator("[data-compact-bar]")
+    const bar = page.locator("[data-menu-bar]")
     await expect(bar).toHaveAttribute("aria-hidden", "true")
-    await expect(bar).toContainText("E2E Café")
     await expect(async () => {
       // Scroll via script: mobile WebKit has no mouse wheel.
       await page.evaluate(() => window.scrollBy({ top: 1500, behavior: "instant" }))
       await expect(bar).toHaveAttribute("aria-hidden", "false", { timeout: 1_000 })
     }).toPass({ timeout: 10_000 })
-    await expect(bar).toHaveAttribute("aria-hidden", "false")
-    // Phones and tablets: the menu link slides in at the bottom once its card has scrolled away.
-    if (width < 1024) {
-      const menuBar = page.locator("[data-menu-bar]")
-      await expect(menuBar).toHaveAttribute("aria-hidden", "false")
-      await expect(menuBar.getByRole("link")).toHaveAttribute("href", `/b/${E2E.restaurantSlug}/menu`)
-    }
+    await expect(bar.getByRole("link")).toHaveAttribute("href", `/b/${E2E.restaurantSlug}/menu`)
     await noHorizontalOverflow(page)
   })
 })

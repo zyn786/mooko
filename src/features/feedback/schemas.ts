@@ -1,9 +1,7 @@
 import { z } from "zod"
 import { requestIdSchema } from "@/lib/idempotency"
 import { optionalEmail, optionalPhone, optionalText } from "@/lib/validation"
-import { FEEDBACK_HIGHLIGHTS, type FeedbackHighlight, NAME_REQUIRED_MESSAGE, PHONE_REQUIRED_MESSAGE } from "./constants"
-
-const HIGHLIGHT_VALUES = FEEDBACK_HIGHLIGHTS.map((h) => h.value) as [FeedbackHighlight, ...FeedbackHighlight[]]
+import { FEEDBACK_HIGHLIGHTS, PHONE_MESSAGE } from "./constants"
 
 const rating = z.coerce.number().int().min(1, "Choose 1 to 5 stars.").max(5)
 /** 0 / empty / missing = not rated. */
@@ -25,9 +23,9 @@ export const submitFeedbackSchema = z
     food: optionalRating,
     service: optionalRating,
     atmosphere: optionalRating,
-    /** "What stood out" chips; duplicates dropped. */
+    /** Ticked topics; duplicates dropped. */
     highlights: z
-      .array(z.enum(HIGHLIGHT_VALUES))
+      .array(z.enum(FEEDBACK_HIGHLIGHTS))
       .max(FEEDBACK_HIGHLIGHTS.length)
       .optional()
       .default([])
@@ -42,9 +40,10 @@ export const submitFeedbackSchema = z
     website: z.string().max(0).optional().default(""),
   })
   .superRefine((v, ctx) => {
-    // Name and phone are required so the restaurant can follow up.
-    if (!v.contactName) ctx.addIssue({ code: "custom", path: ["contactName"], message: NAME_REQUIRED_MESSAGE })
-    if (!v.contactPhone) ctx.addIssue({ code: "custom", path: ["contactPhone"], message: PHONE_REQUIRED_MESSAGE })
+    // Contact details are optional ("Reply to me later"), but a name alone gives nobody to reply to.
+    if (v.contactName && !v.contactPhone && !v.contactEmail) {
+      ctx.addIssue({ code: "custom", path: ["contactPhone"], message: PHONE_MESSAGE })
+    }
   })
 
 export const FEEDBACK_STATUSES = ["new", "reviewed", "archived"] as const

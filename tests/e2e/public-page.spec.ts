@@ -127,7 +127,6 @@ test.describe("owner → visitor", () => {
     const page = await visitor.newPage()
     await page.goto(`/b/${E2E.restaurantSlug}`)
     await expect(page.getByRole("heading", { name: "Opening hours" })).toBeVisible()
-    // Badge on the cover from 640px; on phones the meta line under the name says it.
     await expect(
       page
         .getByText(/Open now|Closed now|Open until|Closed · Opens/)
@@ -135,9 +134,8 @@ test.describe("owner → visitor", () => {
         .first(),
     ).toBeVisible()
 
-    // The network name is public on the tile (owner decision 2026-12-06)…
-    await expect(page.getByRole("button", { name: /^Wi-Fi/ })).toContainText("E2E-Guest")
-    // …through an RPC that returns only the name, and nothing for unknown/non-public restaurants.
+    // The network name is public (owner decision 2026-12-06) through an RPC that returns only the
+    // name, and nothing for unknown/non-public restaurants.
     const { createClient } = await import("@supabase/supabase-js")
     const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!)
     const missing = await anon.rpc("restaurant_wifi_ssid", { p_restaurant: "00000000-0000-4000-8000-000000000000" })
@@ -149,13 +147,10 @@ test.describe("owner → visitor", () => {
     await page.getByRole("button", { name: "Wi-Fi" }).click()
     const sheet = page.getByRole("dialog")
     await expect(sheet.getByText("E2E-Guest").first()).toBeVisible({ timeout: 15_000 })
-    // Masked until the guest asks to see it.
-    await expect(sheet.getByText("coffee-1234")).toHaveCount(0)
-    await sheet.getByRole("button", { name: "Show password" }).click()
     await expect(sheet.getByText("coffee-1234")).toBeVisible()
-    await expect(sheet).toContainText("WPA / WPA2 / WPA3")
-    await sheet.getByRole("button", { name: "Copy Password" }).click()
-    await expect(sheet.getByRole("button", { name: "Password copied" })).toBeVisible()
+    // Copies, or says how to do it by hand when the browser refuses.
+    await sheet.getByRole("button", { name: "Copy password" }).click()
+    await expect(sheet.getByText(/^(Password copied|Copy it by hand)$/)).toBeVisible()
     await sheet.getByText("Connect another phone").click()
     await expect(sheet.getByRole("img", { name: "QR code to join E2E-Guest" })).toBeVisible()
     await sheet.getByRole("button", { name: "Close" }).click()

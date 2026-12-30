@@ -6,7 +6,10 @@ import {
   DAYS,
   DAY_LABELS,
   formatDay,
+  formatDayShort,
+  greetingAt,
   localClock,
+  openState,
   statusLine,
   type DayKey,
   type OpeningHours,
@@ -29,40 +32,64 @@ function useNow(): Date | null {
   return minute === null ? null : new Date(minute * 60_000)
 }
 
+type Props = { hours: OpeningHours; timeZone: string }
+
 /**
- * Status pill on the dark cover of the guest page: "● Open until 10 PM" (green dot), "● Closes in
- * 12 min" (amber dot) or "● Closed · Opens 9 AM" (grey dot). Client-only; nothing until the time is
- * known or when no hours are set. It sits in an absolutely placed row, so appearing moves nothing.
- * Not a live region: a screen reader would read the countdown out every minute.
+ * White badge on the cover: "● Open until 10 PM" (green), "● Closes in 12 min" (amber) or
+ * "● Closed · Opens 9 AM" (red). Nothing until the time is known or when no hours are set. It sits in
+ * an absolutely placed row, so appearing moves nothing. Not a live region: a screen reader would read
+ * the countdown out every minute.
  */
-export function CoverStatusPill({ hours, timeZone }: { hours: OpeningHours; timeZone: string }) {
+export function OpenBadge({ hours, timeZone }: Props) {
   const now = useNow()
   if (!now) return null
   const status = statusLine(hours, timeZone, now)
   if (!status.known) return null
   return (
-    <span
-      // No blur and no pulsing dot (house rules: borders over blur, no idle loops); a solid dark pill.
-      className="relative z-10 inline-flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-black/80 px-2.5 text-[0.75rem] font-medium text-white ring-1 ring-white/20"
-    >
+    <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[0.75rem] leading-4 font-medium text-foreground tabular-nums">
       <span
         aria-hidden
-        className={cn("inline-flex size-1.5 shrink-0 rounded-full", status.soon ? "bg-amber-400" : status.open ? "bg-emerald-400" : "bg-white/45")}
+        className={cn("size-2 shrink-0 rounded-full", status.soon ? "bg-warning" : status.open ? "bg-success" : "bg-destructive")}
       />
       <span className="truncate">{status.text}</span>
     </span>
   )
 }
 
-/** "Today: 9:00 AM – 11:00 PM" in the restaurant's time zone (client-only). */
-export function TodayHours({ hours, timeZone }: { hours: OpeningHours; timeZone: string }) {
+/** "Good evening" at the café, whatever the phone is set to. Keeps its line before the time is known. */
+export function Greeting({ timeZone }: { timeZone: string }) {
   const now = useNow()
-  if (!now) return <span className="inline-block h-4 w-28" aria-hidden />
-  const today = localClock(now, timeZone).day
-  return <>Today: {formatDay(hours[today])}</>
+  return <p className="min-h-[1.125rem] text-[0.8125rem] leading-[1.125rem] font-medium text-brand-lime">{now ? greetingAt(now, timeZone) : null}</p>
 }
 
-export function HoursList({ hours, timeZone }: { hours: OpeningHours; timeZone: string }) {
+/** "Open now" / "Closed now". */
+export function OpenNow({ hours, timeZone }: Props) {
+  const now = useNow()
+  const state = now ? openState(hours, timeZone, now) : null
+  return state?.known ? <>{state.open ? "Open now" : "Closed now"}</> : null
+}
+
+/** The guest page's week, today marked. */
+export function WeekHours({ hours, timeZone }: Props) {
+  const now = useNow()
+  const today: DayKey | null = now ? localClock(now, timeZone).day : null
+  return (
+    <ul>
+      {DAYS.map((day) => (
+        <li
+          key={day}
+          aria-current={day === today ? "date" : undefined}
+          className={cn("flex justify-between gap-3 rounded-xl px-3 py-1.5 text-[0.9375rem] leading-[1.375rem]", day === today && "bg-muted font-semibold")}
+        >
+          <span>{DAY_LABELS[day]}</span>
+          <span className="text-right tabular-nums">{formatDayShort(hours[day])}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function HoursList({ hours, timeZone }: Props) {
   const now = useNow()
   const today: DayKey | null = now ? localClock(now, timeZone).day : null
   return (

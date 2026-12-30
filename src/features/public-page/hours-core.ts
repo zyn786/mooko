@@ -127,3 +127,16 @@ export function formatDay(intervals: [string, string][] | undefined): string {
   if (intervals.length === 0) return "Closed"
   return intervals.map(([o, c]) => `${formatTime(o)} – ${formatTime(c)}`).join(", ")
 }
+
+/** "8 AM – 10 PM", for the guest page's week. */
+export function formatDayShort(intervals: [string, string][] | undefined): string {
+  if (intervals === undefined) return "—"
+  if (intervals.length === 0) return "Closed"
+  return intervals.map(([o, c]) => `${formatShortTime(o)} – ${formatShortTime(c)}`).join(", ")
+}
+
+export function greetingAt(now: Date, timeZone: string): string {
+  const { minutes } = localClock(now, timeZone)
+  if (minutes >= 5 * 60 && minutes < 12 * 60) return "Good morning"
+  return minutes >= 12 * 60 && minutes < 17 * 60 ? "Good afternoon" : "Good evening"
+}

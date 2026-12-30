@@ -9,7 +9,7 @@ import {
   FlameIcon,
   HeartIcon,
   LeafIcon,
-  PlusIcon,
+  QrCodeIcon,
   SearchIcon,
   SearchXIcon,
   SlidersHorizontalIcon,
@@ -20,21 +20,30 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "cn"
+import { cheerMascot } from "@/components/mascot/engine"
 import { Input } from "@/components/ui/input"
 import { cldUrl } from "@/lib/cloudinary-url"
 import { formatMoney } from "@/lib/money"
 import { dietaryOptions, matchesMenuFilter, searchWords } from "../../diet"
 import { FEATURED_BADGE_LABELS } from "../../featured"
 import { servingLabel } from "../../format"
+import { dishFacts, isExtra, kindOf } from "../../dish-facts"
 import { alsoLike, priceCap } from "../../guest-picks"
+import type { MenuOrdering } from "../../ordering"
 import type { MenuCategory, MenuItem } from "../../queries"
 import { TAG_LABEL, type MenuTag } from "../../tags"
 import { useFavourites } from "../../use-favourites"
 import { useCategoryBarSync } from "../category-chip-bar"
 import { ChiliIcon } from "../tag-pills"
-import { HelpChoose } from "./help-choose"
-import { FavouriteButton, ItemBadges, percentOff, Price, SoldOut } from "./item-parts"
+import { BackToTop } from "./back-to-top"
+import { flyDish } from "./fly-dish"
+import { canHelpChoose, HelpChoose } from "./help-choose"
+import { FavouriteButton, ItemBadges, percentOff, Price } from "./item-parts"
 import { ItemSheet } from "./item-sheet"
+import { AddButton, MiniCard, type QuickAdd } from "./mini-card"
+import { PairingTip, usePairingTip } from "./pairing-tip"
+
+const WRAP = "safe-px mx-auto w-full max-w-5xl md:px-8"
 
 /** Accent- and case-insensitive matching ("cafe" finds "Café"). */
 const fold = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -42,7 +51,7 @@ const fold = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").
 /** Each category section has `id="menu-<category id>"` (chip anchors). */
 const SECTION_PREFIX = "menu-"
 const sectionId = (id: string) => `${SECTION_PREFIX}${id}`
-const countLabel = (n: number) => `${n} ${n === 1 ? "item" : "items"}`
+const countLabel = (n: number) => `${n} ${n === 1 ? "dish" : "dishes"}`
 
 function smooth(): ScrollBehavior {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
@@ -52,22 +61,27 @@ export function MenuBrowser({
   categories,
   restaurantName,
   restaurantSlug,
-  itemAction,
-  orderCounts,
+  place,
+  ordering,
+  scanHint = false,
   notice,
 }: {
   categories: MenuCategory[]
   restaurantName: string
   restaurantSlug: string
-  /** V2 table orders: the item sheet's footer (option picker and "Add"). */
-  itemAction?: (item: MenuItem, close: () => void) => ReactNode
-  /** V2 table orders: how many of each item are in the order. Cards then show "+" or the count. */
-  orderCounts?: ReadonlyMap<string, number>
-  /** V2 table orders: a line under the header ("Ordering for Table 4"), so the page opens like /b's menu. */
+  /** Where this café is, after "Menu ·". */
+  place: string | null
+  /** V2 table orders. Without it the menu is only for reading. */
+  ordering?: MenuOrdering
+  /** V2 table orders: this café takes them, so tell guests who opened the plain menu how. */
+  scanHint?: boolean
+  /** V2 table orders: the panel under the header ("Ordering for Table 4"). */
   notice?: ReactNode
 }) {
   const [query, setQuery] = useState("")
-  const [selected, setSelected] = useState<MenuItem | null>(null)
+  const [ownDish, setOwnDish] = useState<MenuItem | null>(null)
+  const selected = ordering ? ordering.dish : ownDish
+  const setSelected = ordering?.onDish ?? setOwnDish
   const [diet, setDiet] = useState<MenuTag[]>([])
   const [underCap, setUnderCap] = useState(false)
   const [onlyFavourites, setOnlyFavourites] = useState(false)
@@ -94,9 +108,23 @@ export function MenuBrowser({
     [categories],
   )
   const allItems = useMemo(() => sections.flatMap((c) => c.items), [sections])
+  // What can be suggested: every dish but water and add-ons, with what its words say about it.
+  const dishes = useMemo(
+    () =>
+      sections.flatMap((c) => {
+        const kind = kindOf(c.name, c.items.map((i) => i.name))
+        return c.items.filter((i) => !isExtra(i.name, c.name)).map((i) => ({ ...i, ...dishFacts(i, c.name, kind) }))
+      }),
+    [sections],
+  )
+  const drinks = useMemo(() => new Set(dishes.filter((d) => d.kind === "drink").map((d) => d.categoryId)), [dishes])
 
   // "?dish=<id>" (cards on the restaurant page) opens that dish. The address is cleaned right away,
   // so a reload after closing the dish shows the plain menu.
+  const openDish = useRef(setSelected)
+  useEffect(() => {
+    openDish.current = setSelected
+  })
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       const url = new URL(window.location.href)
@@ -105,12 +133,12 @@ export function MenuBrowser({
       url.searchParams.delete("dish")
       window.history.replaceState(window.history.state, "", url)
       const dish = allItems.find((i) => i.id === id)
-      if (dish) setSelected(dish)
+      if (dish) openDish.current(dish)
     })
     return () => cancelAnimationFrame(frame)
   }, [allItems])
 
-  const featured = useMemo(() => allItems.filter((i) => i.isFeatured), [allItems])
+  const featured = useMemo(() => allItems.filter((i) => i.isFeatured && i.isAvailable), [allItems])
   // Search text per item: name, description, tags and category (folded once, not on every keystroke).
   const haystack = useMemo(
     () =>
@@ -173,12 +201,32 @@ export function MenuBrowser({
     toResults()
   }
 
-  const orderBar = orderCounts !== undefined && orderCounts.size > 0
+  // Nothing found: Mooko is puzzled too.
+  const nothing = visible?.size === 0
+  const noFavourites = onlyFavourites && !allItems.some((i) => favourites.has(i.id))
+  useEffect(() => {
+    if (nothing && !noFavourites) cheerMascot("unsure", "search")
+  }, [nothing, noFavourites])
+
+  // "Goes well with" is only said about a drink and food; on other menus it is "You might also like".
+  const goesWith = (a: MenuItem, b: MenuItem) => drinks.has(a.categoryId) !== drinks.has(b.categoryId)
+  const tip = usePairingTip((added, seen) =>
+    ordering?.counts.size
+      ? alsoLike(dishes, added, drinks, dishes.length).find((i) => goesWith(added, i) && !ordering.counts.has(i.id) && !seen.has(i.id))
+      : undefined,
+  )
+  const quickAdd: QuickAdd = (item, from) => {
+    if (!ordering?.add([item])) return
+    flyDish(from, item.imageUrl)
+    if (!from.closest("[role=dialog]")) tip.suggest(item)
+  }
+  const past = ordering ? ordering.past.flatMap((id) => allItems.find((i) => i.id === id && i.isAvailable) ?? []) : []
+  const more = selected ? alsoLike(dishes, selected, drinks) : []
 
   return (
     <>
       {/* Scrolls away with the page; the toolbar below stays. */}
-      <header className="safe-px safe-pt sm:px-6">
+      <header className={cn(WRAP, "safe-pt")}>
         <div className="flex items-center gap-3 pt-3 pb-1">
           <Link
             href={`/b/${restaurantSlug}`}
@@ -190,13 +238,21 @@ export function MenuBrowser({
           <h1 className="min-w-0 flex-1">
             <span className="block truncate font-heading text-[1.375rem] leading-7 font-bold tracking-tight">{restaurantName}</span>
             <span className="sr-only"> · </span>
-            <span className="block text-[13px] leading-[1.1875rem] font-normal text-muted-foreground tabular-nums">
-              Menu{hasItems ? ` · ${countLabel(allItems.length)}` : ""}
+            <span className="block truncate text-[13px] leading-[1.1875rem] font-normal text-muted-foreground">
+              Menu{place ? ` · ${place}` : ""}
             </span>
           </h1>
         </div>
       </header>
-      {notice}
+      {notice ? <div className={cn(WRAP, "pt-2 pb-1")}>{notice}</div> : null}
+      {scanHint && hasItems ? (
+        <div className={cn(WRAP, "pt-2 pb-1")}>
+          <p className="flex items-center gap-3 rounded-2xl border bg-white px-4 py-3 text-[15px]">
+            <QrCodeIcon className="size-5 shrink-0" aria-hidden />
+            Scan the code on your table to order from here.
+          </p>
+        </div>
+      ) : null}
       <div ref={topRef} />
 
       {!hasItems ? (
@@ -210,7 +266,7 @@ export function MenuBrowser({
           >
             <form
               role="search"
-              className="safe-px flex items-center gap-2 py-2 sm:px-6"
+              className={cn(WRAP, "flex items-center gap-2 py-2")}
               onSubmit={(e) => {
                 e.preventDefault()
                 searchRef.current?.blur()
@@ -242,7 +298,7 @@ export function MenuBrowser({
                   }}
                   placeholder="Search the menu"
                   aria-label="Search the menu"
-                  className="h-11 rounded-full bg-white pr-12 pl-11 text-base [&::-webkit-search-cancel-button]:hidden"
+                  className="h-11 rounded-full border-transparent bg-muted pr-12 pl-11 text-base focus-visible:bg-white [&::-webkit-search-cancel-button]:hidden"
                 />
                 {query ? (
                   <button
@@ -265,7 +321,7 @@ export function MenuBrowser({
                   aria-expanded={showFilters}
                   aria-controls="menu-filters"
                   onClick={() => setShowFilters((v) => !v)}
-                  className="pressable relative grid size-11 shrink-0 place-items-center rounded-full border bg-white hover:bg-muted"
+                  className="pressable relative grid size-11 shrink-0 place-items-center rounded-full bg-muted hover:bg-border"
                 >
                   <SlidersHorizontalIcon className="size-5" aria-hidden />
                   {drawerCount ? (
@@ -285,7 +341,7 @@ export function MenuBrowser({
               role="group"
               aria-label="Filters"
               hidden={!showFilters}
-              className="safe-px flex no-scrollbar gap-2 overflow-x-auto overscroll-x-contain pb-2 sm:px-6"
+              className={cn(WRAP, "no-scrollbar gap-2 overflow-x-auto overscroll-x-contain pb-2", showFilters && "flex")}
             >
               {dietOptions.map((t) => (
                 <FilterChip
@@ -327,7 +383,7 @@ export function MenuBrowser({
             </CategoryRail>
           </div>
 
-          <div className="@container safe-px flex flex-col gap-8 pt-5 pb-10 sm:px-6">
+          <div className={cn(WRAP, "flex flex-col gap-8 pt-5 pb-8")}>
             <div className={cn("-mb-5 flex min-h-11 items-center justify-between gap-3", !visible?.size && "sr-only")}>
               <p role="status" className="text-[15px] font-semibold tabular-nums">
                 {visible?.size ? countLabel(visible.size) : ""}
@@ -353,6 +409,17 @@ export function MenuBrowser({
               </p>
             ) : null}
 
+            {past.length && !filtering ? (
+              <section aria-label="Order again">
+                <h2 className="mb-3 font-heading text-[1.375rem] leading-7 font-bold tracking-tight">Order again</h2>
+                <ul className="-mx-5 flex snap-x scroll-px-5 no-scrollbar gap-3 overflow-x-auto overscroll-x-contain px-5 md:-mx-8 md:scroll-px-8 md:px-8">
+                  {past.map((item) => (
+                    <MiniCard key={item.id} item={item} ordering={ordering} onAdd={quickAdd} onSelect={setSelected} />
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
             {featured.length ? <Featured items={featured} hidden={filtering} onSelect={setSelected} /> : null}
 
             {shown.map((category, ci) => (
@@ -372,7 +439,7 @@ export function MenuBrowser({
                   </div>
                   {category.description ? <p className="mt-0.5 text-sm text-muted-foreground">{category.description}</p> : null}
                 </div>
-                <ul className="grid gap-3 @min-[44rem]:grid-cols-2">
+                <ul className="grid gap-3 md:grid-cols-2">
                   {category.items.map((item, ii) => (
                     <MenuCard
                       key={item.id}
@@ -383,33 +450,56 @@ export function MenuBrowser({
                       favourite={favourites.has(item.id)}
                       onToggleFavourite={toggleFavourite}
                       onSelect={setSelected}
-                      inOrder={orderCounts ? (orderCounts.get(item.id) ?? 0) : undefined}
+                      ordering={ordering}
+                      onAdd={quickAdd}
                     />
                   ))}
                 </ul>
               </section>
             ))}
 
-            {visible?.size === 0 ? (
-              <NoResults noFavourites={onlyFavourites && !allItems.some((i) => favourites.has(i.id))} onReset={reset} />
-            ) : null}
+            {nothing ? <NoResults noFavourites={noFavourites} onReset={reset} /> : null}
 
             <p className="text-center text-xs text-muted-foreground">
               Prices in {allItems[0]!.currency}. Ask staff about allergens.
             </p>
           </div>
 
-          <div
-            className={cn(
-              "safe-px pointer-events-none fixed inset-x-0 z-30 mx-auto sm:px-6",
-              orderCounts ? "max-w-xl lg:max-w-6xl" : "max-w-xl md:max-w-5xl",
-              // Table orders: above the "View order" bar.
-              orderBar
-                ? "bottom-[calc(5.75rem+env(safe-area-inset-bottom))] lg:bottom-[calc(1rem+env(safe-area-inset-bottom))]"
-                : "bottom-[calc(1rem+env(safe-area-inset-bottom))]",
-            )}
-          >
-            <HelpChoose categories={sections} onSelect={setSelected} className="pointer-events-auto" />
+          {/* Bottom bar: help, then the order; without an order, the way back up. */}
+          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className={cn(WRAP, "flex items-center gap-2")}>
+              {canHelpChoose(dishes) ? (
+                <HelpChoose
+                  categories={sections}
+                  dishes={dishes}
+                  favourites={favourites}
+                  ordering={ordering}
+                  onAdd={quickAdd}
+                  onSelect={setSelected}
+                  onOpen={tip.hide}
+                  compact={!!ordering?.button}
+                  tip={
+                    tip.tip ? (
+                      <PairingTip
+                        item={tip.tip}
+                        onAdd={(from) => {
+                          const item = tip.tip!
+                          if (ordering?.add([item])) flyDish(from, item.imageUrl)
+                          tip.hide()
+                        }}
+                        onClose={() => {
+                          tip.hide()
+                          document.querySelector<HTMLElement>("[data-help]")?.focus({ preventScroll: true })
+                        }}
+                        onHold={tip.hold}
+                        onLeave={tip.hideLater}
+                      />
+                    ) : null
+                  }
+                />
+              ) : null}
+              {ordering?.button ?? <BackToTop />}
+            </div>
           </div>
         </>
       )}
@@ -418,10 +508,15 @@ export function MenuBrowser({
         item={selected}
         onOpenChange={(open) => !open && setSelected(null)}
         showDiscountTag={offer === null}
-        action={itemAction}
+        ordering={ordering}
+        onAdd={quickAdd}
+        scanHint={scanHint}
         favourite={selected !== null && favourites.has(selected.id)}
         onToggleFavourite={toggleFavourite}
-        more={selected ? alsoLike(allItems, selected) : []}
+        more={{
+          title: !selected?.isAvailable ? "Try instead" : more.every((i) => goesWith(selected, i)) ? "Goes well with" : "You might also like",
+          items: more,
+        }}
         onSelect={setSelected}
       />
     </>
@@ -474,11 +569,11 @@ function CategoryRail({
   const fade = "pointer-events-none absolute inset-y-0 hidden w-16 from-background to-transparent sm:block"
 
   return (
-    <div className="relative">
+    <div className="relative mx-auto max-w-5xl">
       <nav
         ref={scrollerRef}
         aria-label="Menu categories"
-        className="peer safe-px flex no-scrollbar items-center gap-2 overflow-x-auto overscroll-x-contain pt-0.5 pb-2.5 sm:px-6"
+        className={cn("peer", WRAP, "flex no-scrollbar items-center gap-2 overflow-x-auto overscroll-x-contain pt-0.5 pb-2")}
       >
         {children}
         {sections.length > 1 ? (
@@ -523,7 +618,7 @@ function CategoryRail({
 
 function EmptyMenu() {
   return (
-    <div className="safe-px flex flex-col items-center gap-3 py-16 text-center sm:px-6">
+    <div className="safe-px flex flex-col items-center gap-3 py-16 text-center">
       <span className="grid size-12 place-items-center rounded-full bg-muted">
         <UtensilsIcon className="size-5" aria-hidden />
       </span>
@@ -594,7 +689,7 @@ function Featured({ items, hidden, onSelect }: { items: MenuItem[]; hidden: bool
       </div>
       <ul
         ref={trackRef}
-        className="-mx-5 flex snap-x scroll-px-5 no-scrollbar gap-3 overflow-x-auto overscroll-x-contain px-5 sm:-mx-6 sm:scroll-px-6 sm:px-6"
+        className="-mx-5 flex snap-x scroll-px-5 no-scrollbar gap-3 overflow-x-auto overscroll-x-contain px-5 md:-mx-8 md:scroll-px-8 md:px-8"
       >
         {items.map((item, i) => (
           <li key={item.id} className="w-64 shrink-0 snap-start">
@@ -616,16 +711,14 @@ function Featured({ items, hidden, onSelect }: { items: MenuItem[]; hidden: bool
                     loading={i < 2 ? "eager" : "lazy"}
                     fetchPriority={i === 0 ? "high" : undefined}
                     decoding="async"
-                    className={cn("size-full object-cover", !item.isAvailable && "grayscale")}
+                    className="size-full object-cover"
                   />
                 ) : (
                   <span className="grid size-full place-items-center">
                     <UtensilsIcon className="size-6 text-muted-foreground/60" aria-hidden />
                   </span>
                 )}
-                {!item.isAvailable ? (
-                  <SoldOut className="absolute top-2.5 left-2.5" />
-                ) : item.featuredBadge ? (
+                {item.featuredBadge ? (
                   <span
                     className={cn(
                       "absolute top-2.5 left-2.5 rounded-full px-2 py-0.5 text-xs font-medium",
@@ -666,9 +759,9 @@ function itemMeta(item: MenuItem): Meta[] {
 }
 
 /**
- * One dish: badges, name, two lines of description and the price left; a 112px photo right (no photo:
- * only the heart). The name's button stretches over the card, so the whole card opens the dish; the
- * heart sits above it.
+ * One dish: badges, name, two lines of description and the price left; right a 112px photo with the
+ * heart and, for table orders, a lime + on its corners (no photo: the same two in a column). The name's
+ * button stretches over the card, so the whole card opens the dish; heart and + sit above it.
  */
 function MenuCard({
   item,
@@ -678,7 +771,8 @@ function MenuCard({
   favourite,
   onToggleFavourite,
   onSelect,
-  inOrder,
+  ordering,
+  onAdd,
 }: {
   item: MenuItem
   eager: boolean
@@ -687,13 +781,14 @@ function MenuCard({
   favourite: boolean
   onToggleFavourite: (id: string) => void
   onSelect: (item: MenuItem) => void
-  /** Table ordering only: this item's count in the order (0 shows a "+"). */
-  inOrder?: number
+  ordering: MenuOrdering | undefined
+  onAdd: QuickAdd
 }) {
   const meta = itemMeta(item)
   return (
     <li
       hidden={hidden}
+      data-dish={item.id}
       className={cn(
         "relative flex gap-3.5 rounded-2xl border p-3.5 transition-colors hover:border-input",
         item.isAvailable ? "bg-white" : "bg-muted text-muted-foreground",
@@ -724,18 +819,6 @@ function MenuCard({
               {text}
             </span>
           ))}
-          {inOrder !== undefined && item.isAvailable ? (
-            inOrder > 0 ? (
-              <span className="ml-auto inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-brand-lime px-2 text-xs font-bold text-brand-black tabular-nums">
-                <span className="sr-only">In your order: </span>
-                {inOrder}
-              </span>
-            ) : (
-              <span className="ml-auto grid size-7 place-items-center rounded-full bg-brand-black text-white" aria-hidden>
-                <PlusIcon className="size-4" />
-              </span>
-            )
-          ) : null}
         </div>
       </div>
       {item.imageUrl ? (
@@ -751,15 +834,14 @@ function MenuCard({
             decoding="async"
             className={cn("size-full rounded-xl bg-muted object-cover", !item.isAvailable && "opacity-60 grayscale")}
           />
-          <FavouriteButton item={item} on={favourite} onToggle={onToggleFavourite} className="absolute right-0 bottom-0 z-10 text-foreground" />
+          <FavouriteButton item={item} on={favourite} onToggle={onToggleFavourite} className="absolute top-0 right-0 z-10 text-foreground" />
+          <AddButton item={item} ordering={ordering} onAdd={onAdd} className="absolute right-0 bottom-0" />
         </div>
       ) : (
-        <FavouriteButton
-          item={item}
-          on={favourite}
-          onToggle={onToggleFavourite}
-          className="relative z-10 -mr-1 -mb-1 self-end text-foreground"
-        />
+        <div className="relative z-10 -my-1 flex shrink-0 flex-col justify-between">
+          <FavouriteButton item={item} on={favourite} onToggle={onToggleFavourite} className="text-foreground" />
+          <AddButton item={item} ordering={ordering} onAdd={onAdd} />
+        </div>
       )}
     </li>
   )

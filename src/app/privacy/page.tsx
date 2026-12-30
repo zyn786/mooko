@@ -55,7 +55,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated={orders || broadcasts ? "17 December 2026" : profiles || menuScan ? "16 December 2026" : "1 December 2026"}
+      updated="31 December 2026"
       lead="Mooko gives restaurants a page with their menu, Wi-Fi, location and a private feedback form. This policy explains what we collect and why."
       summary={[
         "We don't sell personal data and we don't show ads.",
@@ -72,14 +72,18 @@ export default function PrivacyPage() {
         <ul>
           <li>
             You don&apos;t need an account. We set no advertising or tracking cookies.
-            {profiles ? " A cookie is set only if you choose to create a Mooko profile (below)." : null}
+            {profiles ? " A longer-lasting cookie is set only if you choose to create a Mooko profile (below)." : null}
+          </li>
+          <li>
+            When you ask for the Wi-Fi password or send feedback, we set one cookie with a random number, to stop spam. It lasts an
+            hour, holds nothing about you and isn&apos;t used to count or follow visits.
           </li>
           <li>
             To count visits, we store an anonymous daily code made from your network address and browser, scrambled with a secret
             key. It can&apos;t be turned back into your address and changes every day.
           </li>
           <li>
-            If you send feedback, the restaurant receives your ratings, comment, name and phone number, so it can follow up with
+            If you send feedback, the restaurant receives your ratings, comment and photo and, only if you add them, your name and phone number, so it can follow up with
             you. The restaurant&apos;s owners and managers can download this to their own records. Comments are never published.
           </li>
           <li>

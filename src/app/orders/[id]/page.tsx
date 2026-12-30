@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { notFound } from "next/navigation"
 import { connection } from "next/server"
 import { Suspense } from "react"
@@ -7,9 +6,12 @@ import { z } from "zod"
 import { Logo } from "@/components/brand/logo"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmailOffers } from "@/features/broadcasts/components/email-offers"
+import { getCachedOffer } from "@/features/loyalty/queries"
 import { PushOptIn } from "@/features/notifications/components/push-opt-in"
 import { OrderStatusView } from "@/features/orders/components/order-status"
+import { getPublicRestaurant } from "@/features/public-page/queries"
 import { customerHasConsent, getCurrentCustomer } from "@/lib/engines/identity"
+import { isLoyaltyEnabled } from "@/lib/engines/loyalty"
 import { customerHasPushDevice, getPushPublicKey, isBroadcastsEnabled } from "@/lib/engines/notification"
 import { getMyOrder, isOrdersEnabled } from "@/lib/engines/order"
 
@@ -19,7 +21,7 @@ export const metadata: Metadata = { title: "Your order", robots: { index: false,
 export default function OrderPage({ params }: PageProps<"/orders/[id]">) {
   if (!isOrdersEnabled()) notFound()
   return (
-    <main className="safe-px mx-auto min-h-dvh max-w-xl py-6">
+    <main className="safe-px mx-auto min-h-dvh max-w-md py-6">
       <header className="mb-6 flex items-center justify-between">
         <Logo className="text-[22px]" />
       </header>
@@ -44,6 +46,11 @@ async function OrderContent({ params }: Pick<PageProps<"/orders/[id]">, "params"
       </div>
     )
   }
+  const [restaurant, offer] = await Promise.all([
+    getPublicRestaurant(order.slug),
+    isLoyaltyEnabled() ? getCachedOffer(order.restaurantId) : null,
+  ])
+  const feedback = restaurant.kind === "active" && restaurant.restaurant.sections.feedback
   // Ask for notifications after the first order, never on page load (spec: web push channel).
   const pushKey = getPushPublicKey()
   const broadcasts = isBroadcastsEnabled()
@@ -57,7 +64,11 @@ async function OrderContent({ params }: Pick<PageProps<"/orders/[id]">, "params"
 
   return (
     <div className="space-y-6">
-      <OrderStatusView initial={order} />
+      <OrderStatusView
+        initial={order}
+        stampsHref={offer ? `/me/card/${order.slug}` : null}
+        feedbackHref={feedback ? `/feedback/${order.slug}` : null}
+      />
       {pushKey && customer ? (
         <PushOptIn
           restaurantId={order.restaurantId}
@@ -74,14 +85,6 @@ async function OrderContent({ params }: Pick<PageProps<"/orders/[id]">, "params"
           hasEmail={!!customer.email}
           on={emailOffers}
         />
-      ) : null}
-      {order.tableActive ? (
-        <Link
-          href={`/o/${order.tagCode}`}
-          className="pressable flex min-h-12 items-center justify-center rounded-xl border bg-white px-5 font-semibold"
-        >
-          Order something else
-        </Link>
       ) : null}
     </div>
   )

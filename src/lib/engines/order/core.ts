@@ -47,6 +47,43 @@ export function setQty(cart: CartLine[], index: number, qty: number): CartLine[]
   return cart.map((l, i) => (i === index ? { ...l, qty: Math.min(MAX_QTY, qty) } : l))
 }
 
+/** An edited line keeps its place; if it now equals another line, the two become one. */
+export function replaceLine(cart: CartLine[], index: number, line: CartLine): CartLine[] {
+  const rest = setQty(cart, index, 0)
+  const merged = addToCart(rest, line)
+  if (merged.length === rest.length) return merged
+  return [...merged.slice(0, index), merged.at(-1)!, ...merged.slice(index, -1)]
+}
+
+/** The option added without asking: the cheapest, because that is the price on the card. */
+export function defaultVariant(item: { variants: { label: string; priceMinor: number }[] }): string | null {
+  return item.variants.reduce<{ label: string; priceMinor: number } | null>(
+    (low, v) => (low && low.priceMinor <= v.priceMinor ? low : v),
+    null,
+  )?.label ?? null
+}
+
+/** A bag left from an earlier visit is dropped. */
+export const BAG_KEEP_MS = 3 * 60 * 60 * 1000
+
+export function stringifyBag(lines: CartLine[], now: number): string {
+  return JSON.stringify({ at: now, lines })
+}
+
+/** The bag kept in this browser; anything malformed or too old reads as empty. */
+export function parseBag(raw: string, now: number): CartLine[] {
+  try {
+    const v = JSON.parse(raw) as { at?: unknown; lines?: unknown } | null
+    if (!v || typeof v.at !== "number" || now - v.at > BAG_KEEP_MS || !Array.isArray(v.lines)) return []
+    return v.lines.filter(
+      (l): l is CartLine =>
+        typeof l === "object" && l !== null && typeof l.menuItemId === "string" && Number.isInteger(l.qty) && l.qty > 0,
+    )
+  } catch {
+    return []
+  }
+}
+
 /** Unit price for a menu item and chosen option, or null when the option doesn't exist. */
 export function unitPrice(
   item: { priceMinor: number; variants: { label: string; priceMinor: number }[] },
@@ -78,12 +115,12 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   voided: "Voided",
 }
 
-/** What the guest reads on the status page. */
+/** What Mooko tells the guest on the status page. */
 export const GUEST_STATUS: Record<OrderStatus, string> = {
-  new: "Waiting for the staff to accept your order.",
-  preparing: "Your order is being prepared.",
-  served: "Your order is on its way. Pay at the counter when you're done.",
-  paid: "Paid. Thank you!",
-  cancelled: "This order was cancelled.",
-  voided: "This order was cancelled after payment. Please ask the staff.",
+  new: "I’ve passed it to the staff",
+  preparing: "It’s being made right now",
+  served: "It’s on its way to you. Enjoy!",
+  paid: "All paid. Thank you!",
+  cancelled: "This order was cancelled",
+  voided: "Cancelled after payment. Please ask the staff",
 }

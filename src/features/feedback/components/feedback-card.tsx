@@ -127,7 +127,7 @@ export function FeedbackCard({
           ) : null}
 
           {entry.highlights.length ? (
-            <ul aria-label="What stood out" className="mt-2 flex flex-wrap gap-1.5">
+            <ul aria-label="Topics" className="mt-2 flex flex-wrap gap-1.5">
               {entry.highlights.map((h) => (
                 <li key={h} className="rounded-full bg-brand-black px-2.5 py-0.5 text-xs font-semibold text-brand-lime">
                   {HIGHLIGHT_LABEL[h]}

@@ -21,7 +21,7 @@ templates "stamp per visit" and "buy X get 1" (staff-confirmed) plus birthday an
 | Handler composition root (tick route + WhatsApp webhook register all handlers) | `src/lib/engines/handlers.ts`; identity's birthday handler in `customers-server.ts` |
 | Owner page (template picker, live preview, rules, perks, pause/resume) | `src/app/dashboard/loyalty/page.tsx`, `src/features/loyalty/components/stamp-card-form.tsx`, `perk-form.tsx` |
 | Scanner (camera → BarcodeDetector or jsQR; typed code) and counter panel | `card-scanner.tsx`, `counter-loyalty.tsx`; on `/staff` and `/dashboard/loyalty/scan` |
-| Guest side: teaser on `/b/[slug]`, card page `/me/card/[slug]` (join, stamps, live QR, rewards), wallet on `/me` | `loyalty-teaser.tsx`, `src/app/me/card/[slug]/page.tsx`, `live-code.tsx`, `wallet-list.tsx` |
+| Guest side: teaser on `/b/[slug]`, card page `/me/card/[slug]` (join, stamps, live QR, rewards), wallet on `/me` | `loyalty-teaser.tsx`, `src/app/me/card/[slug]/page.tsx`, `stamp-card.tsx`, `pass.tsx`, `wallet-list.tsx` |
 | Actions (Zod + role/session checks) | `src/features/loyalty/actions.ts`, `schemas.ts`, `queries.ts` |
 | Camera permission on `/staff` and `/dashboard` only while the flag is on | `next.config.ts` |
 | Privacy text (loyalty line, only while the flag is on) | `/privacy#customer-profiles` |

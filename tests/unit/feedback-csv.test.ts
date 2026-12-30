@@ -64,7 +64,7 @@ describe("feedbackCsv", () => {
     const out = lines(feedbackCsv([row()], "Asia/Karachi"))
     expect(out).toHaveLength(2)
     expect(out[0]).toBe(
-      "Received,Status,Overall,Food,Service,Atmosphere,What stood out,Comment,Name,Phone,Email,Photo,Reviewed",
+      "Received,Status,Overall,Food,Service,Atmosphere,Topics,Comment,Name,Phone,Email,Photo,Reviewed",
     )
     expect(out[1]).toBe(
       '2026-12-12 14:05,Reviewed,4,5,,3,Food; Vibe,"Great biryani, slow service",Ali,0300 1234567,ali@example.com,Yes,2026-12-13 00:30',

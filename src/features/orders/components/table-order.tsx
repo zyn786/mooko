@@ -1,356 +1,264 @@
 "use client"
 
-import { useId, useMemo, useState, useTransition, type ReactNode } from "react"
+import { useEffect, useMemo, useState, useTransition } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Loader2Icon, MinusIcon, PlusIcon, ShoppingBagIcon, Trash2Icon } from "lucide-react"
-import { toast } from "sonner"
-import { cn } from "cn"
-import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { MenuBrowser } from "@/features/menu/components/public/menu-browser"
+import { flyDish } from "@/features/menu/components/public/fly-dish"
 import type { MenuCategory, MenuItem } from "@/features/menu/queries"
-// The order engine's pure rules (no server code): the cart can't offer what the RPC refuses.
-import { addToCart, MAX_QTY, NOTE_MAX, setQty, unitPrice, type CartLine } from "@/lib/engines/order/core"
+import { guestToast } from "@/features/public-page/guest-toast"
+import { useStoredString } from "@/lib/browser-store"
+import type { Visit } from "@/lib/engines/order"
+// The order engine's pure rules (no server code): the bag can't offer what the RPC refuses.
+import {
+  addToCart,
+  defaultVariant,
+  OPEN_STATUSES,
+  parseBag,
+  replaceLine,
+  setQty,
+  STATUS_LABEL,
+  stringifyBag,
+  unitPrice,
+  type CartLine,
+  type OrderStatus,
+} from "@/lib/engines/order/core"
 import { formatMoney } from "@/lib/money"
 import { placeOrderAction } from "../actions"
-import { useStoredString } from "@/lib/browser-store"
+import { bagKey, sentBagKey } from "../bag-keys"
+import { seenEnded, useOrderUpdates } from "../use-order-updates"
+import { BagSheet, type BagLine } from "./bag-sheet"
+import { DishForm } from "./dish-form"
 
-function parseCart(raw: string): CartLine[] {
-  try {
-    const v: unknown = JSON.parse(raw)
-    return Array.isArray(v)
-      ? v.filter(
-          (l): l is CartLine =>
-            typeof l === "object" && l !== null && typeof l.menuItemId === "string" && Number.isInteger(l.qty) && l.qty > 0,
-        )
-      : []
-  } catch {
-    return []
-  }
-}
+const BUTTON =
+  "pressable pointer-events-auto flex h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-full bg-brand-lime px-5 text-[15px] font-semibold whitespace-nowrap text-brand-black shadow-lg max-[359px]:px-3.5 max-[359px]:text-[13px] md:ml-auto md:max-w-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 
 /**
- * The table menu (V2, M8): the normal guest menu with "Add" in each item sheet and a cart bar.
- * The cart lives in this tab only (sessionStorage, per table) — nothing is queued offline; the
- * order is sent when the guest taps "Place order", with a key that makes a double tap harmless.
+ * The table menu (V2, M8): the guest menu with + on every dish and a bag. The bag stays in this
+ * browser for three hours, per table. Nothing is queued offline: the order goes when the guest taps
+ * "Send order", with a key that makes a double tap or a retry harmless.
  */
 export function TableOrder({
   tag,
   tableLabel,
+  place,
   restaurantName,
   restaurantSlug,
   currency,
   categories,
+  visit,
+  earnsStamp,
 }: {
   tag: string
   tableLabel: string
+  place: string | null
   restaurantName: string
   restaurantSlug: string
   currency: string
   categories: MenuCategory[]
+  visit: Visit
+  /** The café runs a stamp card. */
+  earnsStamp: boolean
 }) {
-  const items = useMemo(() => new Map(categories.flatMap((c) => c.items).map((i) => [i.id, i])), [categories])
-  // The cart survives a reload of this tab; lines whose item left the menu or sold out drop out.
-  const [raw, store] = useStoredString("session", `mooko:cart:${tag}`, "[]")
-  const cart = useMemo(() => parseCart(raw), [raw])
-  const setCart = (update: (c: CartLine[]) => CartLine[]) => store(JSON.stringify(update(cart)))
-  const [note, setNote] = useState("")
-  const [open, setOpen] = useState(false)
-  // One key per cart content: a double tap resends the same order, a changed cart is a new one.
-  const [sent, setSent] = useState<{ raw: string; key: string } | null>(null)
-  const [pending, startTransition] = useTransition()
   const router = useRouter()
+  const items = useMemo(() => new Map(categories.flatMap((c) => c.items).map((i) => [i.id, i])), [categories])
+  const [raw, store] = useStoredString("local", bagKey(tag), "")
+  const [openedAt] = useState(() => Date.now())
+  const bag = useMemo(() => parseBag(raw, openedAt), [raw, openedAt])
+  const save = (lines: CartLine[]) => store(lines.length ? stringifyBag(lines, Date.now()) : null)
 
-  const lines = cart.flatMap((l, index) => {
-    const item = items.get(l.menuItemId)
-    const price = item?.isAvailable ? unitPrice(item, l.variant) : null
-    return item && price !== null ? [{ line: l, item, price, index }] : []
+  const [dish, setDish] = useState<MenuItem | null>(null)
+  const [editing, setEditing] = useState<BagLine | null>(null)
+  const [bagOpen, setBagOpen] = useState(false)
+  const [note, setNote] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  // One key per order content: a retry sends the same order again, a changed one is a new order.
+  const [sent, setSent] = useState<{ content: string; key: string } | null>(null)
+  const [pending, startTransition] = useTransition()
+
+  // Dishes that left the menu drop out; one that sold out is named, so the guest knows why.
+  const lines = bag.flatMap((line, index): BagLine[] => {
+    const item = items.get(line.menuItemId)
+    const price = item?.isAvailable ? unitPrice(item, line.variant) : null
+    return item && price !== null ? [{ line, item, price, index }] : []
   })
+  const gone = [...new Set(bag.map((l) => items.get(l.menuItemId)).filter((i) => i && !i.isAvailable).map((i) => i!.name))]
+  const soldOut = gone.length ? `${gone.join(" and ")} just sold out, so I took it off your order.` : null
   const count = lines.reduce((n, l) => n + l.line.qty, 0)
   const total = lines.reduce((n, l) => n + l.price * l.line.qty, 0)
+  const counts = new Map<string, number>()
+  for (const { line } of lines) counts.set(line.menuItemId, (counts.get(line.menuItemId) ?? 0) + line.qty)
 
-  function place() {
-    const key = sent?.raw === raw ? sent.key : crypto.randomUUID()
-    setSent({ raw, key })
+  // The order being made: shown on the bottom button until there is something new in the bag. The
+  // number is unknown between sending and the first update.
+  const [order, setOrder] = useState<{ id: string; ticket: number | null; status: OrderStatus } | null>(visit.open)
+  useOrderUpdates(order?.id ?? null, (next) => {
+    const same = next.status === order?.status
+    if (same && next.ticket === order.ticket) return
+    setOrder(OPEN_STATUSES.includes(next.status) ? { id: next.id, ticket: next.ticket, status: next.status } : null)
+    if (same || seenEnded.has(next.id)) return
+    // A refusal must not go unseen.
+    if (next.status === "cancelled") router.push(`/orders/${next.id}`)
+    else guestToast(`Order ${next.ticket}: ${STATUS_LABEL[next.status].toLowerCase()}`)
+  })
+
+  // "Change my order" on a cancelled order comes back here with the bag open.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      if (window.location.hash !== "#bag") return
+      window.history.replaceState(window.history.state, "", window.location.pathname)
+      setBagOpen(true)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  /** False, with a message, when the bag can't take it. */
+  function put(next: CartLine[]) {
+    if (stringifyBag(next, 0) === stringifyBag(bag, 0)) {
+      guestToast("That’s the most one order can take")
+      return false
+    }
+    save(next)
+    setError(null)
+    return true
+  }
+  function add(dishes: MenuItem[]) {
+    const next = dishes.reduce(
+      (cart, d) => addToCart(cart, { menuItemId: d.id, variant: defaultVariant(d), qty: 1, note: null }),
+      bag,
+    )
+    if (!put(next)) return false
+    const first = dishes[0]!
+    if (!count && dishes.length === 1 && first.variants.length > 1) {
+      guestToast(`${defaultVariant(first)} added. Tap the dish for other sizes`)
+    }
+    return true
+  }
+  function openDish(item: MenuItem | null) {
+    setEditing(null)
+    setDish(item)
+  }
+
+  function send() {
+    const clean = { note: note.trim() || null, items: lines.map((l) => l.line) }
+    const content = JSON.stringify(clean)
+    const key = sent?.content === content ? sent.key : crypto.randomUUID()
+    setSent({ content, key })
+    setError(null)
     startTransition(async () => {
-      const result = await placeOrderAction({
-        tag,
-        clientKey: key,
-        note: note.trim() || null,
-        items: lines.map(({ line }) => line),
-      })
-      if (!result.ok || !result.data) {
-        toast.error(result.ok ? "Something went wrong. Please try again." : result.error)
+      const result = await placeOrderAction({ tag, clientKey: key, ...clean }).catch(() => null)
+      if (!result) {
+        setError("No connection. Your order is still here, so try again.")
         return
       }
-      router.push(`/orders/${result.data.orderId}`)
+      if (!result.ok || !result.data) {
+        setError(result.ok ? "That didn’t send. Please try again." : result.error)
+        // Something may have sold out: load the menu as it is now.
+        router.refresh()
+        return
+      }
+      try {
+        // For "Change my order", should the staff not take it.
+        sessionStorage.setItem(sentBagKey(result.data.orderId), stringifyBag(clean.items, Date.now()))
+      } catch {
+        // Private mode: that button just isn't offered.
+      }
       store(null)
+      // Next keeps this page while the guest is on the order page: leave it ready to come back to.
+      setOrder({ id: result.data.orderId, ticket: null, status: "new" })
+      setBagOpen(false)
+      setNote("")
+      router.push(`/orders/${result.data.orderId}`)
     })
   }
 
-  const orderCounts = new Map<string, number>()
-  for (const { line } of lines) orderCounts.set(line.menuItemId, (orderCounts.get(line.menuItemId) ?? 0) + line.qty)
-
-  const about = `${tableLabel} · ${restaurantName}. Staff confirm it, and you pay at the counter.`
-  const panel = (title: ReactNode, description: ReactNode) => (
-    <CartPanel
-      title={title}
-      description={description}
-      lines={lines}
-      currency={currency}
-      total={total}
-      note={note}
-      onNote={setNote}
-      onQty={(index, qty) => setCart((c) => setQty(c, index, qty))}
-      pending={pending}
-      onPlace={place}
-    />
-  )
-
-  return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="min-w-0">
-        <MenuBrowser
-          categories={categories}
-          restaurantName={restaurantName}
-          restaurantSlug={restaurantSlug}
-          orderCounts={orderCounts}
-          // Under the menu's own bar, so the table page opens like /b's menu (UX audit Step 14).
-          notice={
-            <p className="mx-5 mt-3 flex min-h-11 items-center justify-center rounded-xl bg-brand-lime px-4 text-center text-sm font-semibold text-brand-black sm:mx-6">
-              Ordering for {tableLabel} · pay at the counter
-            </p>
-          }
-          itemAction={(item, close) => (
-            <AddToOrder
-              item={item}
-              onAdd={(line) => {
-                setCart((c) => addToCart(c, line))
-                toast.success(`Added ${item.name}.`)
-                close()
-              }}
-            />
-          )}
-        />
-      </div>
-
-      {/* Desktop: the order stays open beside the menu. */}
-      <aside aria-labelledby="order-panel-title" className="hidden border-l bg-white lg:block">
-        <div className="sticky top-0 flex max-h-dvh flex-col">
-          {panel(
-            <h2 id="order-panel-title" className="font-heading text-xl font-bold">
-              Your order
-            </h2>,
-            <p className="mt-1 text-sm text-muted-foreground">{about}</p>,
-          )}
-        </div>
-      </aside>
-
-      {/* Phones and tablets: a bar at the bottom opens the order. */}
-      {count > 0 ? (
-        <div className="safe-px fixed inset-x-0 bottom-0 z-40 border-t bg-white pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
-          <Button className="mx-auto flex h-12 w-full max-w-xl justify-between rounded-xl px-5" onClick={() => setOpen(true)}>
-            <span className="flex items-center gap-2">
-              <ShoppingBagIcon aria-hidden /> View order · {count} {count === 1 ? "item" : "items"}
-            </span>
-            <span className="tabular-nums">{formatMoney(total, currency)}</span>
-          </Button>
-        </div>
-      ) : null}
-
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" className="mx-auto flex max-h-[92dvh] max-w-xl flex-col overflow-hidden rounded-t-3xl">
-          {panel(
-            <SheetTitle className="font-heading text-xl font-bold">Your order</SheetTitle>,
-            <SheetDescription className="mt-1">{about}</SheetDescription>,
-          )}
-        </SheetContent>
-      </Sheet>
-    </div>
-  )
-}
-
-type Line = { line: CartLine; item: MenuItem; price: number; index: number }
-
-/** The order: lines with quantity steppers, a note, and "Place order". Used in the sheet and the desktop panel. */
-function CartPanel({
-  title,
-  description,
-  lines,
-  currency,
-  total,
-  note,
-  onNote,
-  onQty,
-  pending,
-  onPlace,
-}: {
-  title: ReactNode
-  description: ReactNode
-  lines: Line[]
-  currency: string
-  total: number
-  note: string
-  onNote: (note: string) => void
-  onQty: (index: number, qty: number) => void
-  pending: boolean
-  onPlace: () => void
-}) {
-  const noteId = useId()
   return (
     <>
-      <div className="px-5 pt-5 sm:px-6">
-        {title}
-        {description}
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3 sm:px-6">
-        {lines.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 py-10 text-center">
-            <span className="grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground" aria-hidden>
-              <ShoppingBagIcon className="size-5" />
-            </span>
-            <p className="font-medium">Your order is empty</p>
-            <p className="max-w-56 text-sm text-muted-foreground">Tap a dish to add it.</p>
-          </div>
-        ) : (
-          <>
-            <ul className="divide-y">
-              {lines.map(({ line, item, price, index }) => (
-                <li key={`${line.menuItemId}:${line.variant}:${line.note}`} className="flex items-start gap-3 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium break-words">
-                      {item.name}
-                      {line.variant ? <span className="text-muted-foreground"> · {line.variant}</span> : null}
-                    </p>
-                    {line.note ? <p className="text-sm break-words text-muted-foreground">“{line.note}”</p> : null}
-                    <p className="text-sm tabular-nums text-muted-foreground">{formatMoney(price * line.qty, currency)}</p>
-                  </div>
-                  <Stepper value={line.qty} label={item.name} onChange={(qty) => onQty(index, qty)} />
-                </li>
-              ))}
-            </ul>
-            <label className="mt-3 block text-sm font-medium" htmlFor={noteId}>
-              Note for the staff <span className="font-normal text-muted-foreground">(optional)</span>
-            </label>
-            <textarea
-              id={noteId}
-              value={note}
-              maxLength={NOTE_MAX}
-              onChange={(e) => onNote(e.target.value)}
-              rows={2}
-              className="mt-1.5 w-full rounded-xl border bg-white px-3 py-2 text-base outline-none focus:border-brand-black focus:ring-2 focus:ring-ring/30"
-              placeholder="E.g. bring the chai first"
-            />
-          </>
-        )}
-      </div>
-      <div className="shrink-0 border-t bg-white px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6">
-        <Button
-          className="h-12 w-full justify-between rounded-xl px-5"
-          disabled={pending || lines.length === 0}
-          onClick={onPlace}
-        >
-          <span className="flex items-center gap-2">
-            {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
-            Place order
-          </span>
-          <span className="tabular-nums">{formatMoney(total, currency)}</span>
-        </Button>
-      </div>
-    </>
-  )
-}
-function AddToOrder({ item, onAdd }: { item: MenuItem; onAdd: (line: CartLine) => void }) {
-  const [variant, setVariant] = useState<string | null>(item.variants[0]?.label ?? null)
-  const [qty, setQtyState] = useState(1)
-  const [note, setNote] = useState("")
-  const price = unitPrice(item, variant)
-
-  if (!item.isAvailable) {
-    return <p className="py-2 text-center text-sm font-medium text-muted-foreground">Sold out right now.</p>
-  }
-  return (
-    <div className="space-y-3">
-      {item.variants.length ? (
-        <fieldset className="flex flex-wrap gap-2">
-          <legend className="sr-only">Choose an option</legend>
-          {item.variants.map((v) => (
-            <label
-              key={v.label}
-              className={cn(
-                "pressable inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50",
-                variant === v.label ? "border-brand-black bg-brand-black text-white" : "bg-white",
-              )}
+      <MenuBrowser
+        categories={categories}
+        restaurantName={restaurantName}
+        restaurantSlug={restaurantSlug}
+        place={place}
+        notice={
+          <section aria-label="Your table" className="flex items-baseline justify-between gap-3 rounded-2xl border bg-white px-4 py-3">
+            <p className="min-w-0 font-heading font-semibold break-words">Ordering for {tableLabel}</p>
+            <Link
+              href={`/b/${restaurantSlug}/menu`}
+              className="-my-3 shrink-0 py-3 text-[13px] text-muted-foreground underline underline-offset-4"
             >
-              <input
-                type="radio"
-                name={`variant-${item.id}`}
-                className="sr-only"
-                checked={variant === v.label}
-                onChange={() => setVariant(v.label)}
-              />
-              {v.label} · {formatMoney(v.priceMinor, item.currency)}
-            </label>
-          ))}
-        </fieldset>
-      ) : null}
-      <input
-        aria-label="Note for this item (optional)"
-        value={note}
-        maxLength={NOTE_MAX}
-        onChange={(e) => setNote(e.target.value)}
-        placeholder="Note (optional), e.g. no onions"
-        className="h-12 w-full rounded-xl border bg-white px-3 text-base outline-none focus:border-brand-black focus:ring-2 focus:ring-ring/30"
+              Not your table?
+            </Link>
+          </section>
+        }
+        ordering={{
+          counts,
+          add,
+          openBag: () => setBagOpen(true),
+          dish,
+          onDish: openDish,
+          past: visit.past,
+          form: (item, more) => (
+            <DishForm
+              key={editing ? `edit-${editing.index}` : "add"}
+              item={item}
+              line={editing?.line ?? null}
+              onSubmit={(line) => {
+                if (editing) {
+                  save(replaceLine(bag, editing.index, line))
+                  setBagOpen(true)
+                } else {
+                  if (!put(addToCart(bag, line))) return
+                  flyDish(document.querySelector(`[data-dish="${item.id}"] img`), item.imageUrl)
+                }
+                openDish(null)
+              }}
+            >
+              {editing ? null : more}
+            </DishForm>
+          ),
+          button: count ? (
+            <button type="button" data-order-button aria-haspopup="dialog" onClick={() => setBagOpen(true)} className={BUTTON}>
+              <span className="tabular-nums">View order · {count}</span>
+              <span className="tabular-nums">{formatMoney(total, currency)}</span>
+            </button>
+          ) : order ? (
+            <Link href={`/orders/${order.id}`} data-order-button className={BUTTON}>
+              <span className="truncate tabular-nums">Order {order.ticket}</span>
+              <span className="flex items-center gap-2">
+                <span aria-hidden className="size-2 rounded-full bg-brand-black" />
+                {STATUS_LABEL[order.status]}
+              </span>
+            </Link>
+          ) : null,
+        }}
       />
-      <div className="flex items-center gap-3">
-        <Stepper value={qty} label={item.name} min={1} onChange={setQtyState} />
-        <Button
-          className="h-12 flex-1 justify-between rounded-xl px-4"
-          disabled={price === null}
-          onClick={() => onAdd({ menuItemId: item.id, variant, qty, note: note.trim() || null })}
-        >
-          <span>Add</span>
-          <span className="tabular-nums">{price === null ? "" : formatMoney(price * qty, item.currency)}</span>
-        </Button>
-      </div>
-    </div>
-  )
-}
 
-function Stepper({
-  value,
-  label,
-  onChange,
-  min = 0,
-}: {
-  value: number
-  label: string
-  onChange: (n: number) => void
-  min?: number
-}) {
-  return (
-    <div className="flex shrink-0 items-center rounded-xl border bg-white" role="group" aria-label={`Quantity of ${label}`}>
-      <button
-        type="button"
-        className="pressable grid size-11 place-items-center rounded-l-xl disabled:opacity-40"
-        aria-label={value <= 1 && min === 0 ? `Remove ${label}` : `One less ${label}`}
-        disabled={value <= min}
-        onClick={() => onChange(value - 1)}
-      >
-        {value <= 1 && min === 0 ? <Trash2Icon className="size-4" aria-hidden /> : <MinusIcon className="size-4" aria-hidden />}
-      </button>
-      <span className="w-7 text-center font-semibold tabular-nums" aria-live="polite">
-        {value}
-      </span>
-      <button
-        type="button"
-        className="pressable grid size-11 place-items-center rounded-r-xl disabled:opacity-40"
-        aria-label={`One more ${label}`}
-        disabled={value >= MAX_QTY}
-        onClick={() => onChange(value + 1)}
-      >
-        <PlusIcon className="size-4" aria-hidden />
-      </button>
-    </div>
+      <BagSheet
+        open={bagOpen}
+        onOpenChange={(open) => {
+          setBagOpen(open)
+          // Seen now: forget the dishes that sold out, and the last error.
+          if (open) return
+          setError(null)
+          if (soldOut) save(lines.map((l) => l.line))
+        }}
+        tableLabel={tableLabel}
+        lines={lines}
+        currency={currency}
+        total={total}
+        earnsStamp={earnsStamp}
+        note={note}
+        onNote={setNote}
+        onQty={(index, qty) => save(setQty(bag, index, qty))}
+        onEdit={(line) => {
+          setBagOpen(false)
+          setEditing(line)
+          setDish(line.item)
+        }}
+        message={soldOut ?? error}
+        pending={pending}
+        onSend={send}
+      />
+    </>
   )
 }
