@@ -56,6 +56,12 @@ export default async function globalSetup() {
   // Remove test QR codes and menu categories left behind by earlier runs.
   await admin.from("access_points").delete().eq("restaurant_id", cafeId).like("label", "E2E QR %")
   await admin.from("menu_categories").delete().eq("restaurant_id", cafeId).like("name", "E2E Drinks %")
+  // One lasting QR code: idor.spec.ts needs a real id to be refused.
+  const { data: qr } = await admin.from("access_points").select("id").eq("restaurant_id", cafeId).eq("label", "Fixture QR").maybeSingle()
+  if (!qr) {
+    const { error } = await admin.from("access_points").insert({ restaurant_id: cafeId, code: "fxturecqr2", label: "Fixture QR" })
+    if (error) throw error
+  }
 
   // e2e-cafe is public; e2e-other-cafe stays unpublished (negative checks).
   await admin.from("feedback").delete().eq("restaurant_id", cafeId).like("message", "E2E feedback %")

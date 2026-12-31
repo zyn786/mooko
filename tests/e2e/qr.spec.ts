@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { adminClient, AUTH_FILES, E2E, fillStable } from "./support/fixtures"
+import { adminClient, AUTH_FILES, E2E, fillStable, ownAddress } from "./support/fixtures"
 
 test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
 
@@ -95,6 +95,7 @@ test("visiting the public page records an anonymous profile view", async ({ page
   const { data: r } = await admin.from("restaurants").select("id").eq("slug", E2E.restaurantSlug).single()
   const since = new Date(Date.now() - 1000).toISOString()
 
+  await page.setExtraHTTPHeaders(ownAddress())
   await page.goto(`/b/${E2E.restaurantSlug}`)
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
 

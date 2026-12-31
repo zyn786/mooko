@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { AUTH_FILES, E2E, ensureUser, fillStable, signIn } from "./support/fixtures"
+import { AUTH_FILES, E2E, ensureUser, fillStable, ownAddress, signIn } from "./support/fixtures"
 
 test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
 
@@ -19,8 +19,10 @@ async function statValue(page: Page, label: string) {
 test.describe("analytics", () => {
   test("real visits show up; range filters and keyboard chart work", async ({ browser }) => {
     // A guest visit today
-    const guest = await browser.newContext()
-    await (await guest.newPage()).goto(`/b/${E2E.restaurantSlug}`)
+    const guest = await browser.newContext({ extraHTTPHeaders: ownAddress() })
+    const g = await guest.newPage()
+    // The page reports the visit itself, after it loads: wait for that before closing it.
+    await Promise.all([g.waitForResponse((r) => r.url().endsWith("/api/events")), g.goto(`/b/${E2E.restaurantSlug}`)])
     await guest.close()
 
     const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
@@ -67,6 +69,18 @@ test.describe("analytics", () => {
   })
 })
 
+/** Picks `zone` again until Save reacts: a choice made before hydration is not seen by the form. */
+async function saveTimeZone(page: Page, zone: string, other: string) {
+  const select = page.getByLabel("Time zone")
+  const save = page.getByRole("button", { name: "Save time zone" })
+  await expect(async () => {
+    await select.selectOption(other)
+    await select.selectOption(zone)
+    await expect(save).toBeEnabled({ timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
+  await save.click()
+}
+
 test.describe("settings", () => {
   test("restaurant settings and account details save", async ({ browser }, info) => {
     test.skip(info.project.name !== "desktop", "mutates shared settings; run once")
@@ -75,13 +89,11 @@ test.describe("settings", () => {
 
     // Time zone lives on Profile → Hours.
     await o.goto("/dashboard/profile?tab=hours")
-    await o.getByLabel("Time zone").selectOption("Asia/Dubai")
-    await o.getByRole("button", { name: "Save time zone" }).click()
+    await saveTimeZone(o, "Asia/Dubai", "Asia/Karachi")
     await expect(o.getByText("Time zone saved.")).toBeVisible({ timeout: 15_000 })
     await o.reload()
     await expect(o.getByLabel("Time zone")).toHaveValue("Asia/Dubai")
-    await o.getByLabel("Time zone").selectOption("Asia/Karachi")
-    await o.getByRole("button", { name: "Save time zone" }).click()
+    await saveTimeZone(o, "Asia/Karachi", "Asia/Dubai")
     await expect(o.getByText("Time zone saved.")).toBeVisible({ timeout: 15_000 })
 
     // Feedback emails live on the Feedback page and save on each switch.

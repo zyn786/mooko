@@ -24,6 +24,10 @@ test("menu search filters items; duplicate makes a hidden copy guests can't see"
   await page.getByRole("button", { name: "More actions for Fixture Espresso", exact: true }).click()
   await page.getByRole("menuitem", { name: "Duplicate" }).click()
   await expect(page.getByText(/Copy added/)).toBeVisible({ timeout: 15_000 })
+  // The copy opens for editing straight away.
+  await expect(page.getByRole("dialog").getByLabel("Name")).toHaveValue("Fixture Espresso (copy)")
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog")).toHaveCount(0)
   const copy = page.getByRole("listitem").filter({ hasText: "Fixture Espresso (copy)" })
   await expect(copy).toContainText("Hidden")
 
@@ -34,9 +38,9 @@ test("menu search filters items; duplicate makes a hidden copy guests can't see"
   await expect(g.getByText("Fixture Espresso (copy)")).toHaveCount(0)
   await guest.close()
 
-  page.once("dialog", (d) => void d.accept())
   await copy.getByRole("button", { name: "More actions for Fixture Espresso (copy)" }).click()
   await page.getByRole("menuitem", { name: "Delete" }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete item" }).click()
   await expect(page.getByText("Fixture Espresso (copy)")).toHaveCount(0, { timeout: 15_000 })
 
   await search.fill("zzz-nothing")

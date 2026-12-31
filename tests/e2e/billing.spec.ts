@@ -99,6 +99,7 @@ test("owner submits a payment; admin approves; subscription becomes active", asy
   await row.getByRole("link").first().click()
   await expect(a.getByText(`${PLAN_NAME} (yearly)`)).toBeVisible()
   await a.getByRole("button", { name: /Approve & activate/ }).click()
+  await a.getByRole("alertdialog").getByRole("button", { name: "Approve & activate" }).click()
   await expect(a.getByText(/Payment approved/).first()).toBeVisible({ timeout: 20_000 })
   await adminCtx.close()
 

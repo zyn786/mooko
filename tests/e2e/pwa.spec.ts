@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { AUTH_FILES, E2E } from "./support/fixtures"
+import { AUTH_FILES, E2E, openUntilVisible } from "./support/fixtures"
 
 async function waitForServiceWorker(page: Page) {
   await page.goto("/")
@@ -73,8 +73,13 @@ test("offline: pages fall back to the offline screen", async ({ page, context })
 
 test("install page explains iPhone and Android installation", async ({ page }) => {
   await page.goto("/install")
-  await expect(page.getByRole("heading", { level: 1, name: "Install Mooko" })).toBeVisible()
-  await expect(page.getByText("Add to Home Screen").first()).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: "Mooko on your home screen." })).toBeVisible()
+  for (const [tab, step] of [
+    ["iPhone", /Add to Home Screen/],
+    ["Android", /Install app/],
+  ] as const) {
+    await openUntilVisible(page.getByRole("tab", { name: tab }), page.getByRole("tabpanel").getByText(step))
+  }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 })

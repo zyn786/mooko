@@ -17,6 +17,15 @@ export async function fillStable(field: Locator, value: string, enables?: Locato
 }
 
 /** Click until `target` shows (a click before hydration does nothing). */
+/**
+ * A visitor address of its own. The app counts at most 120 events an hour per address and café, and
+ * the whole suite shares one address, so a spec that checks counting must not depend on the others.
+ */
+export function ownAddress() {
+  const n = () => 1 + Math.floor(Math.random() * 254)
+  return { "x-forwarded-for": `10.${n()}.${n()}.${n()}` }
+}
+
 export async function openUntilVisible(trigger: Locator, target: Locator) {
   await expect(async () => {
     if (!(await target.isVisible())) await trigger.click()

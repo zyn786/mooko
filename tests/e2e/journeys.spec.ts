@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
 import { adminClient, AUTH_FILES, E2E, ensureUser, fillStable, openUntilVisible, signIn } from "./support/fixtures"
 
 /**
@@ -7,6 +7,19 @@ import { adminClient, AUTH_FILES, E2E, ensureUser, fillStable, openUntilVisible,
  * journeys clean up after themselves.
  */
 test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
+
+/** "Good" (4 of 5) with a note, a name and a number. */
+async function sendFeedback(form: Locator, message: string) {
+  const good = form.getByRole("radio", { name: "Good" })
+  // The radio itself is visually hidden: tap its label, until the page reacts.
+  await openUntilVisible(form.getByText("Good", { exact: true }).last(), form.getByLabel("Anything to add?"))
+  await expect(good).toBeChecked()
+  await fillStable(form.getByLabel("Anything to add?"), message)
+  await form.getByRole("switch", { name: /Reply to me later/ }).check()
+  await fillStable(form.getByLabel("Name", { exact: true }), "Journey Guest")
+  await fillStable(form.getByLabel("Mobile number"), "0321 7654321")
+  await form.getByRole("button", { name: "Send feedback" }).click()
+}
 
 test("guest: scan a QR code → restaurant page → menu → item → private feedback", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "records a scan and a feedback row; run once")
@@ -40,15 +53,8 @@ test("guest: scan a QR code → restaurant page → menu → item → private fe
   await expect(page).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}$`))
   const message = `E2E feedback journey-${Date.now().toString(36)}`
   await page.goto(`/feedback/${E2E.restaurantSlug}`)
-  await page
-    .getByRole("radio", { name: /^4 stars/ })
-    .first()
-    .check({ force: true })
-  await fillStable(page.getByLabel(/Note for the team/), message)
-  await fillStable(page.getByLabel(/Your name/), "Journey Guest")
-  await fillStable(page.getByLabel(/Phone number/), "0321 7654321")
-  await page.getByRole("button", { name: "Send Private Feedback" }).click()
-  await expect(page.getByRole("heading", { name: /Thanks, Journey Guest/ })).toBeVisible({ timeout: 15_000 })
+  await sendFeedback(page.getByRole("main"), message)
+  await expect(page.getByRole("heading", { name: "Thanks, Journey" })).toBeVisible({ timeout: 15_000 })
 
   const { data: fb } = await admin.from("feedback").select("overall_rating").eq("message", message).single()
   expect(fb!.overall_rating).toBe(4)
@@ -63,7 +69,6 @@ test("owner: sign up → set up restaurant → first menu item → QR code → p
   const admin = adminClient()
   const userId = await ensureUser(email, "E2E Journey")
   let restaurantId: string | null = null
-  page.on("dialog", (d) => void d.accept())
   try {
     // Sign up (email link) and register the restaurant
     await signIn(page, email, "/onboarding")
@@ -263,31 +268,24 @@ test("V1 journey: admin creates → owner sets up → guest scans and gives feed
     await expect(g).toHaveURL(new RegExp(`/b/${slug}$`))
 
     const wifi = g.getByRole("dialog")
-    await openUntilVisible(g.getByRole("button", { name: /^Wi-Fi/ }), wifi)
+    const actions = g.getByRole("navigation", { name: "Quick actions" })
+    await openUntilVisible(actions.getByRole("button", { name: "Wi-Fi" }), wifi)
     await expect(wifi.getByText("Journey-Guest").first()).toBeVisible({ timeout: 15_000 })
-    await wifi.getByRole("button", { name: "Show password" }).click()
     await expect(wifi.getByText("journey-chai-42")).toBeVisible()
     await wifi.getByRole("button", { name: "Close" }).click()
     await expect(wifi).toHaveCount(0)
 
     const [review] = await Promise.all([
       g.waitForEvent("popup"),
-      g.getByRole("link", { name: /^Google review/ }).click(),
+      actions.getByRole("link", { name: "Review" }).click(),
     ])
     await expect(review).toHaveURL(reviewUrl)
     await review.close()
 
-    const sheet = g.getByRole("dialog", { name: "Private feedback" })
-    await openUntilVisible(g.getByRole("navigation", { name: "Quick actions" }).getByRole("button", { name: /^Feedback/ }), sheet)
-    await sheet.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((x) => x.finished.catch(() => null))))
-    // Radios are visually hidden inside a scrolling sheet: dispatch the click directly.
-    await sheet.getByRole("radio", { name: /^4 stars/ }).dispatchEvent("click")
-    await expect(sheet.getByRole("radio", { name: /^4 stars/ })).toBeChecked()
-    await fillStable(sheet.getByLabel(/Note for the team/), message)
-    await fillStable(sheet.getByLabel(/Your name/), "Journey Guest")
-    await fillStable(sheet.getByLabel(/Phone number/), "0321 7654321")
-    await sheet.getByRole("button", { name: "Send Private Feedback" }).click()
-    await expect(sheet.getByRole("heading", { name: "Thanks, Journey Guest!" })).toBeVisible({ timeout: 15_000 })
+    const sheet = g.getByRole("dialog", { name: "Feedback" })
+    await openUntilVisible(actions.getByRole("button", { name: "Feedback" }), sheet)
+    await sendFeedback(sheet, message)
+    await expect(sheet.getByRole("heading", { name: "Thanks, Journey" })).toBeVisible({ timeout: 15_000 })
     await guest.close()
 
     // 7. Owner reviews the feedback.

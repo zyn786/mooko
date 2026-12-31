@@ -19,7 +19,7 @@ test.describe("owner", () => {
 
   test("sees their restaurant, setup checklist and navigation", async ({ page }) => {
     await page.goto("/dashboard")
-    await expect(page.getByRole("heading", { level: 1, name: "E2E Café" })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 2, name: /^E2E Café/ })).toBeVisible()
     await expect(page.getByText("Set up your profile")).toBeVisible()
     await expect(page.getByText("E2E Other Café")).toHaveCount(0)
     await noHorizontalOverflow(page)
@@ -149,7 +149,7 @@ test.describe("owner", () => {
       .getByRole("button", { name: /^Edit / })
       .first()
       .click()
-    await fillStable(page.getByLabel("City"), city)
+    await fillStable(page.getByRole("dialog").getByLabel("City"), city)
     await page.getByRole("button", { name: "Save branch" }).click()
     await expect(page.getByText(city)).toBeVisible({ timeout: 15_000 })
   })
@@ -203,7 +203,7 @@ test.describe("isolation", () => {
 
   test("an owner of another restaurant cannot see E2E Café", async ({ page }) => {
     await page.goto("/dashboard")
-    await expect(page.getByRole("heading", { level: 1, name: "E2E Other Café" })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 2, name: /^E2E Other Café/ })).toBeVisible()
     await expect(page.getByText("E2E Café", { exact: true })).toHaveCount(0)
   })
 

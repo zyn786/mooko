@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
 import { AUTH_FILES, E2E, openUntilVisible } from "./support/fixtures"
 
 /**
@@ -148,8 +148,14 @@ async function touchTargetProblems(page: Page) {
     })
     const describe = (el: HTMLElement) =>
       `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30)}"`
+    /** A link or button stretched over its card (`after:absolute after:inset-0`): the card is the target. */
+    const cardOf = (el: HTMLElement) => {
+      const a = getComputedStyle(el, "::after")
+      const stretched = a.content !== "none" && a.position === "absolute" && [a.top, a.right, a.bottom, a.left].every((v) => v === "0px")
+      return stretched && getComputedStyle(el).position === "static" ? el.offsetParent : null
+    }
     const problems: string[] = []
-    const rects = els.map((el) => [el, el.getBoundingClientRect()] as const)
+    const rects = els.map((el) => [el, (cardOf(el) ?? el).getBoundingClientRect()] as const)
     for (const [el, r] of rects) {
       // `hit-target` draws an invisible 44×44 tap area around a smaller control.
       if (el.classList.contains("hit-target")) continue
@@ -160,7 +166,8 @@ async function touchTargetProblems(page: Page) {
       for (let j = i + 1; j < rects.length; j++) {
         const [a, ra] = rects[i]!
         const [b, rb] = rects[j]!
-        if (a.contains(b) || b.contains(a)) continue
+        // A button on top of a stretched card (its heart) is inside that target on purpose.
+        if ((cardOf(a) ?? a).contains(b) || (cardOf(b) ?? b).contains(a)) continue
         const gapX = Math.max(rb.left - ra.right, ra.left - rb.right)
         const gapY = Math.max(rb.top - ra.bottom, ra.top - rb.bottom)
         const gap = Math.max(gapX, gapY)
@@ -187,6 +194,14 @@ test.describe("touch targets on phones", () => {
   }
 })
 
+/** Focus a control and press Enter until `target` shows (a press before hydration does nothing). */
+async function openByKeyboard(page: Page, trigger: Locator, target: Locator) {
+  await expect(async () => {
+    if (!(await target.isVisible())) await trigger.press("Enter")
+    await expect(target).toBeVisible({ timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
+}
+
 test.describe("keyboard", () => {
   test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
 
@@ -203,7 +218,9 @@ test.describe("keyboard", () => {
         const el = document.activeElement as HTMLElement | null
         if (!el || el === document.body) return null
         const s = getComputedStyle(el)
-        const ring = s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0
+        // Stretched links draw their ring on ::after, around the whole card.
+        const after = getComputedStyle(el, "::after")
+        const ring = [s, ...(after.content === "none" ? [] : [after])].some((x) => x.outlineStyle !== "none" && parseFloat(x.outlineWidth) > 0)
         const shadow = s.boxShadow !== "none"
         return {
           key: `${el.outerHTML.slice(0, 120)} [outline: ${s.outlineStyle} ${s.outlineWidth}; shadow: ${s.boxShadow}]`,
@@ -221,6 +238,16 @@ test.describe("keyboard", () => {
     expect(seen.size).toBeGreaterThanOrEqual(Math.min(expected, info.project.name.includes("webkit") ? 3 : 4))
   })
 
+  test("Esc closes the feedback sheet and focus returns to its button", async ({ page }) => {
+    await page.goto(`/b/${E2E.restaurantSlug}`)
+    const trigger = page.getByRole("navigation", { name: "Quick actions" }).getByRole("button", { name: "Feedback" })
+    const sheet = page.getByRole("dialog", { name: "Feedback" })
+    await openByKeyboard(page, trigger, sheet)
+    await page.keyboard.press("Escape")
+    await expect(sheet).toBeHidden()
+    await expect(trigger).toBeFocused()
+  })
+
   test("Esc closes the menu item sheet", async ({ page }) => {
     await page.goto(`/b/${E2E.restaurantSlug}/menu`)
     const sheet = page.getByRole("dialog")
@@ -234,11 +261,22 @@ test.describe("keyboard", () => {
     test("Esc closes dashboard dialogs and focus returns to the trigger", async ({ page }) => {
       await page.goto("/dashboard/menu")
       const trigger = page.getByRole("button", { name: "Add category" }).first()
-      await trigger.click()
       const dialog = page.getByRole("dialog")
-      await expect(dialog).toBeVisible()
+      await openByKeyboard(page, trigger, dialog)
       await page.keyboard.press("Escape")
       await expect(dialog).toBeHidden()
+      await expect(trigger).toBeFocused()
+    })
+
+    test("cancelling a confirm box opened from a menu returns focus to the menu button", async ({ page }) => {
+      await page.goto("/dashboard/menu")
+      const trigger = page.getByRole("button", { name: "More actions for E2E Fixture" })
+      await openByKeyboard(page, trigger, page.getByRole("menu"))
+      await page.getByRole("menuitem", { name: "Delete category" }).press("Enter")
+      const box = page.getByRole("alertdialog")
+      await expect(box).toBeVisible()
+      await page.keyboard.press("Escape")
+      await expect(box).toBeHidden()
       await expect(trigger).toBeFocused()
     })
   })

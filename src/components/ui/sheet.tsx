@@ -4,6 +4,7 @@ import * as React from "react"
 import { cn } from "cn"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
+import { useReturnFocus } from "@/components/ui/use-return-focus"
 
 /** Lets the content close the sheet (swipe-down) whether the caller controls `open` or not. */
 const SheetCloseContext = React.createContext<(() => void) | null>(null)
@@ -179,6 +180,8 @@ function SheetContent({
   side = "right",
   showCloseButton = true,
   swipeToDismiss = true,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
@@ -188,6 +191,7 @@ function SheetContent({
   swipeToDismiss?: boolean
 }) {
   const close = React.useContext(SheetCloseContext)
+  const returnFocus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus })
   const builtInSwipe = side === "bottom" && swipeToDismiss
   const { contentRef, overlayRef } = useSwipeToDismiss(builtInSwipe, close)
   return (
@@ -202,6 +206,7 @@ function SheetContent({
       <SheetPrimitive.Content
         ref={builtInSwipe ? contentRef : undefined}
         data-slot="sheet-content"
+        {...returnFocus}
         className={cn(
           "fixed z-50 flex flex-col gap-4 bg-background shadow-2xl data-[state=open]:ease-(--ease-enter) data-[state=closed]:ease-(--ease-exit) data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=open]:animate-in data-[state=open]:duration-220",
           side === "right" &&

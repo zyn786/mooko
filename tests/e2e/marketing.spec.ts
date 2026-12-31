@@ -9,7 +9,7 @@ async function noHorizontalOverflow(page: Page) {
 test("one-page site: all sections on the home page, one h1, no horizontal overflow", async ({ page }) => {
   await page.goto("/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1)
-  for (const id of ["features", "how-it-works", "pricing", "about", "contact"]) {
+  for (const id of ["founder", "how-it-works", "features", "pricing", "faq"]) {
     await expect(page.locator(`section#${id}`), id).toHaveCount(1)
   }
   await noHorizontalOverflow(page)
@@ -21,16 +21,21 @@ test("one-page site: all sections on the home page, one h1, no horizontal overfl
 })
 
 test("old page URLs redirect to their section", async ({ page }) => {
-  // /pricing is a real page since step 3; the rest are sections of the home page.
-  for (const id of ["features", "how-it-works", "about", "contact"]) {
-    const res = await page.request.get(`/${id}`, { maxRedirects: 0 })
-    expect(res.status(), id).toBe(308)
-    expect(res.headers().location, id).toMatch(new RegExp(`/#${id}$`))
+  // /pricing is a real page since step 3; the rest are sections or panels of the home page.
+  for (const [path, id] of [
+    ["features", "features"],
+    ["how-it-works", "how-it-works"],
+    ["about", "founder"],
+    ["contact", "contact"],
+  ] as const) {
+    const res = await page.request.get(`/${path}`, { maxRedirects: 0 })
+    expect(res.status(), path).toBe(308)
+    expect(res.headers().location, path).toMatch(new RegExp(`/#${id}$`))
   }
   // One followed in the browser (more would be same-page hash jumps, which Firefox doesn't
   // report as navigations).
   await page.goto("/about")
-  await expect(page).toHaveURL(/\/#about$/)
+  await expect(page).toHaveURL(/\/#founder$/)
 })
 
 test("navigation reaches every page (menu sheet on phones)", async ({ page }) => {
@@ -41,7 +46,9 @@ test("navigation reaches every page (menu sheet on phones)", async ({ page }) =>
   if (isPhone) await open.click()
   const nav = page.getByRole("navigation", { name: isPhone ? "Mobile" : "Main" })
   await nav.getByRole("link", { name: "Pricing" }).click()
-  await expect(page).toHaveURL(/\/pricing$/)
+  await expect(page).toHaveURL(/\/#pricing$/)
+  await expect(page.locator("section#pricing")).toBeInViewport()
+  await page.goto("/pricing")
   await expect(page.getByRole("heading", { level: 1, name: "Simple plans. No surprises." })).toBeVisible()
   await expect(page.getByRole("heading", { level: 2, name: "How billing works" })).toBeVisible()
 })
@@ -59,7 +66,8 @@ test("pricing shows the active plans from the database", async ({ page }) => {
 
 test("contact: WhatsApp link and form validation", async ({ page }) => {
   await page.goto("/#contact")
-  await expect(page.getByRole("link", { name: /Chat on WhatsApp/ }).first()).toHaveAttribute(
+  // The contact panel opens by itself.
+  await expect(page.getByRole("dialog").getByRole("link", { name: /WhatsApp/ })).toHaveAttribute(
     "href",
     /^https:\/\/wa\.me\/923249294234/,
   )

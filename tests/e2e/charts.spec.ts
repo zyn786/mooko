@@ -30,6 +30,14 @@ test.describe("with data", () => {
       for (const r of RANGES) {
         await page.goto(`/dashboard/analytics?${r.query}`)
         const chart = page.getByRole("img", { name: /Visitors per day/ })
+        if (r.points === 1) {
+          // One day has nothing to plot: the per-day charts are left out.
+          await expect(page.getByRole("heading", { level: 1, name: "Analytics" })).toBeVisible()
+          await expect(page.getByRole("region", { name: "Totals" })).toBeVisible()
+          await expect(chart).toHaveCount(0)
+          await noOverflow(page, `1 point @${width}`)
+          continue
+        }
         await expect(chart).toBeVisible()
         await expect(chart).toHaveAccessibleName(new RegExp(`over ${r.points} days?`))
         await noOverflow(page, `${r.points} points @${width}`)
@@ -38,7 +46,7 @@ test.describe("with data", () => {
 
         // Keyboard
         await chart.focus()
-        await page.keyboard.press(r.points > 1 ? "ArrowLeft" : "ArrowRight")
+        await page.keyboard.press("ArrowLeft")
         await expect(page.getByRole("status").filter({ hasText: /visitors ·/ })).toBeVisible()
         await page.keyboard.press("Escape")
 

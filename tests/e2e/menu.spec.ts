@@ -3,6 +3,9 @@ import { adminClient, AUTH_FILES, E2E, fillStable } from "./support/fixtures"
 
 test.skip(!process.env.SUPABASE_SERVICE_ROLE_KEY, "needs staging service key for fixtures")
 
+// In order: adding a category opens the newest one, so two specs adding at once would open each other's.
+test.describe.configure({ mode: "default" })
+
 async function noHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
@@ -12,6 +15,12 @@ async function noHorizontalOverflow(page: Page) {
 async function addItemTo(page: Page, category: string) {
   await page.getByRole("button", { name: `More actions for ${category}` }).click()
   await page.getByRole("menuitem", { name: "Add item" }).click()
+}
+
+async function deleteCategory(page: Page, name: string) {
+  await page.getByRole("button", { name: `More actions for ${name}` }).click()
+  await page.getByRole("menuitem", { name: "Delete category" }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete category" }).click()
 }
 
 test("owner builds a menu and guests see it with correct prices and availability", async ({ browser }, info) => {
@@ -24,7 +33,6 @@ test("owner builds a menu and guests see it with correct prices and availability
 
   const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
   const o = await owner.newPage()
-  o.on("dialog", (d) => void d.accept())
   await o.goto("/dashboard/menu")
 
   // Category
@@ -40,7 +48,7 @@ test("owner builds a menu and guests see it with correct prices and availability
   await fillStable(itemDialog.getByLabel("Name"), latte)
   await fillStable(itemDialog.getByLabel(/^Price/), "650.50")
   // "Add & add another" saves and keeps the pop-up open with an empty form.
-  await itemDialog.getByRole("button", { name: "Add & add another" }).click()
+  await itemDialog.getByRole("button", { name: "Add and add another" }).click()
   await expect(o.getByText(latte, { exact: true })).toBeVisible({ timeout: 15_000 })
   await expect(itemDialog).toBeVisible()
   await expect(itemDialog.getByLabel("Name")).toHaveValue("")
@@ -48,7 +56,7 @@ test("owner builds a menu and guests see it with correct prices and availability
   // Hidden item, in the same pop-up
   await fillStable(itemDialog.getByLabel("Name"), secret)
   await fillStable(itemDialog.getByLabel(/^Price/), "400")
-  await itemDialog.getByRole("switch", { name: "Show on menu" }).click()
+  await itemDialog.getByRole("radio", { name: "Hidden" }).click()
   await itemDialog.getByRole("button", { name: "Add item" }).click()
   await expect(o.getByText(secret)).toBeVisible({ timeout: 15_000 })
 
@@ -102,13 +110,12 @@ test("owner builds a menu and guests see it with correct prices and availability
 
   // Mark unavailable → guest sees the badge
   await o.getByRole("switch", { name: `${latte} available` }).click()
-  await expect(o.getByText("Marked unavailable.")).toBeVisible({ timeout: 15_000 })
+  await expect(o.getByText(`${latte} marked sold out.`)).toBeVisible({ timeout: 15_000 })
   await g.reload()
   await expect(g.getByRole("listitem").filter({ hasText: latte })).toContainText("Sold out")
 
   // Delete the category (and its items)
-  await o.getByRole("button", { name: `More actions for ${category}` }).click()
-  await o.getByRole("menuitem", { name: "Delete category" }).click()
+  await deleteCategory(o, category)
   await expect(o.getByText("Category deleted.")).toBeVisible({ timeout: 15_000 })
   // Deletes expire the guest cache at once. A guest request already in flight during the delete
   // can re-cache the old menu; that heals on the 60 s refresh, so allow for it under parallel load.
@@ -125,7 +132,7 @@ test("manager can edit the menu; outsiders cannot see the dashboard menu", async
   const manager = await browser.newContext({ storageState: AUTH_FILES.manager })
   const m = await manager.newPage()
   await m.goto("/dashboard/menu")
-  await expect(m.getByRole("heading", { level: 1, name: "Digital menu" })).toBeVisible()
+  await expect(m.getByRole("heading", { level: 1, name: "Menu" })).toBeVisible()
   await expect(m.getByRole("button", { name: "Add category" }).first()).toBeVisible()
   await manager.close()
 })
@@ -135,20 +142,20 @@ test("a double tap on Add category creates exactly one category", async ({ brows
   const name = `E2E Double ${info.project.name}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
   const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
   const o = await owner.newPage()
-  o.on("dialog", (d) => void d.accept())
   await o.goto("/dashboard/menu")
   await o.getByRole("button", { name: "Add category" }).first().click()
   const dialog = o.getByRole("dialog")
   await fillStable(dialog.getByLabel("Name"), name)
   // Two taps ~30 ms apart, faster than React can disable the button.
   await dialog.getByRole("button", { name: "Add category" }).dblclick({ delay: 30 })
+  // Another device's run may add a category at the same moment: open ours by its tab.
+  await o.getByRole("tab", { name: new RegExp(name) }).click({ timeout: 15_000 })
   await expect(o.getByRole("heading", { name })).toBeVisible({ timeout: 15_000 })
 
   const { data } = await adminClient().from("menu_categories").select("id").eq("name", name)
   expect(data ?? []).toHaveLength(1)
 
-  await o.getByRole("button", { name: `More actions for ${name}` }).click()
-  await o.getByRole("menuitem", { name: "Delete category" }).click()
+  await deleteCategory(o, name)
   await expect(o.getByText("Category deleted.")).toBeVisible({ timeout: 15_000 })
   await owner.close()
 })

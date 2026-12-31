@@ -14,9 +14,11 @@ export function MenuBar({ href, detail }: { href: string; detail: string }) {
   useEffect(() => {
     const target = document.getElementById("menu-card")
     if (!target) return
-    const observer = new IntersectionObserver(([entry]) =>
-      setShow(!entry!.isIntersecting && entry!.boundingClientRect.bottom <= 0),
-    )
+    const observer = new IntersectionObserver((entries) => {
+      // A busy phone hands over several changes at once: the last one is where the card is now.
+      const entry = entries.at(-1)!
+      setShow(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0)
+    })
     observer.observe(target)
     return () => observer.disconnect()
   }, [])

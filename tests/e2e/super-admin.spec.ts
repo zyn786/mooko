@@ -99,9 +99,9 @@ test.describe("admin operations", () => {
   })
   test("suspending takes the public page offline immediately; reactivating restores it", async ({ page, browser }) => {
     await page.goto(`/super-admin/restaurants?q=${STATUS_RESTAURANT_SLUG}`)
-    page.on("dialog", (d) => void d.accept())
     await page.getByRole("button", { name: /Change status of E2E Status Café/ }).click()
     await page.getByRole("menuitem", { name: "Suspend" }).click()
+    await page.getByRole("alertdialog").getByRole("button", { name: "Suspend" }).click()
     await expect(page.getByText(/E2E Status Café: suspended/)).toBeVisible({ timeout: 15_000 })
 
     const guest = await browser.newContext({ storageState: { cookies: [], origins: [] } })
@@ -235,12 +235,13 @@ test.describe("admin operations", () => {
 
     await fillStable(page.getByLabel("Email"), "e2e-admin2@test.mooko.app")
     await page.getByRole("button", { name: "Make platform admin" }).click()
+    await page.getByRole("alertdialog").getByRole("button", { name: "Make platform admin" }).click()
     await expect(page.getByText(/is now a platform admin/)).toBeVisible({ timeout: 15_000 })
     // Scoped to <main>: the success toast is also a listitem containing the email.
     const row = page.getByRole("main").getByRole("listitem").filter({ hasText: "e2e-admin2@test.mooko.app" })
     await expect(row).toBeVisible()
-    page.once("dialog", (d) => void d.accept())
     await row.getByRole("button", { name: "Remove" }).click()
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remove access" }).click()
     await expect(page.getByText("Admin access removed.")).toBeVisible({ timeout: 15_000 })
 
     await page.goto("/super-admin/audit-logs?action=admin.")
@@ -273,7 +274,13 @@ test.describe("access control", () => {
 test.describe("navigation and subscriptions", () => {
   test("quick search from any admin page opens filtered restaurants", async ({ page }, info) => {
     await page.goto("/super-admin/plans")
-    const quick = page.getByRole("searchbox", { name: "Quick search: restaurants" }).locator("visible=true")
+    // Sidebar on desktop, inside the menu on phones; tablets have a link to the search page instead.
+    if (info.project.name === "tablet") await page.getByRole("link", { name: "Find a restaurant" }).locator("visible=true").click()
+    else if (info.project.name !== "desktop") await page.getByRole("button", { name: "Open menu" }).click()
+    const quick =
+      info.project.name === "tablet"
+        ? page.getByLabel("Search restaurants")
+        : page.getByRole("searchbox", { name: "Quick search: restaurants" }).locator("visible=true")
     await quick.fill("e2e-cafe")
     await quick.press("Enter")
     await expect(page).toHaveURL(/\/super-admin\/restaurants\?q=e2e-cafe/)

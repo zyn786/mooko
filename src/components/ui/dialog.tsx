@@ -6,6 +6,7 @@ import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
+import { useReturnFocus } from "@/components/ui/use-return-focus"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -68,6 +69,8 @@ function DialogContent({
   onDirtyClose,
   onEscapeKeyDown,
   onInteractOutside,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -76,6 +79,7 @@ function DialogContent({
   onDirtyClose?: () => boolean
 }) {
   const closeRef = React.useRef<HTMLButtonElement>(null)
+  const returnFocus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus })
   const [confirming, setConfirming] = React.useState(false)
   const confirmDiscard = React.useCallback(() => {
     if (!onDirtyClose?.()) setConfirming(true)
@@ -112,6 +116,7 @@ function DialogContent({
           "sm:inset-x-auto sm:top-[50%] sm:bottom-auto sm:left-[50%] sm:max-h-[90dvh] sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-2xl sm:border sm:pt-6 sm:pb-6 sm:data-[state=open]:duration-220 sm:data-[state=closed]:duration-150 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=closed]:fade-out-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:fade-in-0 sm:data-[state=open]:zoom-in-95",
           className,
         )}
+        {...returnFocus}
         {...props}
       >
         <span aria-hidden data-sheet-handle className="absolute top-2 left-1/2 z-30 h-1.5 w-9 -translate-x-1/2 rounded-full bg-black/15 sm:hidden" />

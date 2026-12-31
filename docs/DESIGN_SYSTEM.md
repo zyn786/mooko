@@ -296,6 +296,8 @@ on `data-slot`/`data-size`), so a caller's `h-*`/`size-*`/`text-*` utility still
 
 Primary actions in sheets and phone dialogs are full-width `h-12` (48px).
 
+Closing a dialog, sheet or confirm box returns the focus to the control that opened it, also when it was opened from state or a dropdown menu (`useReturnFocus`, built into `DialogContent`, `SheetContent` and `AlertDialogContent`). Don't add focus code for this in a feature.
+
 **Product button recipes (outside the variant set):**
 - **Lime CTA (guest primary):** `h-[3.25rem] w-full rounded-xl bg-brand-lime text-brand-black ring-1 ring-black/10 ring-inset hover:bg-brand-lime-strong` — Copy password, Send feedback, item sheet Done.
 - **Marketing pill:** `size="lg" h-12 rounded-full px-7 text-base` (+ `ArrowRightIcon`).

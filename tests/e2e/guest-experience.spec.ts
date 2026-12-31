@@ -109,10 +109,11 @@ test.describe("feedback sheet", () => {
     await expect(sheet.getByRole("heading", { level: 2, name: "How was your visit?" })).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/b/${E2E.restaurantSlug}$`))
 
-    // Radios are visually hidden inside a scrolling sheet: dispatch the click directly.
-    await sheet.getByRole("radio", { name: "Bad" }).dispatchEvent("click")
+    // The radios are visually hidden: tap their labels, like a guest. (A dispatched event crashes
+    // Playwright's Firefox here.)
+    await sheet.getByText("Bad", { exact: true }).last().click()
     await expect(sheet.getByRole("group", { name: "What went wrong?" })).toBeVisible()
-    await sheet.getByRole("radio", { name: "Good" }).dispatchEvent("click")
+    await sheet.getByText("Good", { exact: true }).last().click()
     await expect(sheet.getByRole("group", { name: "What did you like?" })).toBeVisible()
     await noHorizontalOverflow(page)
 
@@ -228,5 +229,34 @@ test.describe("menu bar", () => {
     }).toPass({ timeout: 10_000 })
     await expect(bar.getByRole("link")).toHaveAttribute("href", `/b/${E2E.restaurantSlug}/menu`)
     await noHorizontalOverflow(page)
+  })
+
+  test("still slides in when a busy phone reports the scroll late", async ({ page }) => {
+    const width = page.viewportSize()?.width ?? 390
+    test.skip(width >= 1024, "not shown on desktop")
+    // Hold the observer's records back and hand them over together, as a busy browser may.
+    await page.addInitScript(() => {
+      const Native = window.IntersectionObserver
+      window.IntersectionObserver = class extends Native {
+        constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+          let held: IntersectionObserverEntry[] = []
+          let timer: ReturnType<typeof setTimeout> | undefined
+          super((entries, observer) => {
+            held.push(...entries)
+            clearTimeout(timer)
+            timer = setTimeout(() => {
+              const batch = held
+              held = []
+              callback(batch, observer)
+            }, 800)
+          }, options)
+        }
+      }
+    })
+    await page.setViewportSize({ width, height: 420 })
+    await page.goto(`/b/${E2E.restaurantSlug}`)
+    await page.waitForTimeout(400) // the first record is waiting now
+    await page.evaluate(() => window.scrollBy({ top: 1500, behavior: "instant" }))
+    await expect(page.locator("[data-menu-bar]")).toHaveAttribute("aria-hidden", "false")
   })
 })

@@ -97,6 +97,7 @@ test.describe("owner → visitor", () => {
   })
 
   test("Wi-Fi and hours set in the dashboard appear on the public page", async ({ browser }) => {
+    test.setTimeout(60_000) // two people, four pages: about 15 s alone, more in a full run
     const owner = await browser.newContext({ storageState: AUTH_FILES.owner })
     const ownerPage = await owner.newPage()
     await ownerPage.goto("/dashboard/profile")

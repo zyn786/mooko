@@ -62,7 +62,7 @@ test("onboarding: a new owner registers a restaurant that goes live on a 30-day 
     await fillStable(page.getByLabel("Phone (optional)"), "0300 7654321")
     await page.getByRole("button", { name: "Create my restaurant" }).click()
     await expect(page).toHaveURL(/\/dashboard\?welcome=1/, { timeout: 20_000 })
-    await expect(page.getByRole("heading", { level: 1, name: `E2E Signup Café ${tag}` })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 2, name: new RegExp(`^E2E Signup Café ${tag}`) })).toBeVisible()
     await expect(page.getByRole("region", { name: "Your restaurant" }).getByText("Live", { exact: true })).toBeVisible()
 
     // D26: registration publishes immediately and starts a 30-day trial.

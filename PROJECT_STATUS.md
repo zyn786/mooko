@@ -2,6 +2,19 @@
 
 _Last updated: 2026-12-31_
 
+> **2026-12-31: Playwright specs brought up to date, two bugs fixed. Not deployed, no migration.**
+> - **Keyboard focus:** closing a dialog, sheet or confirm box that was opened from code or a ⋯ menu now
+>   puts the focus back on the control that opened it (`src/components/ui/use-return-focus.ts`).
+> - **Guest page menu bar:** on a busy phone it could stay hidden after scrolling. Fixed in `menu-bar.tsx`.
+> - **`/about`** now goes to the founder section (`/#founder`); the old target no longer existed.
+> - **Specs:** updated for the current screens, with new ones for the focus and menu bar fixes. All seven device setups on
+>   the local database, V2 flags off: 530 passed, 209 skipped (mostly checks that run on one device only),
+>   1 failed: the Wi-Fi and hours spec in Firefox ran out of time under load. It then passed 4 of 4 on its
+>   own and now has 60 seconds; the full run was not repeated after that.
+> - **Checks:** typecheck, lint, 598 unit tests and a production build of a copy are green.
+> - **Open:** guest events are limited to 120 an hour per internet address and café. Guests on the café's
+>   own Wi-Fi share one address, so a busy café's page views can be undercounted.
+
 > **2026-12-31: stamp card page rebuilt to the owner's design, better Help me choose picks. Not deployed,
 > no migration.** Details in `docs/DESIGN_SYSTEM.md` 9.3 and 9.4b.
 > - **Stamp card (V2_LOYALTY):** tappable stamps, pass sheet, rewards, recent stamps, a celebration when staff
