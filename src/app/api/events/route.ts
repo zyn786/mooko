@@ -13,6 +13,13 @@ const bodySchema = z.object({
   type: z.enum(EVENT_TYPES).exclude(["wifi_reveal"]),
 })
 
+/**
+ * Per address and café. Everyone on a café's Wi-Fi shares one address, so this must stay above a full
+ * café's busiest hour (about 300 guests, 4 to 5 events each). It only stops scripts. No limit per
+ * browser: that needs a cookie, and counting visits is cookie-free (see the privacy page).
+ */
+const EVENTS_PER_HOUR = 1500
+
 /** Anonymous engagement beacon from public pages. Always 204 to avoid leaking state. */
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return new NextResponse(null, { status: 403 })
@@ -21,11 +28,10 @@ export async function POST(request: NextRequest) {
     // Recorded after the response is sent: the beacon reply never waits on the database.
     const { restaurantId, type } = parsed.data
     const session = await visitorSessionHash()
-    const visitor = hashIdentifier(await getClientIp())
-    // 120 beacons per hour per visitor per restaurant, checked after the reply: a script can no
-    // longer inflate a café's counts, and over the limit the beacon is silently dropped (still 204).
+    const address = hashIdentifier(await getClientIp())
+    // Checked after the reply; over the limit the beacon is silently dropped (still 204).
     after(async () => {
-      if (!(await rateLimit(`events:${visitor}:${restaurantId}`, 120, 60 * 60))) return
+      if (!(await rateLimit(`events:${address}:${restaurantId}`, EVENTS_PER_HOUR, 60 * 60))) return
       await recordEvent(restaurantId, type, session)
       // V2 (M7): a guest with a Mooko profile opening the page counts as a visit (once a day).
       // Anonymous guests have no profile cookie, so nothing is recorded for them.

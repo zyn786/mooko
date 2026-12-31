@@ -18,8 +18,9 @@ export async function fillStable(field: Locator, value: string, enables?: Locato
 
 /** Click until `target` shows (a click before hydration does nothing). */
 /**
- * A visitor address of its own. The app counts at most 120 events an hour per address and café, and
- * the whole suite shares one address, so a spec that checks counting must not depend on the others.
+ * A visitor address of its own. The app limits events per address and café (60 a minute, 1,500 an
+ * hour), and the whole suite shares one address, so a spec that checks counting must not depend on
+ * the others.
  */
 export function ownAddress() {
   const n = () => 1 + Math.floor(Math.random() * 254)

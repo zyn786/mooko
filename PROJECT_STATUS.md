@@ -12,8 +12,11 @@ _Last updated: 2026-12-31_
 >   1 failed: the Wi-Fi and hours spec in Firefox ran out of time under load. It then passed 4 of 4 on its
 >   own and now has 60 seconds; the full run was not repeated after that.
 > - **Checks:** typecheck, lint, 598 unit tests and a production build of a copy are green.
-> - **Open:** guest events are limited to 120 an hour per internet address and café. Guests on the café's
->   own Wi-Fi share one address, so a busy café's page views can be undercounted.
+> - **Guest event limit:** 1,500 an hour per internet address and café, was 120. Guests on the café's own
+>   Wi-Fi share one address, so a busy café lost page views. The 60 a minute limit is now per café too.
+>   Counting stays cookie-free, as the privacy page says.
+> - **Open:** guests with the same phone model on one Wi-Fi count as one in **Visitors**. Telling them
+>   apart needs a cookie and a privacy page change (owner's decision).
 
 > **2026-12-31: stamp card page rebuilt to the owner's design, better Help me choose picks. Not deployed,
 > no migration.** Details in `docs/DESIGN_SYSTEM.md` 9.3 and 9.4b.

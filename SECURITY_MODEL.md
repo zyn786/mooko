@@ -98,7 +98,8 @@ semi-public by nature (shown to every guest); encryption prevents bulk DB exposu
 - Route Handlers that mutate: verify `Origin` header against `NEXT_PUBLIC_APP_URL`.
 - Rate limits (Postgres-backed `app.check_rate_limit`, keyed by user id or hashed IP):
   OTP request 5/15 min per email+IP, feedback 5/hour per browser and 30/hour per IP per restaurant,
-  Wi-Fi reveal 20/hour per browser and 300/hour per IP per restaurant, terminal search 60/min per staff, awards via cooldown.
+  Wi-Fi reveal 20/hour per browser and 300/hour per IP per restaurant, engagement events 1,500/hour per IP
+  and 60/min per visitor hash, both per restaurant, terminal search 60/min per staff, awards via cooldown.
 - Supabase Auth built-in rate limits + CAPTCHA (Turnstile) to be enabled on
   production auth endpoints — **open item**.
 
@@ -172,7 +173,9 @@ has no effect today; enable it in the Supabase dashboard anyway before productio
   writes them with the service role only after validating the code / restaurant state.
 - Owners cannot set or change `scan_count` (column grants + insert policy).
 - Visitor identity for analytics is `HMAC(APP_ENCRYPTION_KEY, ip|user-agent|UTC date)`,
-  truncated — rotates daily, not reversible, no cookies. Rate limited per visitor.
+  truncated — rotates daily, not reversible, no cookies. The event limits are high on purpose: guests
+  on a café's Wi-Fi share one IP, and a per-browser limit would need a cookie. The cost: one address can
+  add up to 1,500 false events an hour to a café's counts.
 - Guest limits (Wi-Fi, feedback) use their own cookie, because guests at a café share one IP and often
   one user agent: `mooko_guest` is a random id, httpOnly, SameSite=Lax, one hour, set only on those two
   actions, stored only as a keyed hash in `app.rate_limits`, and never used for analytics. Dropping it

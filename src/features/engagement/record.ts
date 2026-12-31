@@ -31,7 +31,8 @@ export async function visitorSessionHash(): Promise<string> {
 export async function recordEvent(restaurantId: string, type: EventType, sessionHash?: string) {
   try {
     const session = sessionHash ?? (await visitorSessionHash())
-    if (!(await rateLimit(`event:${session}`, 60, 60))) return
+    // Per café: guests of different cafés can share an address (mobile carriers) and a phone model.
+    if (!(await rateLimit(`event:${session}:${restaurantId}`, 60, 60))) return
     const admin = createAdminClient()
     if (!admin) return
     const { data: restaurant } = await admin

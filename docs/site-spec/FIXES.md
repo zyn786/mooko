@@ -11,7 +11,7 @@ rewritten; their screenshots and measurements stay as recorded.
 | Signed-out CSV exports and menu scan redirect to sign-in (`api/api-feedback-export.md`, `api/api-analytics-export.md`, `api/api-menu-import.md`, journeys J7/J8) | 401 for the exports and payment proof; the menu scan returns its JSON error shape ("Your session ended…") |
 | Subscriptions cron compares its secret with `!==` and reports `ok` after a failed sweep (`api/api-cron-subscriptions.md`) | Constant-time `bearerMatches` shared with the tick (`src/lib/security/secret.ts`); a failed sweep answers 500 `{ ok: false, sweep: "failed" }` |
 | `/api/payments/proof` drops `no-store` after the rate-limit check (`api/api-payments-proof.md`) | Every reply goes through one helper that sets `no-store` |
-| `/api/events` has no rate limit (`api/api-events.md`) | 120 beacons per hour per visitor (hashed IP) per restaurant, checked after the reply; over the limit the beacon is dropped and the answer stays 204 |
+| `/api/events` has no rate limit (`api/api-events.md`) | 1,500 beacons per hour per address (hashed IP) per restaurant (120 until 2026-12-31, too low for a café's shared Wi-Fi), checked after the reply; over the limit the beacon is dropped and the answer stays 204 |
 | The two upload signers share one rate-limit key (`api/api-admin-uploads-sign.md`) | Admin brand uploads use `brand-upload:<id>` |
 | Analytics export and QR download unlimited (`api/api-analytics-export.md`, `api/api-qr-id.md`) | 30 exports and 120 QR downloads per hour per user |
 | Camera header reads `V2_LOYALTY === "on"` without trim or dependencies (PROGRESS Step 1) | `next.config.ts` uses `isV2Enabled` from `src/config/flag-rules.ts` (no `server-only`, shared with the proxy) |

@@ -88,4 +88,5 @@ Reply sent before any database write.
 
 ## 15. Known issues and open questions
 
-- No rate limit in the handler: a same-origin script can inflate a café's counts (the session hash only de-duplicates visitors per day) (code `route.ts`).
+- Limits, checked after the reply: 1,500 events an hour per hashed address and 60 a minute per visitor hash, both per restaurant. Over the limit the event is dropped and the answer stays 204. A script on one address can still add up to 1,500 an hour.
+- Guests with the same phone model on one Wi-Fi share a visitor hash, so **Visitors** can be lower than the real number of people. Page views are not affected.
