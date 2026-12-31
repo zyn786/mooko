@@ -101,7 +101,7 @@ export async function PlatformActivity({ preset }: { preset: Preset }) {
           change={percentChange(t.visitors, p.visitors)}
           changeLabel={vs}
           spark={a.series.map((d) => d.visitors)}
-          definition="Distinct guests per restaurant per day, added up across restaurants."
+          definition="Estimated guests per restaurant per day, added up across restaurants."
         />
         <StatTile
           icon={ScanLineIcon}

@@ -178,7 +178,7 @@ Verbatim at 390px, in reading order, one line per text block.
 - Menu opens
 - 190 per 100 page views
 - Visitors per day
-- Distinct phones or computers that opened your page, menu or a QR/NFC link, counted once per day. A guest who comes back on another day counts again.
+- Estimated number of phones and computers that opened your page, menu or a QR/NFC link each day. Guests with the same phone model on one Wi-Fi may count as one. A guest who comes back on another day counts again.
 - 0
 - 2
 - 4
@@ -489,7 +489,7 @@ Each one below is its own entry. Copy is verbatim; `<…>` marks a value that ch
 | Kind | `<details>` (MetricGlossary) |
 | Opened by | near the end of the page |
 | Title | none |
-| Text | each metric's label and definition from `src/features/analytics/metrics.ts` (e.g. "Visitors" — "Distinct phones or computers that opened your page, menu or a QR/NFC link, counted once per day. A guest who comes back on another day counts again.") |
+| Text | each metric's label and definition from `src/features/analytics/metrics.ts` (e.g. "Visitors" — "Estimated number of phones and computers that opened your page, menu or a QR/NFC link each day. Guests with the same phone model on one Wi-Fi may count as one. A guest who comes back on another day counts again.") |
 | Fields | none |
 | Buttons | none |
 | Result | none |

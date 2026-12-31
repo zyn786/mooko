@@ -3,7 +3,7 @@ export const METRICS = {
   visitors: {
     label: "Visitors",
     definition:
-      "Distinct phones or computers that opened your page, menu or a QR/NFC link, counted once per day. A guest who comes back on another day counts again.",
+      "Estimated number of phones and computers that opened your page, menu or a QR/NFC link each day. Guests with the same phone model on one Wi-Fi may count as one. A guest who comes back on another day counts again.",
   },
   scans: { label: "QR & NFC scans", definition: "Times a Mooko QR code or NFC tag was opened." },
   profile_view: { label: "Page views", definition: "Times your restaurant page was opened." },

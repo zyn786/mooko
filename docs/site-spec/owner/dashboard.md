@@ -269,7 +269,7 @@ Verbatim at 390px, in reading order, one line per text block.
 - Account
 - Page offline: suspended by Mooko
 - QR / NFC code
-- Distinct phones or computers that opened your page, menu or a QR/NFC link, counted once per day. A g
+- Estimated number of phones and computers that opened your page, menu or a QR/NFC link each day. Gues
 - Times a Mooko QR code or NFC tag was opened.
 - Times your digital menu was opened.
 - Private feedback forms submitted by guests.

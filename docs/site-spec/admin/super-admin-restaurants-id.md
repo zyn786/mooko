@@ -226,7 +226,7 @@ Verbatim at 390px, in reading order, one line per text block.
 - Wi-Fi shown
 - Average rating
 - Visitors per day
-- Distinct phones or computers that opened your page, menu or a QR/NFC link, counted once per day. A g
+- Estimated number of phones and computers that opened your page, menu or a QR/NFC link each day. Gues
 - 10
 - 30 Nov
 - 14 Dec

@@ -288,7 +288,7 @@ async function OverviewTab({ d }: { d: Detail }) {
   return (
     <>
       <section aria-label="Last 30 days" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={UsersIcon} highlight label="Visitors · 30 days" value={t.visitors} definition="Distinct guests per day, summed." />
+        <StatTile icon={UsersIcon} highlight label="Visitors · 30 days" value={t.visitors} definition="Estimated guests per day, summed." />
         <StatTile icon={ScanLineIcon} label="Scans · 30 days" value={t.scans} definition="QR/NFC scans in the last 30 days." />
         <StatTile icon={UtensilsIcon} label="Menu views · 30 days" value={t.menu_view} definition="Times the menu was opened." />
         <StatTile
