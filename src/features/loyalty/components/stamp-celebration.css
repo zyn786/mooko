@@ -13,9 +13,6 @@
 .celebrate::backdrop {
   background: rgb(17 17 17 / 0.85);
 }
-html:has(.celebrate[open]) {
-  overflow: hidden;
-}
 /* Mooko peeks over the panel's top edge. */
 .celebrate .mascot {
   position: absolute;
@@ -26,27 +23,20 @@ html:has(.celebrate[open]) {
   height: auto;
   aspect-ratio: 140 / 116;
   translate: -50% 0;
+  /* A layer of its own: while it dances only Mooko is drawn again, not the card under it. */
+  will-change: transform;
 }
 .celebrate-panel {
   animation: celebrate-in 0.3s cubic-bezier(0.2, 0, 0, 1);
 }
-.celebrate-ring {
+/* Everything that flies (celebration-effects.ts). */
+.celebrate-canvas {
   position: absolute;
   inset: 0;
-  border: 4px solid var(--color-brand-lime);
-  border-radius: 999px;
-  pointer-events: none;
-}
-.celebrate-bit {
-  position: absolute;
   z-index: 20;
-  border-radius: 999px;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-}
-.celebrate-note {
-  width: 1.75rem;
-  height: 1.75rem;
-  color: var(--color-brand-lime);
 }
 /* Once the show is over: Mooko can be tapped. Beside it, where the horn doesn't go. */
 .celebrate-hint {

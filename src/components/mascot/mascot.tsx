@@ -5,7 +5,7 @@ import { cn } from "cn"
 import { MascotEngine } from "./engine"
 import "./mascot.css"
 
-export type MascotHandle = Pick<MascotEngine, "feel" | "react" | "blend" | "lookAtRating" | "cheer" | "toot" | "dance" | "emote" | "think">
+export type MascotHandle = Pick<MascotEngine, "feel" | "react" | "blend" | "lookAtRating" | "cheer" | "toot" | "dance" | "calm" | "emote" | "think">
 
 const SIDES = [-1, 1]
 const EYES =

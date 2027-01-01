@@ -186,6 +186,8 @@ export class MascotEngine {
   /** ...and is pressed: it gives way under the finger. */
   private held = false
   private asleep = false
+  /** On a very slow device: no springs, see `calm`. */
+  private simple = false
   private lastMove = Date.now()
   private taps = 0
   private lastTap = 0
@@ -249,10 +251,10 @@ export class MascotEngine {
   }
 
   react(mood: Exclude<Mood, 0>) {
-    if (reduced() || !this.seen) return
+    if (reduced() || !this.seen || this.simple) return
     Object.assign(this.speed, PUSH[mood])
     this.glide()
-    if (mood === 5) this.sparkle()
+    if (mood === 5 && !this.options.baaja) this.sparkle() // the celebration has its own confetti
   }
 
   /** Looks up and from side to side until the next mood or reaction. */
@@ -271,8 +273,19 @@ export class MascotEngine {
   /** One blow on the baaja, with puffed cheeks. Blow again before `ms` is over and the horn stays up. */
   toot(ms = 450) {
     this.pose(BLOWING, ms)
-    if (reduced() || !this.seen) return
+    if (reduced() || !this.seen || this.simple) return
     Object.assign(this.speed, { horn: 9, hop: -240, tilt: -90 })
+    this.glide()
+  }
+
+  /**
+   * For a device that can't draw it often enough: from now on its face changes at once, and it dances as
+   * one picture, which the graphics chip can move by itself.
+   */
+  calm() {
+    this.simple = true
+    Object.assign(this.goal, { sway: 0, tilt: 0 })
+    clearTimeout(this.beat)
     this.glide()
   }
 
@@ -280,6 +293,15 @@ export class MascotEngine {
   dance(beats: number, size = 1, side = 1) {
     clearTimeout(this.beat)
     const on = beats > 0 && this.seen && !reduced()
+    if (this.simple) {
+      if (!on) return
+      const lean = (i: number) => (i % 2 ? -5 : 5) // more would lift the corners of its cut edge into view
+      const steps = Array.from({ length: beats }, (_, i) => ({ transform: `translateX(${lean(i)}px) rotate(${lean(i)}deg)`, easing: "ease-in-out" }))
+      const svg = this.el.querySelector("svg")!
+      svg.style.transformOrigin = "50% 100%"
+      svg.animate([{ transform: "none" }, ...steps, { transform: "none" }], { duration: beats * 240 })
+      return
+    }
     Object.assign(this.goal, { sway: on ? side * size * 7 : 0, tilt: on ? side * size * 9 : 0 })
     if (on) {
       this.speed.hop = -170 * size
@@ -388,7 +410,7 @@ export class MascotEngine {
   /** Starts the loop, or leaves a running one alone. */
   private glide() {
     // Nobody sees the way there: take up the pose at once.
-    if (reduced() || !this.seen) {
+    if (reduced() || !this.seen || this.simple) {
       cancelAnimationFrame(this.frame)
       this.frame = 0
       this.now = { ...this.goal }

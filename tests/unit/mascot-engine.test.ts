@@ -131,6 +131,20 @@ describe("MascotEngine", () => {
     expect(turn()).toBe(0)
   })
 
+  it("hands the dance to the browser on a very slow device, and draws nothing itself", () => {
+    engine.feel(5)
+    vi.advanceTimersByTime(300)
+    engine.calm()
+    expect(height(el)).toBeCloseTo(MOODS[5].peek, 1)
+    const draw = vi.spyOn(window, "requestAnimationFrame")
+    const move = vi.spyOn(Element.prototype, "animate")
+    engine.toot(400)
+    engine.dance(4)
+    expect(move).toHaveBeenCalledTimes(1)
+    expect(draw).not.toHaveBeenCalled()
+    expect(el.querySelector("[data-horn]")!.getAttribute("display")).toBe("inline")
+  })
+
   it("never shows the white of an eye at the line it peeks over", () => {
     for (const mood of Object.values(MOODS)) expect(EYES_END + mood.peek).toBeLessThan(LINE)
   })

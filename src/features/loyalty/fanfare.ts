@@ -35,13 +35,25 @@ export const GRAND: Tune = {
 }
 const HONK: Tune = { chords: [[0, 0.3, [67, 74]]], drums: [], cymbals: [] }
 
+/** Length in seconds and how fast it dies away. */
+const HALL = [1, 2.5] as const
+const SKIN = [0.12, 4] as const
+const CYMBAL = [1.1, 3] as const
+
 const pitch = (note: number) => 440 * 2 ** ((note - 69) / 12)
 
-/** Noise that dies away: an echo, and with a filter also cymbals and drum skins. */
-function noise(ctx: BaseAudioContext, seconds: number, fade: number) {
+const made = new WeakMap<BaseAudioContext, Map<number, AudioBuffer>>()
+
+/** Noise that dies away: an echo, and with a filter also cymbals and drum skins. Made once for each length. */
+function noise(ctx: BaseAudioContext, [seconds, fade]: readonly [number, number]) {
+  const ready = made.get(ctx) ?? new Map<number, AudioBuffer>()
+  made.set(ctx, ready)
+  const known = ready.get(seconds)
+  if (known) return known
   const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * seconds), ctx.sampleRate)
   const data = buffer.getChannelData(0)
   for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** fade
+  ready.set(seconds, buffer)
   return buffer
 }
 
@@ -88,7 +100,7 @@ function hit(ctx: BaseAudioContext, out: AudioNode, start: number, kind: "drum" 
   const filter = ctx.createBiquadFilter()
   const volume = ctx.createGain()
   const drum = kind === "drum"
-  source.buffer = noise(ctx, drum ? 0.12 : 1.1, drum ? 4 : 3)
+  source.buffer = noise(ctx, drum ? SKIN : CYMBAL)
   filter.type = drum ? "lowpass" : "highpass"
   filter.frequency.value = drum ? 900 : 5000
   volume.gain.value = drum ? 0.5 : 0.16
@@ -116,7 +128,7 @@ export function perform(ctx: BaseAudioContext, tune: Tune, start: number) {
   const echo = ctx.createGain()
   master.gain.value = 0.42
   beat.gain.value = 0.45
-  hall.buffer = noise(ctx, 1, 2.5)
+  hall.buffer = noise(ctx, HALL)
   echo.gain.value = 1.3
   level.connect(master)
   beat.connect(master)
@@ -141,6 +153,7 @@ function wake() {
     const session = (navigator as { audioSession?: { type: string } }).audioSession
     if (session) session.type = "ambient"
     audio = new AudioContext()
+    for (const kind of [HALL, SKIN, CYMBAL]) noise(audio, kind)
   }
   if (audio.state !== "running") void audio.resume().catch(() => {})
   return audio
@@ -157,12 +170,12 @@ export function allowSound() {
   }
 }
 
-/** Plays at once or not at all: music that starts late no longer fits what Mooko does. */
-export function playFanfare(grand: boolean): () => void {
+/** Starts in `wait` seconds, or not at all: music that starts late no longer fits what Mooko does. */
+export function playFanfare(grand: boolean, wait = 0.01): () => void {
   // Came here by a tap on another page of ours: that counts as well.
   if (!audio && navigator.userActivation?.hasBeenActive) wake()
   if (audio?.state !== "running") return () => {}
-  return perform(audio, grand ? GRAND : FANFARE, audio.currentTime + 0.01)
+  return perform(audio, grand ? GRAND : FANFARE, audio.currentTime + wait)
 }
 
 /** One toot, for a tap on Mooko. */
