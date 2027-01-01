@@ -1,0 +1,127 @@
+/* Owner setup (/onboarding) and its checklist on the dashboard home (owner design 2027-01-01). */
+.setup-h1 {
+  font-family: var(--font-heading);
+  font-size: clamp(2.125rem, 10vw, 2.625rem);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.setup-h1:focus {
+  outline: none;
+}
+.setup-h2 {
+  font-family: var(--font-heading);
+  font-size: 1.375rem;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+/* A marker stroke under the words, not a box around them. */
+.setup-mark {
+  color: inherit;
+  padding: 0 2px;
+  background: linear-gradient(transparent 58%, var(--color-brand-lime) 58% 94%, transparent 94%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.setup-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-3xl);
+  background: #fff;
+}
+.setup-dark :is(button, input, a):focus-visible {
+  outline-color: var(--color-brand-lime);
+}
+
+/* The bar with the main button, floating over the end of the page. */
+.setup-dock {
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 10px 30px rgb(17 17 17 / 0.14);
+}
+.setup-fade {
+  background: linear-gradient(transparent, var(--background) 55%);
+}
+
+.setup-stage {
+  position: relative;
+  overflow: hidden;
+  height: clamp(14.5rem, 42vh, 22.5rem);
+}
+.setup-stage > .mascot {
+  position: absolute;
+  left: 19%;
+  width: 62%;
+  height: auto;
+  aspect-ratio: 140 / 116;
+  /* The drawing stops 3 units above its box: take those off at every size. */
+  bottom: 0;
+  margin-bottom: -2%;
+}
+/* Mooko sitting on the top edge of a lime card, its body running into it. */
+.setup-seat {
+  position: relative;
+  margin-top: 5rem;
+}
+.setup-seat > .mascot {
+  position: absolute;
+  bottom: calc(100% - 7px);
+  left: 50%;
+  width: 7.25rem;
+  height: auto;
+  aspect-ratio: 140 / 116;
+  translate: -50% 0;
+}
+.setup-corner > .mascot {
+  position: absolute;
+  right: 0.5rem;
+  bottom: -5px;
+  width: 9rem;
+  height: auto;
+  aspect-ratio: 140 / 116;
+}
+
+.setup-enter > * {
+  animation: setup-enter 240ms var(--ease-ios) backwards;
+}
+.setup-enter > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.setup-enter > :nth-child(3) {
+  animation-delay: 80ms;
+}
+@keyframes setup-enter {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+.setup-pop {
+  animation: setup-pop 400ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+@keyframes setup-pop {
+  from {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+/* Reading a menu takes 10 to 40 seconds: quick at first, then slower, never full before it is done. */
+.setup-reading {
+  width: 92%;
+  animation: setup-reading 45s cubic-bezier(0.1, 0.7, 0.3, 1);
+}
+@keyframes setup-reading {
+  from {
+    width: 4%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .setup-enter > *,
+  .setup-pop,
+  .setup-reading {
+    animation: none;
+  }
+}

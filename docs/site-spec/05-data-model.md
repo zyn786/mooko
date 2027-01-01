@@ -440,7 +440,7 @@ Triggers:
 <a id="publicbusiness_categories"></a>
 
 Area: core (V1). Created: `supabase/migrations/20261130185310_foundation.sql:110`; altered in `20261130185310`. RLS: enabled. Grants: anon: select; authenticated: insert, select; service_role: delete, insert, references, select, trigger, truncate, update.
-Read or written with `.from("business_categories")` in: `app/onboarding/page.tsx`, `features/restaurants/queries.ts`, `features/super-admin/actions.ts`, `features/super-admin/queries.ts`.
+Read or written with `.from("business_categories")` in: `features/restaurants/queries.ts`, `features/super-admin/actions.ts`, `features/super-admin/queries.ts`.
 
 | Column | Type | Not null | Default |
 |---|---|---|---|
@@ -2129,7 +2129,7 @@ Triggers:
 <a id="publicrestaurants"></a>
 
 Area: core (V1). Created: `supabase/migrations/20261130185310_foundation.sql:136`; altered in `20261130185310`. RLS: enabled. Grants: anon: select; authenticated: select; service_role: delete, insert, references, select, trigger, truncate, update.
-Read or written with `.from("restaurants")` in: `app/api/wifi/route.ts`, `app/onboarding/page.tsx`, `features/engagement/record.ts`, `features/feedback/notify.ts`, `features/feedback/public-actions.ts`, `features/menu/actions.ts`, `features/menu-import/actions.ts`, `features/public-page/actions.ts`, `features/public-page/queries.ts`, `features/restaurants/actions.ts`, `features/restaurants/queries.ts`, `features/settings/actions.ts`, `features/subscriptions/actions.ts`, `features/subscriptions/admin-actions.ts`, `features/super-admin/actions.ts`, `features/super-admin/platform-analytics.ts`, `features/super-admin/queries.ts`, `features/team/actions.ts`.
+Read or written with `.from("restaurants")` in: `app/api/wifi/route.ts`, `features/onboarding/setup-actions.ts`, `features/engagement/record.ts`, `features/feedback/notify.ts`, `features/feedback/public-actions.ts`, `features/menu/actions.ts`, `features/menu-import/actions.ts`, `features/public-page/actions.ts`, `features/public-page/queries.ts`, `features/restaurants/actions.ts`, `features/restaurants/queries.ts`, `features/settings/actions.ts`, `features/subscriptions/actions.ts`, `features/subscriptions/admin-actions.ts`, `features/super-admin/actions.ts`, `features/super-admin/platform-analytics.ts`, `features/super-admin/queries.ts`, `features/team/actions.ts`.
 
 | Column | Type | Not null | Default |
 |---|---|---|---|

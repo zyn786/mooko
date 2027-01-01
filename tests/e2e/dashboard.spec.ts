@@ -19,8 +19,9 @@ test.describe("owner", () => {
 
   test("sees their restaurant, setup checklist and navigation", async ({ page }) => {
     await page.goto("/dashboard")
-    await expect(page.getByRole("heading", { level: 2, name: /^E2E Café/ })).toBeVisible()
-    await expect(page.getByText("Set up your profile")).toBeVisible()
+    // A new café is greeted; one in use has its name in the card on top.
+    await expect(page.getByRole("heading", { name: /^(Salam, )?E2E Café/ }).first()).toBeVisible()
+    await expect(page.getByText(/quick things? left/).first()).toBeVisible()
     await expect(page.getByText("E2E Other Café")).toHaveCount(0)
     await noHorizontalOverflow(page)
 
@@ -64,11 +65,12 @@ test.describe("owner", () => {
     await expect(page.getByRole("menu").getByRole("button", { name: "Sign out" })).toBeVisible()
   })
 
-  test("Home heading and profile link; tab bar on small screens, live preview on wide ones", async ({ page }, info) => {
+  test("Home heading and guest page link; tab bar on small screens, live preview on wide ones", async ({ page }, info) => {
     await page.goto("/dashboard")
     await expect(page).toHaveTitle(/^Home · /)
-    await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible()
-    await expect(page.getByRole("link", { name: "Edit profile", exact: true })).toHaveAttribute("href", "/dashboard/profile")
+    // The fixture café is new (few scans): greeted with what is left to set up. self-signup.spec covers one in use.
+    await expect(page.getByRole("heading", { level: 1, name: "Salam, E2E Café." })).toBeVisible()
+    await expect(page.getByRole("link", { name: "See guest page" })).toHaveAttribute("href", "/b/e2e-cafe")
     // The sidebar already links Menu, QR & NFC and Feedback: Home has no shortcut tiles.
     await expect(page.getByRole("navigation", { name: "Quick actions" })).toHaveCount(0)
 
@@ -203,7 +205,7 @@ test.describe("isolation", () => {
 
   test("an owner of another restaurant cannot see E2E Café", async ({ page }) => {
     await page.goto("/dashboard")
-    await expect(page.getByRole("heading", { level: 2, name: /^E2E Other Café/ })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Salam, E2E Other Café." })).toBeVisible()
     await expect(page.getByText("E2E Café", { exact: true })).toHaveCount(0)
   })
 

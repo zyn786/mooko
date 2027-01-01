@@ -19,11 +19,49 @@ type SignResponse = {
 
 type Kind = "logo" | "cover" | "menu"
 
+const SIGN_URL = "/api/uploads/sign"
+
+/**
+ * One signed upload, straight from the browser to Cloudinary: checks the type and size, shrinks big
+ * phone photos, returns the image's address. Throws an Error with a message people can read.
+ */
+export async function uploadImage(
+  original: File,
+  { restaurantId, kind, signUrl = SIGN_URL }: { restaurantId?: string; kind?: Kind; signUrl?: string },
+): Promise<string> {
+  const prepared = await prepareImage(original, kind ?? "brand")
+  if ("error" in prepared) throw new Error(prepared.error)
+  const signRes = await fetch(signUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ restaurantId, kind }),
+  })
+  const sign = (await signRes.json()) as SignResponse & { error?: string }
+  if (!signRes.ok) throw new Error(sign.error ?? "Upload not allowed.")
+
+  const body = new FormData()
+  body.append("file", prepared.file)
+  body.append("api_key", sign.apiKey)
+  body.append("timestamp", String(sign.timestamp))
+  body.append("signature", sign.signature)
+  body.append("folder", sign.folder)
+  body.append("allowed_formats", sign.allowed_formats)
+  body.append("transformation", sign.transformation)
+
+  const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${sign.cloudName}/image/upload`, {
+    method: "POST",
+    body,
+  })
+  const uploaded = (await uploadRes.json()) as { secure_url?: string; error?: { message?: string } }
+  if (!uploadRes.ok || !uploaded.secure_url) throw new Error(uploaded.error?.message ?? "Upload failed.")
+  return uploaded.secure_url
+}
+
 /** Signed direct upload to Cloudinary. Returns state plus a hidden file input to render once. */
 export function useImageUpload({
   restaurantId,
   kind,
-  signUrl = "/api/uploads/sign",
+  signUrl = SIGN_URL,
   onChange,
   disabled,
   inputHidden = false,
@@ -49,39 +87,7 @@ export function useImageUpload({
     setError(null)
     setBusy(true)
     try {
-      // Check type and dimensions, then shrink big phone photos before they go over the network.
-      const prepared = await prepareImage(original, kind ?? "brand")
-      if ("error" in prepared) {
-        setError(prepared.error)
-        return
-      }
-      const file = prepared.file
-      const signRes = await fetch(signUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ restaurantId, kind }),
-      })
-      const sign = (await signRes.json()) as SignResponse & { error?: string }
-      if (!signRes.ok) throw new Error(sign.error ?? "Upload not allowed.")
-
-      const body = new FormData()
-      body.append("file", file)
-      body.append("api_key", sign.apiKey)
-      body.append("timestamp", String(sign.timestamp))
-      body.append("signature", sign.signature)
-      body.append("folder", sign.folder)
-      body.append("allowed_formats", sign.allowed_formats)
-      body.append("transformation", sign.transformation)
-
-      const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${sign.cloudName}/image/upload`, {
-        method: "POST",
-        body,
-      })
-      const uploaded = (await uploadRes.json()) as { secure_url?: string; error?: { message?: string } }
-      if (!uploadRes.ok || !uploaded.secure_url) {
-        throw new Error(uploaded.error?.message ?? "Upload failed.")
-      }
-      onChange(uploaded.secure_url)
+      onChange(await uploadImage(original, { restaurantId, kind, signUrl }))
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed. Try again.")
     } finally {

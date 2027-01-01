@@ -2,6 +2,14 @@
 
 _Last updated: 2027-01-01_
 
+> **2027-01-01: New owner setup. Not deployed, no migration.** Details in `docs/site-spec/public/onboarding.md`.
+> - `/onboarding` is now six short steps: name, menu (photo, typed or sample), Wi-Fi and hours, a real test scan that
+>   the page notices by itself, and A6 table cards as a PDF with one code per table.
+> - The dashboard greets a new café with what is left to do; it replaces the "Set up your profile" card.
+> - **Checks:** typecheck, lint and unit tests are green. The whole setup was walked through in Chromium on the local
+>   database at 390px, and every screen checked at 320 and 1280px. The codes in the PDF were read back and match.
+>   Not tested: reading a real menu photo in this flow (the AI's answer was simulated) and a logo upload that works.
+
 > **2027-01-01: Public pages, Mooko, Wi-Fi sheet and stamp card polished. Not deployed, no migration.**
 > - **Scrolling:** no scrollbars on public pages. A reload stays in place and nothing slides in.
 > - **Mooko:** follows the pointer smoothly, reacts to hover, press and typing; the light seam under it is gone.

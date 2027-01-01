@@ -25,8 +25,8 @@ import {
   validateDraft,
   type ExistingCategory,
 } from "../draft-ops"
-import { prepareFiles } from "../image-prep"
-import { IMPORT_LIMITS, type DraftMenu, type FailedFile, type ScanResponse } from "../schema"
+import { readMenu } from "../read-menu"
+import { IMPORT_LIMITS, type DraftMenu, type FailedFile } from "../schema"
 import { PhotoThumb, type ScanFile } from "./menu-photo"
 import { ScanReview } from "./scan-review"
 
@@ -119,23 +119,9 @@ export function MenuScanDialog({
     go("scanning")
     const controller = new AbortController()
     abortRef.current = controller
-    const failedText = "We couldn't read the menu. Please try again."
     try {
-      const body = new FormData()
-      body.set("restaurantId", restaurantId)
-      for (const file of await prepareFiles(files.map((f) => f.file))) body.append("files", file)
-      const res = await fetch("/api/menu-import", { method: "POST", body, signal: controller.signal })
-      const data = (await res.json().catch(() => null)) as ScanResponse | null
-      if (!data) {
-        throw new Error(
-          res.status === 504 || res.status === 413
-            ? "That took too long or was too large. Try fewer photos at a time."
-            : failedText,
-        )
-      }
-      if (!data.ok) throw new Error(data.message)
-      // Stopped or closed while the answer was being unpacked.
-      if (controller.signal.aborted) return
+      const data = await readMenu(restaurantId, files.map((f) => f.file), controller.signal)
+      if (!data) return
 
       const offset = read.length
       const scanned = markExisting(data.menu, existing)
@@ -157,9 +143,7 @@ export function MenuScanDialog({
       setProblems([])
       go("review")
     } catch (e) {
-      if (controller.signal.aborted) return
-      // The browser's own network message means nothing to an owner.
-      setError(e instanceof TypeError ? "No connection. Check your internet and try again." : e instanceof Error && e.message ? e.message : failedText)
+      setError((e as Error).message)
       go("pick")
     } finally {
       if (abortRef.current === controller) abortRef.current = null

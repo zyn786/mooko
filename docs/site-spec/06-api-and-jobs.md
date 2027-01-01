@@ -31,6 +31,7 @@ and the shared rules.
 | GET `/b/[slug]/[code]` | anyone | slug + code (the code alone decides) | same as `/t/[code]` | same | same | same | printed codes from 2026-12-08 (`scan.ts:14-20`) |
 | GET `/auth/callback` | the emailed sign-in link | `code` or `token_hash` + `type` | 307 to `next` or `/login?error=link` | — | Supabase's | creates the session, activates invites | sign-in email (`03-auth-and-roles.md`) |
 | GET `/api/qr/[id]` | signed-in user who can read the access point under RLS (owners, managers; admins with AAL2) | access-point id; `?format=png` else SVG | attachment `mooko-<slug>-<label>.svg` or `.png` (1,024 px), `private, no-store` | 401, 404 | none | none | `access-point-card.tsx`, admin `codes-tab.tsx` |
+| GET `/api/qr/[id]/scans` | signed-in user who can read the access point under RLS | access-point id | JSON `{scans}`, no-store | 401, 404 | none | none | the setup's test scan |
 | POST `/api/uploads/sign` | owner or manager of the restaurant | JSON `{restaurantId, kind: logo, cover or menu}` (`:9-12`) | Cloudinary signed-upload parameters | 400, 401, 403, 429, 503 not configured | 60 per hour per user (`:41`) | none (the browser uploads to Cloudinary) | `components/image-upload.tsx` |
 | POST `/api/admin/uploads/sign` | Super Admin with AAL2 | none | signed upload into `mooko/brand` | 403, 429, 503 | 60 per hour per admin (`:14`) | none | `brand-page-editor.tsx` |
 | POST `/api/payments/proof` | owner | multipart file (JPG, PNG, WebP or PDF, ≤ 5 MB, magic bytes checked) | JSON with the stored path | 400 (missing, type, size, content), 403, 429, 500 | 20 per hour per restaurant (`:28`) | writes `payment-proofs/<restaurant>/<uuid>.<ext>` | `features/subscriptions/components/billing-client.tsx` |
@@ -71,7 +72,8 @@ security-definer RPC. Each page file documents the actions its controls call.
 | Module | Actions |
 |---|---|
 | `features/auth/actions.ts` | requestLoginCode, verifyLoginCode, signOut |
-| `features/onboarding/actions.ts` | startRegistration, registerRestaurant |
+| `features/onboarding/actions.ts` | startRegistration |
+| `features/onboarding/setup-actions.ts` | savePlace, ensureTestCode, makeTableCodes, saveReviewLink |
 | `features/restaurants/actions.ts` | switchRestaurant, updateRestaurantProfile, setRestaurantPublished, saveBranch, setBranchActive, deleteBranch |
 | `features/public-page/actions.ts` | saveOpeningHours, saveSections, saveSocialLinks, saveWifi, removeWifi |
 | `features/menu/actions.ts` | saveCategory, deleteCategory, saveItem, duplicateItem, deleteItem, setItemAvailability, reorderItems, moveItemsToCategory, reorderCategories, setCategoryAvailability, setCategoryVisibility, moveCategory, moveItem |

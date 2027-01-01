@@ -72,12 +72,12 @@ test("owner: sign up → set up restaurant → first menu item → QR code → p
   try {
     // Sign up (email link) and register the restaurant
     await signIn(page, email, "/onboarding")
-    await expect(page.getByRole("heading", { level: 1, name: "Set up your restaurant" })).toBeVisible({ timeout: 20_000 })
-    await fillStable(page.getByLabel("Restaurant name"), `E2E Journey Cafe ${tag}`)
-    await expect(page.getByLabel("Web address")).toHaveValue(slug)
-    await fillStable(page.getByLabel("City"), "Lahore")
-    await page.getByRole("button", { name: "Create my restaurant" }).click()
-    await expect(page).toHaveURL(/\/dashboard\?welcome=1/, { timeout: 20_000 })
+    await openUntilVisible(page.getByRole("button", { name: "Set up my café" }), page.getByLabel("Café name"))
+    await fillStable(page.getByLabel("Café name"), `E2E Journey Cafe ${tag}`)
+    await page.getByRole("button", { name: "Lahore" }).click()
+    await page.getByRole("button", { name: "Continue" }).click()
+    // The café exists now; the rest of the setup can wait.
+    await expect(page.getByRole("heading", { level: 1, name: "Add your menu." })).toBeVisible({ timeout: 20_000 })
     const { data } = await admin.from("restaurants").select("id").eq("slug", slug).single()
     restaurantId = data!.id
 

@@ -548,7 +548,7 @@ Owner's design, 2026-12-31. Parts in `features/loyalty/components`; words and da
 
 | Route | Layout |
 |---|---|
-| `/dashboard` (Home) | `flex gap-8`. **Phones:** `HomeHero` (logo, name + status, address, page URL; no stats) → **at most one card**: plan banner (owner) if any, else `SetupCard` → `InstallCard` only when nothing else needs attention → Quick actions 2×2 large tiles (24px icon, 16px label) → Latest feedback → `HomeStats` "Last 7 days" 2×2 white tiles (24px values) → At a glance. **Desktop:** stats inside the hero, plan banner and setup card together, quick actions 4 across, Latest feedback + At a glance side by side, `LivePreview` (≥1280px; plain phone frame, no notch, no shadow). `AutoRefresh`. |
+| `/dashboard` (Home) | **New café** (a core setup item open and under 20 scans): `SetupHome` in place of the hero: greeting, black card with the count and Mooko, to-do list, Done chips, scans and feedback of the last 7 days. Later the same list shows as one card (this replaced `SetupCard`). `flex gap-8`. **Phones:** `HomeHero` (logo, name + status, address, page URL; no stats) → **at most one card**: plan banner (owner) if any, else `SetupCard` → `InstallCard` only when nothing else needs attention → Quick actions 2×2 large tiles (24px icon, 16px label) → Latest feedback → `HomeStats` "Last 7 days" 2×2 white tiles (24px values) → At a glance. **Desktop:** stats inside the hero, plan banner and setup card together, quick actions 4 across, Latest feedback + At a glance side by side, `LivePreview` (≥1280px; plain phone frame, no notch, no shadow). `AutoRefresh`. |
 | `/dashboard/menu` | Owner/manager: menu editor (summary line, pinned search + category chips, stacked category cards with item rows, Available switches, ⋯ menus, floating Add item on mobile, live preview ≥1280px). Staff: availability board. Full detail: `docs/menu-dashboard.md`. |
 | `/dashboard/qr` | `grid lg:grid-cols-5` top area (QR preview + link actions), "Your codes" grid (1 → 2 → 3 cols) of access-point cards, numbered how-to steps (1 → 2 → 4 cols). Copy: "Your QR code always opens your restaurant's Mooko profile." |
 | `/dashboard/qr/print` | Table-stand cards (see §17). |
@@ -557,7 +557,7 @@ Owner's design, 2026-12-31. Parts in `features/loyalty/components`; words and da
 | `/dashboard/settings` | Hub: `InstallCard` (hides itself when installed/dismissed), then grouped lists "Restaurant" (Profile, Branches, Team, Notifications & region) and "Account" (Subscription & billing — owner only, Your account, Security). `max-w-2xl`. Sub-pages use `SettingsBack`. |
 | `/dashboard/profile` | Tabbed/sectioned form: basics, photos, contact, location, hours, Wi-Fi, socials, page sections, Google review; publish. |
 | `/dashboard/branches`, `/dashboard/staff` | Phones: one inset grouped list (17px titles, 15px subtitles, inline actions); cards from 640px. Dialogs for add/edit, invite, assign branches. |
-| `/onboarding` | Auth-shell style steps: account → restaurant info → … → dashboard. |
+| `/onboarding` | Six steps, one thing per screen, in a 430px column (`setup-wizard.tsx`, `setup.css`): numbered chips with the current step in black, big heading, and one floating white bar with the main button. No auth shell. |
 
 ### 9.6 Super Admin pages
 

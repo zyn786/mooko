@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Suspense } from "react"
-import { ArrowRightIcon, CheckCircle2Icon, ChevronDownIcon, ChevronRightIcon, CircleIcon, StarIcon } from "lucide-react"
+import { ArrowRightIcon, ChevronRightIcon, StarIcon } from "lucide-react"
 import { cn } from "cn"
 import { AutoRefresh } from "@/components/dashboard/auto-refresh"
 import { LivePreview } from "@/components/dashboard/live-preview"
@@ -18,6 +18,9 @@ import { getAnalytics } from "@/features/analytics/queries"
 import { resolveRange } from "@/features/analytics/range"
 import { getFeedbackSummary } from "@/features/feedback/queries"
 import { getMenuForDashboard } from "@/features/menu/queries"
+import { SetupHome } from "@/features/onboarding/components/setup-home"
+import { getSetupExtras } from "@/features/onboarding/queries"
+import { CORE_ITEMS, setupItems } from "@/features/onboarding/setup"
 import { hasAnyHours, parseOpeningHours } from "@/features/public-page/hours"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getRestaurant, type RestaurantStatus } from "@/features/restaurants/queries"
@@ -40,12 +43,15 @@ export default function DashboardOverviewPage() {
 const STATUS: Record<RestaurantStatus, { label: string; body: string }> = {
   pending: {
     label: "Pending approval",
-    body: "Finish your profile. Your page goes live once Mooko approves the restaurant and you publish it.",
+    body: "Finish your setup. Your page goes live once Mooko approves the restaurant and you publish it.",
   },
   active: { label: "Approved", body: "Your restaurant is approved." },
   suspended: { label: "Suspended", body: "Your public page is offline. Contact Mooko support." },
   archived: { label: "Archived", body: "This restaurant is archived." },
 }
+
+/** From here on a café is in use: its week comes first, and what is left of the setup below it. */
+const IN_USE_SCANS = 20
 
 async function Overview() {
   const access = await getRestaurantAccess()
@@ -66,7 +72,7 @@ async function Overview() {
   const restaurantId = access.active.restaurant.id
   const isOwner = access.active.role === "owner"
   // The membership row carries the time zone, so analytics runs in the same batch as everything else.
-  const [restaurant, menu, feedback, entitlement, billing, month, usage] = await Promise.all([
+  const [restaurant, menu, feedback, entitlement, billing, month, usage, extras] = await Promise.all([
     getRestaurant(restaurantId),
     getMenuForDashboard(restaurantId),
     getFeedbackSummary(restaurantId),
@@ -76,32 +82,24 @@ async function Overview() {
     // One 30-day fetch: the hero uses its last 7 days, the feedback card all 30.
     getAnalytics(restaurantId, resolveRange({ range: "30" }, access.active.restaurant.timezone)),
     getPlanUsage(restaurantId),
+    getSetupExtras(restaurantId),
   ])
   if (!restaurant) return <ForbiddenState />
   const menuItems = menu.categories.reduce((sum, c) => sum + c.items.length, 0)
 
-  const steps = [
-    { done: Boolean(restaurant.logo_url), label: "Upload your logo", href: "/dashboard/profile" },
-    { done: Boolean(restaurant.cover_url), label: "Add a cover photo", href: "/dashboard/profile" },
-    { done: Boolean(restaurant.description), label: "Write a short description", href: "/dashboard/profile" },
-    { done: Boolean(restaurant.phone || restaurant.email), label: "Add contact details", href: "/dashboard/profile" },
-    { done: Boolean(restaurant.address), label: "Add your address", href: "/dashboard/profile" },
-    {
-      done: hasAnyHours(parseOpeningHours(restaurant.opening_hours)),
-      label: "Set opening hours",
-      href: "/dashboard/profile?tab=hours",
-    },
-    { done: menuItems > 0, label: "Build your menu", href: "/dashboard/menu" },
-    {
-      done: Boolean(restaurant.google_review_url && isReviewLink(restaurant.google_review_url)),
-      label: "Add your Google review link",
-      href: "/dashboard/profile",
-    },
-    { done: restaurant.is_published, label: "Publish your profile", href: "/dashboard/profile" },
-  ]
-  const completed = steps.filter((s) => s.done).length
-  const setupDone = completed === steps.length
-  const nextStep = steps.find((s) => !s.done)
+  const setup = setupItems({
+    ...extras,
+    city: restaurant.city,
+    hasLogo: Boolean(restaurant.logo_url),
+    dishes: menuItems,
+    hasHours: hasAnyHours(parseOpeningHours(restaurant.opening_hours)),
+    published: restaurant.is_published,
+    hasReviewLink: Boolean(restaurant.google_review_url && isReviewLink(restaurant.google_review_url)),
+    team: usage?.team_members.used ?? 1,
+    canInvite: isOwner,
+  })
+  const setupDone = setup.every((i) => i.done)
+  const isNew = extras.scans < IN_USE_SCANS && setup.some((i) => !i.done && CORE_ITEMS.includes(i.key))
   const entitled = entitlement === "active"
   // Same rule guests hit: active, published AND an active trial/subscription.
   const live = restaurant.status === "active" && restaurant.is_published && entitled
@@ -124,28 +122,47 @@ async function Overview() {
   return (
     <div className="flex gap-8">
       <div className="min-w-0 flex-1 space-y-6 max-sm:space-y-4">
-        <HomeHero
-          name={restaurant.name}
-          slug={restaurant.slug}
-          logoUrl={restaurant.logo_url}
-          address={restaurant.address}
-          status={live ? "Live" : paused ? "Paused" : status.label}
-          tone={live ? "live" : paused || restaurant.status === "suspended" ? "warn" : "off"}
-          live={live}
-          note={live ? undefined : description}
-          stats={stats}
-        />
-
-        {banner}
-
-        {/* Desktop keeps the setup card under a plan banner; phones show only the first of the two. */}
-        {setupDone ? null : (
-          <SetupCard
-            steps={steps}
-            completed={completed}
-            nextStep={nextStep}
-            className={cn("rise [--i:1]", banner && "max-lg:hidden")}
-          />
+        {isNew ? (
+          <>
+            {banner}
+            <SetupHome
+              restaurantId={restaurantId}
+              name={restaurant.name}
+              items={setup}
+              full
+              note={live ? undefined : description}
+              pageHref={live ? `/b/${restaurant.slug}` : null}
+              counts={{ scans: stats[1]!.value, feedback: stats[3]!.value }}
+            />
+          </>
+        ) : (
+          <>
+            <HomeHero
+              name={restaurant.name}
+              slug={restaurant.slug}
+              logoUrl={restaurant.logo_url}
+              address={restaurant.address}
+              status={live ? "Live" : paused ? "Paused" : status.label}
+              tone={live ? "live" : paused || restaurant.status === "suspended" ? "warn" : "off"}
+              live={live}
+              note={live ? undefined : description}
+              stats={stats}
+            />
+            {banner}
+            {/* Desktop keeps the checklist under a plan banner; phones show only the first of the two. */}
+            {setupDone ? null : (
+              <div className={cn(banner && "max-lg:hidden")}>
+                <SetupHome
+                  restaurantId={restaurantId}
+                  name={restaurant.name}
+                  items={setup}
+                  full={false}
+                  pageHref={null}
+                  counts={{ scans: 0, feedback: 0 }}
+                />
+              </div>
+            )}
+          </>
         )}
 
         {/* Install prompt only when nothing else needs attention (it also lives in Settings and /install). */}
@@ -379,93 +396,6 @@ function BannerShell({
         {cta.label} <ArrowRightIcon className="size-4" aria-hidden />
       </Link>
     </div>
-  )
-}
-
-type Step = { done: boolean; label: string; href: string }
-
-/** Profile checklist with the next step called out as the obvious action. */
-function SetupCard({
-  steps,
-  completed,
-  nextStep,
-  className,
-}: {
-  steps: Step[]
-  completed: number
-  nextStep?: Step
-  className?: string
-}) {
-  return (
-    <Card className={className}>
-      <CardHeader>
-        <CardTitle className="flex items-center justify-between gap-3">
-          <span>Set up your profile</span>
-          <span className="text-sm font-medium text-muted-foreground tabular-nums">
-            {completed}/{steps.length} done
-          </span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div
-          className="mb-4 h-2 overflow-hidden rounded-full bg-muted"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={steps.length}
-          aria-valuenow={completed}
-          aria-label="Profile setup progress"
-        >
-          <div
-            className="h-full rounded-full bg-brand-lime-strong transition-[width] duration-700 ease-(--ease-ios)"
-            style={{ width: `${(completed / steps.length) * 100}%` }}
-          />
-        </div>
-        {nextStep ? (
-          <Link
-            href={nextStep.href}
-            className="pressable mb-4 flex min-h-14 items-center justify-between gap-3 rounded-xl bg-brand-lime px-4 text-sm font-semibold text-brand-black"
-          >
-            <span>
-              <span className="block text-xs font-medium text-brand-black/70">Next step</span>
-              {nextStep.label}
-            </span>
-            <ArrowRightIcon className="size-4 shrink-0" aria-hidden />
-          </Link>
-        ) : null}
-        <StepList steps={steps.filter((s) => !s.done)} />
-        {completed > 0 ? (
-          <details className="group mt-1">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-2 text-sm text-muted-foreground hover:bg-muted [&::-webkit-details-marker]:hidden">
-              <CheckCircle2Icon className="size-5 shrink-0 text-success" aria-hidden />
-              {completed} done
-              <ChevronDownIcon className="size-4 transition-transform group-open:rotate-180" aria-hidden />
-            </summary>
-            <StepList steps={steps.filter((s) => s.done)} />
-          </details>
-        ) : null}
-      </CardContent>
-    </Card>
-  )
-}
-
-function StepList({ steps }: { steps: Step[] }) {
-  if (!steps.length) return null
-  return (
-    <ul className="grid gap-1 sm:grid-cols-2">
-      {steps.map((step) => (
-        <li key={step.label}>
-          <Link href={step.href} className="flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm hover:bg-muted">
-            {step.done ? (
-              <CheckCircle2Icon className="size-5 shrink-0 text-success" aria-hidden />
-            ) : (
-              <CircleIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-            )}
-            <span className={step.done ? "text-muted-foreground line-through" : ""}>{step.label}</span>
-            <span className="sr-only">{step.done ? "(done)" : "(to do)"}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
   )
 }
 

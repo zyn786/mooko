@@ -76,9 +76,9 @@ visitor per café → 429. Only the main location's Wi-Fi is served (`api/api-wi
 | 1 | [`/`](public/home.md) or [`/pricing`](public/pricing.md) | "Start free trial" | → `/register` |
 | 2 | [`/register`](public/register.md) | types an email | creates or reuses the account; sends the sign-in code email; cookie `mooko_pending_login` (10 min) with `next=/onboarding` |
 | 3 | [`/auth/verify`](public/auth-verify.md) | enters the 6-digit code from "Your Mooko sign-in code" | session starts; → `/onboarding` (the link in the same email goes through [`/auth/callback`](public/auth-callback.md)) |
-| 4 | [`/onboarding`](public/onboarding.md) | name, category, city, phone; "Create my restaurant" | `register_restaurant`: restaurant `active` with a 30-day trial, main branch, owner membership; publishes `owner.signed_up` (welcome email "Welcome to Mooko, <restaurant> is set up" with V2 notifications on); → `/dashboard?welcome=1` |
-| 5 | [`/dashboard`](owner/dashboard.md) | follows the setup card's "Next step" | status pill and setup checklist |
-| 6 | [`/dashboard/profile`](owner/dashboard-profile.md) | fills details, hours, Wi-Fi; switches **Publish** on | page live at `/b/<slug>` (pill "Live") |
+| 4 | [`/onboarding`](public/onboarding.md) | name, city, logo → menu → Wi-Fi and hours → test scan → table cards | `register_restaurant` after the name: restaurant `active` with a 30-day trial, main branch, owner membership; publishes `owner.signed_up` (welcome email with V2 notifications on). Later steps save to that café; the scan step notices a real scan |
+| 5 | [`/dashboard`](owner/dashboard.md) | does what is left on the checklist | each item opens its step and returns |
+| 6 | [`/dashboard/profile`](owner/dashboard-profile.md) | adds phone, address, cover photo | page is already live at `/b/<slug>` |
 | 7 | J8 menu, J9 codes | — | — |
 
 Breaks: 3 restaurants per account (`limit_reached`); 10 tries per hour. The "waiting for approval"
