@@ -9,6 +9,7 @@ import type { MascotHandle } from "@/components/mascot/mascot"
 import { Marked, MascotSays } from "@/components/mascot/says"
 import type { PublicOffer } from "@/lib/engines/loyalty"
 import { cardSays, teaserText, type CardSnapshot, type Celebration } from "../card-snapshot"
+import { allowSound } from "../fanfare"
 import { useCardUpdates } from "../use-card-updates"
 import { useLiveCode } from "../use-live-code"
 import { CardHead, CardHeader, CardLayout, ICON_BUTTON, RewardRow } from "./card-parts"
@@ -89,6 +90,8 @@ export function StampCard({
   useEffect(() => {
     mascot.current?.feel(!online ? 3 : reward ? 5 : total ? stampMood(filled, total) : MOODS[4])
   }, [online, reward, filled, total])
+
+  useEffect(() => allowSound(), [])
 
   // The card as a picture: the stamps just celebrated, else the ones on the card now.
   const picture = (at: Celebration): ShareData => ({

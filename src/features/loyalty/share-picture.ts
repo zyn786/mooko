@@ -58,7 +58,8 @@ function drawMooko(ctx: CanvasRenderingContext2D, x: number, y: number, scale: n
   ctx.clip()
   ctx.translate(x, y)
   ctx.scale(scale, scale)
-  ctx.translate(0, mood.peek - 99)
+  // 99 is the line, 20 how much higher the page draws it (110 to -130 in the engine).
+  ctx.translate(0, mood.peek - 99 - 20)
   ctx.fillStyle = look.mooko
   ctx.fill(new Path2D("M26 46a25 25 0 0 1 44-16a25 25 0 0 1 44 16V170H26z"))
   for (const side of [-1, 1]) {

@@ -29,6 +29,11 @@ type Pose = Face & {
   lookY: number
   heart: number
   blush: number
+  /** The party horn (baaja) at its mouth, and the shine in its eyes: 0 to 1. */
+  horn: number
+  glint: number
+  /** It drops onto the head: 0 = not there, 1 = worn. */
+  crown: number
   lean: number
   /** Little pushes that swing back to 0: up (-) and down, sideways, and a turn in degrees. */
   hop: number
@@ -36,31 +41,42 @@ type Pose = Face & {
   tilt: number
 }
 
-/** Above 34 the line would cut through the eyes, and their white reads as a gap above it. */
+type Mixed = Face & Partial<Pose>
+
+/** The lowest it sits while awake. */
+const LOWEST = 34
+/** Better moods sit higher, 3.8 a step (owner's numbers). Above 54 the line would cut through the eyes. */
 export const MOODS: Record<Mood, Face> = {
-  0: { peek: 34, lid: 0, slant: 0, cheek: 0, pupil: 7, curve: 4, open: 0, width: 5 },
-  1: { peek: 34, lid: 0.4, slant: 22, cheek: 0, pupil: 5.5, curve: -5, open: 0, width: 6 },
-  2: { peek: 23, lid: 0.3, slant: -20, cheek: 0, pupil: 7, curve: -5, open: 0, width: 6 },
-  3: { peek: 19, lid: 0.42, slant: 0, cheek: 0, pupil: 7, curve: 0, open: 0, width: 6 },
-  4: { peek: 15, lid: 0, slant: 0, cheek: 0, pupil: 8, curve: 8, open: 0, width: 8 },
-  5: { peek: 3, lid: 0, slant: 0, cheek: 0.3, pupil: 9, curve: 2, open: 15, width: 9 },
+  0: { peek: LOWEST, lid: 0, slant: 0, cheek: 0, pupil: 7, curve: 4, open: 0, width: 5 },
+  1: { peek: LOWEST, lid: 0.4, slant: 22, cheek: 0, pupil: 5.5, curve: -5, open: 0, width: 6 },
+  2: { peek: 30.2, lid: 0.3, slant: -20, cheek: 0, pupil: 7, curve: -5, open: 0, width: 6 },
+  3: { peek: 26.4, lid: 0.42, slant: 0, cheek: 0, pupil: 7, curve: 0, open: 0, width: 6 },
+  4: { peek: 22.6, lid: 0, slant: 0, cheek: 0, pupil: 8, curve: 8, open: 0, width: 8 },
+  5: { peek: 18.8, lid: 0, slant: 0, cheek: 0.3, pupil: 9, curve: 2, open: 15, width: 9 },
 }
+/** Out of sight, for a tap. */
+const HIDDEN = 102
 /** Sitting on a button at the bottom of the screen. */
-export const PERCHED: Face = { ...MOODS[4], peek: 11, pupil: 7.5 }
+export const PERCHED: Face = { ...MOODS[4], peek: 20, pupil: 7.5 }
 /** Waiting for the guest, but not shy about it. */
-export const WAITING: Face = { ...MOODS[0], peek: 18 }
+export const WAITING: Face = { ...MOODS[0], peek: 26.4 }
 /** Asking a question. */
-export const GREET: Face = { ...MOODS[4], peek: 13 }
-const UNSURE: Face = { ...MOODS[3], peek: 16, lid: 0.2, slant: -12, curve: -2 }
+export const GREET: Face = { ...MOODS[4], peek: 20 }
+/** Big shiny eyes, rosy cheeks, open smile. */
+export const CUTE: Mixed = { ...MOODS[5], cheek: 0.1, pupil: 10, curve: 4, open: 11, width: 8, glint: 1, blush: 1 }
+/** For a full card. */
+export const ROYAL: Mixed = { ...CUTE, crown: 1 }
+const BLOWING: Partial<Pose> = { ...CUTE, cheek: 0.45, curve: 0, open: 5, width: 3, horn: 1 }
+const UNSURE: Face = { ...MOODS[3], peek: 24, lid: 0.2, slant: -12, curve: -2 }
 /** Only the top of its head shows. */
-const DUCKED: Partial<Pose> = { ...MOODS[0], peek: 67, lookY: 5 }
-const LOVE: Partial<Pose> = { ...MOODS[5], peek: 6, cheek: 0, heart: 1, blush: 1, open: 11 }
-const ASLEEP: Partial<Pose> = { ...MOODS[0], peek: 23, lid: 1, curve: 0, open: 7, width: 3, blush: 0.8, lean: 13 }
+const DUCKED: Partial<Pose> = { ...MOODS[0], peek: 87, lookY: 5 }
+const LOVE: Partial<Pose> = { ...MOODS[5], cheek: 0, heart: 1, blush: 1, open: 11 }
+const ASLEEP: Partial<Pose> = { ...MOODS[0], peek: 40, lid: 1, curve: 0, open: 7, width: 3, blush: 0.8, lean: 13 }
 
 /** On the stamp card Mooko climbs higher with every stamp. */
 export function stampMood(stamps: number, required: number): Face {
   const part = Math.min(1, Math.max(0, stamps / required))
-  return part === 1 ? MOODS[5] : { ...MOODS[4], peek: 34 - part * 24, pupil: 7 }
+  return part === 1 ? MOODS[5] : { ...MOODS[4], peek: LOWEST - part * 13, pupil: 7 }
 }
 
 /** Anywhere between two moods (1 to 5), e.g. 3.4 while the finger is still sliding. */
@@ -104,11 +120,15 @@ const SPRING: Partial<Record<keyof Pose, [number, number]>> = {
   hop: [290, 17],
   sway: [460, 13],
   tilt: [260, 15],
+  horn: [340, 17],
+  crown: [210, 15],
 }
 const EASE: [number, number] = [480, 44]
 /** These run from 0 to 1, so they settle on a finer step. */
-const FINE = new Set<keyof Pose>(["heart", "blush", "lid", "cheek"])
-const REST = { look: 0, lookY: 0, heart: 0, blush: 0, lean: 0, hop: 0, sway: 0, tilt: 0 }
+const FINE = new Set<keyof Pose>(["heart", "blush", "horn", "glint", "crown", "lid", "cheek"])
+/** What every new expression clears first. */
+const PLAIN = { heart: 0, blush: 0, horn: 0, glint: 0, crown: 0, lean: 0 }
+const REST = { ...PLAIN, look: 0, lookY: 0, hop: 0, sway: 0, tilt: 0 }
 
 /** Where a spring is after `ms`, and how fast. In small steps, so it moves the same on every screen. */
 export function spring(at: number, speed: number, goal: number, [pull, drag]: [number, number], ms: number): [number, number] {
@@ -145,17 +165,20 @@ export type MascotOptions = {
   ducks: boolean
   /** Starts out of sight and comes up. */
   rises: boolean
+  /** Has a party horn: taps are for that, so it doesn't duck or change its face by itself. */
+  baaja?: boolean
 }
 
 export class MascotEngine {
   private now: Pose = { ...MOODS[0], ...REST }
   private goal: Pose = { ...MOODS[0], ...REST }
   private speed: Partial<Record<keyof Pose, number>> = {}
-  private base: Face = MOODS[0]
+  private base: Mixed = MOODS[0]
   private frame = 0
   private last = 0
   private timer = 0
   private gaze = 0
+  private beat = 0
   /** What to look at next; worked out once per frame, however often the mouse reports. */
   private target: { x: number; y: number } | null = null
   /** The pointer is on Mooko or the button it sits on: it comes up a little. */
@@ -179,11 +202,11 @@ export class MascotEngine {
     private readonly el: HTMLElement,
     private readonly options: MascotOptions,
   ) {
-    if (options.rises) this.now.peek = 90
+    if (options.rises) this.now.peek = 110
     this.body = el.querySelector<SVGGElement>("[data-body]")!
     this.eyes = el.querySelector<SVGGElement>("[data-eyes]")!
     this.parts = Object.fromEntries(
-      ["peek", "turn", "pupil", "lid", "cheek", "heart", "blush", "shut", "mouth"].map((name) => [
+      ["peek", "turn", "pupil", "glint", "lid", "cheek", "heart", "blush", "shut", "mouth", "horn", "crown"].map((name) => [
         name,
         [...el.querySelectorAll(`[data-${name}]`)].map((part) => ({
           el: part,
@@ -202,11 +225,12 @@ export class MascotEngine {
     cancelAnimationFrame(this.frame)
     clearTimeout(this.timer)
     clearTimeout(this.gaze)
+    clearTimeout(this.beat)
     stack.splice(stack.indexOf(this), 1)
   }
 
   /** The mood it keeps, and comes back to after every short reaction. */
-  feel(mood: Mood | Face) {
+  feel(mood: Mood | Mixed) {
     this.base = typeof mood === "number" ? MOODS[mood] : mood
     if (this.asleep) this.rouse()
     this.settle()
@@ -244,6 +268,26 @@ export class MascotEngine {
     if (emote) this.emote(emote)
   }
 
+  /** One blow on the baaja, with puffed cheeks. Blow again before `ms` is over and the horn stays up. */
+  toot(ms = 450) {
+    this.pose(BLOWING, ms)
+    if (reduced() || !this.seen) return
+    Object.assign(this.speed, { horn: 9, hop: -240, tilt: -90 })
+    this.glide()
+  }
+
+  /** A little dance: swings from side to side with a hop on every beat, whatever its face is doing. */
+  dance(beats: number, size = 1, side = 1) {
+    clearTimeout(this.beat)
+    const on = beats > 0 && this.seen && !reduced()
+    Object.assign(this.goal, { sway: on ? side * size * 7 : 0, tilt: on ? side * size * 9 : 0 })
+    if (on) {
+      this.speed.hop = -170 * size
+      this.beat = window.setTimeout(() => this.dance(beats - 1, size, -side), 220)
+    }
+    this.glide()
+  }
+
   emote(name: Emote) {
     this.el.querySelector(".mascot-emote")?.remove()
     const tag = document.createElement("span")
@@ -255,7 +299,7 @@ export class MascotEngine {
 
   private settle() {
     clearTimeout(this.timer)
-    Object.assign(this.goal, { heart: 0, blush: 0, lean: 0 }, this.base)
+    Object.assign(this.goal, PLAIN, this.base)
     this.goal.peek += (this.near ? -5 : 0) + (this.held ? 9 : 0)
     this.glide()
   }
@@ -272,7 +316,7 @@ export class MascotEngine {
   /** A short expression on top of the current mood, then back to it. */
   private pose(changes: Partial<Pose>, ms: number, then: () => void = () => this.settle()) {
     clearTimeout(this.timer)
-    Object.assign(this.goal, { heart: 0, blush: 0, lean: 0 }, this.base, changes)
+    Object.assign(this.goal, PLAIN, this.base, changes)
     this.glide()
     this.timer = window.setTimeout(then, ms)
   }
@@ -293,7 +337,7 @@ export class MascotEngine {
     const eye = (side: number) => 70 + side * 18.5
     set("peek", () => ({
       // The whole body turns a little towards what it looks at, not only the eyes.
-      transform: `translate(${r(70 + n.lean * 0.35 + n.sway)} ${r(110 + n.peek + n.hop)}) rotate(${r(n.tilt + n.look * 0.3)}) skewX(${r(-n.lean * 0.45)}) translate(-70 -110)`,
+      transform: `translate(${r(70 + n.lean * 0.35 + n.sway)} ${r(110 + n.peek + n.hop)}) rotate(${r(n.tilt + n.look * 0.3)}) skewX(${r(-n.lean * 0.45)}) translate(-70 -130)`,
     }))
     set("turn", () => ({ transform: `translate(${r(n.look * 0.4)} ${r(n.lookY * 0.3)})` }))
     set("pupil", (side) => ({
@@ -301,10 +345,21 @@ export class MascotEngine {
       cx: r(eye(side) + n.look * 0.8),
       cy: r(48 + n.lookY - n.cheek * 6),
     }))
+    set("glint", (side) => ({
+      r: r(Math.max(0, n.glint * 3.2)),
+      cx: r(eye(side) + n.look * 0.8 - 3.5),
+      cy: r(44 + n.lookY - n.cheek * 6),
+    }))
     set("lid", (side) => ({ transform: `translate(${eye(side)} 48) rotate(${r(side * -n.slant)}) translate(0 ${r(n.lid * 28)})` }))
     set("cheek", () => ({ cy: r(82 - n.cheek * 28) }))
     set("heart", () => ({ ...fade(n.heart), transform: `translate(${r(n.look * 0.3)} 1)` }))
     set("blush", () => fade(n.blush))
+    // It grows out of the mouth, and swells a little with every blow.
+    set("horn", () => ({
+      display: n.horn > 0.02 ? "inline" : "none",
+      transform: `translate(70 73) rotate(${r(-20 - n.hop * 0.5)}) scale(${r(Math.max(0, n.horn) * 1.25)})`,
+    }))
+    set("crown", () => ({ display: n.crown > 0.02 ? "inline" : "none", transform: `translate(0 ${r((n.crown - 1) * 90)})` }))
     set("shut", () => ({ display: n.lid > 0.9 ? "inline" : "none" }))
     set("mouth", () => ({
       d: `M${r(70 - n.width)} 70Q70 ${r(70 + n.curve)} ${r(70 + n.width)} 70Q70 ${r(70 + n.curve + n.open)} ${r(70 - n.width)} 70Z`,
@@ -360,7 +415,7 @@ export class MascotEngine {
     if (!this.target) return
     const box = this.el.getBoundingClientRect()
     const dx = this.target.x - (box.left + box.width / 2)
-    const dy = this.target.y - (box.top + box.height * 0.6)
+    const dy = this.target.y - (box.top + box.height * 0.45)
     this.target = null
     const far = Math.hypot(dx, dy) || 1
     const pull = Math.min(1, far / 90)
@@ -416,7 +471,7 @@ export class MascotEngine {
     // way when it is pressed.
     const host = this.el.closest<HTMLElement>("[data-mascot-host]") ?? this.el
     const attend = (near: boolean, held: boolean) => {
-      if (this.near === near && this.held === held) return
+      if (this.options.baaja || (this.near === near && this.held === held)) return
       this.near = near
       this.held = held
       if (!this.asleep) this.settle()
@@ -520,21 +575,21 @@ export class MascotEngine {
   }
 
   private poke() {
-    if (reduced()) return
+    if (reduced() || this.options.baaja) return
     const now = Date.now()
     this.taps = now - this.lastTap < 1800 ? this.taps + 1 : 1
     this.lastTap = now
     // Every third tap it comes back grumpy; otherwise it ducks and pops up wide-eyed.
-    if (this.taps % 3 === 0) this.pose({ peek: 82 }, 500, () => this.pose({ ...MOODS[1], peek: 34 }, 1100))
+    if (this.taps % 3 === 0) this.pose({ peek: HIDDEN }, 500, () => this.pose(MOODS[1], 1100))
     else
-      this.pose({ peek: 82 }, 420, () =>
-        this.pose({ peek: Math.min(this.base.peek, 21), pupil: 5, lid: 0, cheek: 0 }, 480),
+      this.pose({ peek: HIDDEN }, 420, () =>
+        this.pose({ peek: Math.min(this.base.peek, 22.6), pupil: 5, lid: 0, cheek: 0 }, 480),
       )
     navigator.vibrate?.(8)
   }
 
   private stroke(e: PointerEvent) {
-    if (!this.touches(e)) {
+    if (this.options.baaja || !this.touches(e)) {
       this.stroked = 0
       this.lastX = null
       return
@@ -543,7 +598,7 @@ export class MascotEngine {
     this.lastX = e.clientX
     if (this.stroked < 260 || reduced()) return
     this.stroked = 0
-    this.pose({ peek: Math.min(this.base.peek, 16), lid: 0, slant: 0, cheek: 0.55, curve: 9, open: 0, width: 8 }, 1200)
+    this.pose({ peek: Math.min(this.base.peek, 22.6), lid: 0, slant: 0, cheek: 0.55, curve: 9, open: 0, width: 8 }, 1200)
   }
 
   /** Eyes droop, the head nods, it catches itself once, then it's gone. */
@@ -586,7 +641,7 @@ export class MascotEngine {
     this.lastMove = Date.now()
     if (!this.asleep) return
     this.rouse()
-    this.pose({ peek: Math.min(this.base.peek, 12), lid: 0, pupil: 4.5, curve: 0, open: 6, width: 4, look: 0, lookY: 0 }, 550)
+    this.pose({ peek: Math.min(this.base.peek, 18.8), lid: 0, pupil: 4.5, curve: 0, open: 6, width: 4, look: 0, lookY: 0 }, 550)
     this.react(4)
   }
 }

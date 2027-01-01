@@ -43,11 +43,35 @@ html:has(.celebrate[open]) {
   border-radius: 999px;
   pointer-events: none;
 }
+.celebrate-note {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--color-brand-lime);
+}
+/* Once the show is over: Mooko can be tapped. Beside it, where the horn doesn't go. */
+.celebrate-hint {
+  position: absolute;
+  right: calc(50% + 3.5rem);
+  bottom: calc(100% + 2.75rem);
+  padding: 0.375rem 0.75rem;
+  border-radius: 999px 999px 0.25rem 999px;
+  background: #fff;
+  color: var(--color-brand-black);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  animation: celebrate-hint 0.35s var(--after) cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+@keyframes celebrate-hint {
+  from { opacity: 0; transform: translate(10px, 8px) scale(0.6); }
+}
 @keyframes celebrate-in {
   from { opacity: 0; transform: translateY(24px) scale(0.96); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .celebrate-panel {
+  .celebrate-panel,
+  .celebrate-hint {
     animation: none;
   }
 }
