@@ -58,19 +58,16 @@ export function MascotSays({
       <div
         className={cn(
           // What Mooko says is the heading of its block: the largest text there.
-          "relative mb-4 rounded-3xl rounded-br-none border px-3.5 py-3.5 @xs:px-5 font-heading text-base leading-6 font-bold tracking-tight text-balance break-words text-foreground @xs:text-lg @xs:leading-7 @md:py-4 @md:text-xl @md:leading-8",
-          soft ? "w-full border-muted bg-muted text-muted" : "ml-auto w-fit bg-white text-white",
+          "relative mb-4 w-full rounded-3xl border px-3.5 py-3.5 @xs:px-5 font-heading text-base leading-6 font-bold tracking-tight text-balance break-words text-foreground @xs:text-lg @xs:leading-7 @md:py-4 @md:text-xl @md:leading-8",
+          soft ? "border-muted bg-muted text-muted" : "border-input bg-white text-white",
         )}
       >
         <div className="text-foreground">{children}</div>
-        {/* The tail grows out of the corner nearest Mooko and curves down to it. Drawn over the
-            bubble's own corner, so bubble and tail share one outline. */}
-        <svg aria-hidden viewBox="-17 -3 32 32" className="pointer-events-none absolute -right-4 -bottom-2 size-8 overflow-visible">
-          <path
-            d="M-.5-3C0 8 5 17 15 24 5 26-5 25-15 21.5"
-            fill="currentColor"
-            className={soft ? "stroke-muted" : "stroke-border"}
-          />
+        {/* The tail leaves the side facing Mooko and ends at its face, which is low: Mooko peeks over the
+            edge. The first shape covers the bubble's own border, so both share one outline. */}
+        <svg aria-hidden viewBox="-5 -49 24 48" className="pointer-events-none absolute -right-5 bottom-0 h-12 w-6 overflow-visible">
+          <path d="M-3.5-44H-.5C0-30 8-16 19-8 11-5 3-8-2.7-14Z" fill="currentColor" />
+          <path d="M-.5-44C0-30 8-16 19-8 11-5 3-8-2.7-14" fill="none" strokeLinejoin="round" stroke={soft ? "var(--muted)" : "var(--input)"} />
         </svg>
       </div>
       <Mascot ref={ref} line="none" sleepAfter={sleepAfter} className="mascot-perched" />

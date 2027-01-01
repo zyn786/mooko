@@ -78,7 +78,7 @@ export function FeaturedDishes({
             </h2>
             <Link
               href={menuHref}
-              className="-my-3 inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium underline-offset-4 hover:underline"
+              className="pressable -my-1 inline-flex h-11 shrink-0 items-center gap-1 rounded-full border bg-white pr-3 pl-4 text-[0.8125rem] font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               Full menu
               <ChevronRightIcon className="size-4" aria-hidden />
