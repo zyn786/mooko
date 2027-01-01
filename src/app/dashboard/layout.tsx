@@ -15,7 +15,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
     <TooltipProvider delayDuration={200}>
       {/* Only dashboard/admin forms validate with Zod in the browser; public pages stay Zod-free. */}
       <ZodJitless />
-      <div className="min-h-dvh lg:flex">
+      <div data-app-shell className="min-h-dvh lg:flex">
         <Suspense fallback={<DashboardChromeSkeleton />}>
           <DashboardChrome />
         </Suspense>

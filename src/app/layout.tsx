@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next"
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google"
+import { Suspense } from "react"
 import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker"
+import { KeepPlace } from "@/components/keep-place"
 import { NavMarker } from "@/components/nav-marker"
 import { PageTransition } from "@/components/page-transition-root"
 import { Toaster } from "@/components/ui/sonner"
@@ -56,7 +58,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${jakarta.variable} ${mono.variable} h-full`}
     >
       <body className="flex min-h-full flex-col">
-        <NavMarker />
+        <KeepPlace />
+        {/* Reads the pathname, unknown while a dynamic page is prerendered. */}
+        <Suspense fallback={null}>
+          <NavMarker />
+        </Suspense>
         <PageTransition />
         {children}
         <Toaster position="top-center" />

@@ -48,6 +48,7 @@ export function TableOrder({
   categories,
   visit,
   earnsStamp,
+  ai,
 }: {
   tag: string
   tableLabel: string
@@ -59,6 +60,8 @@ export function TableOrder({
   visit: Visit
   /** The café runs a stamp card. */
   earnsStamp: boolean
+  /** "Help me choose" takes the guest's own words. */
+  ai: boolean
 }) {
   const router = useRouter()
   const items = useMemo(() => new Map(categories.flatMap((c) => c.items).map((i) => [i.id, i])), [categories])
@@ -179,6 +182,7 @@ export function TableOrder({
         restaurantName={restaurantName}
         restaurantSlug={restaurantSlug}
         place={place}
+        ai={ai}
         notice={
           <section aria-label="Your table" className="flex items-baseline justify-between gap-3 rounded-2xl border bg-white px-4 py-3">
             <p className="min-w-0 font-heading font-semibold break-words">Ordering for {tableLabel}</p>

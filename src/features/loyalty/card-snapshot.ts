@@ -30,7 +30,7 @@ export function sameSnapshot(a: CardSnapshot, b: CardSnapshot): boolean {
 /** "Free Coffee" reads as "free Coffee" mid-sentence; null for rewards worded another way ("50% off"). */
 const freeReward = (label: string) => (/^free\s/i.test(label) ? `free${label.slice(4)}` : null)
 
-/** The stamp card block on the restaurant page: the offer for everyone, or a guest's own progress. */
+/** The stamp card block on the restaurant page: the offer for everyone, or a guest's own progress. `line` is what a tap on it does. */
 export function teaserText(
   offer: { stampsRequired: number; rewardLabel: string },
   card: CardSnapshot | null,
@@ -38,8 +38,8 @@ export function teaserText(
   const free = freeReward(offer.rewardLabel)
   if (!card) {
     return {
-      title: `Collect ${offer.stampsRequired} stamps, get ${free ? `your ${free}` : offer.rewardLabel}`,
-      line: "Get my stamp card",
+      title: free ? `${offer.stampsRequired} stamps to your ${free}` : `${offer.stampsRequired} stamps: ${offer.rewardLabel}`,
+      line: "Get my card",
     }
   }
   if (card.rewards > 1) return { title: `Your ${card.rewards} rewards are ready!`, line: "Claim my rewards" }
@@ -53,7 +53,7 @@ export function teaserText(
   // The owner may have lowered the number since; the card itself never shows more than full.
   const stamps = Math.min(card.stamps, offer.stampsRequired)
   const left = offer.stampsRequired - stamps
-  const line = `${stamps} of ${offer.stampsRequired} stamps`
+  const line = "See my stamps"
   if (left === 0) return { title: "Your card is full", line }
   return { title: free ? `${left} more to your ${free}` : `${left} more ${left === 1 ? "stamp" : "stamps"}: ${offer.rewardLabel}`, line }
 }

@@ -6,9 +6,20 @@ conventions. Decision: **add only** (no "replace my menu" mode).
 ## What it does
 
 On **Dashboard → Menu**, owners and managers see **Scan menu** at the top (only when
-`ANTHROPIC_API_KEY` is set). They take photos or upload up to 6 photos or a PDF of their printed
-menu. Claude reads them into a draft. They check the draft and edit names, prices, sizes,
-descriptions and tags, untick what they don't want, then press **Add N items**.
+`DEEPSEEK_API_KEY` is set). They take photos or upload up to 6 photos or a PDF of their printed
+menu, with a preview of each page. DeepSeek reads them into a draft. They check the draft and edit
+names, prices, sizes, descriptions and tags, untick what they don't want, then press **Add N items**.
+On an empty menu, Scan menu is the main button.
+
+Checking (2027-01-01):
+
+- One short row per dish (tick, name, price); tapping the name opens the rest. **To check** shows only
+  flagged dishes. Retyping a price or pressing **Looks right** settles a flag.
+- The scanned page is shown beside the list on wide screens, and behind a **Photo** button on phones.
+- Dishes the live menu already has in the same category start unticked ("Already on your menu"). In
+  another category they stay ticked and are flagged. Checked in the browser, by name only.
+- **Add pages** reads more files into the same draft and keeps the edits. Skipped files are listed with
+  **Try again**, which reads only those. Each read counts toward the daily limit.
 
 - Add only: existing items never change. A scanned category with the same name as an existing one
   (case-insensitive) gets the new items at its end; other categories are added after the existing ones.
@@ -24,28 +35,34 @@ descriptions and tags, untick what they don't want, then press **Add N items**.
 | Step | Where |
 | --- | --- |
 | Button + dialog (pick → reading → review) | `src/features/menu-import/components/menu-scan-dialog.tsx` |
-| Photos shrunk in the browser to 2000 px JPEG | `src/features/menu-import/image-prep.ts` |
+| Check screen and photo viewer | `scan-review.tsx`, `menu-photo.tsx` (same folder) |
+| Photos shrunk in the browser to 2000 px JPEG, smaller if they don't fit together | `src/features/menu-import/image-prep.ts` |
 | Upload, auth, daily limit, 55 s deadline | `src/app/api/menu-import/route.ts` (`maxDuration` 60) |
 | File checks by bytes (JPG/PNG/WebP/PDF, ≤6 files, ≤4 MB total, PDF ≤3.5 MB) | `src/lib/menu-import/files.ts` |
-| Claude call (official SDK) | `src/lib/menu-import/provider.ts` |
-| Pages read 3 at a time; a failed page is skipped with a warning | `src/lib/menu-import/service.ts` |
+| Reading one page | `src/lib/menu-import/provider.ts` |
+| DeepSeek client (shared with Help me choose) | `src/lib/ai/deepseek.ts` |
+| Pages read 3 at a time; a failed page is skipped and named in `failed` | `src/lib/menu-import/service.ts` |
 | Model answer → safe draft (prices, case, tags, sizes, flags, merge) | `src/lib/menu-import/normalize.ts` |
-| Review edits and checks | `src/features/menu-import/draft-ops.ts` |
+| Review edits and checks, existing dishes, merging more pages | `src/features/menu-import/draft-ops.ts` |
 | Add: Zod, owner/manager check, minor units, RPC | `src/features/menu-import/actions.ts` |
 
 The route saves nothing. The draft lives in the browser until **Add**.
 
 ## The AI call
 
-- `@anthropic-ai/sdk`, `client.beta.messages.stream(...).finalMessage()`, SDK retries (2).
-- Model `claude-opus-5-5` by default; `MENU_IMPORT_MODEL` overrides it (the zip used
-  `claude-sonnet-5-5`, which is cheaper and is a fine choice here).
-- Structured output: `output_config.format` with a JSON schema (`prompt.ts`). The zip forced a
-  tool call (`tool_choice`), which current models reject with a 400.
-- `output_config.effort: "low"`: transcription, not reasoning; keeps a page well inside 60 s.
-- Server-side refusal fallback on (`server-side-fallback-2026-07-01`, `fallbacks: "default"`).
-- The menu file is treated as data: the system prompt says to ignore any text in it that reads like
-  an instruction, and the answer is schema-constrained and validated again in `normalize.ts`.
+DeepSeek since 2027-01-01 (owner request); Claude before that.
+
+- `deepseek-flash` through `POST /chat/completions` with plain `fetch`: their only model that reads images.
+- Thinking is switched off (it is on by default): this is transcription, and it must fit in 60 s.
+- Photos go inside the question. DeepSeek scales a photo down to about 1300 × 1300 pixels in total, so small
+  print on a crowded page can get lost: one page per photo, or two halves.
+- PDFs can't go inside the question. They are uploaded to DeepSeek's file store with a one-hour expiry (their
+  minimum), read, and deleted right after.
+- JSON mode promises valid JSON, not its shape. The shape is described in `prompt.ts`, empty keys are left
+  out to keep answers short, and `normalize.ts` checks every value.
+- One retry after a blank answer, a busy server or a lost connection. Key and balance problems (401, 402) are
+  logged with DeepSeek's reason, and the owner reads "isn't working right now", not that their photo is bad.
+- The menu file is treated as data: the prompt says to ignore any text in it that reads like an instruction.
 
 ## Database (`20261216160000_menu_import.sql`, additive)
 
@@ -64,24 +81,26 @@ All three are `SECURITY DEFINER`, `search_path = ''`, granted to `authenticated`
 
 | Env var | |
 | --- | --- |
-| `ANTHROPIC_API_KEY` | Secret, server-only. Without it the button is hidden and the route returns 503. |
-| `MENU_IMPORT_MODEL` | Optional model id. Default `claude-opus-5-5`. |
+| `DEEPSEEK_API_KEY` | Secret, server-only. Without it the button is hidden and the route returns 503. |
 | `MENU_IMPORT_DAILY_LIMIT` | Optional, 1–100. Default 10 scans per restaurant per 24 h. |
 
 ## Privacy
 
-Menu photos go to Anthropic only to be read. Mooko doesn't store them. Anthropic is listed as a
-processor on `/privacy` while the scan is configured. Only file count and item count are logged.
+Menu photos go to DeepSeek, which stores data in China and may use it to improve its models (their privacy
+policy, 10 February 2026). Mooko doesn't store the photos. The scan dialog says where they go, and DeepSeek is
+on `/privacy` while a key is set. Mooko logs only file and item counts and DeepSeek's error text.
 
 ## Tests
 
-- `tests/unit/menu-import.test.ts`: normalizer, draft ops, file checks, service, Claude reader
-  (fake SDK client, so no API calls).
+- `tests/unit/menu-import.test.ts`: normalizer, draft ops, file checks, service, page reader.
+- `tests/unit/deepseek.test.ts`: the DeepSeek client (fake `fetch`, so no API calls).
+- `tests/unit/menu-import-review.test.ts`: existing dishes, adding pages, checking, fitting photos,
+  failed pages.
 - `tests/unit/menu-import-action.test.ts`: price conversion, role checks, error messages.
 - `supabase/tests/menu_import_smoke.sql`: who may scan or add, daily limit, merge and order,
   all-or-nothing, plan limit, RLS. The tenant matrix covers `menu_import_runs`.
-- Browser check on the local stack (320 px and desktop) with the scan answer stubbed in the browser.
-  No live Claude call has been made yet: that needs a key and costs a few cents per page.
+- Browser check on the local stack (320, 390 and 1280 px) with DeepSeek's answers simulated.
+  No live DeepSeek call has been made yet: that needs a key.
 
 ## Limits to know
 

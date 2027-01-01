@@ -56,6 +56,17 @@ async function MenuContent() {
   // Reload the preview whenever the menu changes (a save re-renders this page).
   const version = createHash("sha1").update(JSON.stringify(menu)).digest("hex").slice(0, 12)
 
+  const empty = menu.categories.length === 0
+  // Scan a printed menu (shown only when the AI key is configured).
+  const scan = isMenuImportConfigured() ? (
+    <MenuScanDialog
+      restaurantId={restaurantId}
+      currency={restaurant.currency}
+      existing={menu.categories.map((c) => ({ name: c.name, items: c.items.map((i) => i.name) }))}
+      primary={empty}
+    />
+  ) : null
+
   return (
     <div className="flex gap-8">
       <div className="min-w-0 flex-1">
@@ -66,10 +77,7 @@ async function MenuContent() {
           currency={restaurant.currency}
           headerActions={
             <>
-              {/* Scan a printed menu (shown only when the AI key is configured). */}
-              {isMenuImportConfigured() ? (
-                <MenuScanDialog restaurantId={restaurantId} currency={restaurant.currency} />
-              ) : null}
+              {empty ? null : scan}
               {/* The guest menu only exists once the page is public and the menu section is on. */}
               {live && menuSectionOn && menu.categories.length ? (
               // Phones: icon only (the label stays for screen readers); 44px tap area.
@@ -85,6 +93,7 @@ async function MenuContent() {
               ) : null}
             </>
           }
+          startAction={empty ? scan : null}
           notice={
             <PlanLimitNotice
               kind="menu_items"

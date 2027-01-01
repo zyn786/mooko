@@ -1,6 +1,6 @@
 import "server-only"
 import { optionalServerEnv } from "@/config/server-env"
-import { createClaudeReader, type MenuReader } from "./provider"
+import { createMenuReader, type MenuReader } from "./provider"
 
 export { ImportError } from "./errors"
 export { readUploads } from "./files"
@@ -10,7 +10,7 @@ const DEFAULT_DAILY_LIMIT = 10
 
 /** The scan is offered only when an API key is configured. */
 export function isMenuImportConfigured(): boolean {
-  return optionalServerEnv("ANTHROPIC_API_KEY") !== null
+  return optionalServerEnv("DEEPSEEK_API_KEY") !== null
 }
 
 export function menuImportDailyLimit(): number {
@@ -20,6 +20,6 @@ export function menuImportDailyLimit(): number {
 
 /** The configured reader, or null when the scan isn't set up. */
 export function menuReader(): MenuReader | null {
-  const apiKey = optionalServerEnv("ANTHROPIC_API_KEY")
-  return apiKey ? createClaudeReader({ apiKey, model: optionalServerEnv("MENU_IMPORT_MODEL") }) : null
+  const apiKey = optionalServerEnv("DEEPSEEK_API_KEY")
+  return apiKey ? createMenuReader(apiKey) : null
 }

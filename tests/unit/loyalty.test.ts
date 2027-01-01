@@ -480,7 +480,7 @@ describe("what the card says", () => {
   const card = (over = {}) => ({ stamps: 0, completedCount: 0, rewards: 0, verified: true, ...over })
 
   it("greets a new card, counts down, and is honest without a connection", () => {
-    expect(snapshot.cardSays(offer, null, false)).toBe("Collect 8 stamps, get your free Coffee")
+    expect(snapshot.cardSays(offer, null, false)).toBe("8 stamps to your free Coffee")
     expect(snapshot.cardSays(offer, card(), false)).toBe("Hi! Your first stamp is one visit away")
     expect(snapshot.cardSays({ ...offer, template: "buy_x", itemLabel: "coffees" }, card(), false)).toBe("Hi! Your card is ready for its first stamp")
     expect(snapshot.cardSays(offer, card({ stamps: 6 }), false)).toBe("2 more to your free Coffee")

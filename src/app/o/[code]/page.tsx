@@ -7,6 +7,7 @@ import { preconnect } from "react-dom"
 import { Logo } from "@/components/brand/logo"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tracker } from "@/features/engagement/components/tracker"
+import { isAiPicksEnabled } from "@/features/menu/ai-enabled"
 import { getPublicMenu } from "@/features/menu/queries"
 import { getCachedOffer } from "@/features/loyalty/queries"
 import { TableOrder } from "@/features/orders/components/table-order"
@@ -65,6 +66,7 @@ async function TableMenu({ params }: Pick<PageProps<"/o/[code]">, "params">) {
         categories={menu.categories}
         visit={visit}
         earnsStamp={offer !== null}
+        ai={isAiPicksEnabled()}
       />
       {/* Room for the bottom bar and Mooko. */}
       <footer className="pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-center text-xs font-medium text-muted-foreground">

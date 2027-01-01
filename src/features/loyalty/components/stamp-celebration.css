@@ -19,7 +19,8 @@ html:has(.celebrate[open]) {
 /* Mooko peeks over the panel's top edge. */
 .celebrate .mascot {
   position: absolute;
-  bottom: calc(100% - 3px);
+  /* The drawing stops 3 units above its box; 6px more go behind the panel. */
+  bottom: calc(100% - 9rem * 3 / 140 - 6px);
   left: 50%;
   width: 9rem;
   height: auto;

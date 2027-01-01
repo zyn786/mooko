@@ -5,7 +5,7 @@ import { cn } from "cn"
 import { MascotEngine } from "./engine"
 import "./mascot.css"
 
-export type MascotHandle = Pick<MascotEngine, "feel" | "react" | "blend" | "lookAtRating" | "cheer" | "emote">
+export type MascotHandle = Pick<MascotEngine, "feel" | "react" | "blend" | "lookAtRating" | "cheer" | "emote" | "think">
 
 const SIDES = [-1, 1]
 const EYES =
@@ -26,7 +26,7 @@ export function Mascot({
   className,
 }: {
   ref?: Ref<MascotHandle>
-  /** Wi-Fi arcs over its head. */
+  /** Wi-Fi arcs off its shoulder. */
   waves?: boolean
   /** The line it peeks over: on a dark or a light surface, or "none" when it sits on a card's edge. */
   line?: "dark" | "light" | "none"
@@ -65,10 +65,10 @@ export function Mascot({
           <g data-body className="mascot-body">
             <g data-peek transform="translate(70 144) translate(-70 -110)">
               {waves ? (
-                <g className="mascot-waves">
-                  <path d="M62 21a11 11 0 0 1 16 0" />
-                  <path d="M54 12a22 22 0 0 1 32 0" />
-                  <path d="M46 3a33 33 0 0 1 48 0" />
+                <g className="mascot-waves" transform="translate(108 26) rotate(42)">
+                  <path d="M-5-4a7 7 0 0 1 10 0" />
+                  <path d="M-8.5-8.5a12 12 0 0 1 17 0" />
+                  <path d="M-12-13a17 17 0 0 1 24 0" />
                 </g>
               ) : null}
               <path d="M26 46a25 25 0 0 1 44-16a25 25 0 0 1 44 16V170H26z" fill="#C7F36B" />

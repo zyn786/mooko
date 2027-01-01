@@ -64,9 +64,9 @@ const VARS = [
   { name: "VAPID_PUBLIC_KEY", required: false, check: (v) => /^[A-Za-z0-9_-]{80,100}$/.test(v) || "expected the base64url VAPID public key" },
   { name: "VAPID_PRIVATE_KEY", required: false, secret: true, check: (v) => /^[A-Za-z0-9_-]{40,50}$/.test(v) || "expected the base64url VAPID private key" },
   { name: "VAPID_SUBJECT", required: false, check: (v) => /^(mailto:|https:\/\/)/.test(v) || "use mailto:you@domain or an https URL" },
-  // Menu scan (AI reads a menu photo). Optional: without a key the "Scan menu" button is hidden.
-  { name: "ANTHROPIC_API_KEY", required: false, secret: true, check: (v) => v.startsWith("sk-ant-") || "expected sk-ant-…" },
-  { name: "MENU_IMPORT_MODEL", required: false, check: (v) => /^claude-[a-z0-9-]+$/.test(v) || "expected a Claude model id, e.g. claude-opus-5-5" },
+  // DeepSeek: the menu scan and "Help me choose" (V2_AI_PICKS). Without a key both are hidden.
+  { name: "DEEPSEEK_API_KEY", required: false, secret: true, check: (v) => v.startsWith("sk-") && !v.startsWith("sk-ant-") || "expected a DeepSeek key, sk-…" },
+  { name: "V2_AI_PICKS", required: false, check: (v) => v === "on" || v === "off" || 'use "on" or "off"' },
   { name: "MENU_IMPORT_DAILY_LIMIT", required: false, check: (v) => (/^\d+$/.test(v) && +v >= 1 && +v <= 100) || "use a whole number from 1 to 100" },
 ]
 
@@ -144,6 +144,10 @@ if (process.env.V2_BROADCASTS === "on") {
       errors++
     }
   }
+}
+if (process.env.V2_AI_PICKS === "on" && !process.env.DEEPSEEK_API_KEY) {
+  console.log("MISSING  DEEPSEEK_API_KEY (needed while V2_AI_PICKS=on)")
+  errors++
 }
 if (process.env.V2_ANALYTICS === "on" && process.env.V2_EVENTS !== "on") {
   console.log("INVALID  V2_ANALYTICS=on needs V2_EVENTS=on")

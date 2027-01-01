@@ -6,10 +6,11 @@ import { ChevronRightIcon } from "lucide-react"
 import { cn } from "cn"
 import { stampMood } from "@/components/mascot/engine"
 import type { MascotHandle } from "@/components/mascot/mascot"
-import { MascotSays } from "@/components/mascot/says"
+import { Marked, MascotSays } from "@/components/mascot/says"
 import { cardSnapshotAction } from "../actions"
 import { teaserText, type CardSnapshot } from "../card-snapshot"
-import { MiniStamps } from "./mini-stamps"
+import { CardHead } from "./card-parts"
+import { StampGrid } from "./stamp-grid"
 
 /**
  * Guest page: the stamp card, with Mooko sitting on its edge saying how many are left and climbing
@@ -18,11 +19,15 @@ import { MiniStamps } from "./mini-stamps"
  */
 export function LoyaltyTeaser({
   slug,
+  name,
+  logoUrl,
   stampsRequired,
   rewardLabel,
   className,
 }: {
   slug: string
+  name: string
+  logoUrl: string | null
   stampsRequired: number
   rewardLabel: string
   className?: string
@@ -53,23 +58,29 @@ export function LoyaltyTeaser({
     }
   }, [slug, stampsRequired])
 
+  const filled = Math.min(card?.stamps ?? 0, stampsRequired)
   const text = teaserText({ stampsRequired, rewardLabel }, card)
 
   return (
     <section aria-label="Your stamps" className={cn("@container", className)}>
       <MascotSays ref={mascot} sleepAfter={45_000}>
-        <h2>{text.title}</h2>
+        <h2>
+          <Marked text={text.title} mark={card?.rewards ? card.reward : rewardLabel} />
+        </h2>
       </MascotSays>
+      {/* A tap anywhere on the card, stamps included, opens it. */}
       <Link
         href={`/me/card/${slug}`}
         prefetch={false}
-        className="pressable relative z-10 flex flex-col gap-3.5 rounded-3xl bg-brand-black p-5 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="pressable relative z-10 grid gap-5 rounded-3xl bg-brand-black p-5 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <span className="flex items-center justify-between gap-3 text-[0.9375rem] leading-5 font-semibold tabular-nums">
-          {text.line}
-          <ChevronRightIcon className="size-5 shrink-0 text-brand-lime" aria-hidden />
-        </span>
-        <MiniStamps stamps={card?.stamps ?? 0} total={stampsRequired} />
+        <CardHead name={name} logoUrl={logoUrl} line={card ? `${filled} of ${stampsRequired} stamps` : "Stamp card"}>
+          <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-brand-lime py-1 pr-1.5 pl-3 text-[0.8125rem] leading-5 font-semibold text-brand-black">
+            {text.line}
+            <ChevronRightIcon className="size-4" aria-hidden />
+          </span>
+        </CardHead>
+        <StampGrid filled={filled} total={stampsRequired} />
       </Link>
     </section>
   )

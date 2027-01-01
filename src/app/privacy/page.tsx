@@ -6,6 +6,7 @@ import { isLoyaltyEnabled } from "@/lib/engines/loyalty"
 import { isOrdersEnabled } from "@/lib/engines/order"
 import { isBroadcastsEnabled, isNotificationsEnabled } from "@/lib/engines/notification"
 import { isMenuImportConfigured } from "@/lib/menu-import"
+import { isAiPicksEnabled } from "@/features/menu/ai-enabled"
 
 export { privacyMetadata as metadata } from "@/lib/seo/pages"
 
@@ -16,6 +17,7 @@ export default function PrivacyPage() {
   const profiles = isCustomersEnabled()
   const loyalty = isLoyaltyEnabled()
   const menuScan = isMenuImportConfigured()
+  const aiPicks = isAiPicksEnabled()
   const push = profiles && isNotificationsEnabled()
   const visits = profiles && isAnalyticsEnabled()
   const orders = profiles && isOrdersEnabled()
@@ -26,7 +28,8 @@ export default function PrivacyPage() {
     "website hosting (Vercel)",
     "email delivery (Resend)",
     ...(profiles ? ["WhatsApp messages you send to confirm your number (Meta)"] : []),
-    ...(menuScan ? ["reading printed menus that restaurant owners choose to scan (Anthropic)"] : []),
+    ...(menuScan ? ["reading printed menus that restaurant owners choose to scan (DeepSeek, in China)"] : []),
+    ...(aiPicks ? ["suggesting dishes when a guest types a wish (DeepSeek, in China)"] : []),
     ...(push
       ? ["delivering notifications to your browser (your browser maker's push service, such as Google, Apple or Mozilla)"]
       : []),
@@ -55,7 +58,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="31 December 2026"
+      updated="1 January 2027"
       lead="Mooko gives restaurants a page with their menu, Wi-Fi, location and a private feedback form. This policy explains what we collect and why."
       summary={[
         "We don't sell personal data and we don't show ads.",
@@ -91,6 +94,14 @@ export default function PrivacyPage() {
             the number of ratings are shown.
           </li>
           <li>Wi-Fi passwords are stored encrypted and shown only when you ask for them.</li>
+          {aiPicks ? (
+            <li>
+              If you type what you feel like in &ldquo;Help me choose&rdquo;, an AI service, DeepSeek, picks dishes for you. It gets
+              your words and the menu, not who or where you are. DeepSeek stores data in China and may use it to improve its AI,
+              so please leave out personal details. Mooko doesn&apos;t keep what you type. You can also choose by tapping, without
+              AI.
+            </li>
+          ) : null}
         </ul>
       </LegalSection>
 
@@ -180,7 +191,7 @@ export default function PrivacyPage() {
       <LegalSection {...processorSection}>
         <p>
           We use trusted providers to run Mooko: {processors.slice(0, -1).join(", ")} and {processors.at(-1)}. They process data
-          only to provide their service to us.
+          to provide their service to us.{menuScan || aiPicks ? " DeepSeek may also use what it receives to improve its AI." : null}
         </p>
       </LegalSection>
 

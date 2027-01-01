@@ -104,3 +104,13 @@ test("contact message reaches the Super Admin inbox", async ({ page, browser }, 
     await adminClient().from("contact_requests").delete().like("message", `${tag}%`)
   }
 })
+
+test("a reload keeps its place and nothing moves sideways", async ({ page }) => {
+  await page.goto("/privacy")
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+  // No scrollbar takes width, so the page is as wide while loading as after.
+  expect(await page.evaluate(() => document.documentElement.clientWidth === window.innerWidth)).toBe(true)
+  await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }))
+  await page.reload()
+  await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(600)
+})

@@ -55,7 +55,7 @@ export function BagSheet({
           e.preventDefault()
           title.current?.focus()
         }}
-        className="mx-auto flex max-h-[90dvh] max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl bg-white md:top-1/2 md:bottom-auto md:-translate-y-1/2 md:rounded-3xl"
+        className="mx-auto flex max-h-[90dvh] max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl bg-white md:inset-y-0 md:my-auto md:h-fit md:rounded-3xl"
       >
         <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0">

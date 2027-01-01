@@ -4,14 +4,14 @@ import { notFound } from "next/navigation"
 import { after, connection } from "next/server"
 import { Suspense } from "react"
 import { ChevronRightIcon, MessageCircleIcon, ReceiptTextIcon } from "lucide-react"
-import { MascotSays } from "@/components/mascot/says"
+import { Marked, MascotSays } from "@/components/mascot/says"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmailOffers } from "@/features/broadcasts/components/email-offers"
 import { cardSays, expiryText, howToEarn, stampedAt, toCardSnapshot } from "@/features/loyalty/card-snapshot"
 import { CardHead, CardHeader, CardLayout, RewardRow } from "@/features/loyalty/components/card-parts"
 import { JoinCardButton } from "@/features/loyalty/components/join-card-button"
-import { MiniStamps } from "@/features/loyalty/components/mini-stamps"
+import { StampGrid } from "@/features/loyalty/components/stamp-grid"
 import { StampCard } from "@/features/loyalty/components/stamp-card"
 import { getCachedOffer } from "@/features/loyalty/queries"
 import { PushOptIn } from "@/features/notifications/components/push-opt-in"
@@ -196,11 +196,13 @@ function JoinCard({
       card={
         <div className="@container">
           <MascotSays sleepAfter={45_000}>
-            <h2>{cardSays(offer, null, false)}</h2>
+            <h2>
+              <Marked text={cardSays(offer, null, false)} mark={offer.rewardLabel} />
+            </h2>
           </MascotSays>
           <section aria-label="Get your stamp card" className="relative z-10 grid gap-5 rounded-3xl bg-brand-black p-5 text-white">
             <CardHead name={name} logoUrl={logoUrl} line="Stamp card" />
-            <MiniStamps stamps={0} total={offer.stampsRequired} />
+            <StampGrid filled={0} total={offer.stampsRequired} />
             <JoinCardButton slug={slug} />
             <p className="text-center text-[0.8125rem] text-white/70">
               {hasProfile

@@ -33,7 +33,7 @@ export function GuestSheet({
           content.current?.focus()
         }}
         className={cn(
-          "mx-auto block max-h-[94dvh] max-w-md overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-3xl border-0 p-0 md:top-1/2 md:bottom-auto md:-translate-y-1/2 md:rounded-3xl",
+          "mx-auto block max-h-[94dvh] max-w-md overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-3xl border-0 p-0 md:inset-y-0 md:my-auto md:h-fit md:rounded-3xl",
           className,
         )}
       >

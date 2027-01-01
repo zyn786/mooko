@@ -163,6 +163,7 @@ export function MenuEditor({
   menu,
   currency,
   headerActions,
+  startAction,
   notice,
 }: {
   restaurantId: string
@@ -170,6 +171,8 @@ export function MenuEditor({
   currency: string
   /** Server-rendered actions for the page header (e.g. "View as guest"). */
   headerActions?: ReactNode
+  /** A faster way to start, shown first while the menu is empty (Scan menu). */
+  startAction?: ReactNode
   /** Shown under the header (plan limit notice). */
   notice?: ReactNode
 }) {
@@ -549,11 +552,16 @@ export function MenuEditor({
           </span>
           <p className="font-heading font-semibold">Start your menu</p>
           <p className="max-w-sm text-sm text-muted-foreground">
-            Add a category like &ldquo;Coffee&rdquo; or &ldquo;Breakfast&rdquo;, then add items to it.
+            {startAction
+              ? "Scan your printed menu and we fill in the dishes and prices, or add a category by hand."
+              : <>Add a category like &ldquo;Coffee&rdquo; or &ldquo;Breakfast&rdquo;, then add items to it.</>}
           </p>
-          <Button className="h-12 lg:h-11" onClick={openNewCategory}>
-            <PlusIcon aria-hidden /> Add category
-          </Button>
+          <div className="flex w-full flex-col justify-center gap-2 sm:w-auto sm:flex-row">
+            {startAction}
+            <Button variant={startAction ? "outline" : "default"} className={cn("h-12 lg:h-11", startAction && "bg-white")} onClick={openNewCategory}>
+              <PlusIcon aria-hidden /> Add category
+            </Button>
+          </div>
         </div>
         {dialogs}
       </>

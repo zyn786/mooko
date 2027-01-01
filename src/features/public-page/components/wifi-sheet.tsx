@@ -5,7 +5,7 @@ import Link from "next/link"
 import { ChevronDownIcon, CircleHelpIcon, CopyIcon, SmartphoneIcon } from "lucide-react"
 import { cn } from "cn"
 import { Mascot, type MascotHandle } from "@/components/mascot/mascot"
-import type { Mood } from "@/components/mascot/engine"
+import { WAITING, type Mood } from "@/components/mascot/engine"
 import { useStoredString } from "@/lib/browser-store"
 import { copyText } from "@/lib/copy-text"
 import { wifiQrText } from "../wifi-qr"
@@ -79,9 +79,11 @@ function WifiBody({
     return () => stop.abort()
   }, [info, restaurantId, onInfo, attempt])
 
+  useEffect(() => mascot.current?.feel(WAITING), [])
+
   function show(next: Step, mood: Mood = MOOD[next]) {
     setStep(next)
-    mascot.current?.feel(mood)
+    mascot.current?.feel(mood || WAITING)
     if (mood) mascot.current?.react(mood)
   }
 
@@ -91,7 +93,7 @@ function WifiBody({
     const onVisible = () => {
       if (document.visibilityState !== "visible") return
       setStep("check")
-      mascot.current?.feel(MOOD.check)
+      mascot.current?.feel(WAITING)
     }
     document.addEventListener("visibilitychange", onVisible)
     return () => document.removeEventListener("visibilitychange", onVisible)
@@ -115,7 +117,7 @@ function WifiBody({
   const text: Record<Step, { title: string; line: ReactNode }> = {
     start: {
       title: "Free Wi-Fi",
-      line: secured ? "Copy the password, then join in your phone's settings." : "No password needed. Choose the network in your phone's settings.",
+      line: secured ? "No login page. Just copy the password." : "No password needed. Choose the network in your phone's settings.",
     },
     copied: {
       title: "Password copied",
@@ -137,7 +139,9 @@ function WifiBody({
         <p key={step} className="rise font-heading text-[1.75rem] leading-[2.125rem] font-bold tracking-tight">
           {text[step].title}
         </p>
-        <p className="mt-1 text-[0.9375rem] leading-[1.375rem] text-balance text-[#D4D4CE]">{text[step].line}</p>
+        <p key={`${step}-line`} className="rise mt-1 text-[0.9375rem] leading-[1.375rem] text-balance text-[#D4D4CE]">
+          {text[step].line}
+        </p>
       </div>
 
       {error && !info ? (
@@ -259,7 +263,7 @@ function Fold({
     if (defaultOpen) ref.current?.scrollIntoView({ block: "nearest" })
   }, [defaultOpen])
   return (
-    <details ref={ref} open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="group">
+    <details ref={ref} open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="group rounded-xl bg-white/10">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl px-4 text-[0.9375rem] font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-lime [&::-webkit-details-marker]:hidden [&_svg]:size-5 [&_svg]:shrink-0">
         {icon}
         <span className="flex-1">{title}</span>

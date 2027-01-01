@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
@@ -14,7 +14,7 @@ import type { DraftMenu } from "@/features/menu-import/schema"
 import { ImportError, ProviderError } from "@/lib/menu-import/errors"
 import { readUploads } from "@/lib/menu-import/files"
 import { buildDraft, coerceExtraction, mapCurrency, smartCase, toMinor } from "@/lib/menu-import/normalize"
-import { createClaudeReader } from "@/lib/menu-import/provider"
+import { createMenuReader } from "@/lib/menu-import/provider"
 import { extractMenu } from "@/lib/menu-import/service"
 
 let n = 0
@@ -210,14 +210,14 @@ describe("extractMenu", () => {
   const file = { name: "a.jpg", mediaType: "image/jpeg" as const, data: jpeg() }
   const signal = new AbortController().signal
 
-  it("skips a failed page with a warning", async () => {
+  it("skips a failed page and names it", async () => {
     const read = vi
       .fn()
       .mockResolvedValueOnce(page([{ name: "Tea", items: [item("Chai", "150")] }]))
       .mockRejectedValueOnce(new ProviderError("busy"))
     const out = await extractMenu([file, file], read, signal, ids)
     expect(out.stats).toEqual({ pages: 2, failedPages: 1, categories: 1, items: 1 })
-    expect(out.warnings).toEqual(["File 2 couldn't be read and was skipped."])
+    expect(out.failed).toEqual([{ file: 1, reason: "unreadable" }])
   })
 
   it("fails with the provider's message when nothing could be read", async () => {
@@ -236,45 +236,50 @@ describe("extractMenu", () => {
   })
 })
 
-describe("Claude reader", () => {
-  function fakeClient(message: Record<string, unknown>) {
-    const stream = vi.fn().mockReturnValue({ finalMessage: () => Promise.resolve(message) })
-    return { client: { beta: { messages: { stream } } } as never, stream }
+describe("menu reader", () => {
+  const signal = new AbortController().signal
+  const reply = (content: string, finish_reason = "stop") => Response.json({ choices: [{ finish_reason, message: { content } }] })
+  function stub(...replies: Response[]) {
+    const mock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>()
+    for (const r of replies) mock.mockResolvedValueOnce(r)
+    vi.stubGlobal("fetch", mock)
+    return mock
   }
+  const content = (mock: ReturnType<typeof stub>, call: number) => JSON.parse(String(mock.mock.calls[call]![1].body)).messages[1].content
 
-  it("sends the image with structured output, low effort and fallbacks, and parses the JSON", async () => {
+  beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => {}))
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it("sends a photo inside the question", async () => {
     const answer = page([{ name: "Tea", items: [item("Chai", "150")] }])
-    const { client, stream } = fakeClient({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(answer) }] })
-    const read = createClaudeReader({ apiKey: "k", client })
-    await expect(read({ mediaType: "image/png", data: jpeg() }, new AbortController().signal)).resolves.toEqual(answer)
-    const [params] = stream.mock.calls[0]!
-    expect(params).toMatchObject({
-      model: "claude-opus-5-5",
-      output_config: { effort: "low", format: { type: "json_schema" } },
-      fallbacks: "default",
-      betas: ["server-side-fallback-2026-07-01"],
-    })
-    expect(params.tool_choice).toBeUndefined()
-    expect(params.messages[0].content[0]).toMatchObject({ type: "image", source: { type: "base64", media_type: "image/png" } })
+    const mock = stub(reply(JSON.stringify(answer)))
+    await expect(createMenuReader("k")({ mediaType: "image/png", data: jpeg() }, signal)).resolves.toEqual(answer)
+    expect(content(mock, 0)[0].image_url.url).toMatch(/^data:image\/png;base64,/)
   })
 
-  it("uses a document block for PDFs and honours the model setting", async () => {
-    const { client, stream } = fakeClient({ stop_reason: "end_turn", content: [{ type: "text", text: "{}" }] })
-    await createClaudeReader({ apiKey: "k", client, model: "claude-sonnet-5-5" })(
-      { mediaType: "application/pdf", data: jpeg() },
-      new AbortController().signal,
-    )
-    const [params] = stream.mock.calls[0]!
-    expect(params.model).toBe("claude-sonnet-5-5")
-    expect(params.messages[0].content[0]).toMatchObject({ type: "document", source: { media_type: "application/pdf" } })
+  it("uploads a PDF, asks about it and deletes it", async () => {
+    const mock = stub(Response.json({ id: "file-api-9" }), reply("{}"), Response.json({ deleted: true }))
+    await createMenuReader("k")({ mediaType: "application/pdf", data: jpeg() }, signal)
+    expect(content(mock, 1)[0]).toEqual({ type: "file", file_id: "file-api-9" })
+    expect(mock.mock.calls[2]![1].method).toBe("DELETE")
   })
 
-  it("turns refusals, cut-off answers and bad JSON into readable errors", async () => {
-    const signal = new AbortController().signal
-    const run = (m: Record<string, unknown>) =>
-      createClaudeReader({ apiKey: "k", client: fakeClient(m).client })({ mediaType: "image/jpeg", data: jpeg() }, signal)
-    await expect(run({ stop_reason: "refusal", content: [] })).rejects.toBeInstanceOf(ProviderError)
-    await expect(run({ stop_reason: "max_tokens", content: [] })).rejects.toThrow(/two halves/)
-    await expect(run({ stop_reason: "end_turn", content: [{ type: "text", text: "{oops" }] })).rejects.toThrow(/unreadable/)
+  it("blames the photo only when the photo is the problem", async () => {
+    const run = (r: Response) => {
+      stub(r)
+      return createMenuReader("k")({ mediaType: "image/jpeg", data: jpeg() }, signal)
+    }
+    await expect(run(new Response("no balance", { status: 402 }))).rejects.toThrow(/isn't working right now/)
+    await expect(run(new Response("bad image", { status: 400 }))).rejects.toThrow(/clearer photo/)
+    await expect(run(reply("{", "length"))).rejects.toThrow(/two halves/)
+    await expect(run(new Response("no", { status: 401 }))).rejects.toBeInstanceOf(ProviderError)
+  })
+
+  it("reads answers that leave out empty keys", () => {
+    const { categories } = coerceExtraction({ categories: [{ name: "Tea", items: [{ name: "Chai", price: "150" }] }] })
+    expect(categories[0]!.items[0]).toMatchObject({ priceMinor: 15000, sizes: [], tags: [], uncertain: false })
   })
 })

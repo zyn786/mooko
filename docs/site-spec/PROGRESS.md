@@ -54,7 +54,7 @@ From `.env.example` and `process.env` reads in `src` (names only, never values):
 `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`,
 `TURNSTILE_SECRET_KEY`, `CRON_SECRET`, `STAFF_PIN_PEPPER`, `APP_ENCRYPTION_KEY`,
 `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
-`WHATSAPP_BUSINESS_NUMBER`, `ANTHROPIC_API_KEY`, `MENU_IMPORT_MODEL`, `MENU_IMPORT_DAILY_LIMIT`,
+`WHATSAPP_BUSINESS_NUMBER`, `DEEPSEEK_API_KEY`, `V2_AI_PICKS`, `MENU_IMPORT_DAILY_LIMIT`,
 `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `V2_EVENTS`, `V2_IDENTITY`,
 `V2_CUSTOMERS`, `V2_LOYALTY`, `V2_NOTIFICATIONS`, `V2_ANALYTICS`, `V2_ORDERS`, `V2_BROADCASTS`,
 plus `NODE_ENV` and `VERCEL_GIT_COMMIT_SHA` (platform).
@@ -62,7 +62,7 @@ plus `NODE_ENV` and `VERCEL_GIT_COMMIT_SHA` (platform).
 Local runs set only the Supabase URL and keys, `NEXT_PUBLIC_APP_URL`, `APP_ENCRYPTION_KEY`,
 `STAFF_PIN_PEPPER` and the V2 flags. Not set locally, so their features are documented from code
 where they cannot render: Cloudinary (image upload), Resend (non-auth email), Turnstile (CAPTCHA),
-`CRON_SECRET`, WhatsApp, `ANTHROPIC_API_KEY` (menu scan), VAPID (web push).
+`CRON_SECRET`, WhatsApp, `DEEPSEEK_API_KEY` (menu scan, Help me choose), VAPID (web push).
 
 ### Local test identities
 

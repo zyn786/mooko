@@ -99,8 +99,8 @@ Set these in Vercel (Production). Values marked secret must **never** start with
 | `WHATSAPP_PHONE_NUMBER_ID`             |        | Meta → WhatsApp → API setup → Phone number ID (digits) |
 | `WHATSAPP_BUSINESS_NUMBER`             |        | The number guests message, E.164 (`+92…`) |
 | `V2_LOYALTY`                           |        | V2 loyalty (`docs/v2/M5-loyalty.md`), `off` until go-live. Needs `V2_EVENTS`, `V2_IDENTITY` and `V2_CUSTOMERS` on. Redeploy after changing it (the camera permission header is set at build time) |
-| `ANTHROPIC_API_KEY`                    | secret | Menu scan (`docs/menu-import.md`). Optional: without it the Scan menu button is hidden. Server-only |
-| `MENU_IMPORT_MODEL`                    |        | Optional Claude model id for the menu scan (default `claude-opus-5-5`) |
+| `DEEPSEEK_API_KEY`                     | secret | Menu scan (`docs/menu-import.md`) and AI in "Help me choose". Optional: without it both are hidden. Server-only |
+| `V2_AI_PICKS`                          |        | Guests can type a wish in "Help me choose"; `off` by default. Needs `DEEPSEEK_API_KEY`. Their words go to DeepSeek (China) |
 | `MENU_IMPORT_DAILY_LIMIT`              |        | Optional scans per restaurant per 24 h, 1–100 (default 10) |
 | `V2_NOTIFICATIONS`                     |        | V2 notifications (`docs/v2/M6-notifications.md`), `off` until go-live. Needs `V2_EVENTS` on and the three VAPID values |
 | `VAPID_PUBLIC_KEY`                     |        | Web push public key (`pnpm exec web-push generate-vapid-keys`). Required while `V2_NOTIFICATIONS=on`. Sent to browsers by the server; never `NEXT_PUBLIC_` |

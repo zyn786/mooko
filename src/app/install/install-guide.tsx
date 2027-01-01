@@ -75,7 +75,6 @@ export function InstallGuide() {
   const tabsId = useId()
   const known = state !== NEUTRAL
   const tab = picked ?? state.platform
-  const guide = GUIDES[tab]
 
   async function install() {
     if (await installStore.prompt()) setJustInstalled(true)
@@ -110,43 +109,56 @@ export function InstallGuide() {
         onChange={(v) => setPicked(v as InstallPlatform)}
       />
 
-      <section {...tabPanelProps(tabsId, tab)} className={cn("p-6 sm:p-8", CARD)}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="install-steps" className="font-heading text-2xl font-extrabold tracking-[-0.03em]">
-            {guide.title}
-          </h2>
-          {known && tab === state.platform ? (
-            <span className="rounded-full bg-brand-lime px-3 py-1 text-xs font-bold text-brand-black">This device</span>
-          ) : null}
-        </div>
-        <ol className="mt-6 space-y-3">
-          {guide.steps.map((step, i) => {
-            const Icon = step.icon
-            return (
-              <li key={step.lead} className="flex items-start gap-3 rounded-2xl bg-[#f7f7f5] p-3.5">
+      {/* All guides share one grid cell and only the chosen one shows, so the card is always as tall as
+          the longest: nothing below moves when the device is recognised or another tab is picked. */}
+      <section {...tabPanelProps(tabsId, tab)} className={cn("grid p-6 sm:p-8", CARD)}>
+        {ORDER.map((p) => (
+          <Guide key={p} guide={GUIDES[p]} shown={p === tab} thisDevice={known && p === state.platform} />
+        ))}
+      </section>
+    </div>
+  )
+}
+
+function Guide({ guide, shown, thisDevice }: { guide: (typeof GUIDES)[InstallPlatform]; shown: boolean; thisDevice: boolean }) {
+  return (
+    <div className={cn("min-w-0 [grid-area:1/1]", !shown && "invisible")}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-heading text-2xl font-extrabold tracking-[-0.03em]">
+          {guide.title}
+        </h2>
+        {/* Keeps its space until the device is known. */}
+        <span className={cn("rounded-full bg-brand-lime px-3 py-1 text-xs font-bold text-brand-black", !thisDevice && "invisible")}>
+          This device
+        </span>
+      </div>
+      <ol className="mt-6 space-y-3">
+        {guide.steps.map((step, i) => {
+          const Icon = step.icon
+          return (
+            <li key={step.lead} className="flex items-start gap-3 rounded-2xl bg-[#f7f7f5] p-3.5">
+              <span
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-black text-sm font-semibold text-brand-lime"
+                aria-hidden
+              >
+                {i + 1}
+              </span>
+              <div className="min-w-0 flex-1 pt-1">
+                <p className="font-medium">{step.lead}</p>
+                {step.detail ? <p className="mt-0.5 text-sm text-muted-foreground">{step.detail}</p> : null}
+              </div>
+              {Icon ? (
                 <span
-                  className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-black text-sm font-semibold text-brand-lime"
+                  className="grid size-9 shrink-0 place-items-center rounded-xl bg-white ring-1 ring-black/[0.08]"
                   aria-hidden
                 >
-                  {i + 1}
+                  <Icon className="size-5" />
                 </span>
-                <div className="min-w-0 flex-1 pt-1">
-                  <p className="font-medium">{step.lead}</p>
-                  {step.detail ? <p className="mt-0.5 text-sm text-muted-foreground">{step.detail}</p> : null}
-                </div>
-                {Icon ? (
-                  <span
-                    className="grid size-9 shrink-0 place-items-center rounded-xl bg-white ring-1 ring-black/[0.08]"
-                    aria-hidden
-                  >
-                    <Icon className="size-5" />
-                  </span>
-                ) : null}
-              </li>
-            )
-          })}
-        </ol>
-      </section>
+              ) : null}
+            </li>
+          )
+        })}
+      </ol>
     </div>
   )
 }

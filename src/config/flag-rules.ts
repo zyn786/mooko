@@ -3,7 +3,7 @@
  * as the app does. App code imports `@/config/flags` (server-only), which re-exports these.
  * A flag is on only when its value is exactly "on" (after trim) and every flag it needs is on.
  */
-export const V2_FLAGS = ["EVENTS", "IDENTITY", "CUSTOMERS", "LOYALTY", "NOTIFICATIONS", "ANALYTICS", "ORDERS", "BROADCASTS"] as const
+export const V2_FLAGS = ["EVENTS", "IDENTITY", "CUSTOMERS", "LOYALTY", "NOTIFICATIONS", "ANALYTICS", "ORDERS", "BROADCASTS", "AI_PICKS"] as const
 export type V2Flag = (typeof V2_FLAGS)[number]
 
 /**
@@ -15,6 +15,7 @@ export type V2Flag = (typeof V2_FLAGS)[number]
  * ORDERS needs the counter (IDENTITY) for staff and CUSTOMERS: placing an order creates the
  * guest profile (owner decision 2026-12-17). BROADCASTS sends through the notification engine to
  * guests who gave a restaurant marketing consent (M9, owner approval 2026-12-17: push and email).
+ * AI_PICKS lets guests type a wish in "Help me choose" (owner request 2027-01-01); it needs no engine.
  */
 const REQUIRES: Partial<Record<V2Flag, V2Flag[]>> = {
   IDENTITY: ["EVENTS"],

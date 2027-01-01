@@ -69,6 +69,7 @@ components** except the documented one-offs below.
 |---|---|---|---|
 | Brand black | `#111111` | `bg-brand-black`, `bg-primary` | Primary buttons, icon circles, tab badges, admin sidebar, dashboard hero, focus ring |
 | Brand lime | `#C7F36B` | `bg-brand-lime`, `bg-accent` | Key CTA (View menu, Copy password, Next step), active tab pill, active category chip, "Live" badge, ADMIN tag |
+| Reward gold | `#FFC24B` | `bg-reward`, `text-reward` | Only the gift at the end of a stamp card, on black (owner, 2027-01-01) |
 | Lime strong | `#B4E34F` | `bg-brand-lime-strong` | Hover on lime buttons; progress bar fill |
 | White | `#FFFFFF` | `bg-white`, `bg-card`, `bg-surface` | Cards, sheets, inputs (`surface-card`) |
 | Background | `#F7F7F5` | `bg-background` | Page canvas (`surface`) |
@@ -326,8 +327,8 @@ One primary action per view. On guest pages the primary is lime; in the dashboar
 | `OpenBadge`, `OpenNow`, `Greeting`, `WeekHours`, `HoursList` | Status, greeting and week in the restaurant's time zone (`hours-core.ts`), client-only. Badge dot: green open, amber closing within 30 minutes, red closed. |
 | `MenuCard`, `MenuBar` | The lime "Explore the menu" link. Below 1024px the bar repeats it at the bottom once the card has scrolled off the top. |
 | `FeaturedDishes` | Today's pick, "Guests love" and the guest's favourites (9.2). |
-| `LoyaltyTeaser` | V2 loyalty: Mooko on the edge of the stamp card, saying what is left. |
-| `Mascot` (`components/mascot`) | Mooko. `engine.ts` moves it (springs, then stops), writes only what changed and does nothing off screen. Its eyes follow the pointer anywhere on the page; it ducks when tapped and likes a stroke, but does not stretch (owner, 2026-12-31). Looks along when the page scrolls (on the menu it ducks), dozes after 45 quiet seconds (menu: 20). `MascotSays` puts a speech bubble beside it. Decorative and `aria-hidden`; everything it shows is also in words. Reduced motion: poses only. Blinking now and then, and breathing while asleep, are the one exception to "no idle loops" (owner's design, 2026-12-31). |
+| `LoyaltyTeaser` | V2 loyalty: Mooko on the edge of the stamp card, saying what is left. The card looks as on its own page (`StampGrid`); a tap anywhere on it opens that page. |
+| `Mascot` (`components/mascot`) | Mooko. `engine.ts` moves it (springs, then stops), writes only what changed and does nothing off screen. Its eyes follow the pointer anywhere on the page; it ducks when tapped and likes a stroke, but does not stretch (owner, 2026-12-31). Looks along when the page scrolls (on the menu it ducks), dozes after 45 quiet seconds (menu: 20). `MascotSays` puts a speech bubble beside it, its tail curving down to Mooko; `Marked` sets the reward on lime on a second line. One frame loop that never restarts; hover, press and typing nearby move it through springs (`[data-mascot-host]`). It always reaches at least 6px behind the edge it sits on, and progress under it is one painted box (`.mascot-bar`): separate layers left a light seam on scaled desktop screens. Decorative and `aria-hidden`; everything it shows is also in words. Reduced motion: poses only. Blinking now and then, and breathing while asleep, are the one exception to "no idle loops" (owner's design, 2026-12-31). |
 | `ShareButton` | Web Share API, black/lime circle on the cover. |
 | `SwipeNav` | Swipe left from profile → menu. |
 | `Fold` (in page) | Native `<details>` row in one panel: icon, title, short text on the right, chevron. Works before hydration. |
@@ -518,6 +519,7 @@ Stamp card with Mooko                 Powered by Mooko
 - Filters: Vegetarian and Spicy (only when a dish carries the tag) and "Under PKR X", a round price near the middle of this menu, only when it splits the menu. They combine with search and favourites.
 - Favourites: dish ids in `localStorage` per restaurant, on that device only.
 - Help me choose: Mooko asks up to three questions built from the menu (mood = food, drinks, sweets, drink + bite or a category; taste; budget) and stops as soon as three dishes or fewer are left. Answers that find nothing are not shown. "Surprise me" skips the questions. Results: three dishes in stock (favourites, then dishes with the taste in their name, featured, with a photo; categories take turns; "Surprise me" is always a mix of food, drink and sweet) with the reason on each, or a drink with a bite; "Show others" / "Another pair"; each answer is a chip that changes only that answer. Kept while the guest is on the menu, so looking at a dish loses nothing. What a dish is and tastes of is read from the owner's own names and descriptions (`dish-facts.ts`); "vegetarian" only from the owner's tag. Water and add-ons are never suggested. With a dish in the bag the button says "Help", and Mooko sits in the middle of it with the smile in view. Hidden with fewer than 6 dishes in stock. Rules in `guest-picks.ts`.
+- Help me choose with AI (`V2_AI_PICKS`, 2027-01-01): a text field above the tiles ("Say it in your own words"). No AI note under it (owner 2027-01-01); the results and `/privacy` say it. The AI only picks dishes from the list it gets; code checks budget and stock. Results use the same cards, with "Picked by AI from this menu. Ask staff about allergies." The tiles never use AI and stay there when it fails.
 - Tap card → `ItemSheet` (close button and swipe down) with "Goes well with" (a drink with food), else "You might also like"; sold out: "Try instead". No ordering here; table orders are `/o/[code]`, which reuses this browser. With V2_ORDERS on and an active table, the menu says to scan the table's code.
 - Table orders: + drops the dish's photo into the order button; after that Mooko may offer one thing that goes with it (at most twice a visit). Order page `/orders/[id]`: Mooko says the status, black card with four steps.
 - States: empty menu ("Menu coming soon"), no match, no favourites, sold out. A category without dishes is not shown.
@@ -632,7 +634,7 @@ Every data view designs all of these. Spec §12.
 - Sentence case for everything: buttons, headings, labels ("View menu", "Copy password", "Send feedback").
 - Buttons are verbs + object. No "Submit", "OK", "Click here".
 - Explain consequences, not mechanics: "Your page is offline. Choose a plan to bring your QR codes and page back."
-- Never promise what we can't do: Wi-Fi sheet says "Copy the password, then join in your Wi-Fi settings" — never "connect automatically".
+- Never promise what we can't do: Wi-Fi sheet says "Just copy the password", then "Open your phone's Wi-Fi settings" — never "connect automatically".
 - Numbers: `Intl.NumberFormat`, dates `en-PK`/`en-GB` in the restaurant's time zone (default `Asia/Karachi`); currency PKR.
 - Plurals handled ("1 item" / "2 items").
 - Approved key copy: hero "One tap. Everything connected."; feedback "How was your visit?" and "Your feedback is private and goes directly to the restaurant."; QR "Your QR code always opens your restaurant's Mooko profile."
@@ -676,7 +678,8 @@ Target: **WCAG 2.2 AA**.
 - Safe areas: `safe-px`, `safe-pt`, `safe-pb`, tab bar `pb-[max(0.25rem,env(safe-area-inset-bottom))]`; `viewport-fit=cover`.
 - `min-h-dvh` / `h-dvh`, not `vh`.
 - No tap highlight; no text selection or iOS callout on buttons; `overscroll-behavior-x: none`.
-- Scrollbars hidden on touch, thin on mouse.
+- Scrollbars: none on public pages; thin ones with a mouse in the dashboard and Super Admin (`[data-app-shell]`).
+- Reload: the page returns to where it was without moving (`keep-place.tsx`), and entrance motion is off (`html[data-reload]`). The slide between menu and café page plays only on a real navigation (`nav-marker.tsx`).
 - Tables become cards below `md`; long URLs truncate with copy buttons.
 - Hover effects are enhancements only; every hover has a tap equivalent.
 - Browsers: iOS Safari + PWA, Android Chrome + PWA, Samsung Internet, iPad, desktop Chrome/Edge/Safari/Firefox.

@@ -1,14 +1,16 @@
 "use client"
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react"
 import {
   ArrowLeftIcon,
+  ArrowUpIcon,
   CakeSliceIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   CoffeeIcon,
   CupSodaIcon,
   DicesIcon,
+  Loader2Icon,
   SparklesIcon,
   UtensilsIcon,
   XIcon,
@@ -22,6 +24,8 @@ import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/she
 import { cldUrl } from "@/lib/cloudinary-url"
 import { formatMoney } from "@/lib/money"
 import { useSheetSwipe } from "@/lib/sheet-mobile"
+import { askAiPicks } from "../../ai-actions"
+import { WISH_MAX, type AiPick } from "../../ai-picks"
 import { TASTE_LABEL, type Kind } from "../../dish-facts"
 import { FEATURED_BADGE_LABELS } from "../../featured"
 import {
@@ -56,6 +60,8 @@ type Props = {
   dishes: Dish[]
   /** Dish ids saved on this device; they are suggested first. */
   favourites: ReadonlySet<string>
+  /** Guests can type a wish, answered by AI for this café; null without it. */
+  aiSlug: string | null
   ordering?: MenuOrdering
   onAdd: QuickAdd
   onSelect: (item: MenuItem) => void
@@ -70,8 +76,10 @@ type Talk = {
   editing: Question | null
   /** Which group of suggestions is shown. */
   turn: number
+  /** What the guest typed and what the AI picked for it. */
+  wish: { text: string; picks: AiPick[] } | null
 }
-const FRESH: Talk = { answers: {}, asked: [], editing: null, turn: 0 }
+const FRESH: Talk = { answers: {}, asked: [], editing: null, turn: 0, wish: null }
 
 /** A short menu is quicker to read than to answer questions about. */
 export function canHelpChoose(items: readonly MenuItem[]) {
@@ -98,7 +106,7 @@ export function HelpChoose({ compact, tip, onOpen, ...props }: Props & { compact
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <div className="relative isolate shrink-0">
+      <div data-mascot-host className="relative isolate shrink-0">
         <div role="status">{tip}</div>
         {/* A second way in for the pointer; the button below is the real control. */}
         <div className={cn("mascot-spot", compact && "mascot-spot-short")} onClick={start}>
@@ -127,7 +135,7 @@ export function HelpChoose({ compact, tip, onOpen, ...props }: Props & { compact
         aria-describedby={undefined}
         // The question gets the focus (Wizard), not the first button.
         onOpenAutoFocus={(e) => e.preventDefault()}
-        className="mx-auto flex max-h-[90dvh] max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl bg-white md:top-1/2 md:bottom-auto md:-translate-y-1/2 md:rounded-3xl"
+        className="mx-auto flex max-h-[90dvh] max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl bg-white md:inset-y-0 md:my-auto md:h-fit md:rounded-3xl"
       >
         <Wizard {...props} talk={talk} setTalk={setTalk} onClose={() => setOpen(false)} />
       </SheetContent>
@@ -226,6 +234,7 @@ function Wizard({
   categories,
   dishes,
   favourites,
+  aiSlug,
   ordering,
   onAdd,
   onSelect,
@@ -239,19 +248,29 @@ function Wizard({
   const mascot = useRef<MascotHandle>(null)
   const title = useRef<HTMLHeadingElement>(null)
   const timer = useRef(0)
+  const [text, setText] = useState(talk.wish?.text ?? "")
+  const [asking, setAsking] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  /** Goes up with every step, so an answer that comes too late is dropped. */
+  const step = useRef(0)
 
-  const { answers, asked, editing, turn } = talk
+  const { answers, asked, editing, turn, wish } = talk
   const items = dishes.filter((i) => i.isAvailable)
   const currency = items[0]?.currency ?? "PKR"
-  const question = editing ?? nextQuestion(items, answers)
+  const question = wish ? null : (editing ?? nextQuestion(items, answers))
   const options = question ? optionsFor(question, categories, items, answers) : []
   const fits = countFor(items, answers)
 
   const pairs = !question && answers.combo ? variedPairs(comboPairs(items, answers)) : []
   const pair = pairs[turn % Math.max(1, pairs.length)]
-  const ranked = question || answers.combo ? [] : rankPicks(items, answers, favourites)
+  const reasons = new Map(wish?.picks.map((p) => [p.id, p.why]))
+  const ranked = wish
+    ? wish.picks.flatMap((p) => items.find((i) => i.id === p.id) ?? [])
+    : question || answers.combo
+      ? []
+      : rankPicks(items, answers, favourites)
   const picks = answers.combo === false && !answers.kind && !answers.categoryId ? surprisePicks(ranked, turn) : round(ranked, turn, 3)
-  const surprised = !question && !asked.length
+  const surprised = !question && !asked.length && !wish
 
   // Each step replaces the last one: move focus to its title so screen readers read it.
   useEffect(() => {
@@ -262,6 +281,9 @@ function Wizard({
   useEffect(() => () => clearTimeout(timer.current), [])
 
   function go(next: Talk, backwards = false) {
+    step.current++
+    setAsking(false)
+    setProblem(null)
     setLit(null)
     setBack(backwards)
     setTalk(next)
@@ -274,7 +296,30 @@ function Wizard({
     mascot.current?.cheer(4, "check")
     timer.current = window.setTimeout(() => go(next), 200)
   }
+  async function ask(e: FormEvent) {
+    e.preventDefault()
+    const words = text.trim()
+    if (!aiSlug || asking) return
+    if (words.length < 2) return setProblem("Tell me in a few words what you feel like.")
+    const mine = ++step.current
+    setAsking(true)
+    setProblem(null)
+    mascot.current?.think()
+    const result = await askAiPicks({ slug: aiSlug, wish: words }).catch(() => null)
+    if (mine !== step.current) return
+    if (result?.ok && result.picks.length) return go({ ...FRESH, wish: { text: words, picks: result.picks } })
+    setAsking(false)
+    mascot.current?.cheer("unsure", "search")
+    setProblem(
+      !result
+        ? "No connection. Try again, or pick one below."
+        : result.ok
+          ? "I found nothing like that on this menu. Try other words, or pick one below."
+          : result.error,
+    )
+  }
   const answered = (q: Question, a: Answers): Talk => ({
+    wish: null,
     answers: { ...answers, ...a },
     asked: editing ? asked : [...asked, q],
     editing: null,
@@ -303,14 +348,16 @@ function Wizard({
             <ArrowLeftIcon className="size-5" aria-hidden />
           </button>
         )}
-        <p className="min-w-0 flex-1 text-[13px] font-medium text-muted-foreground tabular-nums">
+        <p className="line-clamp-2 min-w-0 flex-1 break-words text-[13px] font-medium text-muted-foreground tabular-nums">
           {question
             ? asked.length && !editing
               ? `${fits} ${answers.combo ? "pairs" : "dishes"} fit so far`
               : "Help me choose"
             : pair
               ? "A drink with something to eat"
-              : surprised
+              : wish
+                ? `For “${wish.text}”`
+                : surprised
                 ? "A bit of everything"
                 : ranked.length > 3
                   ? `3 of ${ranked.length} dishes that fit`
@@ -321,9 +368,10 @@ function Wizard({
         </SheetClose>
       </div>
 
-      <div className="mt-2">
-        <MascotSays ref={mascot}>
-          <SheetTitle ref={title} tabIndex={-1} className="font-semibold outline-none">
+      <div className="-mt-1 @md:-mt-4">
+        <MascotSays ref={mascot} soft>
+          {/* SheetTitle has its own size: take the bubble's. */}
+          <SheetTitle ref={title} tabIndex={-1} className="text-[length:inherit] leading-[inherit] font-bold outline-none">
             {question
               ? TITLE[question]
               : pair
@@ -336,17 +384,43 @@ function Wizard({
           </SheetTitle>
         </MascotSays>
       </div>
-      <div className="relative z-10 h-2.5 overflow-hidden rounded-full bg-brand-black" aria-hidden>
-        <div
-          className="h-full rounded-full bg-brand-lime transition-[width] duration-500 ease-out motion-reduce:transition-none"
-          style={{ width: `${question ? PROGRESS[question] : 100}%` }}
-        />
-      </div>
+      <div aria-hidden className="mascot-bar" style={{ "--bar-fill": `${question ? PROGRESS[question] : 100}%` } as CSSProperties} />
 
       {/* Keyed: every step slides in, from the left on the way back. */}
       <div key={`${question}:${turn}`} className="mt-4" style={{ "--from": back ? "-28px" : "28px" } as CSSProperties}>
         {question === "mood" ? (
           <>
+            {aiSlug && !editing ? (
+              <form onSubmit={ask} className="slide-in mb-4">
+                <label htmlFor="help-wish" className="mb-1.5 block text-[13px] font-medium">
+                  Say it in your own words
+                </label>
+                <div className="flex items-center gap-2 rounded-full border border-input bg-white p-1 pl-4 focus-within:border-brand-black">
+                  <input
+                    id="help-wish"
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    readOnly={asking}
+                    maxLength={WISH_MAX}
+                    enterKeyHint="send"
+                    autoComplete="off"
+                    placeholder="Something cold and fruity"
+                    className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+                  />
+                  <button
+                    type="submit"
+                    aria-label={asking ? "Looking for dishes" : "Ask"}
+                    aria-disabled={asking}
+                    className="pressable grid size-11 shrink-0 place-items-center rounded-full bg-brand-lime text-brand-black"
+                  >
+                    {asking ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <ArrowUpIcon className="size-5" aria-hidden />}
+                  </button>
+                </div>
+                <p role="status" className={cn("text-[13px] font-medium", (asking || problem) && "mt-1.5")}>
+                  {asking ? "Looking through the menu…" : problem}
+                </p>
+              </form>
+            ) : null}
             {editing ? null : (
               <button
                 type="button"
@@ -416,6 +490,7 @@ function Wizard({
                 })}
               </ul>
             ) : null}
+            {wish ? <p className="mb-2.5 text-xs text-muted-foreground">Picked by AI from this menu. Ask staff about allergies.</p> : null}
             {pair ? (
               <PairCard
                 pair={pair}
@@ -433,7 +508,7 @@ function Wizard({
             ) : picks.length ? (
               <ul className="flex flex-col gap-2.5">
                 {picks.map((item, i) => (
-                  <PickCard key={item.id} item={item} index={i} why={whyPicked(item, favourites, answers.taste)} ordering={ordering} onAdd={onAdd} onOpen={open} />
+                  <PickCard key={item.id} item={item} index={i} why={reasons.get(item.id) || whyPicked(item, favourites, answers.taste)} ordering={ordering} onAdd={onAdd} onOpen={open} />
                 ))}
               </ul>
             ) : (

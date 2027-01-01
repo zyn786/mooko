@@ -6,6 +6,7 @@ import { preconnect } from "react-dom"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tracker } from "@/features/engagement/components/tracker"
 import { MenuBrowser } from "@/features/menu/components/public/menu-browser"
+import { isAiPicksEnabled } from "@/features/menu/ai-enabled"
 import { getPublicMenu } from "@/features/menu/queries"
 import { getCachedTakesOrders } from "@/features/orders/queries"
 import { getPublicRestaurant, requirePublicRestaurant } from "@/features/public-page/queries"
@@ -56,6 +57,7 @@ async function MenuContent({ params }: Pick<PageProps<"/b/[slug]/menu">, "params
         restaurantSlug={r.slug}
         place={(r.sections.contact ? r.address : null) ?? r.city}
         scanHint={takesOrders}
+        ai={isAiPicksEnabled()}
       />
       {/* Room for the bottom bar and Mooko. */}
       <footer className="pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-center text-xs font-medium text-muted-foreground">

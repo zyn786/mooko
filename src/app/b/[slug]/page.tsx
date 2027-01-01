@@ -103,7 +103,14 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
           />
 
           {offer ? (
-            <LoyaltyTeaser slug={r.slug} stampsRequired={offer.stampsRequired} rewardLabel={offer.rewardLabel} className="rise [--i:3]" />
+            <LoyaltyTeaser
+              slug={r.slug}
+              name={r.name}
+              logoUrl={r.logoUrl}
+              stampsRequired={offer.stampsRequired}
+              rewardLabel={offer.rewardLabel}
+              className="rise [--i:3]"
+            />
           ) : null}
         </div>
 

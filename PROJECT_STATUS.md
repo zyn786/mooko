@@ -1,6 +1,34 @@
 # Mooko — Project Status
 
-_Last updated: 2026-12-31_
+_Last updated: 2027-01-01_
+
+> **2027-01-01: Public pages, Mooko, Wi-Fi sheet and stamp card polished. Not deployed, no migration.**
+> - **Scrolling:** no scrollbars on public pages. A reload stays in place and nothing slides in.
+> - **Mooko:** follows the pointer smoothly, reacts to hover, press and typing; the light seam under it is gone.
+> - **Wi-Fi sheet** follows the owner's design. **Stamp card** on the café page looks like the full card, and a
+>   tap on it opens that. Mooko's bubble points at Mooko, with the reward on lime on its own line.
+> - **Checks:** typecheck, lint and unit tests are green. Public specs on phone and desktop: 93 pass, 34 skipped,
+>   1 fails: the contact inbox spec needs the Super Admin two-factor sign-in, which the local database can't set up.
+
+> **2027-01-01: DeepSeek reads scanned menus and answers in "Help me choose". Not deployed, no migration.**
+> - **Menu scan** uses DeepSeek instead of Claude. New env `DEEPSEEK_API_KEY`; `ANTHROPIC_API_KEY` and
+>   `MENU_IMPORT_MODEL` are no longer used. Account problems no longer blame the owner's photo.
+> - **Help me choose:** guests can type a wish ("something cold and fruity under 500"). Behind `V2_AI_PICKS`,
+>   default off. Tapping through the questions works as before, without AI.
+> - **Privacy:** DeepSeek stores data in China and may train on it. The privacy page and scan dialog say so; the
+>   picker's results say "Picked by AI" (its note under the text field was removed, owner request).
+> - **Checks:** typecheck, lint and unit tests are green; both flows checked in Chromium on the local database at
+>   320, 390 and 1280px (the scan route with a photo and a PDF) with DeepSeek's answers simulated. The owner then
+>   tried it with a real key and it works; speed and accuracy were not measured.
+
+> **2027-01-01: Scan menu improved. Not deployed, no migration.** Details in `docs/menu-import.md`.
+> - Six detailed photos now fit in one scan (they could exceed the 4 MB upload and be refused).
+> - Dishes already on the menu start unticked, so scanning again no longer adds them twice.
+> - New check screen: one row per dish, a "To check" filter, the scanned photo to compare with.
+> - More pages can be added to a scan, and a page that failed can be read again, without losing edits.
+> - **Checks:** typecheck, lint and unit tests are green. The whole flow was checked in Chromium on the
+>   local database at 320, 390 and 1280px with the AI's answer simulated. Reading accuracy
+>   was not measured.
 
 > **2026-12-31: Playwright specs brought up to date, two bugs fixed. Not deployed, no migration.**
 > - **Keyboard focus:** closing a dialog, sheet or confirm box that was opened from code or a ⋯ menu now

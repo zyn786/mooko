@@ -64,6 +64,7 @@ export function MenuBrowser({
   place,
   ordering,
   scanHint = false,
+  ai = false,
   notice,
 }: {
   categories: MenuCategory[]
@@ -75,6 +76,8 @@ export function MenuBrowser({
   ordering?: MenuOrdering
   /** V2 table orders: this café takes them, so tell guests who opened the plain menu how. */
   scanHint?: boolean
+  /** V2: "Help me choose" takes the guest's own words. */
+  ai?: boolean
   /** V2 table orders: the panel under the header ("Ordering for Table 4"). */
   notice?: ReactNode
 }) {
@@ -473,6 +476,7 @@ export function MenuBrowser({
                   categories={sections}
                   dishes={dishes}
                   favourites={favourites}
+                  aiSlug={ai ? restaurantSlug : null}
                   ordering={ordering}
                   onAdd={quickAdd}
                   onSelect={setSelected}

@@ -150,6 +150,19 @@ test.describe("menu navigation", () => {
     )
   }
 
+  test("a reload shows the menu in place, without sliding it in", async ({ page }) => {
+    await page.goto(`/b/${E2E.restaurantSlug}/menu`)
+    await page.addInitScript(() => {
+      const slides: string[] = []
+      Object.assign(window, { slides })
+      document.addEventListener("animationstart", (e) => e.animationName === "push-in" && slides.push(e.animationName), true)
+    })
+    await page.reload()
+    await expect(page.locator("article.push-in")).toBeVisible()
+    await page.waitForTimeout(700) // longer than the slide, which starts as soon as the menu is in
+    expect(await page.evaluate(() => (window as unknown as { slides: string[] }).slides)).toEqual([])
+  })
+
   test("swipe left opens the menu; old game link lands on the guest page", async ({ page }, info) => {
     test.skip(!info.project.use.hasTouch, "touch gesture")
     test.skip(info.project.name.includes("safari"), "WebKit has no Touch constructor for synthetic swipes (covered on Chromium)")

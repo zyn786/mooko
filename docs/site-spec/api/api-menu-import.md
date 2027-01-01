@@ -14,7 +14,7 @@ Evidence: **code** (`src/app/api/menu-import/route.ts`, `src/lib/menu-import/*`,
 |---|---|---|
 | Handler file | `src/app/api/menu-import/route.ts` (POST multipart), `maxDuration` 60, 55 s deadline | code `:9-10` |
 | Who can call it | owners and managers of the active restaurant, same origin | code `:24-26` |
-| Responses | 200 `{ok:true, …draft}`; errors `{ok:false, error:<code>, message}` with 400, 403, 413, 415, 422, 429, 502, 503; all `no-store`; signed out → 303 to sign-in | code, HTTP |
+| Responses | 200 `{ok:true, …draft, failed}` (`failed`: skipped files by their place in the upload); errors `{ok:false, error:<code>, message}` with 400, 403, 413, 415, 422, 429, 502, 503; all `no-store`; signed out → 303 to sign-in | code, HTTP |
 | Limit | scans per restaurant per day: `MENU_IMPORT_DAILY_LIMIT` (default 10, 1-100), counted in the database by `menu_import_start` | code |
 
 ## 2. Purpose and journey
@@ -76,7 +76,7 @@ Session and active restaurant; the uploaded files.
 
 ## 10. Data out and side effects
 
-`menu_import_runs` row (started, then finished in `after()` with pages, items and an error code); the page images go to the Anthropic API (`lib/menu-import/provider.ts`). No menu rows.
+`menu_import_runs` row (started, then finished in `after()` with pages, items and an error code); the page images go to the DeepSeek API, PDFs by way of its file store (deleted after reading) (`lib/menu-import/provider.ts`). No menu rows.
 
 ## 11. Roles
 

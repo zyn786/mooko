@@ -1,11 +1,11 @@
 import "server-only"
-import type { DraftMenu, ExtractionStats } from "@/features/menu-import/schema"
+import type { DraftMenu, ExtractionStats, FailedFile } from "@/features/menu-import/schema"
 import { ImportError, ProviderError } from "./errors"
 import type { CheckedFile } from "./files"
 import { buildDraft, coerceExtraction, type ExtractedPage } from "./normalize"
 import type { MenuReader } from "./provider"
 
-export type ExtractionResult = { menu: DraftMenu; stats: ExtractionStats; warnings: string[] }
+export type ExtractionResult = { menu: DraftMenu; stats: ExtractionStats; warnings: string[]; failed: FailedFile[] }
 
 async function mapPool<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
   const results: R[] = new Array(items.length)
@@ -23,7 +23,7 @@ async function mapPool<T, R>(items: T[], limit: number, fn: (item: T, index: num
 
 /**
  * Reads every file (3 at a time) and merges the pages into one draft. A page that fails is skipped
- * with a warning; the scan fails only when no page yields a menu.
+ * and listed in `failed`; the scan fails only when no page yields a menu.
  */
 export async function extractMenu(
   files: CheckedFile[],
@@ -39,20 +39,17 @@ export async function extractMenu(
     }
   })
 
-  const warnings: string[] = []
+  const failed: FailedFile[] = []
   const pages: ExtractedPage[] = []
-  let failedPages = 0
   let firstError: unknown = null
   outcomes.forEach((o, i) => {
     if (o.page === null) {
-      failedPages++
       firstError ??= o.error
-      warnings.push(`File ${i + 1} couldn't be read and was skipped.`)
+      failed.push({ file: i, reason: "unreadable" })
     } else if (!o.page.isMenu) {
-      failedPages++
-      warnings.push(`File ${i + 1} doesn't look like a menu and was skipped.`)
+      failed.push({ file: i, reason: "not_a_menu" })
     } else {
-      pages.push(o.page)
+      pages.push({ ...o.page, file: i })
     }
   })
 
@@ -65,13 +62,14 @@ export async function extractMenu(
     )
   }
 
-  const { menu, warnings: draftWarnings } = buildDraft(pages, idGen)
+  const { menu, warnings } = buildDraft(pages, idGen)
   return {
     menu,
-    warnings: [...warnings, ...draftWarnings],
+    warnings,
+    failed,
     stats: {
       pages: files.length,
-      failedPages,
+      failedPages: failed.length,
       categories: menu.categories.length,
       items: menu.categories.reduce((n, c) => n + c.items.length, 0),
     },

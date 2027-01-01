@@ -1,14 +1,14 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react"
-import { CoffeeIcon, GiftIcon, MessageCircleIcon, QrCodeIcon, Share2Icon, WifiOffIcon } from "lucide-react"
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
+import { MessageCircleIcon, QrCodeIcon, Share2Icon, WifiOffIcon } from "lucide-react"
 import { cn } from "cn"
 import { MOODS, stampMood } from "@/components/mascot/engine"
 import type { MascotHandle } from "@/components/mascot/mascot"
-import { MascotSays } from "@/components/mascot/says"
+import { Marked, MascotSays } from "@/components/mascot/says"
 import type { PublicOffer } from "@/lib/engines/loyalty"
-import { cardSays, stampColumns, teaserText, type CardSnapshot, type Celebration } from "../card-snapshot"
+import { cardSays, teaserText, type CardSnapshot, type Celebration } from "../card-snapshot"
 import { useCardUpdates } from "../use-card-updates"
 import { useLiveCode } from "../use-live-code"
 import { CardHead, CardHeader, CardLayout, ICON_BUTTON, RewardRow } from "./card-parts"
@@ -16,6 +16,7 @@ import { MiniStamps } from "./mini-stamps"
 import { CodePanel, PassSheet, type Pass } from "./pass"
 import { ShareCardSheet, type ShareData } from "./share-card"
 import { StampCelebration } from "./stamp-celebration"
+import { StampGrid } from "./stamp-grid"
 
 export type WaitingReward = { id: string; label: string; expiry: { text: string; soon: boolean } }
 /** `when` is already in the restaurant's time. */
@@ -160,7 +161,9 @@ export function StampCard({
             {notice}
             <div className="@container">
               <MascotSays ref={mascot} sleepAfter={45_000}>
-                <h2 aria-live="polite">{cardSays(offer, card, !online)}</h2>
+                <h2 aria-live="polite">
+                  <Marked text={cardSays(offer, card, !online)} mark={card.rewards ? card.reward : offer?.rewardLabel} />
+                </h2>
               </MascotSays>
               <section aria-label="Your stamp card" className="relative z-10 grid gap-5 rounded-3xl bg-brand-black p-5 text-white">
                 <CardHead name={restaurant.name} logoUrl={restaurant.logoUrl} line={card.completedCount ? `${card.completedCount} ${card.completedCount === 1 ? "card" : "cards"} filled` : "Stamp card"}>
@@ -184,39 +187,7 @@ export function StampCard({
                   </>
                 ) : offer ? (
                   <div className="grid gap-4">
-                    <div
-                      role="group"
-                      aria-label={`${filled} of ${total} stamps collected`}
-                      className="grid gap-3"
-                      style={{ gridTemplateColumns: `repeat(${stampColumns(total)}, minmax(0, 1fr))` }}
-                    >
-                      {Array.from({ length: total }, (_, i) => {
-                        const on = i < filled
-                        const last = i === total - 1
-                        return (
-                          <button
-                            key={i}
-                            type="button"
-                            aria-pressed={selected === i}
-                            aria-label={on ? `Stamp ${i + 1}, collected` : last ? `Reward, stamp ${total}` : `Stamp ${i + 1}, empty`}
-                            onClick={() => setSelected(selected === i ? null : i)}
-                            style={{ "--i": i } as CSSProperties}
-                            className={cn(
-                              "pressable grid aspect-square place-items-center rounded-full border text-[0.8125rem] font-medium tabular-nums [&_svg]:size-5",
-                              FOCUS,
-                              on
-                                ? "pop border-brand-lime bg-brand-lime text-brand-black"
-                                : i === filled
-                                  ? "border-brand-lime text-brand-lime"
-                                  : "border-dashed border-white/30 text-white/70",
-                              selected === i && "ring-2 ring-white ring-offset-2 ring-offset-brand-black",
-                            )}
-                          >
-                            {last ? <GiftIcon aria-hidden /> : on ? <CoffeeIcon aria-hidden /> : i + 1}
-                          </button>
-                        )
-                      })}
-                    </div>
+                    <StampGrid filled={filled} total={total} selected={selected} onSelect={(i) => setSelected(selected === i ? null : i)} />
                     <p role="status" className="rounded-xl bg-white/10 px-3 py-2 text-center text-[0.8125rem] break-words text-white/80 empty:hidden">
                       {detail()}
                     </p>

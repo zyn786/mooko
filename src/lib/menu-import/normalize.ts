@@ -1,5 +1,6 @@
 import { MAX_VARIANTS } from "@/features/menu/schemas"
 import { MENU_TAGS, type MenuTag } from "@/features/menu/tags"
+import { normKey } from "@/features/menu-import/draft-ops"
 import {
   IMPORT_LIMITS,
   TEXT_LIMITS,
@@ -16,6 +17,8 @@ export type ExtractedPage = {
   currency: string | null
   categories: { name: string; items: ExtractedItem[] }[]
   notes: string[]
+  /** Place of its file in the upload. */
+  file?: number
 }
 
 export type ExtractedItem = {
@@ -55,10 +58,6 @@ export function toMinor(value: unknown): number | null {
     .replace(/[^\d.,]/g, "")
   const minor = parseMajorToMinor(text)
   return minor !== null && minor > 0 && minor <= 1_000_000_000 ? minor : null
-}
-
-export function normKey(text: string): string {
-  return text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim()
 }
 
 const CURRENCY_ALIASES: Record<string, string> = { RS: "PKR", "RS.": "PKR", "₨": "PKR", $: "USD", "£": "GBP", "€": "EUR" }
@@ -125,13 +124,14 @@ function median(values: number[]): number {
 /** Merges pages into one reviewable draft: same-named categories join; flags mark what to check. */
 export function buildDraft(pages: ExtractedPage[], idGen: () => string = () => crypto.randomUUID()): { menu: DraftMenu; warnings: string[] } {
   const warnings: string[] = []
-  const merged = new Map<string, { name: string; items: ExtractedItem[] }>()
+  const merged = new Map<string, { name: string; items: (ExtractedItem & { page?: number })[] }>()
   for (const page of pages) {
     for (const cat of page.categories) {
       const key = normKey(cat.name) || cat.name
       const existing = merged.get(key)
-      if (existing) existing.items.push(...cat.items)
-      else merged.set(key, { name: cat.name, items: [...cat.items] })
+      const items = cat.items.map((i) => ({ ...i, page: page.file }))
+      if (existing) existing.items.push(...items)
+      else merged.set(key, { name: cat.name, items })
     }
   }
 
@@ -173,6 +173,7 @@ export function buildDraft(pages: ExtractedPage[], idGen: () => string = () => c
         include: true,
         flags,
         note: it.uncertain ? it.reason : null,
+        page: it.page,
       }
     })
 

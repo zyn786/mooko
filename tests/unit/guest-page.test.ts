@@ -17,11 +17,11 @@ describe("teaserText", () => {
   })
 
   it("shows the offer without a card", () => {
-    expect(teaserText(offer, null)).toEqual({ title: "Collect 8 stamps, get your free Coffee", line: "Get my stamp card" })
-    expect(teaserText(discount, null).title).toBe("Collect 8 stamps, get 50% off a cake")
+    expect(teaserText(offer, null)).toEqual({ title: "8 stamps to your free Coffee", line: "Get my card" })
+    expect(teaserText(discount, null).title).toBe("8 stamps: 50% off a cake")
   })
   it("counts down to the reward", () => {
-    expect(teaserText(offer, card({ stamps: 6 }))).toEqual({ title: "2 more to your free Coffee", line: "6 of 8 stamps" })
+    expect(teaserText(offer, card({ stamps: 6 }))).toEqual({ title: "2 more to your free Coffee", line: "See my stamps" })
     expect(teaserText(discount, card({ stamps: 7 })).title).toBe("1 more stamp: 50% off a cake")
   })
   it("puts a waiting reward first, and names that reward rather than the offer's", () => {
@@ -33,7 +33,7 @@ describe("teaserText", () => {
     expect(teaserText(offer, card({ rewards: 2, reward: "Free cookie" })).title).toBe("Your 2 rewards are ready!")
   })
   it("never shows more than a full card", () => {
-    expect(teaserText(offer, card({ stamps: 9 }))).toEqual({ title: "Your card is full", line: "8 of 8 stamps" })
+    expect(teaserText(offer, card({ stamps: 9 }))).toEqual({ title: "Your card is full", line: "See my stamps" })
   })
 })
 

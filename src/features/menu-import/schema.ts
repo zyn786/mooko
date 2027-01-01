@@ -16,15 +16,22 @@ export const IMPORT_LIMITS = {
   /** The menu editor's own caps (per menu). */
   maxCategories: 50,
   maxItems: 500,
-  /** Longest edge (px) the browser scales photos to before upload. */
-  imageMaxEdge: 2000,
-  imageJpegQuality: 0.85,
 } as const
 
 /** Same limits as the menu editor and the database checks. */
 export const TEXT_LIMITS = { categoryName: 60, itemName: 80, description: 500, sizeLabel: 30 } as const
 
-export const ITEM_FLAGS = ["missing_price", "unclear", "duplicate", "price_outlier", "sizes_trimmed"] as const
+export const ITEM_FLAGS = [
+  "missing_price",
+  "unclear",
+  "duplicate",
+  "price_outlier",
+  "sizes_trimmed",
+  /** The same category on the live menu already has it (starts unticked: adding would repeat it). */
+  "on_menu",
+  /** Another category on the live menu has it. */
+  "on_menu_elsewhere",
+] as const
 export type ItemFlag = (typeof ITEM_FLAGS)[number]
 
 export const SUPPORTED_MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"] as const
@@ -44,6 +51,8 @@ export const draftItemSchema = z.object({
   flags: z.array(z.enum(ITEM_FLAGS)).max(ITEM_FLAGS.length),
   /** Why the AI was unsure, shown next to the item. */
   note: z.string().max(300).nullable(),
+  /** Which scanned file it was read from (0 = first), to show the photo beside it. */
+  page: z.number().int().min(0).optional(),
 })
 
 export const draftCategorySchema = z.object({
@@ -64,10 +73,13 @@ export type DraftItem = z.infer<typeof draftItemSchema>
 export type DraftCategory = z.infer<typeof draftCategorySchema>
 export type DraftMenu = z.infer<typeof draftMenuSchema>
 
+/** A file the scan skipped, by its place in the upload. */
+export type FailedFile = { file: number; reason: "unreadable" | "not_a_menu" }
+
 export type ExtractionStats = { pages: number; failedPages: number; categories: number; items: number }
 
 export type ScanResponse =
-  | { ok: true; menu: DraftMenu; stats: ExtractionStats; warnings: string[] }
+  | { ok: true; menu: DraftMenu; stats: ExtractionStats; warnings: string[]; failed: FailedFile[] }
   | { ok: false; error: string; message: string }
 
 /** What the owner sends to add: ticked items only. Converted and checked again on the server. */

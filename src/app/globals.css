@@ -16,6 +16,8 @@
   --color-brand-black: #111111;
   --color-brand-lime: #c7f36b;
   --color-brand-lime-strong: #b4e34f;
+  /* The gift at the end of a stamp card, on black only (owner 2027-01-01: more colour there). */
+  --color-reward: #ffc24b;
   --color-surface: var(--surface);
 
   --color-ring: var(--ring);
@@ -242,7 +244,8 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    html {
+    /* From the first tap or key (keep-place.tsx): never while a page is still loading. */
+    html[data-smooth] {
       scroll-behavior: smooth;
     }
   }
@@ -262,9 +265,19 @@
       display: none;
     }
   }
-  /* Mouse/trackpad: slim, quiet scrollbars instead of the chunky defaults. */
+  /* Mouse/trackpad. Public pages: no scrollbars at all (owner 2027-01-01); one that comes and goes
+     while a page loads also moved everything sideways. The dashboard and Super Admin
+     ([data-app-shell]) keep slim, quiet ones for their long lists and tables. */
   @media (pointer: fine) and (hover: hover) {
     * {
+      scrollbar-width: none;
+    }
+    html:not(:has([data-app-shell])) *::-webkit-scrollbar,
+    html:not(:has([data-app-shell]))::-webkit-scrollbar {
+      display: none;
+    }
+    html:has([data-app-shell]),
+    html:has([data-app-shell]) * {
       scrollbar-width: thin;
       scrollbar-color: rgb(17 17 17 / 0.18) transparent;
     }
@@ -354,6 +367,15 @@
   animation: rise 620ms var(--ease-ios) backwards;
   animation-delay: calc(var(--i, 0) * 70ms);
 }
+/* The loading logo only shows when loading is slow; otherwise it was a flash on every reload. */
+@keyframes show-late {
+  from {
+    opacity: 0;
+  }
+}
+@utility show-late {
+  animation: show-late 200ms ease-out 400ms backwards;
+}
 /* A new step slides in: side with --from, order with [--i:N]. */
 @keyframes slide-in {
   from {
@@ -368,6 +390,12 @@
 /* Cover photo gently settles in, like iOS app launch. */
 @utility settle {
   animation: settle 1400ms var(--ease-ios) both;
+}
+/* After a reload the page appears in place: nothing fades or lifts in again (keep-place.tsx).
+   Zero length rather than no animation, so clearing the mark later doesn't replay them. */
+:root[data-reload] :is(.rise, .settle) {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
 }
 /* Springy pop for logos, success ticks, badges. */
 @utility pop {

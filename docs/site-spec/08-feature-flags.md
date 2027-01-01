@@ -43,6 +43,7 @@ other feature flags (no flag service, no per-restaurant switch, no cookie or que
 | `V2_ANALYTICS` | event-based dashboards (M7) | `EVENTS` | none |
 | `V2_ORDERS` | table orders and the live board (M8) | `EVENTS`, `IDENTITY`, `CUSTOMERS` | none |
 | `V2_BROADCASTS` | owner broadcasts by push and email (M9) | `EVENTS`, `CUSTOMERS`, `NOTIFICATIONS` | none |
+| `V2_AI_PICKS` | guests type a wish in "Help me choose" (`/b/[slug]/menu`, `/o/[code]`), answered by DeepSeek | none (needs `DEEPSEEK_API_KEY`) | none |
 
 ## Default per environment
 

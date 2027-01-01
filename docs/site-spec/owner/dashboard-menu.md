@@ -15,7 +15,7 @@ Evidence: **browser** = local production build (`next start`), Chromium via Play
 |---|---|---|
 | Page file | `src/app/dashboard/menu/page.tsx`; editor `src/features/menu/components/menu-editor.tsx`, `item-dialog.tsx`, `category-dialog.tsx`, `menu-toolbar.tsx`, `category-chip-bar.tsx`, `sortable.tsx`; staff view `availability-board.tsx`; scan import `src/features/menu-import/components/menu-scan-dialog.tsx`; actions `src/features/menu/actions.ts`, `src/features/menu-import/actions.ts`; upload `src/components/image-upload.tsx`, `src/lib/image-prep.ts`, `src/app/api/uploads/sign/route.ts`, `src/lib/cloudinary.ts` | code |
 | Who can open it | owners and managers get the editor; a dashboard member with the `staff` role gets "Menu availability" (sold-out switches only, `page.tsx:37-47`) | code |
-| Scan menu button | only when `ANTHROPIC_API_KEY` is set (`isMenuImportConfigured`, `src/lib/menu-import/index.ts:13`); not shown locally (browser) | code, browser |
+| Scan menu button | only when `DEEPSEEK_API_KEY` is set (`isMenuImportConfigured`, `src/lib/menu-import/index.ts:13`); not shown locally (browser) | code, browser |
 | View as guest | only when the restaurant is approved, published, the menu section is on and there is at least one category (`page.tsx:72-86`) | code, browser |
 | Title | "Menu · Mooko" | browser |
 | Description | "Mooko gives cafés and restaurants one beautiful digital profile — menu, Wi-Fi, reviews and feedback — behind a single QR code or NFC tap." | browser |
@@ -425,12 +425,12 @@ Buttons: "Cancel", "Add another" (saves and keeps the dialog open: toast "Added 
 
 | Step | What happens |
 |---|---|
-| 1. Add files | "Take photo" (camera) or "Choose files": JPEG, PNG, WebP or PDF; up to 6 files, 4,000,000 bytes together, a PDF at most 3,500,000 bytes; photos are shrunk in the browser to 2,000 px on the long edge (`IMPORT_LIMITS`, `src/features/menu-import/schema.ts:11-31`) |
+| 1. Add files | "Take photo" (camera) or "Choose files": JPEG, PNG, WebP or PDF; up to 6 files, 4,000,000 bytes together, a PDF at most 3,500,000 bytes; photos are shrunk in the browser to 2,000 px on the long edge, and further if they don't fit together (`image-prep.ts`); a preview of each page, drag and drop on computers |
 | 2. Read menu | POST `/api/menu-import` (same origin only, owner or manager, max 60 s); "Reading your menu…" / "This can take up to a minute."; each scan is logged in `menu_import_runs` and limited per restaurant per day (`MENU_IMPORT_DAILY_LIMIT`, 1-100, default 10) |
-| 3. Check | the AI's draft: up to 50 categories and 500 items, names cut to 60/80 characters, up to 6 sizes per item; flags "Add a price", "Hard to read: check it", "Appears twice", "Check this price", "Only 6 sizes kept"; untick anything; edit names and prices |
+| 3. Check | the AI's draft: up to 50 categories and 500 items, names cut to 60/80 characters, up to 6 sizes per item; flags "Add a price", "Hard to read: check it", "Appears twice", "Check this price", "Only 6 sizes kept", "Already on your menu" (unticked), "Already on your menu in another category"; "To check" filter, "Looks right", the scanned photo beside the list or behind "Photo"; "Add pages" and "Try again" for skipped files keep the edits; untick anything; edit names and prices |
 | 4. Add | `applyMenuImportAction` → RPC `menu_import_apply` (add-only: never changes or removes existing items); toast "Added <n> items to your menu." |
 
-Errors: "Add at least one photo or PDF of the menu.", "Add up to 6 files at a time.", "These files are too large together. Use fewer or smaller photos.", "That took too long or was too large. Try fewer photos at a time.", "You've used today's menu scans. Try again tomorrow, or add items by hand.", "Menu scanning isn't set up yet.", "Only owners and managers can scan a menu.", "Switch to this restaurant and try again.", "We couldn't start the scan. Please try again.", "We couldn't read the menu. Please try again."; on adding: "That would take the menu over 50 categories. …", "That would take the menu over 500 items. …", "That's more items than your plan allows. Untick some items, or upgrade your plan.", "Tick at least one item to add.", "Check the prices: use numbers like 650 or 650.50." (`src/lib/menu-import/files.ts`, `src/app/api/menu-import/route.ts`, `src/features/menu-import/actions.ts:13-19`, `menu-scan-dialog.tsx`).
+Errors: "Add at least one photo or PDF of the menu.", "Add up to 6 files at a time.", "These files are too large together. Scan fewer at a time.", "Only photos and PDFs can be scanned.", "No connection. Check your internet and try again.", "That took too long or was too large. Try fewer photos at a time.", "You've used today's menu scans. Try again tomorrow, or add items by hand.", "Menu scanning isn't set up yet.", "Only owners and managers can scan a menu.", "Switch to this restaurant and try again.", "We couldn't start the scan. Please try again.", "We couldn't read the menu. Please try again."; on adding: "That would take the menu over 50 categories. …", "That would take the menu over 500 items. …", "That's more items than your plan allows. Untick some items, or upgrade your plan.", "Tick at least one item to add.", "Check the prices: use numbers like 650 or 650.50." (`src/lib/menu-import/files.ts`, `src/app/api/menu-import/route.ts`, `src/features/menu-import/actions.ts:13-19`, `menu-scan-dialog.tsx`).
 
 ## 8. States
 
@@ -687,9 +687,9 @@ Each one below is its own entry. Copy is verbatim; `<…>` marks a value that ch
 | Item | Value |
 |---|---|
 | Kind | dialog (wider for the review step) |
-| Opened by | "Scan menu" (only with `ANTHROPIC_API_KEY`) |
+| Opened by | "Scan menu" (only with `DEEPSEEK_API_KEY`) |
 | Title | "Scan a menu", then "Check your menu" |
-| Text | pick step: "Up to 6 photos or a PDF. Flat, well-lit, one page per photo works best. Photos are sent to our AI provider (Anthropic) only to read the menu; Mooko doesn't keep them."; scanning: "Reading your menu…" / "This can take up to a minute."; review: the draft with flags and up to 5 problems ("And <n> more.") |
+| Text | pick step: "Up to 6 at a time. Flat, well lit, one page per photo reads best. An AI reads them: they go to DeepSeek in China, and Mooko doesn't keep them."; scanning: "Reading your menu…" / "This can take up to a minute."; review: the draft with flags and up to 5 problems ("And <n> more.") |
 | Fields | none |
 | Buttons | pick: Take photo; Choose files; "Remove <file>" per file; Read menu (disabled with no files). Scanning: Stop. Review: Scan again; "Add <n> items" |
 | Result | "Added <n> items to your menu." |

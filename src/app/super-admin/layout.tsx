@@ -85,7 +85,7 @@ function Shell({ children, nav = false, inboxNew = 0 }: { children: React.ReactN
   )
 
   return (
-    <div className="min-h-dvh md:flex">
+    <div data-app-shell className="min-h-dvh md:flex">
       {nav ? (
         <aside className="sticky top-0 hidden h-dvh w-[4.5rem] shrink-0 flex-col items-center gap-4 overflow-y-auto bg-brand-black py-4 text-white md:flex lg:hidden">
           <Link href="/super-admin" aria-label="Super Admin overview" className="pressable shrink-0">

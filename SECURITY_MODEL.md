@@ -272,7 +272,7 @@ has no effect today; enable it in the Supabase dashboard anyway before productio
 
 Details: `docs/menu-import.md`.
 
-- `ANTHROPIC_API_KEY` is a server-only secret (`optionalServerEnv`), read only in
+- `DEEPSEEK_API_KEY` is a server-only secret (`optionalServerEnv`), read only in
   `src/lib/menu-import` (`server-only`). Without it the button is hidden and the route returns 503.
 - `/api/menu-import`: same-origin check, owner/manager of the active restaurant, `restaurantId`
   must match it. Files are checked by their bytes (JPG/PNG/WebP/PDF), at most 6 files, 4 MB in
@@ -287,7 +287,11 @@ Details: `docs/menu-import.md`.
   `search_path = ''`) re-checks the role, and the table checks, caps and plan trigger apply.
   Add only: no update or delete of existing rows.
 - Errors shown to owners are fixed messages; provider errors are logged server-side only.
-- Anthropic is listed as a processor on `/privacy` while the scan is configured.
+- DeepSeek (data stored in China) is listed as a processor on `/privacy` while the scan is configured.
+- "Help me choose" (`V2_AI_PICKS`, `src/features/menu/ai-actions.ts`) is public. Only the typed wish and the
+  public menu go to DeepSeek; the wish is not stored or logged. Limits per hour and café: 20 per guest, 150 per
+  address; and 500 a day per café. The answer is a list of numbers mapped back to dishes in stock, so it can't
+  add dishes or links; its short reasons are shown as plain text.
 
 ## 10j. V2 notifications (M6)
 
