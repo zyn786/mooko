@@ -145,6 +145,12 @@ async function Profile({ params }: Pick<PageProps<"/b/[slug]">, "params">) {
 const COVER_FADE =
   "[mask-image:linear-gradient(to_bottom,#000_40%,rgb(0_0_0/0.8)_55%,rgb(0_0_0/0.42)_72%,rgb(0_0_0/0.12)_86%,transparent_96%)]"
 
+/**
+ * The card behind the cover: light at the rounded top corners, where black showed through as a dark
+ * line, and black before the photo starts to fade (40%).
+ */
+const COVER_BACK = "bg-[linear-gradient(var(--color-muted)_2rem,var(--color-brand-black)_5.5rem)]"
+
 /** Black card: cover, open badge, share, logo, greeting, name, rating, description, socials. */
 function Hero({ r, showHours, reviewUrl }: { r: PublicRestaurant; showHours: boolean; reviewUrl: string | null }) {
   const place = [r.category, r.city].filter(Boolean).join(" · ")
@@ -163,7 +169,7 @@ function Hero({ r, showHours, reviewUrl }: { r: PublicRestaurant; showHours: boo
   ) : null
 
   return (
-    <section aria-label="About" className="rise overflow-hidden rounded-3xl bg-brand-black text-white">
+    <section aria-label="About" className={cn("rise overflow-hidden rounded-3xl text-white", COVER_BACK)}>
       <div className="relative h-56 overflow-hidden lg:h-64">
         <div className={cn("size-full overflow-hidden", COVER_FADE)}>
           <div className="cover-drift size-full">

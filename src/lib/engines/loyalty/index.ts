@@ -234,6 +234,12 @@ export async function getCardView(customerId: string, restaurantId: string): Pro
 /** One stamp from the ledger. `number` is its place on the card it was put on. */
 export type Stamp = { at: string; number: number; from: "order" | "counter" }
 
+/** Drops stamps taken back (a voided order) and the rows that took them back. */
+function withoutTakenBack<T extends { kind: string; idempotency_key: string }>(rows: T[]): T[] {
+  const takenBack = new Set(rows.filter((t) => t.kind === "stamp_reversed").map((t) => t.idempotency_key))
+  return rows.filter((t) => t.kind !== "stamp_reversed" && !takenBack.has(`${t.idempotency_key}:void`))
+}
+
 /** The newest stamps of a card, without those taken back (a voided order). Empty when they can't be read: the card opens anyway. */
 export async function getStamps(cardId: string): Promise<Stamp[]> {
   const { data, error } = await admin()
@@ -247,10 +253,33 @@ export async function getStamps(cardId: string): Promise<Stamp[]> {
     console.error("loyalty.stamps", error.message)
     return []
   }
-  const takenBack = new Set(data.filter((t) => t.kind === "stamp_reversed").map((t) => t.idempotency_key))
-  return data
-    .filter((t) => t.kind === "stamp_earned" && !takenBack.has(`${t.idempotency_key}:void`))
+  return withoutTakenBack(data)
+    .filter((t) => t.kind === "stamp_earned")
     .map((t) => ({ at: t.created_at, number: t.stamps_after ?? 0, from: t.idempotency_key.startsWith("order:") ? "order" : "counter" }))
+}
+
+/** One line of a guest's history, at any restaurant: a stamp earned or a reward used. */
+export type Activity = { id: string; restaurantId: string; at: string } & ({ kind: "stamp"; number: number } | { kind: "reward"; label: string })
+
+/** What the guest earned and used lately, newest first. Empty when it can't be read: the profile opens anyway. */
+export async function getActivity(customerId: string): Promise<Activity[]> {
+  const { data, error } = await admin()
+    .from("loyalty_transactions")
+    .select("id, restaurant_id, kind, idempotency_key, stamps_after, created_at, reward:loyalty_rewards(label)")
+    .eq("customer_id", customerId)
+    .in("kind", ["stamp_earned", "stamp_reversed", "reward_redeemed"])
+    .order("created_at", { ascending: false })
+    .limit(60)
+  if (error) {
+    console.error("loyalty.activity", error.message)
+    return []
+  }
+  return withoutTakenBack(data).map((t) => ({
+    id: t.id,
+    restaurantId: t.restaurant_id,
+    at: t.created_at,
+    ...(t.kind === "stamp_earned" ? { kind: "stamp", number: t.stamps_after ?? 0 } : { kind: "reward", label: t.reward?.label ?? "Reward" }),
+  }))
 }
 
 /** cards.getOrCreate. */

@@ -43,6 +43,14 @@
   pointer-events: auto;
 }
 
+/* Beside a line of text (the tip on the guest's profile). */
+.mascot-small {
+  flex-shrink: 0;
+  width: 3.5rem;
+  height: auto;
+  aspect-ratio: 140 / 116;
+}
+
 /* Progress under Mooko. One painted box, not green on top of black: stacked pieces left a light notch
    or a dark rim between them on scaled desktop screens. */
 @property --bar-fill {

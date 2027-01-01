@@ -23,7 +23,7 @@ export function DeleteProfileButton() {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" className="h-12 w-full text-destructive sm:w-auto" disabled={pending}>
+        <Button variant="ghost" className="h-11 font-normal text-muted-foreground underline underline-offset-4 hover:text-destructive" disabled={pending}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
           Delete my profile
         </Button>

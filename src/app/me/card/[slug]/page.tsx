@@ -136,7 +136,7 @@ async function Card({ params }: Pick<PageProps<"/me/card/[slug]">, "params">) {
                 ) : (
                   <>
                     In your birthday month.{" "}
-                    <Link href="/me" className="font-medium text-foreground underline underline-offset-4">
+                    <Link href="/me?tab=account#me-birthday" className="font-medium text-foreground underline underline-offset-4">
                       Add your birthday
                     </Link>
                   </>
@@ -156,7 +156,7 @@ async function Card({ params }: Pick<PageProps<"/me/card/[slug]">, "params">) {
             Your stamps are only in this browser. Confirm your WhatsApp number to keep them on any phone.
           </p>
           <Button asChild className="h-12 w-full rounded-full">
-            <Link href="/me">
+            <Link href="/me?tab=account#me-whatsapp">
               <MessageCircleIcon aria-hidden />
               Save with WhatsApp
             </Link>

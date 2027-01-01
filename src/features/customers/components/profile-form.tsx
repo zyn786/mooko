@@ -87,7 +87,7 @@ export function ProfileForm({
           aria-describedby={describedBy("me-email", errors.email)}
         />
       </FormField>
-      <fieldset className="space-y-2" aria-describedby={errors.birthday ? "me-birthday-error" : "me-birthday-hint"}>
+      <fieldset id="me-birthday" className="space-y-2" aria-describedby={errors.birthday ? "me-birthday-error" : "me-birthday-hint"}>
         <legend className="text-[0.9375rem] font-medium sm:text-sm">Birthday (optional)</legend>
         <div className="grid grid-cols-[5.5rem_1fr] gap-2">
           <Select value={day} onValueChange={setDay}>

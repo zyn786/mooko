@@ -121,7 +121,7 @@ export function StampCard({
   ) : (
     <>
       {reward && !card.verified && canVerify ? (
-        <Link href="/me" className={cn(LIME, FOCUS)}>
+        <Link href="/me?tab=account#me-whatsapp" className={cn(LIME, FOCUS)}>
           <MessageCircleIcon className="size-5" aria-hidden />
           Confirm WhatsApp to use it
         </Link>

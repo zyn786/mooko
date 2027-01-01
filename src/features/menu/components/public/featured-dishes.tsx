@@ -168,7 +168,8 @@ const ZOOM = "transition-transform duration-600 ease-(--ease-ios) group-hover:sc
 
 function LeadCard({ dish, href, favourite, onToggle }: CardProps & { dish: DishCard & { description: string | null } }) {
   return (
-    <article className="group relative isolate flex h-80 flex-col justify-end overflow-hidden rounded-3xl bg-brand-black text-white">
+    // Light behind the photo: black showed through the smoothed corners as a dark line.
+    <article className="group relative isolate flex h-80 flex-col justify-end overflow-hidden rounded-3xl bg-muted text-white">
       {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary-sized image */}
       <img
         src={cldUrl(dish.imageUrl!, { width: 800, height: 640 })}

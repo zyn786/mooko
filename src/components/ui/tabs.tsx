@@ -9,6 +9,8 @@ export type TabItem = {
   label: string
   /** Shown after the label (item counts). */
   count?: number
+  /** Something to do in there: a dot after the label, read out as these words. */
+  alert?: string
   /** A filter tab (e.g. "Sold out"): outlined so it reads as a filter, not a section. */
   filter?: boolean
 }
@@ -53,6 +55,7 @@ export function Tabs({
   onChange,
   idBase,
   end,
+  segmented = false,
   className,
 }: {
   /** Accessible name of the tab list. */
@@ -63,6 +66,8 @@ export function Tabs({
   /** Shared with `tabPanelProps` so tabs and panels reference each other. */
   idBase: string
   end?: ReactNode
+  /** A few short tabs sharing one pill, each the same width. */
+  segmented?: boolean
   className?: string
 }) {
   const scroller = useRef<HTMLDivElement>(null)
@@ -101,7 +106,12 @@ export function Tabs({
         aria-label={label}
         onKeyDown={onKeyDown}
         // py-1 keeps the tabs' 44px tap areas inside the scroller (overflow clips them).
-        className="-my-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={cn(
+          "flex min-w-0 flex-1",
+          segmented
+            ? "gap-1 rounded-full border bg-white p-1"
+            : "-my-1 gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        )}
       >
         {items.map((t) => {
           const on = t.value === value
@@ -119,11 +129,21 @@ export function Tabs({
               aria-controls={`${idBase}-panel`}
               tabIndex={on ? 0 : -1}
               onClick={() => onChange(t.value)}
-              className={cn(TAB, on ? ON : t.filter ? FILTER_OFF : OFF)}
+              className={cn(
+                TAB,
+                segmented && "h-11 min-w-0 flex-1 justify-center border-transparent px-2",
+                on ? ON : t.filter ? FILTER_OFF : OFF,
+                segmented && !on && "border-transparent text-muted-foreground hover:border-transparent hover:text-foreground",
+              )}
             >
               {t.label}
               {t.count !== undefined ? (
                 <span className={cn("text-xs tabular-nums", on ? "text-white/75" : "text-muted-foreground")}>{t.count}</span>
+              ) : null}
+              {t.alert ? (
+                <span className="size-2 shrink-0 rounded-full bg-warning">
+                  <span className="sr-only">{t.alert}</span>
+                </span>
               ) : null}
             </button>
           )

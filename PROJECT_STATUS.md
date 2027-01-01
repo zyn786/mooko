@@ -2,6 +2,11 @@
 
 _Last updated: 2027-01-02_
 
+> **2027-01-02: Guest profile (`/me`) rebuilt to the owner's design. Not deployed, no migration.** Details in `docs/DESIGN_SYSTEM.md` 9.4c.
+> - Black card with the pass, counts and Mooko's tips; tabs for Rewards, Saved dishes and Account. Still behind `V2_CUSTOMERS`.
+> - The dark line on the rounded corners of Today's pick and the café header card is gone.
+> - **Checks:** typecheck, lint and unit tests are green; every tab and the pass walked through in Chromium on the local database at 320, 390 and 1280px.
+
 > **2027-01-02: Layout flaws fixed and copied code merged. Not deployed, no migration.**
 > - Fixed: squeezed logo on 320px phones, cut "Menu" title and dish names, stray single buttons on Home and Feedback, cut dates in Analytics, the profile save bar covering fields with nothing to save, dishes running into "Help me choose", `/me` logo alignment, cut contact details on `/b/mooko`.
 > - Merged: owner/manager check (`src/features/restaurants/guard.ts`), page-number footer (`src/components/dashboard/pagination.tsx`), avatar initials (`src/lib/initials.ts`).

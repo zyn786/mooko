@@ -148,3 +148,10 @@ export const availabilitySchema = z.object({
   itemId: z.uuid(),
   isAvailable: z.boolean(),
 })
+
+/** Dishes saved in the guest's browser (localStorage), so anything could be in here. */
+export const savedDishesSchema = z.object({
+  cafes: z
+    .array(z.object({ slug: z.string().trim().toLowerCase().min(1).max(80), ids: z.array(z.string().max(64)).max(200) }))
+    .max(20),
+})

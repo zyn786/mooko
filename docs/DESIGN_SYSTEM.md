@@ -544,6 +544,16 @@ Owner's design, 2026-12-31. Parts in `features/loyalty/components`; words and da
 - **Share my card:** a 1080 × 1920 picture in black, lime or light, made on the phone (`share-picture.ts`). It never carries the code.
 - **States:** not joined, reward waiting but number not confirmed, offline (the pass needs a connection), paused, table order not paid yet.
 
+### 9.4c Guest profile (V2) — `/me`
+
+Owner's design, 2027-01-02. `features/customers/components/guest-profile.tsx`; words in `profile-view.ts`.
+
+- Black card (name, Pass, counts, Mooko's tip), then Rewards, Saved, Account in one segmented pill (`Tabs segmented`). From 1024px the card stays in view on the left. The tab is in `?tab=`; `#me-whatsapp`, `#me-birthday`, `#me-email` and `#me-name` open that field.
+- **Counts** are rewards ready, cafés and saved dishes. Stamps are never added up across cafés: each card is its own.
+- **Pass:** the same sheet and live code as on the stamp card, one café at a time. Guests can't stamp their own card.
+- **Saved** reads the favourites in this browser; the server only adds names and prices (`saved-dishes.ts`). A dish stays in the list after its heart is turned off, until the page is opened again.
+- **Left out of the design:** a member number (codes are per café and last 5 minutes), a code sent by WhatsApp (Mooko never messages), the birth year, alert switches (chosen per café on its stamp card).
+
 ### 9.5 Dashboard pages
 
 | Route | Layout |

@@ -21,8 +21,57 @@ function subscribe(onChange: () => void) {
   }
 }
 
+type Area = "session" | "local"
+
+function write(area: Area, key: string, next: string | null) {
+  try {
+    const s = area === "session" ? window.sessionStorage : window.localStorage
+    if (next === null) s.removeItem(key)
+    else s.setItem(key, next)
+  } catch {
+    if (next === null) memory.delete(key)
+    else memory.set(key, next)
+  }
+  for (const l of listeners) l()
+}
+
+/** One value in localStorage, outside a component's render. */
+export function updateStoredString(key: string, change: (value: string | null) => string) {
+  let value: string | null
+  try {
+    value = window.localStorage.getItem(key)
+  } catch {
+    value = memory.get(key) ?? null
+  }
+  write("local", key, change(value))
+}
+
+/** Every localStorage value whose key starts with `prefix`, as JSON: [rest of the key, value][]. */
+export function readStoredPrefix(prefix: string): string {
+  let all: [string, string][]
+  try {
+    all = Object.entries(window.localStorage)
+  } catch {
+    all = [...memory]
+  }
+  return JSON.stringify(
+    all
+      .filter(([k]) => k.startsWith(prefix))
+      .map(([k, v]) => [k.slice(prefix.length), v])
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  )
+}
+
+export function useStoredPrefix(prefix: string): string {
+  return useSyncExternalStore(
+    subscribe,
+    () => readStoredPrefix(prefix),
+    () => "[]",
+  )
+}
+
 export function useStoredString(
-  area: "session" | "local",
+  area: Area,
   key: string,
   fallback: string,
 ): [string, (value: string | null) => void] {
@@ -38,19 +87,6 @@ export function useStoredString(
     },
     () => fallback,
   )
-  const set = useCallback(
-    (next: string | null) => {
-      try {
-        const s = area === "session" ? window.sessionStorage : window.localStorage
-        if (next === null) s.removeItem(key)
-        else s.setItem(key, next)
-      } catch {
-        if (next === null) memory.delete(key)
-        else memory.set(key, next)
-      }
-      for (const l of listeners) l()
-    },
-    [area, key],
-  )
+  const set = useCallback((next: string | null) => write(area, key, next), [area, key])
   return [value, set]
 }

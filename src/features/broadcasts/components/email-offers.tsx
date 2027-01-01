@@ -49,7 +49,7 @@ export function EmailOffers({
           <MailIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
             To get offers from {restaurantName} by email,{" "}
-            <Link href="/me" className="font-medium text-foreground underline underline-offset-4">
+            <Link href="/me?tab=account#me-email" className="font-medium text-foreground underline underline-offset-4">
               add your email address
             </Link>{" "}
             to your profile.

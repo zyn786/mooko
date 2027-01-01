@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, type ReactNode } from "react"
 import { Loader2Icon, Maximize2Icon, RefreshCwIcon } from "lucide-react"
 import { cn } from "cn"
 import { GuestSheet } from "@/features/public-page/components/guest-sheet"
@@ -65,7 +65,18 @@ export function CodePanel({ live, title, onOpen }: { live: LiveCode; title: stri
 export type Pass = { title: string; expiry?: { text: string; soon: boolean } }
 
 /** The code full size, for a stamp or a reward. The phone stays bright while it is open. */
-export function PassSheet({ pass, live, onClose }: { pass: Pass | null; live: LiveCode; onClose: () => void }) {
+export function PassSheet({
+  pass,
+  live,
+  onClose,
+  children,
+}: {
+  pass: Pass | null
+  live: LiveCode
+  onClose: () => void
+  /** Above the code: which café's card this is, for a guest with several. */
+  children?: ReactNode
+}) {
   const open = pass !== null
   useEffect(() => {
     if (!open || !("wakeLock" in navigator)) return
@@ -97,6 +108,7 @@ export function PassSheet({ pass, live, onClose }: { pass: Pass | null; live: Li
               <p className={cn("text-[0.8125rem]", pass.expiry.soon ? "font-semibold text-warning" : "text-muted-foreground")}>{pass.expiry.text}</p>
             ) : null}
           </div>
+          {children}
           <div className="grid justify-items-center gap-2 rounded-2xl border bg-white p-5">
             {live.error ? (
               <Problem live={live} />
