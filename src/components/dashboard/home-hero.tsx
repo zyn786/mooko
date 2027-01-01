@@ -101,7 +101,7 @@ export function HomeHero({
         </div>
 
         {live ? (
-          <div className="flex max-w-full flex-wrap items-center gap-2">
+          <div className="flex max-w-full flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-nowrap">
           {/* Home shows the page link once: here below xl, in the live preview's QR card from xl. */}
           <div className="flex h-9 max-w-full min-w-0 items-center rounded-full bg-white/10 pl-3 ring-1 ring-white/15 xl:hidden">
             <a
@@ -131,7 +131,8 @@ export function HomeHero({
             href="/dashboard/profile"
             className="pressable relative hit-target inline-flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/10"
           >
-            Edit profile
+            {/* Phones: "Edit", so it stays beside the page link. */}
+            Edit<span className="max-sm:sr-only">&nbsp;profile</span>
           </Link>
           </div>
         ) : (

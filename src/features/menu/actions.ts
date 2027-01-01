@@ -3,6 +3,7 @@
 import { refresh } from "next/cache"
 import { requireUser } from "@/features/auth/session"
 import { invalidatePublicRestaurant } from "@/features/public-page/invalidate"
+import { requireManagerOf } from "@/features/restaurants/guard"
 import { getMyRestaurants } from "@/features/restaurants/queries"
 import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { isRestaurantImageUrl } from "@/lib/cloudinary"
@@ -24,13 +25,6 @@ import {
 const DENIED: ActionResult = { ok: false, error: "You don't have permission to edit this menu." }
 const MAX_CATEGORIES = 50
 const MAX_ITEMS = 500
-
-async function requireManagerOf(restaurantId: string) {
-  const user = await requireUser()
-  const membership = (await getMyRestaurants(user.id)).find((m) => m.restaurant.id === restaurantId)
-  if (!membership || !["owner", "manager"].includes(membership.role)) return null
-  return membership
-}
 
 function done(restaurantId: string, slug: string, message: string): ActionResult {
   invalidatePublicRestaurant(restaurantId, [slug])
@@ -64,8 +58,8 @@ export async function saveCategory(input: unknown): Promise<ActionResult> {
     return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
   }
   const { restaurantId, categoryId, requestId, name, description, isVisible } = parsed.data
-  const membership = await requireManagerOf(restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(restaurantId)
+  if (!access) return DENIED
   const supabase = await createClient()
 
   if (categoryId) {
@@ -78,11 +72,11 @@ export async function saveCategory(input: unknown): Promise<ActionResult> {
       .maybeSingle()
     if (error) return { ok: false, error: friendlyDbError(error, "menu.category.update") }
     if (!data) return { ok: false, error: "Category not found." }
-    return done(restaurantId, membership.restaurant.slug, "Category saved.")
+    return done(restaurantId, access.membership.restaurant.slug, "Category saved.")
   }
 
   if (!categoryId && (await alreadyCreated(supabase, "menu_categories", requestId))) {
-    return done(restaurantId, membership.restaurant.slug, "Category added.")
+    return done(restaurantId, access.membership.restaurant.slug, "Category added.")
   }
   try {
     const menuId = await ensureMenu(supabase, restaurantId)
@@ -102,14 +96,14 @@ export async function saveCategory(input: unknown): Promise<ActionResult> {
   } catch (error) {
     return { ok: false, error: friendlyDbError(error as { code?: string; message?: string }, "menu.ensure") }
   }
-  return done(restaurantId, membership.restaurant.slug, "Category added.")
+  return done(restaurantId, access.membership.restaurant.slug, "Category added.")
 }
 
 export async function deleteCategory(input: unknown): Promise<ActionResult> {
   const parsed = deleteSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Invalid request." }
-  const membership = await requireManagerOf(parsed.data.restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(parsed.data.restaurantId)
+  if (!access) return DENIED
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("menu_categories")
@@ -120,7 +114,7 @@ export async function deleteCategory(input: unknown): Promise<ActionResult> {
     .maybeSingle()
   if (error) return { ok: false, error: friendlyDbError(error, "menu.category.delete") }
   if (!data) return { ok: false, error: "Category not found." }
-  return done(parsed.data.restaurantId, membership.restaurant.slug, "Category deleted.")
+  return done(parsed.data.restaurantId, access.membership.restaurant.slug, "Category deleted.")
 }
 
 export async function saveItem(input: unknown): Promise<ActionResult> {
@@ -148,8 +142,8 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
     featuredBadge,
     tags,
   } = parsed.data
-  const membership = await requireManagerOf(restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(restaurantId)
+  if (!access) return DENIED
   if (imageUrl && !isRestaurantImageUrl(imageUrl, restaurantId)) {
     return { ok: false, error: "Upload images with the uploader.", fieldErrors: { imageUrl: "Invalid image." } }
   }
@@ -209,11 +203,11 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
       .maybeSingle()
     if (error) return { ok: false, error: friendlyDbError(error, "menu.item.update") }
     if (!data) return { ok: false, error: "Item not found." }
-    return done(restaurantId, membership.restaurant.slug, "Item saved.")
+    return done(restaurantId, access.membership.restaurant.slug, "Item saved.")
   }
 
   if (await alreadyCreated(supabase, "menu_items", requestId))
-    return done(restaurantId, membership.restaurant.slug, "Item added.")
+    return done(restaurantId, access.membership.restaurant.slug, "Item added.")
   const { count } = await supabase
     .from("menu_items")
     .select("id", { count: "exact", head: true })
@@ -232,7 +226,7 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
       return { ok: false, error: "Choose a valid category.", fieldErrors: { categoryId: "Invalid category." } }
     return { ok: false, error: friendlyDbError(error, "menu.item.insert") }
   }
-  return done(restaurantId, membership.restaurant.slug, "Item added.")
+  return done(restaurantId, access.membership.restaurant.slug, "Item added.")
 }
 
 /**
@@ -242,8 +236,8 @@ export async function saveItem(input: unknown): Promise<ActionResult> {
 export async function duplicateItem(input: unknown): Promise<ActionResult<{ id: string }>> {
   const parsed = deleteSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Invalid request." }
-  const membership = await requireManagerOf(parsed.data.restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(parsed.data.restaurantId)
+  if (!access) return DENIED
   const supabase = await createClient()
   const { data: source, error: readError } = await supabase
     .from("menu_items")
@@ -298,7 +292,7 @@ export async function duplicateItem(input: unknown): Promise<ActionResult<{ id: 
 
   const { message } = done(
     parsed.data.restaurantId,
-    membership.restaurant.slug,
+    access.membership.restaurant.slug,
     "Copy added below. It's hidden from guests until you turn on Show on menu.",
   ) as { message: string }
   return { ok: true, message, data: { id: copy.id } }
@@ -307,8 +301,8 @@ export async function duplicateItem(input: unknown): Promise<ActionResult<{ id: 
 export async function deleteItem(input: unknown): Promise<ActionResult> {
   const parsed = deleteSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Invalid request." }
-  const membership = await requireManagerOf(parsed.data.restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(parsed.data.restaurantId)
+  if (!access) return DENIED
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("menu_items")
@@ -319,7 +313,7 @@ export async function deleteItem(input: unknown): Promise<ActionResult> {
     .maybeSingle()
   if (error) return { ok: false, error: friendlyDbError(error, "menu.item.delete") }
   if (!data) return { ok: false, error: "Item not found." }
-  return done(parsed.data.restaurantId, membership.restaurant.slug, "Item deleted.")
+  return done(parsed.data.restaurantId, access.membership.restaurant.slug, "Item deleted.")
 }
 
 /** Owners, managers AND staff (D19). The RPC changes only `is_available` and audits it. */
@@ -359,8 +353,8 @@ export async function reorderItems(input: unknown): Promise<ActionResult> {
   const parsed = reorderSchema.safeParse(input)
   if (!parsed.success || !parsed.data.parentId) return { ok: false, error: "Invalid request." }
   const { restaurantId, parentId: categoryId, ids } = parsed.data
-  const membership = await requireManagerOf(restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(restaurantId)
+  if (!access) return DENIED
   const supabase = await createClient()
   const { data: siblings, error } = await supabase
     .from("menu_items")
@@ -374,7 +368,7 @@ export async function reorderItems(input: unknown): Promise<ActionResult> {
   if (rpcError || updated !== ids.length) {
     return { ok: false, error: friendlyDbError(rpcError ?? { message: "reorder_mismatch" }, "menu.item.reorder") }
   }
-  return done(restaurantId, membership.restaurant.slug, "Order updated.")
+  return done(restaurantId, access.membership.restaurant.slug, "Order updated.")
 }
 
 /**
@@ -388,8 +382,8 @@ export async function moveItemsToCategory(input: unknown): Promise<ActionResult>
     return { ok: false, error: "Invalid request." }
   }
   const { restaurantId, parentId: categoryId, ids } = parsed.data
-  const membership = await requireManagerOf(restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(restaurantId)
+  if (!access) return DENIED
   const supabase = await createClient()
 
   const { data: target } = await supabase
@@ -423,7 +417,7 @@ export async function moveItemsToCategory(input: unknown): Promise<ActionResult>
   if (rpcError || updated !== order.length) {
     return { ok: false, error: friendlyDbError(rpcError ?? { message: "reorder_mismatch" }, "menu.item.move") }
   }
-  return done(restaurantId, membership.restaurant.slug, ids.length === 1 ? "Item moved." : "Items moved.")
+  return done(restaurantId, access.membership.restaurant.slug, ids.length === 1 ? "Item moved." : "Items moved.")
 }
 
 /** Drag to reorder categories: `ids` is the menu's full new category order. */
@@ -431,8 +425,8 @@ export async function reorderCategories(input: unknown): Promise<ActionResult> {
   const parsed = reorderSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Invalid request." }
   const { restaurantId, ids } = parsed.data
-  const membership = await requireManagerOf(restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(restaurantId)
+  if (!access) return DENIED
   const supabase = await createClient()
   const { data: first } = await supabase
     .from("menu_categories")
@@ -449,7 +443,7 @@ export async function reorderCategories(input: unknown): Promise<ActionResult> {
   if (rpcError || updated !== ids.length) {
     return { ok: false, error: friendlyDbError(rpcError ?? { message: "reorder_mismatch" }, "menu.category.reorder") }
   }
-  return done(restaurantId, membership.restaurant.slug, "Order updated.")
+  return done(restaurantId, access.membership.restaurant.slug, "Order updated.")
 }
 
 /**
@@ -488,8 +482,8 @@ export async function setCategoryVisibility(input: unknown): Promise<ActionResul
   const parsed = categoryBulkSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Invalid request." }
   const { restaurantId, categoryId, value } = parsed.data
-  const membership = await requireManagerOf(restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(restaurantId)
+  if (!access) return DENIED
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("menu_categories")
@@ -500,7 +494,7 @@ export async function setCategoryVisibility(input: unknown): Promise<ActionResul
     .maybeSingle()
   if (error) return { ok: false, error: friendlyDbError(error, "menu.category.visibility") }
   if (!data) return { ok: false, error: "Category not found." }
-  return done(restaurantId, membership.restaurant.slug, value ? "Category shown to guests." : "Category hidden from guests.")
+  return done(restaurantId, access.membership.restaurant.slug, value ? "Category shown to guests." : "Category hidden from guests.")
 }
 
 function swap(ids: string[], id: string, direction: "up" | "down"): string[] | null {
@@ -515,8 +509,8 @@ function swap(ids: string[], id: string, direction: "up" | "down"): string[] | n
 export async function moveCategory(input: unknown): Promise<ActionResult> {
   const parsed = moveSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Invalid request." }
-  const membership = await requireManagerOf(parsed.data.restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(parsed.data.restaurantId)
+  if (!access) return DENIED
   const supabase = await createClient()
 
   const { data: category } = await supabase
@@ -547,14 +541,14 @@ export async function moveCategory(input: unknown): Promise<ActionResult> {
   if (rpcError || updated !== order.length) {
     return { ok: false, error: friendlyDbError(rpcError ?? { message: "reorder_mismatch" }, "menu.category.reorder") }
   }
-  return done(parsed.data.restaurantId, membership.restaurant.slug, "Order updated.")
+  return done(parsed.data.restaurantId, access.membership.restaurant.slug, "Order updated.")
 }
 
 export async function moveItem(input: unknown): Promise<ActionResult> {
   const parsed = moveSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Invalid request." }
-  const membership = await requireManagerOf(parsed.data.restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(parsed.data.restaurantId)
+  if (!access) return DENIED
   const supabase = await createClient()
 
   const { data: item } = await supabase
@@ -585,5 +579,5 @@ export async function moveItem(input: unknown): Promise<ActionResult> {
   if (rpcError || updated !== order.length) {
     return { ok: false, error: friendlyDbError(rpcError ?? { message: "reorder_mismatch" }, "menu.item.reorder") }
   }
-  return done(parsed.data.restaurantId, membership.restaurant.slug, "Order updated.")
+  return done(parsed.data.restaurantId, access.membership.restaurant.slug, "Order updated.")
 }

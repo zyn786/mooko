@@ -8,7 +8,7 @@ import { accessPointUrl } from "@/features/access-points/queries"
 import { requireUser } from "@/features/auth/session"
 import { invalidatePublicRestaurant } from "@/features/public-page/invalidate"
 import { ACTIVE_RESTAURANT_COOKIE } from "@/features/restaurants/context"
-import { getMyRestaurants } from "@/features/restaurants/queries"
+import { requireManagerOf } from "@/features/restaurants/guard"
 import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { isRestaurantImageUrl } from "@/lib/cloudinary"
 import { friendlyDbError } from "@/lib/errors"
@@ -25,12 +25,6 @@ import { slugCandidates, tableLabel, tableNumber } from "./setup"
 const DENIED: ActionResult<never> = { ok: false, error: "You don't have permission to edit this restaurant." }
 const LOCKED: ActionResult<never> = { ok: false, error: "This restaurant can't be edited right now (it may be suspended)." }
 
-async function requireManagerOf(restaurantId: string) {
-  const user = await requireUser("/onboarding")
-  const membership = (await getMyRestaurants(user.id)).find((m) => m.restaurant.id === restaurantId)
-  return membership && ["owner", "manager"].includes(membership.role) ? { user, restaurant: membership.restaurant } : null
-}
-
 const REGISTER_ERRORS: Record<string, string> = {
   limit_reached: "You've registered the maximum number of restaurants. Contact Mooko to add more.",
 }
@@ -44,7 +38,7 @@ export async function savePlace(input: unknown): Promise<ActionResult<{ id: stri
   const { restaurantId, name, city, logoUrl } = parsed.data
   if (!restaurantId) return createPlace(name, city)
 
-  const access = await requireManagerOf(restaurantId)
+  const access = await requireManagerOf(restaurantId, "/onboarding")
   if (!access) return DENIED
   if (logoUrl && !isRestaurantImageUrl(logoUrl, restaurantId)) return { ok: false, error: "Upload the logo with the uploader." }
 
@@ -57,7 +51,7 @@ export async function savePlace(input: unknown): Promise<ActionResult<{ id: stri
     .maybeSingle()
   if (error) return { ok: false, error: friendlyDbError(error, "setup.place") }
   if (!data) return LOCKED
-  invalidatePublicRestaurant(restaurantId, [access.restaurant.slug])
+  invalidatePublicRestaurant(restaurantId, [access.membership.restaurant.slug])
   refresh()
   return { ok: true, data: { id: restaurantId } }
 }
@@ -162,7 +156,7 @@ const CODES_FAILED: ActionResult<never> = { ok: false, error: "We couldn't make 
 export async function ensureTestCode(input: unknown): Promise<ActionResult> {
   const parsed = restaurantIdSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Invalid request." }
-  const access = await requireManagerOf(parsed.data.restaurantId)
+  const access = await requireManagerOf(parsed.data.restaurantId, "/onboarding")
   if (!access) return DENIED
   const existing = await tableCodes(parsed.data.restaurantId)
   if (!existing) return CODES_FAILED
@@ -179,7 +173,7 @@ export async function makeTableCodes(input: unknown): Promise<ActionResult<{ num
   const parsed = tableCodesSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the number of tables." }
   const { restaurantId, tables } = parsed.data
-  const access = await requireManagerOf(restaurantId)
+  const access = await requireManagerOf(restaurantId, "/onboarding")
   if (!access) return DENIED
   const existing = await tableCodes(restaurantId)
   if (!existing) return CODES_FAILED
@@ -204,7 +198,7 @@ export async function makeTableCodes(input: unknown): Promise<ActionResult<{ num
     ok: true,
     data: codes
       .sort((a, b) => a.number - b.number)
-      .map((c) => ({ number: c.number, url: accessPointUrl(access.restaurant.slug, c.code) })),
+      .map((c) => ({ number: c.number, url: accessPointUrl(access.membership.restaurant.slug, c.code) })),
   }
 }
 
@@ -212,7 +206,7 @@ export async function makeTableCodes(input: unknown): Promise<ActionResult<{ num
 export async function saveReviewLink(input: unknown): Promise<ActionResult> {
   const parsed = reviewLinkSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the link." }
-  const access = await requireManagerOf(parsed.data.restaurantId)
+  const access = await requireManagerOf(parsed.data.restaurantId, "/onboarding")
   if (!access) return DENIED
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -223,7 +217,7 @@ export async function saveReviewLink(input: unknown): Promise<ActionResult> {
     .maybeSingle()
   if (error) return { ok: false, error: friendlyDbError(error, "setup.review_link") }
   if (!data) return LOCKED
-  invalidatePublicRestaurant(parsed.data.restaurantId, [access.restaurant.slug])
+  invalidatePublicRestaurant(parsed.data.restaurantId, [access.membership.restaurant.slug])
   refresh()
   return { ok: true, message: "Google review link saved." }
 }

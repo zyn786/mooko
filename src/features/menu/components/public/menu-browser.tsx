@@ -470,7 +470,9 @@ export function MenuBrowser({
 
           {/* Bottom bar: help, then the order; without an order, the way back up. */}
           <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <div className={cn(WRAP, "flex items-center gap-2")}>
+            {/* Dishes fade out under the buttons instead of running into them. */}
+            <div aria-hidden className="absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-background via-background/80 via-50% to-transparent" />
+            <div className={cn(WRAP, "relative flex items-center gap-2")}>
               {canHelpChoose(dishes) ? (
                 <HelpChoose
                   categories={sections}

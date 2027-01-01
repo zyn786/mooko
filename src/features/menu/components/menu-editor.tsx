@@ -97,7 +97,7 @@ type RowMode = "normal" | "reorder" | "select"
 
 /** Primary "Add item": lime with a hard offset edge; lifts on hover, presses flat on click. */
 const ADD_ITEM =
-  "h-12 rounded-xl border-2 border-brand-black bg-brand-lime px-5 font-semibold text-brand-black shadow-[4px_4px_0_#111] transition-[translate,box-shadow] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-brand-lime active:translate-x-1 active:translate-y-1 active:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-0 lg:h-11"
+  "h-12 rounded-xl border-2 border-brand-black bg-brand-lime px-5 max-[359px]:px-3 font-semibold text-brand-black shadow-[4px_4px_0_#111] transition-[translate,box-shadow] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-brand-lime active:translate-x-1 active:translate-y-1 active:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-0 lg:h-11"
 
 /** Small pill buttons in a category header (phones only): 32px, 44px tap area. */
 const PILL =
@@ -108,9 +108,11 @@ const PILL =
  * From lg one grid row per item: handle · photo · name + description · labels (featured, sold out,
  * hidden, tags) · price · switch · ⋯ (same template as the header). Labels get their own column so
  * every row is two lines tall; the fixed columns on the right line up across rows and categories.
+ * Below 2xl the live preview leaves less room: narrower columns, and the star on the photo stands in
+ * for the "Featured" label, so the dish name keeps its width.
  */
 const ROW_GRID =
-  "grid grid-cols-[64px_minmax(0,1fr)] lg:grid-cols-[1.5rem_56px_minmax(0,1fr)_auto_10rem_84px_40px] lg:gap-x-3"
+  "grid grid-cols-[64px_minmax(0,1fr)] lg:grid-cols-[1.5rem_56px_minmax(0,1fr)_auto_7rem_56px_40px] lg:gap-x-2 2xl:grid-cols-[1.5rem_56px_minmax(0,1fr)_auto_10rem_84px_40px] 2xl:gap-x-3"
 
 /** Light lime, opaque (a dragged or selected row covers the rows under it). */
 const LIME_TINT = "bg-[color-mix(in_srgb,var(--color-brand-lime)_22%,white)]"
@@ -1283,9 +1285,9 @@ const ItemRow = memo(function ItemRow({
   const chips =
     item.isFeatured || !available || !item.isVisible || item.tags.length ? (
       <span className="contents lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:flex lg:max-w-60 lg:flex-wrap lg:items-center lg:justify-end lg:gap-1.5">
-        {/* Phones show a star on the photo and "Sold out" by the switch instead of these two pills. */}
+        {/* Below 2xl a star on the photo replaces "Featured"; phones say "Sold out" by the switch. */}
         {item.isFeatured ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-brand-black bg-brand-lime px-2 py-0.5 text-xs font-semibold text-brand-black max-lg:hidden">
+          <span className="inline-flex items-center gap-1 rounded-full border border-brand-black bg-brand-lime px-2 py-0.5 text-xs font-semibold text-brand-black max-2xl:hidden">
             <StarIcon className="size-3" aria-hidden /> Featured
           </span>
         ) : null}
@@ -1308,7 +1310,7 @@ const ItemRow = memo(function ItemRow({
       data-sold-out={!available || undefined}
       className={cn(
         ROW_GRID,
-        "group/row relative items-start gap-x-3 gap-y-1 p-3 transition-colors hover:bg-muted/40 lg:items-center lg:gap-y-0.5 lg:pe-2",
+        "group/row relative items-start gap-y-1 max-lg:gap-x-3 p-3 transition-colors hover:bg-muted/40 lg:items-center lg:gap-y-0.5 lg:pe-2",
         // Placeholder = content box of a mean row (100px phones / 85px desktop, minus p-3 and the 1px
         // divider), so off-screen rows rendering mid-scroll don't move a category the chip bar jumps to.
         "[contain-intrinsic-size:auto_75px] [content-visibility:auto] lg:[contain-intrinsic-size:auto_60px]",
@@ -1358,7 +1360,7 @@ const ItemRow = memo(function ItemRow({
           <span
             role="img"
             aria-label="Featured"
-            className="pointer-events-none absolute -start-1.5 -top-1.5 z-10 grid size-6 place-items-center rounded-full border-[1.5px] border-brand-black bg-brand-lime text-brand-black lg:hidden"
+            className="pointer-events-none absolute -start-1.5 -top-1.5 z-10 grid size-6 place-items-center rounded-full border-[1.5px] border-brand-black bg-brand-lime text-brand-black 2xl:hidden"
           >
             <StarIcon className="size-3 fill-current" aria-hidden />
           </span>
@@ -1399,7 +1401,7 @@ const ItemRow = memo(function ItemRow({
               "max-lg:bg-transparent max-lg:px-0 max-lg:py-0 max-lg:text-[15px]",
               available && "max-lg:text-brand-black",
             )}
-            className="lg:col-start-5 lg:row-span-2 lg:row-start-1 lg:flex-nowrap lg:justify-self-start"
+            className="lg:col-start-5 lg:row-span-2 lg:row-start-1 lg:justify-self-start 2xl:flex-nowrap"
           />
           {chips}
         </div>

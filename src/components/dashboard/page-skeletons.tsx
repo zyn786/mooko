@@ -357,11 +357,11 @@ export function MenuEditorSkeleton() {
   )
 }
 
-/** /dashboard/profile: back, header, publish card, then tabs (lg) or section rows (phones). */
+/** /dashboard/profile: header, publish card, then tabs (lg) or section rows (phones). */
 export function ProfileEditorSkeleton() {
   return (
     <Region>
-      <HeaderSkeleton back />
+      <HeaderSkeleton />
       <Card className="mb-6 flex items-center gap-3 py-4 sm:py-4">
         <Skeleton className="size-11 shrink-0 rounded-xl" />
         <div className="flex-1 space-y-2">

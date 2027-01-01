@@ -9,11 +9,13 @@ import {
   MessageSquareHeartIcon,
   MessageSquareIcon,
   QrCodeIcon,
+  ReceiptTextIcon,
   UtensilsIcon,
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "cn"
-import { isNavActive, type NavGroup } from "./nav-config"
+import { useLiveBadges } from "./live-orders"
+import { isNavActive, tabHrefsFor, type NavGroup } from "./nav-config"
 import type { NavBadges } from "./nav-links"
 
 /**
@@ -26,7 +28,7 @@ type Tab = {
   label: string
   icon: LucideIcon
   active: { icon: LucideIcon; className: string }
-  badge?: "feedback"
+  badge?: "feedback" | "orders"
 }
 const TABS: Tab[] = [
   {
@@ -34,6 +36,13 @@ const TABS: Tab[] = [
     label: "Home",
     icon: LayoutDashboardIcon,
     active: { icon: LayoutDashboardIcon, className: "fill-current" },
+  },
+  {
+    href: "/dashboard/orders",
+    label: "Orders",
+    icon: ReceiptTextIcon,
+    active: { icon: ReceiptTextIcon, className: "stroke-[2.75]" },
+    badge: "orders",
   },
   { href: "/dashboard/menu", label: "Menu", icon: UtensilsIcon, active: { icon: UtensilsIcon, className: "stroke-[2.75]" } },
   { href: "/dashboard/qr", label: "QR & NFC", icon: QrCodeIcon, active: { icon: QrCodeIcon, className: "fill-current" } },
@@ -45,9 +54,6 @@ const TABS: Tab[] = [
     badge: "feedback",
   },
 ]
-
-/** Pages the tab bar shows itself; the "More" sheet leaves them out. */
-export const TAB_HREFS = TABS.map((t) => t.href)
 
 /** 49px row (iOS tab bar height) + safe area; 24px icons, 12px semibold labels (11px at 340px and below; a fixed 12px, not text-xs, which is 13px on phones). Colour follows aria-current / aria-expanded. */
 const TAB =
@@ -63,7 +69,7 @@ const ICON_BOX =
  */
 export function TabBar({
   groups,
-  badges = {},
+  badges: loaded = {},
   more,
 }: {
   groups: NavGroup[]
@@ -72,9 +78,9 @@ export function TabBar({
   more: ReactNode
 }) {
   const pathname = usePathname()
+  const badges = useLiveBadges(loaded)
   const items = groups.flatMap((g) => g.items)
-  const allowed = new Set(items.map((i) => i.href))
-  const tabs = TABS.filter((t) => allowed.has(t.href))
+  const tabs = tabHrefsFor(groups).flatMap((href) => TABS.find((t) => t.href === href) ?? [])
   if (!tabs.length) return null
 
   return (
@@ -106,7 +112,7 @@ export function TabBar({
                       >
                         {count > 9 ? "9+" : count}
                       </span>
-                      <span className="sr-only"> ({count} unread)</span>
+                      <span className="sr-only"> ({count} {badge === "orders" ? "new" : "unread"})</span>
                     </>
                   ) : null}
                 </span>

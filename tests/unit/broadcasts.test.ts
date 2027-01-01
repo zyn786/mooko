@@ -305,6 +305,6 @@ describe("navigation", () => {
     const all = navForRole("owner", { loyalty: true, orders: true, broadcasts: true }).flatMap((g) => g.items.map((i) => i.href))
     expect(all).not.toContain("/dashboard/broadcasts")
     expect(all).toContain("/dashboard/loyalty")
-    expect(all).toHaveLength(8)
+    expect(all).toHaveLength(9)
   })
 })

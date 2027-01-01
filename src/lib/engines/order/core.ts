@@ -98,6 +98,13 @@ export function waitedSeconds(placedAt: string, now: Date): number {
   return Math.max(0, Math.floor((now.getTime() - new Date(placedAt).getTime()) / 1000))
 }
 
+/** An open order this old was forgotten, not waiting: long enough that a café open past midnight keeps its live orders. */
+export const OLD_AFTER_MS = 12 * 60 * 60 * 1000
+
+export function isOldOrder(placedAt: string, now: Date): boolean {
+  return now.getTime() - new Date(placedAt).getTime() > OLD_AFTER_MS
+}
+
 /** How long an order has waited, as staff read it at a glance: "Just now", "5 min", "1 h 05 min". */
 export function waitLabel(seconds: number): string {
   if (seconds < 60) return "Just now"

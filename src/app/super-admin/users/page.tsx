@@ -9,6 +9,7 @@ import { GrantAdminForm, RevokeAdminButton } from "@/features/super-admin/compon
 import { getAdminGate } from "@/features/super-admin/guard"
 import { listPlatformAdmins } from "@/features/super-admin/queries"
 import { AdminUsersSkeleton } from "@/components/dashboard/page-skeletons"
+import { initials } from "@/lib/initials"
 
 export const metadata: Metadata = { title: "Admins" }
 
@@ -21,12 +22,6 @@ const dateTimeFmt = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
   timeZone: TZ,
 })
-
-function initials(name: string | null, email: string | null) {
-  const source = (name ?? email ?? "?").trim()
-  const parts = name ? source.split(/\s+/) : [source]
-  return (parts.length > 1 ? parts[0][0] + parts[1][0] : source.slice(0, 2)).toUpperCase()
-}
 
 function lastSeen(at: string | null) {
   if (!at) return "Never signed in"

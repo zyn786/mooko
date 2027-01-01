@@ -2,12 +2,12 @@ import type { Metadata } from "next"
 import { AdminSectionHeader } from "@/features/super-admin/components/section-header"
 import Link from "next/link"
 import { Suspense } from "react"
-import { ChevronLeftIcon, ChevronRightIcon, ReceiptTextIcon } from "lucide-react"
+import { ReceiptTextIcon } from "lucide-react"
 import { z } from "zod"
 import { cn } from "cn"
 import { EmptyState } from "@/components/dashboard/page-states"
+import { Pagination } from "@/components/dashboard/pagination"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { ADMIN_PAGE_SIZE } from "@/features/super-admin/queries"
 import { hasAnyPaymentForAdmin, listPaymentsForAdmin, PAYMENT_STATUSES } from "@/features/subscriptions/admin-queries"
@@ -169,31 +169,7 @@ async function Payments({ searchParams }: Pick<PageProps<"/super-admin/payments"
         </>
       )}
 
-      {pages > 1 ? (
-        <nav aria-label="Pagination" className="mt-6 flex items-center justify-between gap-2">
-          {filter.page > 1 ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
-              <Link href={href({ page: filter.page - 1 })}>
-                <ChevronLeftIcon aria-hidden /> Previous
-              </Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-          <span className="text-sm text-muted-foreground">
-            Page {filter.page} of {pages}
-          </span>
-          {filter.page < pages ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
-              <Link href={href({ page: filter.page + 1 })}>
-                Next <ChevronRightIcon aria-hidden />
-              </Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-        </nav>
-      ) : null}
+      <Pagination page={filter.page} pages={pages} hrefFor={(page) => href({ page })} />
     </>
   )
 }

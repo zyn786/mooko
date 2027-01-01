@@ -3,8 +3,6 @@ import Link from "next/link"
 import { Suspense } from "react"
 import {
   CheckCheckIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   InboxIcon,
   QrCodeIcon,
   SearchIcon,
@@ -13,6 +11,7 @@ import {
 } from "lucide-react"
 import { cn } from "cn"
 import { EmptyState, ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
+import { Pagination } from "@/components/dashboard/pagination"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -136,7 +135,9 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
             ? "Private messages from your guests. Read-only for staff."
             : "Private messages from your guests. Never published."
         }
-        actionsClassName="max-sm:[&>*:not(:last-child)]:flex-1 max-sm:[&>*]:text-sm"
+        // Phones: no icons on the two labelled buttons, so all three fit one row from 360px; below
+        // that the first takes its own row.
+        actionsClassName="max-sm:[&>*:not(:last-child)]:flex-1 max-sm:[&>*:not(:last-child)]:px-3 max-sm:[&>*]:text-sm max-sm:[&>*:not(:last-child)>svg]:hidden max-[359px]:[&>*:nth-last-child(3)]:basis-full"
         actions={
           readOnly && !live ? null : (
             <>
@@ -229,10 +230,10 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
             type="search"
             name="q"
             defaultValue={filter.q}
-            placeholder="Search comments"
+            placeholder="Search"
             aria-label="Search comments"
             maxLength={80}
-            className="h-11 rounded-xl bg-white pr-11 pl-9"
+            className={cn("h-11 rounded-xl bg-white pl-9", filter.q ? "pr-11" : "pr-3")}
           />
           {filter.status !== "new" ? <input type="hidden" name="status" value={filter.status} /> : null}
           {filter.rating !== "all" ? <input type="hidden" name="rating" value={filter.rating} /> : null}
@@ -338,31 +339,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/dashboard/feedback">, "s
         </ul>
       )}
 
-      {pages > 1 ? (
-        <nav aria-label="Pagination" className="mt-6 flex items-center justify-between gap-2">
-          {filter.page > 1 ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
-              <Link href={hrefFor(filter, { page: filter.page - 1 })}>
-                <ChevronLeftIcon aria-hidden /> Previous
-              </Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-          <span className="text-sm text-muted-foreground">
-            Page {filter.page} of {pages}
-          </span>
-          {filter.page < pages ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
-              <Link href={hrefFor(filter, { page: filter.page + 1 })}>
-                Next <ChevronRightIcon aria-hidden />
-              </Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-        </nav>
-      ) : null}
+      <Pagination page={filter.page} pages={pages} hrefFor={(page) => hrefFor(filter, { page })} />
       </div>
     </>
   )

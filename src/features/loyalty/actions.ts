@@ -1,10 +1,9 @@
 "use server"
 
 import { refresh } from "next/cache"
-import { requireUser } from "@/features/auth/session"
 import { getPublicRestaurant } from "@/features/public-page/queries"
 import { invalidatePublicRestaurant } from "@/features/public-page/invalidate"
-import { getMyRestaurants } from "@/features/restaurants/queries"
+import { requireAnyManager, requireManagerOf } from "@/features/restaurants/guard"
 import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { createCustomerProfile, getCurrentCustomer, getStaffSession } from "@/lib/engines/identity"
 import {
@@ -48,21 +47,14 @@ function invalid(issues: { path: PropertyKey[]; message: string }[]): ActionResu
   return { ok: false, error: Object.values(fieldErrors)[0] ?? "Check the form.", fieldErrors }
 }
 
-/** Owner or manager of the restaurant; returns its slug for cache invalidation. */
-async function requireManagerOf(restaurantId: string) {
-  const user = await requireUser()
-  const m = (await getMyRestaurants(user.id)).find((x) => x.restaurant.id === restaurantId)
-  return m && (m.role === "owner" || m.role === "manager") ? m.restaurant.slug : null
-}
-
 // --- Owners and managers: programs ---------------------------------------------------------------
 
 export async function saveStampCardAction(input: unknown): Promise<ActionResult> {
   if (!isLoyaltyEnabled()) return OFF
   const parsed = stampCardSchema.safeParse(input)
   if (!parsed.success) return invalid(parsed.error.issues)
-  const slug = await requireManagerOf(parsed.data.restaurantId)
-  if (!slug) return DENIED
+  const access = await requireManagerOf(parsed.data.restaurantId)
+  if (!access) return DENIED
   const d = parsed.data
   const result = await saveProgram({
     ...d,
@@ -70,7 +62,7 @@ export async function saveStampCardAction(input: unknown): Promise<ActionResult>
     itemLabel: d.template === "buy_x" ? d.itemLabel : null,
   })
   if (result.ok) {
-    invalidatePublicRestaurant(d.restaurantId, [slug])
+    invalidatePublicRestaurant(d.restaurantId, [access.membership.restaurant.slug])
     refresh()
   }
   return toAction(result)
@@ -80,8 +72,8 @@ export async function savePerkAction(input: unknown): Promise<ActionResult> {
   if (!isLoyaltyEnabled()) return OFF
   const parsed = perkSchema.safeParse(input)
   if (!parsed.success) return invalid(parsed.error.issues)
-  const slug = await requireManagerOf(parsed.data.restaurantId)
-  if (!slug) return DENIED
+  const access = await requireManagerOf(parsed.data.restaurantId)
+  if (!access) return DENIED
   const d = parsed.data
   const result = await saveProgram({
     ...d,
@@ -94,7 +86,7 @@ export async function savePerkAction(input: unknown): Promise<ActionResult> {
     branchIds: [],
   })
   if (result.ok) {
-    invalidatePublicRestaurant(d.restaurantId, [slug])
+    invalidatePublicRestaurant(d.restaurantId, [access.membership.restaurant.slug])
     refresh()
   }
   return toAction(result)
@@ -105,8 +97,7 @@ export async function savePerkAction(input: unknown): Promise<ActionResult> {
 /** No branch = the counter: needs a live PIN session on a registered device. With a branch: an owner or manager. */
 async function counterAllowed(branchId: string | null): Promise<boolean> {
   if (branchId === null) return (await getStaffSession()).ok
-  const user = await requireUser()
-  return (await getMyRestaurants(user.id)).some((m) => m.role === "owner" || m.role === "manager")
+  return (await requireAnyManager()) !== null
 }
 
 export async function counterOpenAction(input: unknown): Promise<ActionResult<CounterCard>> {

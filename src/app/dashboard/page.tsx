@@ -25,6 +25,7 @@ import { hasAnyHours, parseOpeningHours } from "@/features/public-page/hours"
 import { getRestaurantAccess } from "@/features/restaurants/context"
 import { getRestaurant, type RestaurantStatus } from "@/features/restaurants/queries"
 import { limitNoun, type LimitKind, type Usage } from "@/features/subscriptions/limits"
+import { planDateLabel } from "@/features/subscriptions/plan-date"
 import { getBillingData, getPlanUsage, type BillingData } from "@/features/subscriptions/queries"
 import { getEntitlement } from "@/lib/subscriptions/entitlement"
 import { isReviewLink } from "@/lib/validation"
@@ -118,6 +119,7 @@ async function Overview() {
   }))
   // One thing needs attention at a time on phones: a plan/payment banner first, else setup.
   const banner = billing ? planBanner(billing, entitled) : null
+  const planDate = billing ? planDateLabel(billing.subscription, billing.now) : null
 
   return (
     <div className="flex gap-8">
@@ -222,9 +224,7 @@ async function Overview() {
               {billing ? (
                 <LinkRow label="Plan" href="/dashboard/settings/billing" valueClassName="font-medium">
                   {planLabel(billing)}
-                  {planDate(billing) ? (
-                    <span className="font-normal text-muted-foreground">· {planDate(billing)}</span>
-                  ) : null}
+                  {planDate ? <span className="font-normal text-muted-foreground">· {planDate}</span> : null}
                 </LinkRow>
               ) : null}
               {usage ? (
@@ -457,14 +457,6 @@ function UsageMeter({ label, kind, usage, href }: { label: string; kind: LimitKi
       ) : null}
     </Link>
   )
-}
-
-/** "ends 20 Dec" for a trial, "renews 12 Jan" for a paid plan, else nothing. */
-function planDate(data: BillingData): string | null {
-  const s = data.subscription
-  if (s?.status === "trialing" && s.trialEndsAt) return `ends ${shortDate(s.trialEndsAt)}`
-  if ((s?.status === "active" || s?.status === "past_due") && s.currentPeriodEnd) return `renews ${shortDate(s.currentPeriodEnd)}`
-  return null
 }
 
 /** A row that is one link (whole row tappable on phones, with a chevron); desktop underlines the value. */

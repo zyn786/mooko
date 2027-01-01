@@ -7,7 +7,8 @@ import { SignOutButton } from "@/components/pwa/sign-out-button"
 import { getDashboardContext } from "@/features/restaurants/context"
 import { isLoyaltyEnabled } from "@/lib/engines/loyalty"
 import { isBroadcastsEnabled } from "@/lib/engines/notification"
-import { isOrdersEnabled } from "@/lib/engines/order"
+import { isOrdersEnabled, newOrderCounts } from "@/lib/engines/order"
+import { LiveOrders } from "./live-orders"
 import { MobileNav } from "./mobile-nav"
 import { getUnreadFeedbackCount } from "./nav-badges"
 import { navForRole } from "./nav-config"
@@ -23,7 +24,15 @@ export async function DashboardChrome() {
     orders: isOrdersEnabled(),
     broadcasts: isBroadcastsEnabled(),
   })
-  const badges = active ? { feedback: await getUnreadFeedbackCount(active.restaurant.id) } : {}
+  const showsOrders = groups.some((g) => g.items.some((i) => i.badge === "orders"))
+  const [feedback, newOrders] = active
+    ? await Promise.all([
+        getUnreadFeedbackCount(active.restaurant.id),
+        // The badge is a hint: if it can't be read, the pages still open.
+        showsOrders ? newOrderCounts(active.restaurant.id).catch(() => ({})) : null,
+      ])
+    : [0, null]
+  const badges = { feedback }
   const options = restaurants.map((r) => ({
     id: r.restaurant.id,
     name: r.restaurant.name,
@@ -61,7 +70,7 @@ export async function DashboardChrome() {
     </div>
   )
 
-  return (
+  const chrome = (
     <>
       {/* Phones/tablets: iOS-style bar with the restaurant (switcher) on the left and a static
           Mooko logo on the right. */}
@@ -114,6 +123,13 @@ export async function DashboardChrome() {
         {adminLink ? <div className="border-t p-3">{adminLink}</div> : null}
       </aside>
     </>
+  )
+  if (!active || !newOrders) return chrome
+  const waiting = Object.values<number>(newOrders).reduce((sum, n) => sum + n, 0)
+  return (
+    <LiveOrders key={active.restaurant.id} restaurantId={active.restaurant.id} initial={waiting}>
+      {chrome}
+    </LiveOrders>
   )
 }
 

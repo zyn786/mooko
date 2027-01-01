@@ -31,7 +31,7 @@ Loyalty stamps for paid orders also need `V2_LOYALTY`; order pushes need `V2_NOT
 - **Counter** (`/staff`, PIN session). Orders section first: New / Preparing / Served columns for
   the device's branch, refreshed every 5 seconds, a chime for new orders (after one tap, browser
   rule), new orders waiting over 2 minutes highlighted, buttons Accept, Served, Paid, Cancel
-  (optional reason), today's closed orders, and "New order alerts" (web push to this device).
+  (optional reason), orders left open for over 12 hours apart from the live ones, today's closed orders, and "New order alerts" (web push to this device).
 - **Dashboard** (`/dashboard/orders`, owners and managers). The same board with a branch picker;
   owners and managers can void today's paid orders with a reason (audited).
 - **Analytics.** "Table orders" on the Analytics page: paid revenue, paid orders, orders placed

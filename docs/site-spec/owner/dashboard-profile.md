@@ -32,7 +32,7 @@ Edit everything guests see on the public page `/b/<slug>`: publish switch, detai
 
 |  |  |
 |---|---|
-| Arrives from | Settings → Restaurant profile, Home setup checklist, the Menu and QR pages' links, old `/dashboard/branches` and `/dashboard/settings/notifications` (308) |
+| Arrives from | navigation "Profile" (since 2027-01-01; before: Settings), Home setup checklist, the Menu and QR pages' links, old `/dashboard/branches` and `/dashboard/settings/notifications` (308) |
 | Exits | "Settings" back link, "View public page" and the preview's open button (`/b/<slug>`, new tab), "Upgrade plan" → billing, branch staff links → `/dashboard/staff` |
 
 Every link on the page (390 and 1440 combined):
@@ -55,11 +55,11 @@ Every link on the page (390 and 1440 combined):
 
 ## 3. Layout
 
-1. "Settings" back link, h1 "Restaurant profile", "What guests see when they scan your QR code."
+1. h1 "Restaurant profile", "What guests see when they scan your QR code."
 2. **Publish card** (lime tint when on, white when off): globe or eye-off icon, "Publish profile", one line by state, switch. Below 1280px and when live, a second strip "View public page ↗" (new tab) and a copy-link icon.
 3. **Sections**. From 1024px: a tab row (rounded pills with icons; six tabs wrap, so "Page sections" starts a second row at 1440) and one panel. Below 1024px: six full-width rows (black icon tile, label, a status line, chevron), one open at a time; an open row shows its hint instead of the status. Status lines: Details "<n> fields to fill in" / "All filled in" (counts logo, cover, phone, address, description), Socials "<n> links" / "No links yet", Hours "Open every day" / "Open <n> days a week" / "Not set", Wi-Fi "<network>[ · hidden]" / "Not set", Locations "<n> branch(es)", Page sections "<n> of 9 shown". Panels stay mounted, so typed input survives switching.
 4. **Panels**:
-   - **Details**: four cards (Brand with cover + overlapping logo preview, upload buttons and "JPG, PNG or WebP, up to 5 MB each.", Web address with the fixed prefix "mooko.app/b/", Restaurant name, Category, Description with a "<n>/1,000" counter; Contact; Location; Google reviews with an amber star) and a sticky lime **save bar** ("You have unsaved changes" / "All changes saved" from 640px, "Discard" when changed, "Save changes"), which sits above the phone tab bar and floats 16px above the bottom from 1024px.
+   - **Details**: four cards (Brand with cover + overlapping logo preview, upload buttons and "JPG, PNG or WebP, up to 5 MB each.", Web address with the fixed prefix "mooko.app/b/", Restaurant name, Category, Description with a "<n>/1,000" counter; Contact; Location; Google reviews with an amber star) and a sticky lime **save bar** ("You have unsaved changes" / "All changes saved" from 640px, "Discard" when changed, "Save changes"), which rests at the end of the form and, only while there are unsaved changes, sticks above the phone tab bar (16px above the bottom from 1024px).
    - **Socials**: one card, five fields (WhatsApp, Instagram, Facebook, YouTube, TikTok), same save bar.
    - **Hours**: "Opening hours" card (a switch and two time fields per day, "Closed" when off, "Save hours", "Copy Monday to all days") and "Time zone" card (select of every IANA zone, live "Local time there: <time> · <day> · <offset>", "Save time zone", "Discard" when changed).
    - **Wi-Fi**: "Guest Wi-Fi" card (network name, security, password with show/hide, "Show Wi-Fi on my page" switch, "Save Wi-Fi", "Remove Wi-Fi" when one exists).

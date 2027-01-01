@@ -105,9 +105,10 @@ test.describe("owner", () => {
       await expect(frame.getByRole("heading", { level: 1, name: "E2E Café" })).toBeVisible()
     } else {
       await expect(preview).toBeHidden()
-      await tabs.getByRole("link", { name: "QR" }).click()
-      await expect(page).toHaveURL(/\/dashboard\/qr$/)
-      await expect(tabs.getByRole("link", { name: "QR" })).toHaveAttribute("aria-current", "page")
+      // Menu is a tab with and without V2 orders (with them on, Orders takes the place of QR & NFC).
+      await tabs.getByRole("link", { name: "Menu" }).click()
+      await expect(page).toHaveURL(/\/dashboard\/menu$/)
+      await expect(tabs.getByRole("link", { name: "Menu" })).toHaveAttribute("aria-current", "page")
     }
     await noHorizontalOverflow(page)
   })

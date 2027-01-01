@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { initials } from "@/lib/initials"
 
 type BellItem = { id: string; rating: number; message: string | null; createdAt: string }
 
@@ -73,12 +74,6 @@ export function FeedbackBell({ unread, items, timeZone }: { unread: number; item
       </DropdownMenuContent>
     </DropdownMenu>
   )
-}
-
-function initials(name: string | null, email: string | null) {
-  const source = name?.trim() || email?.split("@")[0] || "?"
-  const parts = source.split(/[\s._-]+/).filter(Boolean)
-  return ((parts[0]?.[0] ?? "?") + (parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "")).toUpperCase()
 }
 
 /** Avatar menu: who is signed in, account pages, sign out. */

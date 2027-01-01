@@ -1,6 +1,20 @@
 # Mooko — Project Status
 
-_Last updated: 2027-01-01_
+_Last updated: 2027-01-02_
+
+> **2027-01-02: Layout flaws fixed and copied code merged. Not deployed, no migration.**
+> - Fixed: squeezed logo on 320px phones, cut "Menu" title and dish names, stray single buttons on Home and Feedback, cut dates in Analytics, the profile save bar covering fields with nothing to save, dishes running into "Help me choose", `/me` logo alignment, cut contact details on `/b/mooko`.
+> - Merged: owner/manager check (`src/features/restaurants/guard.ts`), page-number footer (`src/components/dashboard/pagination.tsx`), avatar initials (`src/lib/initials.ts`).
+> - Not checked in a browser: Super Admin pages (no local authenticator sign-in).
+
+> **2027-01-02: Orders on phones, old orders, plan date, Profile in the navigation. Not deployed, no migration.**
+> - **Orders** has its own phone tab while `V2_ORDERS` is on (QR & NFC moves under More) with a count of new orders that
+>   updates by itself every 15 seconds. Order sound is wanted by default; browsers need one tap first and the button says so.
+> - **Old orders:** open orders over 12 hours old leave the live columns for "Left open from before", where they can be
+>   moved, cancelled one by one, or cancelled together. Nothing is closed without a tap.
+> - **Plan date** on Home says "no expiry" for accounts without one and "was due" for a date already passed.
+> - **Profile** is in the navigation (owner request); its row in Settings is gone.
+> - **Checks:** typecheck, lint and unit tests are green; checked in Chromium on the local database at 320, 390 and 1280px.
 
 > **2027-01-01: New owner setup. Not deployed, no migration.** Details in `docs/site-spec/public/onboarding.md`.
 > - `/onboarding` is now six short steps: name, menu (photo, typed or sample), Wi-Fi and hours, a real test scan that

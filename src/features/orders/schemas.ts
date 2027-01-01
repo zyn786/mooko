@@ -24,6 +24,8 @@ export const orderIdSchema = z.object({ orderId: z.uuid() })
 
 export const liveOrdersSchema = z.object({ restaurantId: z.uuid(), branchId: z.uuid().nullable() })
 
+export const newOrderCountSchema = z.object({ restaurantId: z.uuid() })
+
 export const advanceOrderSchema = z.object({
   orderId: z.uuid(),
   to: z.enum(["preparing", "served", "paid", "cancelled"]),

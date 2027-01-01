@@ -5,17 +5,13 @@ import { useRouter } from "next/navigation"
 import { ChevronLeftIcon, DeleteIcon, LockIcon } from "lucide-react"
 import { cn } from "cn"
 import { pinSignInAction } from "../actions"
+import { initials } from "@/lib/initials"
 
 type Tile = { memberId: string; name: string; lockedUntil: string | null }
 
 // Fixed zone so server and browser render the same text (business default, CLAUDE.md).
 const timeFmt = new Intl.DateTimeFormat("en-PK", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Karachi" })
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/)
-  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "")).toUpperCase()
-}
 
 /** Name tiles, then a PIN pad. Submits on the 4th digit. */
 export function StaffSignIn({ staff }: { staff: Tile[] }) {

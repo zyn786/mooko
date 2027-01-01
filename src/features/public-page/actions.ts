@@ -1,8 +1,7 @@
 "use server"
 
 import { refresh } from "next/cache"
-import { requireUser } from "@/features/auth/session"
-import { getMyRestaurants } from "@/features/restaurants/queries"
+import { requireManagerOf } from "@/features/restaurants/guard"
 import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { encryptSecret } from "@/lib/crypto"
 import { friendlyDbError } from "@/lib/errors"
@@ -18,20 +17,13 @@ import {
   wifiSchema,
 } from "./schemas"
 
-async function requireManagerOf(restaurantId: string) {
-  const user = await requireUser()
-  const membership = (await getMyRestaurants(user.id)).find((m) => m.restaurant.id === restaurantId)
-  if (!membership || !["owner", "manager"].includes(membership.role)) return null
-  return membership
-}
-
 const DENIED: ActionResult = { ok: false, error: "You don't have permission to edit this restaurant." }
 
 export async function saveOpeningHours(input: unknown): Promise<ActionResult> {
   const parsed = hoursFormSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the hours." }
-  const membership = await requireManagerOf(parsed.data.restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(parsed.data.restaurantId)
+  if (!access) return DENIED
 
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -43,7 +35,7 @@ export async function saveOpeningHours(input: unknown): Promise<ActionResult> {
   if (error) return { ok: false, error: friendlyDbError(error, "hours.save") }
   if (!data) return { ok: false, error: "This restaurant can't be edited right now." }
 
-  invalidatePublicRestaurant(parsed.data.restaurantId, [membership.restaurant.slug])
+  invalidatePublicRestaurant(parsed.data.restaurantId, [access.membership.restaurant.slug])
   refresh()
   return { ok: true, message: "Opening hours saved." }
 }
@@ -51,8 +43,8 @@ export async function saveOpeningHours(input: unknown): Promise<ActionResult> {
 export async function saveSections(input: unknown): Promise<ActionResult> {
   const parsed = sectionsSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Invalid request." }
-  const membership = await requireManagerOf(parsed.data.restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(parsed.data.restaurantId)
+  if (!access) return DENIED
 
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -64,7 +56,7 @@ export async function saveSections(input: unknown): Promise<ActionResult> {
   if (error) return { ok: false, error: friendlyDbError(error, "sections.save") }
   if (!data) return { ok: false, error: "This restaurant can't be edited right now." }
 
-  invalidatePublicRestaurant(parsed.data.restaurantId, [membership.restaurant.slug])
+  invalidatePublicRestaurant(parsed.data.restaurantId, [access.membership.restaurant.slug])
   refresh()
   return { ok: true, message: "Page sections saved." }
 }
@@ -73,8 +65,8 @@ export async function saveSocialLinks(input: unknown): Promise<ActionResult> {
   const parsed = socialLinksSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Invalid request." }
   const { restaurantId, links } = parsed.data
-  const membership = await requireManagerOf(restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(restaurantId)
+  if (!access) return DENIED
 
   const fieldErrors: Record<string, string> = {}
   const upserts: { restaurant_id: string; platform: string; url: string; sort_order: number }[] = []
@@ -102,7 +94,7 @@ export async function saveSocialLinks(input: unknown): Promise<ActionResult> {
     p_remove: removals,
   })
   if (error) return { ok: false, error: friendlyDbError(error, "socials.save") }
-  invalidatePublicRestaurant(restaurantId, [membership.restaurant.slug])
+  invalidatePublicRestaurant(restaurantId, [access.membership.restaurant.slug])
   refresh()
   return { ok: true, message: "Social links saved." }
 }
@@ -113,8 +105,8 @@ export async function saveWifi(input: unknown): Promise<ActionResult> {
     return { ok: false, error: "Check the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error.issues) }
   }
   const { restaurantId, ssid, password, security, isVisible } = parsed.data
-  const membership = await requireManagerOf(restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(restaurantId)
+  if (!access) return DENIED
 
   const supabase = await createClient()
   const { data: existing, error: readError } = await supabase
@@ -137,7 +129,7 @@ export async function saveWifi(input: unknown): Promise<ActionResult> {
     : await supabase.from("restaurant_wifi").insert({ ...values, restaurant_id: restaurantId })
   if (error) return { ok: false, error: friendlyDbError(error, "wifi.save") }
 
-  invalidatePublicRestaurant(restaurantId, [membership.restaurant.slug])
+  invalidatePublicRestaurant(restaurantId, [access.membership.restaurant.slug])
   refresh()
   return { ok: true, message: "Wi-Fi saved." }
 }
@@ -145,8 +137,8 @@ export async function saveWifi(input: unknown): Promise<ActionResult> {
 export async function removeWifi(input: unknown): Promise<ActionResult> {
   const parsed = hoursFormSchema.pick({ restaurantId: true }).safeParse(input)
   if (!parsed.success) return { ok: false, error: "Invalid request." }
-  const membership = await requireManagerOf(parsed.data.restaurantId)
-  if (!membership) return DENIED
+  const access = await requireManagerOf(parsed.data.restaurantId)
+  if (!access) return DENIED
 
   const supabase = await createClient()
   const { error } = await supabase
@@ -156,7 +148,7 @@ export async function removeWifi(input: unknown): Promise<ActionResult> {
     .is("branch_id", null)
   if (error) return { ok: false, error: friendlyDbError(error, "wifi.remove") }
 
-  invalidatePublicRestaurant(parsed.data.restaurantId, [membership.restaurant.slug])
+  invalidatePublicRestaurant(parsed.data.restaurantId, [access.membership.restaurant.slug])
   refresh()
   return { ok: true, message: "Wi-Fi removed." }
 }

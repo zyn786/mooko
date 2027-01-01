@@ -10,6 +10,7 @@ import { FEATURE_ICONS, LINK_ICONS } from "@/features/brand-page/icons"
 import { getBrandPage } from "@/features/brand-page/queries"
 import type { BrandPage } from "@/features/brand-page/schemas"
 import { cldUrl } from "@/lib/cloudinary-url"
+import { initials } from "@/lib/initials"
 
 /**
  * Mooko's own link page: mooko.app/b/mooko. "mooko" is a reserved slug, so no restaurant can
@@ -91,7 +92,7 @@ async function LinkPage() {
         </header>
 
         {tiles > 0 ? (
-          <section aria-label="Talk to us" className={`safe-px mt-8 grid gap-3 sm:px-6 ${tiles === 2 ? "grid-cols-2" : ""}`}>
+          <section aria-label="Talk to us" className={`safe-px mt-8 grid gap-3 sm:px-6 ${tiles === 2 ? "min-[360px]:grid-cols-2" : ""}`}>
             {p.showWhatsapp ? (
               <a
                 href={SUPPORT_WHATSAPP_URL}
@@ -226,12 +227,6 @@ function linkLabel(url: string) {
 }
 
 function FounderCard({ founder }: { founder: BrandPage["founder"] }) {
-  const initials = founder.name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("")
   return (
     <section aria-labelledby="founder-title" className="safe-px mt-8 sm:px-6">
       <h2 id="founder-title" className="text-lg font-bold">
@@ -254,7 +249,7 @@ function FounderCard({ founder }: { founder: BrandPage["founder"] }) {
               aria-hidden
               className="grid size-16 shrink-0 place-items-center rounded-2xl bg-brand-lime font-heading text-xl font-extrabold text-brand-black"
             >
-              {initials}
+              {initials(founder.name)}
             </span>
           )}
           <div className="min-w-0">

@@ -7,6 +7,7 @@ import { ACCEPTED_TYPES } from "@/lib/image-prep"
 import { savePlace } from "../setup-actions"
 import { Chip, DockButton, FieldError, SETUP_FIELD, SetupShell, StepHead } from "./setup-parts"
 import type { SetupPlace, StepNav } from "./setup-wizard"
+import { initials } from "@/lib/initials"
 
 const CITIES = ["Islamabad", "Lahore", "Karachi"]
 const PREVIEW = [
@@ -15,13 +16,6 @@ const PREVIEW = [
   [ClockIcon, "Hours"],
   [StarIcon, "Reviews"],
 ] as const
-
-const initials = (name: string) =>
-  (name.trim() || "Your Café")
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => [...w][0]!.toUpperCase())
-    .join("")
 
 /** Name, city and logo. Continuing creates the café the first time; after that it saves the changes. */
 export function PlaceStep({ nav, place }: { nav: StepNav; place: SetupPlace | null }) {
@@ -93,7 +87,7 @@ export function PlaceStep({ nav, place }: { nav: StepNav; place: SetupPlace | nu
             <img src={logoUrl} alt="Your logo" className="size-16 shrink-0 rounded-2xl bg-white object-cover" />
           ) : (
             <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-brand-lime font-heading text-xl font-extrabold text-brand-black">
-              {initials(name)}
+              {initials(name.trim() || "Your Café")}
             </span>
           )}
           <div className="min-w-0">

@@ -4,7 +4,6 @@ import { Suspense } from "react"
 import { PlusIcon } from "lucide-react"
 import { LivePreview } from "@/components/dashboard/live-preview"
 import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
-import { SettingsBack } from "@/components/dashboard/settings-back"
 import { Button } from "@/components/ui/button"
 import { BranchDialog } from "@/features/branches/components/branch-dialog"
 import { BranchList } from "@/features/branches/components/branch-list"
@@ -71,7 +70,6 @@ async function Profile({ searchParams }: Pick<PageProps<"/dashboard/profile">, "
     <div className="flex gap-8">
       {/* Bottom room so the sticky save bar never covers the last field (phones: plus the tab bar). */}
       <div className="min-w-0 flex-1 pb-24 lg:pb-10">
-        <SettingsBack />
         <PageHeader title="Restaurant profile" description="What guests see when they scan your QR code." />
 
         {editable ? (

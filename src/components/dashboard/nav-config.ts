@@ -8,7 +8,7 @@ export type NavItem = {
   icon: NavIcon
   roles: MemberRole[]
   /** Key into the badge counts passed to NavLinks. */
-  badge?: "feedback"
+  badge?: "feedback" | "orders"
   /** Other path prefixes that count as this section (e.g. pages hosted under Settings). */
   also?: string[]
   /** Shown only while this V2 feature is on. */
@@ -24,7 +24,8 @@ const ALL_ROLES: MemberRole[] = ["owner", "manager", "staff"]
 
 /**
  * Main navigation (owner decision 2026-12-04: Analytics stays a top-level page). UX audit Step 8
- * (2026-12-18): Team left the sidebar for Settings; Profile and Team count as Settings.
+ * (2026-12-18): Team left the sidebar for Settings and counts as Settings. Profile has its own entry again (owner
+ * request 2027-01-01).
  * Loyalty (V2) appears only while V2_LOYALTY is on, Orders (V2) while V2_ORDERS is on, Broadcasts
  * (V2) while V2_BROADCASTS is on and loyalty is off (Step 13: otherwise Loyalty → Messages).
  */
@@ -34,9 +35,10 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/dashboard", label: "Home", icon: "overview", roles: STAFF_UP },
       { href: "/dashboard/menu", label: "Menu", icon: "menu", roles: ALL_ROLES },
+      { href: "/dashboard/profile", label: "Profile", icon: "profile", roles: STAFF_UP },
       { href: "/dashboard/qr", label: "QR & NFC", icon: "qr", roles: STAFF_UP },
       { href: "/dashboard/feedback", label: "Feedback", icon: "feedback", roles: ALL_ROLES, badge: "feedback" },
-      { href: "/dashboard/orders", label: "Orders", icon: "orders", roles: STAFF_UP, v2: "orders" },
+      { href: "/dashboard/orders", label: "Orders", icon: "orders", roles: STAFF_UP, v2: "orders", badge: "orders" },
       { href: "/dashboard/analytics", label: "Analytics", icon: "analytics", roles: STAFF_UP },
       { href: "/dashboard/loyalty", label: "Loyalty", icon: "loyalty", roles: STAFF_UP, v2: "loyalty" },
       {
@@ -53,11 +55,23 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Settings",
         icon: "settings",
         roles: STAFF_UP,
-        also: ["/dashboard/profile", "/dashboard/staff"],
+        also: ["/dashboard/staff"],
       },
     ],
   },
 ]
+
+/**
+ * The phone tab bar's pages, in order; the rest sits under "More". With orders on, Orders takes the
+ * place of QR & NFC: orders come in all day, codes are set up once.
+ */
+export function tabHrefsFor(groups: NavGroup[]): string[] {
+  const allowed = new Set(groups.flatMap((g) => g.items.map((i) => i.href)))
+  const tabs = allowed.has("/dashboard/orders")
+    ? ["/dashboard", "/dashboard/orders", "/dashboard/menu", "/dashboard/feedback"]
+    : ["/dashboard", "/dashboard/menu", "/dashboard/qr", "/dashboard/feedback"]
+  return tabs.filter((href) => allowed.has(href))
+}
 
 /** True when `pathname` belongs to this nav item (its own section or one it hosts). */
 export function isNavActive(item: Pick<NavItem, "href" | "also">, pathname: string): boolean {

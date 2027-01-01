@@ -1,6 +1,48 @@
+import type { ReactNode } from "react"
 import type { SocialPlatform } from "../schemas"
 
-/** Simple monochrome glyphs (currentColor). Decorative: links carry text labels. */
+/**
+ * Solid glyphs on a 24px grid. `scale` evens out how big they look side by side: a wide shape
+ * (YouTube) and a tall one (Facebook) don't read as the same size when both fill the grid.
+ */
+const GLYPHS: Record<SocialPlatform, { scale: number; shape: ReactNode }> = {
+  instagram: {
+    scale: 0.94,
+    shape: (
+      <>
+        <rect x="2.5" y="2.5" width="19" height="19" rx="5.75" fill="none" stroke="currentColor" strokeWidth="2.1" />
+        <circle cx="12" cy="12" r="4.4" fill="none" stroke="currentColor" strokeWidth="2.1" />
+        <circle cx="17.35" cy="6.65" r="1.3" />
+      </>
+    ),
+  },
+  facebook: {
+    scale: 1.08,
+    shape: (
+      <path d="M13.5 21v-8.2h2.75l.41-3.2H13.5V7.56c0-.93.26-1.56 1.59-1.56h1.7V3.14A22.7 22.7 0 0 0 14.31 3c-2.45 0-4.13 1.5-4.13 4.24V9.6H7.4v3.2h2.78V21z" />
+    ),
+  },
+  tiktok: {
+    scale: 0.82,
+    shape: (
+      <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" />
+    ),
+  },
+  youtube: {
+    scale: 0.94,
+    shape: (
+      <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+    ),
+  },
+  whatsapp: {
+    scale: 0.9,
+    shape: (
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+    ),
+  },
+}
+
+/** Monochrome glyph (currentColor). Decorative: links carry text labels. */
 export function SocialIcon({
   platform,
   className = "size-5",
@@ -11,52 +53,10 @@ export function SocialIcon({
   /** Explicit width/height attributes, so the glyph keeps its size even without the class. */
   size?: number
 }) {
-  const common = {
-    className,
-    ...(size ? { width: size, height: size } : {}),
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true,
-  }
-  switch (platform) {
-    case "instagram":
-      return (
-        <svg {...common}>
-          <rect x="3" y="3" width="18" height="18" rx="5" />
-          <circle cx="12" cy="12" r="4" />
-          <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
-        </svg>
-      )
-    case "facebook":
-      return (
-        <svg {...common}>
-          <path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8.5a.5.5 0 0 1 .5-.5Z" />
-        </svg>
-      )
-    case "tiktok":
-      return (
-        <svg {...common}>
-          <path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5" />
-          <path d="M14 3c.5 2.5 2.5 4.5 5 4.8" />
-        </svg>
-      )
-    case "youtube":
-      return (
-        <svg {...common}>
-          <rect x="2.5" y="5" width="19" height="14" rx="4" />
-          <path d="m10 9 5 3-5 3V9Z" fill="currentColor" />
-        </svg>
-      )
-    case "whatsapp":
-      return (
-        <svg {...common}>
-          <path d="M3.5 20.5 5 16a8.5 8.5 0 1 1 3.2 3.2Z" />
-          <path d="M9 9.5c.3 2.3 2.2 4.2 4.5 4.5l1-1.2 1.8.8-.4 1.6c-3.6.2-7-3.2-6.8-6.8l1.6-.4.8 1.8Z" />
-        </svg>
-      )
-  }
+  const { scale, shape } = GLYPHS[platform]
+  return (
+    <svg className={className} {...(size ? { width: size, height: size } : {})} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <g transform={`translate(12 12) scale(${scale}) translate(-12 -12)`}>{shape}</g>
+    </svg>
+  )
 }

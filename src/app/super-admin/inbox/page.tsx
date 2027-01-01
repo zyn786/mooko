@@ -3,8 +3,6 @@ import { AdminSectionHeader } from "@/features/super-admin/components/section-he
 import Link from "next/link"
 import { Suspense } from "react"
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
   InboxIcon,
   MailIcon,
   MapPinIcon,
@@ -15,12 +13,14 @@ import {
 import { z } from "zod"
 import { cn } from "cn"
 import { EmptyState } from "@/components/dashboard/page-states"
+import { Pagination } from "@/components/dashboard/pagination"
 import { Button } from "@/components/ui/button"
 import { ContactStatusButton } from "@/features/super-admin/components/contact-actions"
 import { getAdminGate } from "@/features/super-admin/guard"
 import { ADMIN_PAGE_SIZE, countContactRequests, listContactRequests } from "@/features/super-admin/queries"
 import { formatPhoneForDisplay } from "@/lib/phone"
 import { AdminCardListSkeleton } from "@/components/dashboard/page-skeletons"
+import { initials } from "@/lib/initials"
 
 export const metadata: Metadata = { title: "Inbox" }
 
@@ -35,12 +35,6 @@ const dateFmt = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
   timeZone: "Asia/Karachi",
 })
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] ?? "?").slice(0, 2)
-  return letters.toUpperCase()
-}
 
 export default function InboxPage({ searchParams }: PageProps<"/super-admin/inbox">) {
   return (
@@ -201,31 +195,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/super-admin/inbox">, "se
         </ul>
       )}
 
-      {pages > 1 ? (
-        <nav aria-label="Pagination" className="mt-6 flex items-center justify-between gap-2">
-          {filter.page > 1 ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
-              <Link href={href({ page: filter.page - 1 })}>
-                <ChevronLeftIcon aria-hidden /> Previous
-              </Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-          <span className="text-sm text-muted-foreground">
-            Page {filter.page} of {pages}
-          </span>
-          {filter.page < pages ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
-              <Link href={href({ page: filter.page + 1 })}>
-                Next <ChevronRightIcon aria-hidden />
-              </Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-        </nav>
-      ) : null}
+      <Pagination page={filter.page} pages={pages} hrefFor={(page) => href({ page })} />
     </>
   )
 }

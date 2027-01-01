@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { ChevronRightIcon, CreditCardIcon, StoreIcon, UserIcon, UsersIcon, type LucideIcon } from "lucide-react"
+import { ChevronRightIcon, CreditCardIcon, UserIcon, UsersIcon, type LucideIcon } from "lucide-react"
 import { ForbiddenState, NoRestaurantState, PageHeader } from "@/components/dashboard/page-states"
 import { InstallCard } from "@/components/pwa/install-card"
 import type { MemberRole } from "@/features/restaurants/queries"
@@ -22,7 +22,7 @@ type Entry = {
 }
 
 /**
- * Four entries (UX audit Step 8, 2026-12-18). Branches → Profile Locations; time zone → Profile
+ * Three entries (UX audit Step 8, 2026-12-18; the restaurant profile moved to the navigation 2027-01-01). Branches → Profile Locations; time zone → Profile
  * Hours; Security, Privacy and the weekly email → Account; currency → Plan & billing; guest
  * messages → Loyalty. Old addresses 308 (next.config.ts).
  */
@@ -30,12 +30,6 @@ const GROUPS: { label: string; entries: Entry[] }[] = [
   {
     label: "Restaurant",
     entries: [
-      {
-        href: "/dashboard/profile",
-        label: "Restaurant profile",
-        hint: "Details, socials, hours, Wi-Fi, locations, page sections",
-        icon: StoreIcon,
-      },
       {
         href: "/dashboard/staff",
         label: "Team",

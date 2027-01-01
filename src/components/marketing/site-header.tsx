@@ -26,10 +26,10 @@ export function SiteHeader() {
   return (
     <header className="ed-header safe-pt sticky top-0 z-40">
       {/* Logo left, nav pill centred, actions right. */}
-      <div className="ed-wrap grid h-[68px] grid-cols-[1fr_auto] items-center gap-4 min-[1180px]:grid-cols-[1fr_auto_1fr]">
+      <div className="ed-wrap grid h-[68px] grid-cols-[1fr_auto] items-center gap-4 max-[359px]:gap-2 min-[1180px]:grid-cols-[1fr_auto_1fr]">
         <Link href="/" aria-label="Mooko home" className="pressable relative hit-target justify-self-start">
           {/* Static logo: the animated one draws its rings in, so they can be missing ("M   KO"). */}
-          <Logo still className="text-[26px]" />
+          <Logo still className="max-w-none text-[26px]" />
         </Link>
         <SectionNav links={HEADER_LINKS.map((l) => ({ ...l }))} />
         <div className="flex items-center justify-self-end gap-1.5">
@@ -41,7 +41,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/register"
-            className="ed-navlink group inline-flex h-10 items-center gap-1.5 rounded-full bg-brand-black pr-2 pl-4 text-[14px] font-semibold whitespace-nowrap text-white hover:bg-brand-black/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="ed-navlink group inline-flex h-10 items-center gap-1.5 rounded-full bg-brand-black pr-2 pl-4 max-[359px]:pl-3 text-[14px] font-semibold whitespace-nowrap text-white hover:bg-brand-black/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Get started
             <span

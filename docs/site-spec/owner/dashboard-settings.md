@@ -33,7 +33,7 @@ The hub for everything that is not day-to-day work: four rows that each open ano
 |  |  |
 |---|---|
 | Arrives from | sidebar "Settings" (desktop), the phone tab bar "More" sheet, the profile menu in the top bar, the "Settings" back links on the four pages below |
-| Exits | "Restaurant profile" → `/dashboard/profile`, "Team & devices" / "Team" → `/dashboard/staff`, "Plan & billing" → `/dashboard/settings/billing` (owners only), "Account" → `/dashboard/settings/account`, install card → `/install` or the browser's install prompt |
+| Exits | "Team & devices" / "Team" → `/dashboard/staff`, "Plan & billing" → `/dashboard/settings/billing` (owners only), "Account" → `/dashboard/settings/account`, install card → `/install` or the browser's install prompt |
 
 Every link on the page (390 and 1440 combined):
 
@@ -60,7 +60,7 @@ Every link on the page (390 and 1440 combined):
 
 1. **Header**: h1 "Settings" (rendered outside the loading boundary, so it shows while the rows load).
 2. **Install card** (until dismissed or when the app already runs installed): phone icon on black, "Add Mooko to your home screen", "Open your dashboard like an app — no app store needed.", one button ("Install app" when the browser offers its prompt, "Show me how (iPhone)" on iOS, otherwise "How to install" → `/install`) and an X "Dismiss".
-3. **Restaurant** group (small grey h2): white rounded list with hairlines; each row a lime icon tile, bold label, grey hint and a chevron: "Restaurant profile" / "Details, socials, hours, Wi-Fi, locations, page sections"; "Team & devices" / "People, counter PINs and counter devices" (flags off: "Team" / "Invite people and choose what they can do"); "Plan & billing" / "Plan, payments, currency" (owners only).
+3. **Restaurant** group (small grey h2): white rounded list with hairlines; each row a lime icon tile, bold label, grey hint and a chevron: (the profile row moved to the navigation 2027-01-01) "Team & devices" / "People, counter PINs and counter devices" (flags off: "Team" / "Invite people and choose what they can do"); "Plan & billing" / "Plan, payments, currency" (owners only).
 4. **You** group: "Account" / "Your details, emails, sign-in and data".
 
 Content is at most 672px wide (`max-w-2xl`) at every width. The dashboard shell (sidebar, top bar with "Page live" / trial chips, bell and profile, phone tab bar) is described in `owner/dashboard.md` and `04-navigation.md`; this file covers the page inside it.

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { saveAccount } from "../actions"
+import { initials } from "@/lib/initials"
 
 export function AccountForm({ email, fullName, phone }: { email: string; fullName: string; phone: string }) {
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -25,15 +26,6 @@ export function AccountForm({ email, fullName, phone }: { email: string; fullNam
     })
   }
 
-  const initials =
-    fullName
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase() ?? "")
-      .join("") ||
-    (email[0]?.toUpperCase() ?? "?")
-
   return (
     <Card className="rise [--i:1]">
       <CardContent>
@@ -42,7 +34,7 @@ export function AccountForm({ email, fullName, phone }: { email: string; fullNam
             aria-hidden
             className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-black font-heading text-lg font-extrabold text-brand-lime"
           >
-            {initials}
+            {initials(fullName, email)}
           </span>
           <div className="min-w-0">
             <p className="font-heading text-lg font-bold break-words">{fullName || "Your account"}</p>

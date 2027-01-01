@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { SEGMENTED_TRACK, segmentClass } from "@/components/ui/segmented"
 import { OrderBoard } from "@/features/orders/components/order-board"
 import { getRestaurantAccess } from "@/features/restaurants/context"
-import { getLiveOrders, isOrdersEnabled, listTables } from "@/lib/engines/order"
+import { getLiveOrders, isOrdersEnabled, listTables, newOrderCounts } from "@/lib/engines/order"
 
 export const metadata: Metadata = { title: "Orders" }
 
@@ -47,7 +47,12 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/dashboard/orders
   const description = "Live table orders. New orders show up within a few seconds."
   if (!branchId) return <PageHeader title="Orders" description={description} actions={tablesButton} />
 
-  const board = await getLiveOrders(id, branchId)
+  const noCounts: Record<string, number> = {}
+  const [board, waiting] = await Promise.all([
+    getLiveOrders(id, branchId),
+    // A hint only: if it can't be read, the board still opens.
+    overview.branches.length > 1 ? newOrderCounts(id).catch(() => noCounts) : noCounts,
+  ])
   const hasTables = overview.tables.some((t) => t.branchId === branchId && t.active)
   const live = board.ok && board.data
   const header = <PageHeader title="Orders" description={description} actions={live || !hasTables ? undefined : tablesButton} />
@@ -65,6 +70,12 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/dashboard/orders
               className={segmentClass(b.id === branchId, "flex-auto basis-auto")}
             >
               <span className="truncate">{b.name}</span>
+              {waiting[b.id] ? (
+                <span className="tabular-nums text-muted-foreground">
+                  {waiting[b.id]}
+                  <span className="sr-only"> new</span>
+                </span>
+              ) : null}
             </Link>
           ))}
         </nav>

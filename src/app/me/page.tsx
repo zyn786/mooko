@@ -29,9 +29,12 @@ export const metadata: Metadata = { title: "My profile", robots: { index: false,
 export default function MePage() {
   if (!isCustomersEnabled()) notFound()
   return (
-    <div className="min-h-dvh bg-background">
-      <header className="safe-px mx-auto flex max-w-xl items-center py-4 lg:max-w-5xl">
-        <Logo className="text-[22px]" />
+    <div className="group min-h-dvh bg-background">
+      <header className="safe-px mx-auto max-w-xl py-4 lg:max-w-5xl">
+        {/* Without a profile there is one narrow card: the logo lines up with it. */}
+        <div className="mx-auto flex items-center group-has-data-narrow:max-w-xl">
+          <Logo className="text-[22px]" />
+        </div>
       </header>
       <main className="safe-px mx-auto max-w-xl pt-2 pb-10 lg:max-w-5xl">
         <Suspense fallback={<ProfileSkeleton />}>
@@ -55,7 +58,7 @@ async function Profile() {
   const customer = await getCurrentCustomer()
   if (!customer) {
     return (
-      <div className="mx-auto max-w-xl">
+      <div data-narrow className="mx-auto max-w-xl">
         <CreateProfileCard />
       </div>
     )

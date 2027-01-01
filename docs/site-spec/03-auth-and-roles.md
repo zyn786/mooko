@@ -159,7 +159,7 @@ Names only. "Set by" is the file that writes it.
 | `mooko-intro` | sessionStorage | tab | "1" once the guest-page intro played | `src/components/scan-intro.tsx:12, 64` |
 | `mooko-site-intro` | sessionStorage | tab | "1" once the home-page intro played | `src/components/marketing/site-intro.tsx:17` |
 | `mooko:cart:<table tag>` | sessionStorage | tab | the guest's table-order cart (nothing queued offline) | `src/features/orders/components/table-order.tsx:34, 54` |
-| `mooko:orders:sound` | localStorage | until cleared | the order chime on or off (default off) | `src/features/orders/components/order-board.tsx:28, 66` |
+| `mooko:orders:sound` | localStorage | until cleared | the order chime on or off (default on; silent until the page has been tapped once) | `src/features/orders/components/order-board.tsx:28, 66` |
 
 ## Role matrix
 

@@ -6,7 +6,7 @@ import { appUrl } from "@/config/env"
 import { writePendingLogin } from "@/features/auth/pending"
 import { requireUser } from "@/features/auth/session"
 import { invalidatePublicRestaurant } from "@/features/public-page/invalidate"
-import { getMyRestaurants } from "@/features/restaurants/queries"
+import { requireAnyManager, requireManagerOf } from "@/features/restaurants/guard"
 import { type ActionResult } from "@/lib/action-result"
 import {
   addCounterStaff,
@@ -47,20 +47,6 @@ function toAction(result: Result): ActionResult {
   return { ok: false, error: result.error, fieldErrors: result.field ? { [result.field]: result.error } : undefined }
 }
 
-/** Owner or manager of the restaurant (re-checked again inside every RPC). */
-async function requireManagerOf(restaurantId: string) {
-  const user = await requireUser()
-  const membership = (await getMyRestaurants(user.id)).find((m) => m.restaurant.id === restaurantId)
-  return membership && (membership.role === "owner" || membership.role === "manager") ? user : null
-}
-
-/** Any owner/manager membership; the RPC checks the specific restaurant. */
-async function requireAnyManager() {
-  const user = await requireUser()
-  const memberships = await getMyRestaurants(user.id)
-  return memberships.some((m) => m.role === "owner" || m.role === "manager") ? user : null
-}
-
 // --- Counter staff (Team page) -----------------------------------------------------------------
 
 export async function addCounterStaffAction(input: unknown): Promise<ActionResult> {
@@ -70,9 +56,9 @@ export async function addCounterStaffAction(input: unknown): Promise<ActionResul
     const issue = parsed.error.issues[0]
     return { ok: false, error: issue?.message ?? "Check the form.", fieldErrors: issue ? { [String(issue.path[0])]: issue.message } : undefined }
   }
-  const user = await requireManagerOf(parsed.data.restaurantId)
-  if (!user) return DENIED
-  const result = await addCounterStaff({ actorId: user.id, ...parsed.data })
+  const access = await requireManagerOf(parsed.data.restaurantId)
+  if (!access) return DENIED
+  const result = await addCounterStaff({ actorId: access.user.id, ...parsed.data })
   if (result.ok) refresh()
   return toAction(result)
 }

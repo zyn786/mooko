@@ -109,13 +109,14 @@ From `src/components/dashboard/nav-config.ts:33-56` and the browser (owner and m
 |---|---|---|---|---|---|
 | 1 | Home | layout-dashboard | `/dashboard` | owner, manager | always |
 | 2 | Menu | utensils | `/dashboard/menu` | owner, manager, staff | always |
+| 2b | Profile | store | `/dashboard/profile` | owner, manager | always (owner request 2027-01-01; it was a row in Settings) |
 | 3 | QR & NFC | qr-code | `/dashboard/qr` | owner, manager | always |
 | 4 | Feedback | message-square-heart | `/dashboard/feedback` | owner, manager, staff | always; badge = unread count |
-| 5 | Orders | receipt-text | `/dashboard/orders` | owner, manager | `V2_ORDERS` |
+| 5 | Orders | receipt-text | `/dashboard/orders` | owner, manager | `V2_ORDERS`; badge = new orders of the last 12 hours, all branches the user may open |
 | 6 | Analytics | chart-line | `/dashboard/analytics` | owner, manager | always |
 | 7 | Loyalty | gift | `/dashboard/loyalty` | owner, manager | `V2_LOYALTY` |
 | 8 | Broadcasts | megaphone (`nav-links.tsx:35`) | `/dashboard/broadcasts` | owner, manager | `V2_BROADCASTS` and **not** `V2_LOYALTY` |
-| 9 | Settings | settings | `/dashboard/settings` | owner, manager | always; also active on `/dashboard/profile` and `/dashboard/staff` |
+| 9 | Settings | settings | `/dashboard/settings` | owner, manager | always; also active on `/dashboard/staff` |
 
 - Filter: `navForRole(role, {loyalty, orders, broadcasts})` keeps an item when the role is listed, its
   flag is on and its `hiddenWith` flag is off (`nav-config.ts:69-78`). With all flags on, Broadcasts is
@@ -125,6 +126,8 @@ From `src/components/dashboard/nav-config.ts:33-56` and the browser (owner and m
 - **Badge:** unread feedback count (`getUnreadFeedbackCount`, `nav-badges.ts`); the tab bar adds
   " (n unread)" for screen readers (`tab-bar.tsx:109`). Browser: no unread feedback locally, so no badge
   was seen.
+- **Orders badge:** `newOrderCounts` on load, then `newOrderCountAction` every 15 s while the page is on screen and
+  at once after a move on the board (`live-orders.tsx`).
 - Owner and manager saw the same items (browser, all four widths).
 
 ### Phones and tablets (below 1024 px): top bar, tab bar, "More"
@@ -133,15 +136,15 @@ From `src/components/dashboard/nav-config.ts:33-56` and the browser (owner and m
   `/dashboard` only (browser at 320, 390, 768).
 - **Tab bar** `nav` "Quick navigation" (`tab-bar.tsx:82-83`): fixed to the bottom, z-index 30, 54 px,
   white with a top border, safe-area padding. Five equal tabs: Home, Menu, QR & NFC, Feedback, More
-  (ellipsis). Icons 24 px; the active tab uses a filled or bolder glyph (`tab-bar.tsx:34-45`).
+  (ellipsis); with `V2_ORDERS` on: Home, Orders, Menu, Feedback, More (`tabHrefsFor`, `nav-config.ts`). Icons 24 px; the active tab uses a filled or bolder glyph (`tab-bar.tsx:34-45`).
 - **More** (`mobile-nav.tsx:43-57`): bottom sheet titled "More" listing the items the tab bar does not
-  show: Orders, Analytics, Loyalty, Settings, then "Sign out" (log-out icon) and "Close" (browser).
+  show: Profile, QR & NFC (with orders on), Analytics, Loyalty, Settings, then "Sign out" (log-out icon) and "Close" (browser).
 - A user with no restaurant yet gets a left drawer behind "Open menu" instead (`mobile-nav.tsx:14, 60-69`).
 
 ### Desktop (1024 px and up): sidebar and top bar
 
 - **Sidebar** `aside` (`dashboard-chrome.tsx:105-114`): sticky, 256 px wide, full height; logo link
-  "Dashboard home", then all items in the order above with icons (browser at 1440: Home, Menu, QR & NFC,
+  "Dashboard home", then all items in the order above with icons (browser at 1280: Home, Menu, Profile, QR & NFC,
   Feedback, Orders, Analytics, Loyalty, Settings). A platform admin also gets an admin link at the foot
   (`dashboard-chrome.tsx:114`, `ShieldCheckIcon`).
 - **Top bar** (`top-bar.tsx`): 64 px, pinned while scrolling. Left: a "Status" list of notes from real

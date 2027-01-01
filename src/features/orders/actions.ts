@@ -9,11 +9,13 @@ import { addCounterPushDevice, getPushPublicKey, removeCounterPushDevice } from 
 import {
   advanceOrder,
   cancelMyOrder,
+  cancelOldOrders,
   createTable,
   deleteTable,
   getLiveOrders,
   getMyOrder,
   isOrdersEnabled,
+  newOrderCounts,
   placeOrder,
   updateTable,
   voidOrder,
@@ -27,6 +29,7 @@ import {
   createTableSchema,
   deleteTableSchema,
   liveOrdersSchema,
+  newOrderCountSchema,
   orderIdSchema,
   placeOrderSchema,
   updateTableSchema,
@@ -86,6 +89,25 @@ export async function advanceOrderAction(input: unknown): Promise<ActionResult> 
   if (!parsed.success) return INVALID
   if (!(await getSessionUser())) return SIGNED_OUT
   return advanceOrder(parsed.data.orderId, parsed.data.to, parsed.data.reason || null)
+}
+
+/** Clears the branch's forgotten orders (older than 12 hours and never served). */
+export async function cancelOldOrdersAction(input: unknown): Promise<ActionResult> {
+  if (!isOrdersEnabled()) return OFF
+  const parsed = liveOrdersSchema.safeParse(input)
+  if (!parsed.success) return INVALID
+  if (!(await getSessionUser())) return SIGNED_OUT
+  return cancelOldOrders(parsed.data.restaurantId, parsed.data.branchId)
+}
+
+/** The Orders badge asks for this every few seconds: new orders in all branches the user may open. */
+export async function newOrderCountAction(input: unknown): Promise<ActionResult<number>> {
+  if (!isOrdersEnabled()) return OFF
+  const parsed = newOrderCountSchema.safeParse(input)
+  if (!parsed.success) return INVALID
+  if (!(await getSessionUser())) return SIGNED_OUT
+  const counts = await newOrderCounts(parsed.data.restaurantId)
+  return { ok: true, data: Object.values(counts).reduce((sum, n) => sum + n, 0) }
 }
 
 export async function voidOrderAction(input: unknown): Promise<ActionResult> {

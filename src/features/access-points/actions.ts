@@ -1,8 +1,7 @@
 "use server"
 
 import { refresh } from "next/cache"
-import { requireUser } from "@/features/auth/session"
-import { getMyRestaurants } from "@/features/restaurants/queries"
+import { requireManagerOf } from "@/features/restaurants/guard"
 import { type ActionResult, zodFieldErrors } from "@/lib/action-result"
 import { friendlyDbError } from "@/lib/errors"
 import { createClient } from "@/lib/supabase/server"
@@ -11,13 +10,6 @@ import { createAccessPointSchema, deleteAccessPointSchema, updateAccessPointSche
 import { alreadyCreated, idFor, isRepeatInsert } from "@/lib/idempotency"
 
 const MAX_ACCESS_POINTS = 100
-
-async function requireManagerOf(restaurantId: string) {
-  const user = await requireUser()
-  const membership = (await getMyRestaurants(user.id)).find((m) => m.restaurant.id === restaurantId)
-  if (!membership || !["owner", "manager"].includes(membership.role)) return null
-  return { user, membership }
-}
 
 export async function createAccessPoint(input: unknown): Promise<ActionResult> {
   const parsed = createAccessPointSchema.safeParse(input)

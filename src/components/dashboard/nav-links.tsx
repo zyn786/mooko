@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "cn"
+import { useLiveBadges } from "./live-orders"
 import { isNavActive, type NavGroup, type NavIcon } from "./nav-config"
 
 const ICONS: Record<NavIcon, LucideIcon> = {
@@ -36,11 +37,11 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   settings: SettingsIcon,
 }
 
-export type NavBadges = Partial<Record<"feedback", number>>
+export type NavBadges = Partial<Record<"feedback" | "orders", number>>
 
 export function NavLinks({
   groups,
-  badges = {},
+  badges: loaded = {},
   onNavigate,
   exclude,
   variant = "sidebar",
@@ -54,6 +55,7 @@ export function NavLinks({
   variant?: "sidebar" | "list"
 }) {
   const pathname = usePathname()
+  const badges = useLiveBadges(loaded)
   if (variant === "list") {
     const items = groups.flatMap((g) => g.items).filter((item) => !exclude?.includes(item.href))
     if (!items.length) return null

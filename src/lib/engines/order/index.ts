@@ -8,7 +8,7 @@ import { getClientIp, hashIdentifier } from "@/lib/security/request"
 import { rateLimit } from "@/lib/security/rate-limit"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
-import { OPEN_STATUSES, type CartLine, type OrderStatus } from "./core"
+import { canMove, isOldOrder, OLD_AFTER_MS, OPEN_STATUSES, type CartLine, type OrderStatus } from "./core"
 
 /**
  * Order engine (V2, M8; docs/v2/M8-orders.md). Owns order_tables, orders, order_items and
@@ -222,7 +222,7 @@ export async function getMyVisit(restaurantId: string): Promise<Visit> {
   if (!customer) return { open: null, past: [] }
   const { data, error } = await admin()
     .from("orders")
-    .select("id, ticket, status, order_items(menu_item_id)")
+    .select("id, ticket, status, placed_at, order_items(menu_item_id)")
     .eq("customer_id", customer.id)
     .eq("restaurant_id", restaurantId)
     .order("placed_at", { ascending: false })
@@ -231,7 +231,8 @@ export async function getMyVisit(restaurantId: string): Promise<Visit> {
     console.error("orders.myVisit", error.message)
     return { open: null, past: [] }
   }
-  const open = data.find((o) => OPEN_STATUSES.includes(o.status as OrderStatus))
+  const now = new Date()
+  const open = data.find((o) => OPEN_STATUSES.includes(o.status as OrderStatus) && !isOldOrder(o.placed_at, now))
   const past = data.filter((o) => o.status === "paid").flatMap((o) => o.order_items.map((i) => i.menu_item_id))
   return {
     open: open ? { id: open.id, ticket: open.ticket, status: open.status as OrderStatus } : null,
@@ -313,6 +314,41 @@ export async function advanceOrder(orderId: string, to: OrderStatus, reason: str
   const { error } = await supabase.rpc("order_advance", { p_order: orderId, p_to: to, p_reason: (reason?.trim() || null) as string })
   if (error) return fail(error, "orders.advance")
   return { ok: true, message: MOVE_MESSAGE[to] ?? "Saved." }
+}
+
+/** Cancels a branch's forgotten orders in one go. Served ones stay: only staff know whether they were paid. */
+export async function cancelOldOrders(restaurantId: string, branchId: string | null): Promise<Result> {
+  const board = await getLiveOrders(restaurantId, branchId)
+  if (!board.ok) return board
+  if (!board.data) return { ok: false, error: UNAVAILABLE }
+  const now = new Date(board.data.now)
+  const old = board.data.open.filter((o) => isOldOrder(o.placedAt, now) && canMove(o.status, "cancelled")).slice(0, 100)
+  let failed = 0
+  for (const o of old) if (!(await advanceOrder(o.id, "cancelled", "Left open")).ok) failed++
+  const done = old.length - failed
+  if (failed) return { ok: false, error: `${done} cancelled, ${failed} couldn't be. Please try again.` }
+  return { ok: true, message: `${done} old ${done === 1 ? "order" : "orders"} cancelled.` }
+}
+
+/**
+ * New orders nobody accepted yet, per branch the signed-in owner or manager may open (the tables RPC
+ * checks the role and lists those branches). Forgotten orders don't count.
+ */
+export async function newOrderCounts(restaurantId: string): Promise<Record<string, number>> {
+  const overview = await listTables(restaurantId)
+  if (!overview?.branches.length) return {}
+  const { data, error } = await admin()
+    .from("orders")
+    .select("branch_id")
+    .eq("restaurant_id", restaurantId)
+    .in("branch_id", overview.branches.map((b) => b.id))
+    .eq("status", "new")
+    .gte("placed_at", new Date(Date.now() - OLD_AFTER_MS).toISOString())
+    .limit(500)
+  if (error) throw new Error(`Failed to count new orders: ${error.message}`)
+  const counts: Record<string, number> = {}
+  for (const o of data) counts[o.branch_id] = (counts[o.branch_id] ?? 0) + 1
+  return counts
 }
 
 export async function voidOrder(orderId: string, reason: string): Promise<Result> {

@@ -26,6 +26,7 @@ import { cldSrcSet, cldUrl } from "@/lib/cloudinary-url"
 import { formatPhoneForDisplay } from "@/lib/phone"
 import { buildRestaurantMetadata } from "@/lib/seo/restaurant"
 import { isLoyaltyEnabled } from "@/lib/engines/loyalty"
+import { initials } from "@/lib/initials"
 
 export async function generateMetadata({ params }: PageProps<"/b/[slug]">): Promise<Metadata> {
   const { slug } = await params
@@ -239,7 +240,7 @@ function Hero({ r, showHours, reviewUrl }: { r: PublicRestaurant; showHours: boo
                 rel="noopener noreferrer"
                 aria-label={SOCIAL_LABELS[x.platform]}
                 data-track="social_click"
-                className="pressable grid size-11 place-items-center rounded-full border border-white/15 bg-white/10 transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-lime"
+                className="pressable grid size-11 place-items-center rounded-full bg-white/10 transition-colors hover:bg-brand-lime hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-lime"
               >
                 <SocialIcon platform={x.platform} size={20} className="size-5 shrink-0" />
               </a>
@@ -421,20 +422,6 @@ function LogoBadge({ r }: { r: PublicRestaurant }) {
         </span>
       )}
     </div>
-  )
-}
-
-/** "CAFE BAKLAVA" → "CB"; "Kolachi" → "K". */
-function initials(name: string) {
-  const words = name
-    .trim()
-    .split(/\s+/)
-    .filter((w) => /[\p{L}\p{N}]/u.test(w))
-  return (
-    words
-      .slice(0, 2)
-      .map((w) => w.charAt(0).toUpperCase())
-      .join("") || "?"
   )
 }
 

@@ -21,28 +21,17 @@ export function PageHeader({
   /** Extra classes for the actions wrapper (default layout only). */
   actionsClassName?: string
   /**
-   * Phones (below sm): title and actions on one row (the title truncates), description under
-   * them. From sm up it's the same as the default header.
+   * Title and actions on one row, description under both, so a wide set of actions never breaks
+   * onto a second row. Phones (below sm): smaller title.
    */
   compact?: boolean
 }) {
   if (compact) {
     return (
-      <div className="rise mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:mb-8 sm:flex sm:flex-row sm:items-end sm:justify-between sm:gap-4">
-        <div className="min-w-0 max-sm:contents">
-          <h1
-            className={cn(
-              PAGE_TITLE,
-              "col-start-1 row-start-1 min-w-0 max-sm:truncate max-sm:text-2xl max-sm:leading-[1.15]",
-            )}
-          >
-            {title}
-          </h1>
-          {description ? (
-            <p className="col-span-2 row-start-2 text-sm text-muted-foreground sm:mt-1 sm:text-base">{description}</p>
-          ) : null}
-        </div>
-        {actions ? <div className="col-start-2 row-start-1 flex gap-2 sm:flex-wrap">{actions}</div> : null}
+      <div className="rise mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 max-[359px]:gap-x-2 sm:mb-8 sm:gap-x-4">
+        <h1 className={cn(PAGE_TITLE, "min-w-0 max-sm:truncate max-sm:text-[min(1.5rem,6.6vw)] max-sm:leading-[1.15]")}>{title}</h1>
+        {actions ? <div className="col-start-2 row-start-1 flex gap-2 max-[359px]:gap-1.5">{actions}</div> : null}
+        {description ? <p className="col-span-2 text-sm text-muted-foreground sm:text-base">{description}</p> : null}
       </div>
     )
   }

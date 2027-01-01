@@ -229,7 +229,7 @@ Tailwind 4px grid. Common rhythm:
 - **Logo:** `components/brand/logo.tsx` — SVG wordmark, height `1em` so it scales with text. `inverted` for dark surfaces (invert + hue-rotate keeps the lime).
 - **Photos:** Cloudinary, sized server-side via `cldUrl` / `cldSrcSet`; always explicit `width/height` or aspect box to avoid layout shift. Menu cards `aspect-[4/3]`; featured `h-40`; cover `h-48 sm:h-56`. Above-the-fold images `fetchPriority="high"` / `loading="eager"`, others lazy.
 - **Sold-out photos:** `grayscale` (+ `opacity-60` in grid cards) plus a black "Sold out" pill — never colour alone.
-- **No photo:** muted tile with a faint `UtensilsIcon`; no-logo → initials on lime; no-cover → branded gradient.
+- **No photo:** muted tile with a faint `UtensilsIcon`; no-logo → initials on lime (first letters of the first two words, `src/lib/initials.ts`, the same on every screen); no-cover → branded gradient.
 - **Decorative patterns:** `bg-dots` / `bg-dots-white` (marketing only).
 
 ---
@@ -429,7 +429,7 @@ No Mooko chrome. Full-bleed on phones; from `sm` a centred `max-w-xl` card with
 
 - Header: the restaurant name is the bar title — a 44px `RestaurantSwitcher variant="bar"` (name + chevron) with several restaurants, plain 17px text with one. The Mooko logo lives in the More sheet and the desktop sidebar.
 - Nav items (role-filtered, `nav-config.ts`): **Home, Menu, QR & NFC, Feedback, Analytics, Settings**. Profile, Branches and Team live under Settings (`also` prefixes keep Settings active).
-- Tab bar: solid white with a top hairline; only the 4 daily tabs the role can open + **More** (full nav sheet with switcher, footer). 24px icons, 12px semibold labels.
+- Tab bar: solid white with a top hairline; only the 4 daily tabs the role can open + **More** (full nav sheet with switcher, footer). With table orders on, Orders takes the place of QR & NFC. 24px icons, 12px semibold labels.
 - Active tab: black label and a filled/heavier glyph (Lucide has no filled set: enclosed shapes get `fill-current`, Feedback swaps to a solid bubble, Menu gets a heavier stroke). No pill. `aria-current="page"`.
 - Feedback unread count badges on sidebar and tab.
 - `scroll-padding` clears the sticky header and tab bar for anchors/focus.

@@ -2,8 +2,6 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
   ExternalLinkIcon,
   PlusIcon,
   SearchIcon,
@@ -13,6 +11,7 @@ import {
 } from "lucide-react"
 import { cn } from "cn"
 import { EmptyState, PageHeader } from "@/components/dashboard/page-states"
+import { Pagination } from "@/components/dashboard/pagination"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -27,6 +26,7 @@ import {
 import { adminListFilterSchema } from "@/features/super-admin/schemas"
 import { AdminCardListSkeleton } from "@/components/dashboard/page-skeletons"
 import { cldUrl } from "@/lib/cloudinary-url"
+import { initials } from "@/lib/initials"
 
 export const metadata: Metadata = { title: "Restaurants" }
 
@@ -66,11 +66,6 @@ const SORTS = [
   { key: "oldest", label: "Oldest" },
   { key: "name", label: "A–Z" },
 ] as const
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  return (parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] ?? "?").slice(0, 2)).toUpperCase()
-}
 
 /** "Today", "Yesterday", "5 days ago", then a date. */
 function sinceLabel(iso: string | null) {
@@ -470,31 +465,7 @@ async function List({ searchParams }: Pick<PageProps<"/super-admin/restaurants">
         </>
       )}
 
-      {pages > 1 ? (
-        <nav aria-label="Pagination" className="mt-6 flex items-center justify-between gap-2">
-          {filter.page > 1 ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
-              <Link href={href({ page: filter.page - 1 })}>
-                <ChevronLeftIcon aria-hidden /> Previous
-              </Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-          <span className="text-sm text-muted-foreground">
-            Page {filter.page} of {pages}
-          </span>
-          {filter.page < pages ? (
-            <Button asChild variant="outline" className="h-11 bg-white">
-              <Link href={href({ page: filter.page + 1 })}>
-                Next <ChevronRightIcon aria-hidden />
-              </Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-        </nav>
-      ) : null}
+      <Pagination page={filter.page} pages={pages} hrefFor={(page) => href({ page })} />
     </>
   )
 }

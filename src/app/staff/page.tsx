@@ -24,6 +24,7 @@ import { isLoyaltyEnabled } from "@/lib/engines/loyalty"
 import { counterHasPushDevice, getPushPublicKey } from "@/lib/engines/notification"
 import { getLiveOrders, isOrdersEnabled } from "@/lib/engines/order"
 import { CounterTabs, type CounterTab } from "./counter-tabs"
+import { initials } from "@/lib/initials"
 
 // "Counter" before and after sign-in (the H1 says which); not per session, because reading the
 // session also touches its idle timer.
@@ -184,11 +185,6 @@ function SectionTitle({ id, children }: { id: string; children: ReactNode }) {
       {children}
     </h2>
   )
-}
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/)
-  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "")).toUpperCase()
 }
 
 function CounterSkeleton() {

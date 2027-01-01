@@ -75,7 +75,7 @@ Every link on the page (390 and 1440 combined):
 1. **Header**: h1 "Feedback", "Private messages from your guests. Never published." (staff: "… Read-only for staff."). Actions on the right (wrap under the text on phones; at 390px the ⋯ button drops to its own line): "Mark all read" (only when there is new feedback; screen-reader suffix " (<n> new)"), "Email alerts" with its state ("On", "Off" or "1–3 ★"), and ⋯ "More feedback actions".
 2. **Summary** (black card, `aria-label="Summary"`): the 30-day average to one decimal in lime ("—" when there is none), stars, "<n> ratings · 30 days", and a 5-to-1 star breakdown with bars (lime for 3+, white for 1-2) and percentages (`aria-label="Ratings breakdown, last 30 days"`).
 3. **Status tabs**: New (with the unread count), Reviewed, Archived, All — links, so each is a page load.
-4. **Search and Filters**: a GET search form (`role=search`, placeholder "Search comments", a clear X "Clear search" when a query is set) and a "Filters" menu.
+4. **Search and Filters**: a GET search form (`role=search`, placeholder "Search", label "Search comments", a clear X "Clear search" when a query is set) and a "Filters" menu.
 5. **Cards** (one white grouped list on phones with hairlines; separate cards from 640px): the overall rating as a number and stars "out of 5", the received time ("18 Dec, 16:46"), badges "New" / "Archived" and "Needs attention" (red, ratings 1-2; the card gets a red left border), Food / Service / Vibe sub-ratings when given, "What stood out" chips (Food, Service, Vibe, Space), the comment, then a grey footer with the guest's name, phone and email and buttons "Reply on WhatsApp" / "Call" (phone given) and "Email" (email given), and on the right "Mark reviewed" (new) or "Mark as new" (reviewed, archived) and an archive icon button ("Archive").
 6. **Pagination** (`aria-label="Pagination"`, more than 20 results): "Previous", "Page <n> of <m>", "Next".
 
@@ -388,7 +388,7 @@ Verbatim at 390px, in reading order, one line per text block.
 
 **Alt texts**: "Mooko", "Mooko", ""
 
-**Placeholders**: q: Search comments
+**Placeholders**: q: Search
 
 ## 6. Controls
 

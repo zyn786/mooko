@@ -5,8 +5,7 @@ import { MenuIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { NavLinks, type NavBadges } from "./nav-links"
-import type { NavGroup } from "./nav-config"
-import { TAB_HREFS } from "./tab-bar"
+import { tabHrefsFor, type NavGroup } from "./nav-config"
 
 /**
  * Navigation sheet. `variant="sheet"` (the tab bar's "More"): rises from the bottom, where the
@@ -52,7 +51,7 @@ export function MobileNav({
           {/* Taps inside navigate; close the sheet on any link click (switcher keeps its own). */}
           <div className="space-y-4 px-5 pb-6" onClick={(e) => (e.target as Element).closest("a[href]") && close()}>
             {header}
-            <NavLinks groups={groups} badges={badges} exclude={TAB_HREFS} variant="list" onNavigate={close} />
+            <NavLinks groups={groups} badges={badges} exclude={tabHrefsFor(groups)} variant="list" onNavigate={close} />
             {footer ? <div className="rounded-2xl border bg-white p-1">{footer}</div> : null}
           </div>
         </SheetContent>

@@ -67,7 +67,7 @@ Every link on the page (390 and 1440 combined):
 
 Main column, then a sticky live preview on the right from 1280px (`live-preview.tsx:30`, `hidden … xl:block`).
 
-1. **Hero** (black card, `aria-label="Your restaurant"`): logo or lime initial tile, small "HOME" h1, café name, status pill, address (one line), a note when not live, a link pill with copy (below 1280px), "Edit profile" (live) or "Finish your profile" (otherwise), then "Last 7 days" with four tiles (Visitors, QR & NFC scans, Menu views, Feedback; each sums the last 7 daily rows of the 30-day analytics series, `page.tsx:114-120`), an info button with the metric definitions, and "Full analytics".
+1. **Hero** (black card, `aria-label="Your restaurant"`): logo or lime initial tile, small "HOME" h1, café name, status pill, address (one line), a note when not live, a link pill with copy (below 1280px), "Edit profile" (live; phones show "Edit", beside the link pill) or "Finish your profile" (otherwise), then "Last 7 days" with four tiles (Visitors, QR & NFC scans, Menu views, Feedback; each sums the last 7 daily rows of the 30-day analytics series, `page.tsx:114-120`), an info button with the metric definitions, and "Full analytics".
 2. **Plan banner** (owners only; one at a time, `planBanner`, `page.tsx:248-343`), first match wins:
 
 | Condition | Title / body | Button | Tone |
@@ -464,7 +464,7 @@ Largest scripts loaded (encoded KB): 3bpfh95c-ol_i.js 72, 0sr43olfo6l6t.js 35, 0
 ## 15. Known issues and open questions
 
 - After a trial ends by date, the Plan row still says "Free trial · ends 18 Dec" (a past date) next to the red "Your page is offline" banner (browser, state trial-ended). `planLabel` only says "No active plan" once the status itself changes (`page.tsx:235-240, 526-531`).
-- When a payment is overdue the Plan row says "renews 17 Dec" for a date already passed (browser, state payment-overdue).
+- Since 2027-01-02 the Plan row says "was due 17 Dec" once the date has passed, and "no expiry" for accounts without an end (`plan-date.ts`).
 - When the page is not live for any reason (plan ended, suspended), the live preview says "The preview appears here once Mooko approves your restaurant and you publish it.", which is the wrong reason for an approved, published café (browser, states trial-ended, restaurant-suspended).
 - The hero offers "Finish your profile" in every state that is not live, including an ended plan and a suspension, where finishing the profile does not bring the page back (browser).
 - With a suspended subscription the hero note says "Your trial or subscription has ended…" while the banner below says it is suspended (browser, state subscription-suspended).

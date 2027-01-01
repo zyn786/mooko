@@ -13,6 +13,8 @@ const table = (name: string) => {
   const query = {
     select: () => query,
     eq: (column: string, value: unknown) => (asked.push([name, column, value]), query),
+    in: (column: string, value: unknown) => (asked.push([name, column, value]), query),
+    gte: (column: string, value: unknown) => (asked.push([name, column, value]), query),
     order: () => query,
     limit: async () => ({ data: orderRows, error: null }),
   }
@@ -131,6 +133,88 @@ describe("order rules (core)", () => {
       "1 h 00 min",
       "1 h 05 min",
     ])
+  })
+})
+
+describe("orders left open", () => {
+  const now = new Date("2027-01-01T12:00:00Z")
+
+  it("counts as old after 12 hours, so an order from just before midnight stays on the board", () => {
+    expect(core.isOldOrder("2027-01-01T00:00:01Z", now)).toBe(false)
+    expect(core.isOldOrder("2026-12-31T23:59:59Z", now)).toBe(true)
+  })
+
+  const raw = (id: string, status: string, hoursAgo: number) => ({
+    id,
+    ticket: 1,
+    status,
+    table: "T1",
+    total_minor: 100,
+    currency: "PKR",
+    placed_at: new Date(Date.now() - hoursAgo * 3_600_000).toISOString(),
+    items: [],
+  })
+  const board = (open: unknown[]) => ({
+    data: {
+      branch_id: B,
+      now: new Date().toISOString(),
+      can_void: true,
+      late_after_seconds: 120,
+      open,
+      closed: [],
+      today: { placed: 0, paid: 0, paid_minor: 0 },
+    },
+    error: null,
+  })
+
+  it("cancels only old orders that were never served", async () => {
+    getSessionUser.mockResolvedValue({ id: "u1" })
+    userRpc.mockResolvedValueOnce(
+      board([raw("old-new", "new", 20), raw("old-making", "preparing", 13), raw("old-served", "served", 20), raw("fresh", "new", 1)]),
+    )
+    expect(await actions.cancelOldOrdersAction({ restaurantId: R, branchId: B })).toEqual({ ok: true, message: "2 old orders cancelled." })
+    const moves = userRpc.mock.calls.filter(([name]) => name === "order_advance").map(([, args]) => args)
+    expect(moves).toEqual([
+      { p_order: "old-new", p_to: "cancelled", p_reason: "Left open" },
+      { p_order: "old-making", p_to: "cancelled", p_reason: "Left open" },
+    ])
+  })
+
+  it("says so when some could not be cancelled, and needs a session", async () => {
+    getSessionUser.mockResolvedValue({ id: "u1" })
+    userRpc.mockResolvedValueOnce(board([raw("a", "new", 20), raw("b", "new", 20)]))
+    userRpc.mockResolvedValueOnce({ data: null, error: null })
+    userRpc.mockResolvedValueOnce({ data: null, error: { message: "invalid_transition" } })
+    expect(await actions.cancelOldOrdersAction({ restaurantId: R, branchId: B })).toEqual({
+      ok: false,
+      error: "1 cancelled, 1 couldn't be. Please try again.",
+    })
+    userRpc.mockClear()
+    getSessionUser.mockResolvedValue(null)
+    expect(await actions.cancelOldOrdersAction({ restaurantId: R, branchId: B })).toMatchObject({ ok: false })
+    expect(userRpc).not.toHaveBeenCalled()
+  })
+})
+
+describe("new orders in the navigation", () => {
+  it("counts recent new orders per branch the caller may open", async () => {
+    userRpc.mockResolvedValueOnce({ data: { used: 1, limit: null, branches: [{ id: B, name: "Main" }], tables: [] }, error: null })
+    orderRows = [{ branch_id: B }, { branch_id: B }]
+    asked.length = 0
+    expect(await engine.newOrderCounts(R)).toEqual({ [B]: 2 })
+    expect(asked.slice(0, 3)).toEqual([
+      ["orders", "restaurant_id", R],
+      ["orders", "branch_id", [B]],
+      ["orders", "status", "new"],
+    ])
+    expect(asked[3]![1]).toBe("placed_at")
+  })
+
+  it("is empty for someone who may not see orders, without reading them", async () => {
+    userRpc.mockResolvedValueOnce({ data: null, error: { message: "not_authorized" } })
+    asked.length = 0
+    expect(await engine.newOrderCounts(R)).toEqual({})
+    expect(asked).toEqual([])
   })
 })
 
@@ -304,6 +388,10 @@ describe("the guest's visit (getMyVisit)", () => {
     orderRows = [row("o3", "cancelled", "x"), row("o2", "preparing", "a"), row("o1", "new", "b"), row("o0", "paid", "c", null, "d", "c")]
     asked.length = 0
     expect(await engine.getMyVisit(R)).toEqual({ open: { id: "o2", ticket: 14, status: "preparing" }, past: ["c", "d"] })
+    // An order nobody closed is not "being made" half a day later.
+    orderRows = [{ ...row("o2", "preparing", "a"), placed_at: new Date(Date.now() - 13 * 3_600_000).toISOString() }]
+    expect((await engine.getMyVisit(R)).open).toBeNull()
+    asked.splice(2)
     // Only this guest's orders, only at this restaurant.
     expect(asked).toEqual([
       ["orders", "customer_id", C],

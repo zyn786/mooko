@@ -8,10 +8,12 @@ import { Button } from "@/components/ui/button"
 import { SEGMENTED_TRACK, segmentClass } from "@/components/ui/segmented"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { LiveBoard, OrderView } from "@/lib/engines/order"
-import { POLL_MS, STATUS_LABEL, waitLabel, waitedSeconds, type OrderStatus } from "@/lib/engines/order/core"
+import { isOldOrder, POLL_MS, STATUS_LABEL, waitLabel, waitedSeconds, type OrderStatus } from "@/lib/engines/order/core"
 import { formatMoney } from "@/lib/money"
 import { advanceOrderAction, liveOrdersAction, voidOrderAction } from "../actions"
 import { useStoredString } from "@/lib/browser-store"
+import { ORDERS_CHANGED } from "../orders-changed"
+import { OldOrders } from "./old-orders"
 
 const COLUMNS: { status: OrderStatus; title: string }[] = [
   { status: "new", title: "New" },
@@ -45,8 +47,8 @@ function chime(ctx: AudioContext) {
 
 /**
  * Live orders for one branch (V2, M8): New / Preparing / Served, checked every 5 seconds, a
- * chime on a new order, New orders waiting over 2 minutes highlighted. Owners and managers can
- * void today's paid orders.
+ * chime on a new order, New orders waiting over 2 minutes highlighted. Orders left open for over
+ * 12 hours sit apart, below the columns. Owners and managers can void today's paid orders.
  */
 export function OrderBoard({
   restaurantId,
@@ -63,13 +65,16 @@ export function OrderBoard({
 }) {
   const [board, setBoard] = useState(initial)
   const [now, setNow] = useState(() => new Date(initial.now))
-  const [soundPref, storeSound] = useStoredString("local", SOUND_KEY, "off")
+  const [soundPref, storeSound] = useStoredString("local", SOUND_KEY, "on")
   const sound = soundPref === "on"
+  // Sound is wanted by default, but browsers stay silent until the page has been tapped once.
+  const [audible, setAudible] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [cancelFor, setCancelFor] = useState<OrderView | null>(null)
   const [voidFor, setVoidFor] = useState<OrderView | null>(null)
   const [phoneCol, setPhoneCol] = useState<OrderStatus>("new")
   const audio = useRef<AudioContext | null>(null)
+  const soundButton = useRef<HTMLButtonElement>(null)
   const seen = useRef(new Set(initial.open.map((o) => o.id)))
   // Server clock minus this device's clock, so "waiting" times match the server.
   const offset = useRef<number | null>(null)
@@ -82,6 +87,7 @@ export function OrderBoard({
     const arrived = fresh.open.filter((o) => o.status === "new" && !seen.current.has(o.id))
     for (const o of fresh.open) seen.current.add(o.id)
     if (arrived.length && audio.current && audio.current.state === "running") chime(audio.current)
+    if (arrived.length) window.dispatchEvent(new Event(ORDERS_CHANGED))
     setBoard(fresh)
   }, [restaurantId, branchId])
 
@@ -95,27 +101,47 @@ export function OrderBoard({
     }
   }, [load, initial.now])
 
+  const startSound = useCallback(async (play: boolean) => {
+    if (!audio.current) {
+      const made = new AudioContext()
+      made.onstatechange = () => setAudible(made.state === "running")
+      audio.current = made
+    }
+    const ctx = audio.current
+    await ctx.resume().catch(() => {})
+    if (play && ctx.state === "running") chime(ctx)
+  }, [])
+
   function toggleSound() {
-    const next = !sound
-    storeSound(next ? "on" : "off")
-    if (next) {
-      audio.current ??= new AudioContext()
-      void audio.current.resume().then(() => chime(audio.current!))
-    } else {
+    if (sound && audible) {
+      storeSound("off")
       void audio.current?.suspend()
+    } else {
+      storeSound("on")
+      void startSound(true)
     }
   }
 
-  // A remembered "on" still needs one tap on this page before the browser lets it play.
+  // Arriving from another dashboard page counts as the tap; after a fresh load the first tap anywhere does.
   useEffect(() => {
-    if (!sound) return
-    const unlock = () => {
-      audio.current ??= new AudioContext()
-      void audio.current.resume()
+    if (!sound || audible) return
+    if (navigator.userActivation?.hasBeenActive) void startSound(false)
+    // The button handles its own tap, otherwise this would switch sound on and the click off again.
+    const unlock = (e: PointerEvent) => {
+      if (!soundButton.current?.contains(e.target as Node)) void startSound(false)
     }
-    window.addEventListener("pointerdown", unlock, { once: true })
-    return () => window.removeEventListener("pointerdown", unlock)
-  }, [sound])
+    window.addEventListener("pointerup", unlock)
+    return () => window.removeEventListener("pointerup", unlock)
+  }, [sound, audible, startSound])
+
+  useEffect(
+    () => () => {
+      if (audio.current) audio.current.onstatechange = null
+      void audio.current?.close()
+      audio.current = null
+    },
+    [],
+  )
 
   async function move(order: OrderView, to: OrderStatus, reason: string | null = null) {
     setBusy(order.id)
@@ -123,11 +149,14 @@ export function OrderBoard({
     if (result.ok) toast.success(result.message ?? "Saved.")
     else toast.error(result.error)
     await load()
+    window.dispatchEvent(new Event(ORDERS_CHANGED))
     setBusy(null)
   }
 
   const lateAfter = board.lateAfterSeconds
-  const lateCount = board.open.filter((o) => o.status === "new" && waitedSeconds(o.placedAt, now) >= lateAfter).length
+  const live = board.open.filter((o) => !isOldOrder(o.placedAt, now))
+  const old = board.open.filter((o) => isOldOrder(o.placedAt, now))
+  const lateCount = live.filter((o) => o.status === "new" && waitedSeconds(o.placedAt, now) >= lateAfter).length
 
   return (
     <div className="space-y-4">
@@ -149,9 +178,9 @@ export function OrderBoard({
         </dl>
         <div className="flex flex-wrap gap-2">
           {actions}
-          <Button variant="outline" className="h-11 bg-white" onClick={toggleSound} aria-pressed={sound}>
-            {sound ? <Volume2Icon aria-hidden /> : <VolumeXIcon aria-hidden />}
-            {sound ? "Sound on" : "Sound off"}
+          <Button variant="outline" className="h-11 bg-white" onClick={toggleSound} ref={soundButton} aria-pressed={sound && audible}>
+            {sound && audible ? <Volume2Icon aria-hidden /> : <VolumeXIcon aria-hidden />}
+            {!sound ? "Sound off" : audible ? "Sound on" : "Tap for sound"}
           </Button>
         </div>
       </div>
@@ -170,7 +199,7 @@ export function OrderBoard({
       {/* Phones show one column at a time (UX audit Step 14); from md all three sit side by side. */}
       <div role="group" aria-label="Show orders" className={cn(SEGMENTED_TRACK, "md:hidden")}>
         {COLUMNS.map((col) => {
-          const count = board.open.filter((o) => o.status === col.status).length
+          const count = live.filter((o) => o.status === col.status).length
           return (
             <button
               key={col.status}
@@ -188,7 +217,7 @@ export function OrderBoard({
 
       <div className="grid gap-4 md:grid-cols-3">
         {COLUMNS.map((col) => {
-          const orders = board.open.filter((o) => o.status === col.status)
+          const orders = live.filter((o) => o.status === col.status)
           return (
             <section
               key={col.status}
@@ -269,6 +298,19 @@ export function OrderBoard({
           )
         })}
       </div>
+
+      {old.length ? (
+        <OldOrders
+          orders={old}
+          restaurantId={restaurantId}
+          branchId={branchId}
+          busy={busy}
+          next={NEXT}
+          onMove={(o, to) => void move(o, to)}
+          onCancel={setCancelFor}
+          onDone={load}
+        />
+      ) : null}
 
       {board.closed.length ? (
         <details className="rounded-2xl border bg-white">

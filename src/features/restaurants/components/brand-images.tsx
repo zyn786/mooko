@@ -2,6 +2,7 @@
 
 import { ImageIcon, Loader2Icon } from "lucide-react"
 import { ImageUploadButtons, useImageUpload } from "@/components/image-upload"
+import { initials } from "@/lib/initials"
 
 /**
  * Logo + cover edited together, laid out like the top of the guest page: cover banner with
@@ -24,12 +25,6 @@ export function BrandImages({
 }) {
   const logoUp = useImageUpload({ restaurantId, kind: "logo", onChange: onLogo })
   const coverUp = useImageUpload({ restaurantId, kind: "cover", onChange: onCover })
-  const initials = (name.trim() || "?")
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase()
   const error = logoUp.error ?? coverUp.error
 
   return (
@@ -56,7 +51,7 @@ export function BrandImages({
             <img src={logo} alt="" className="size-full object-cover" />
           ) : (
             <span aria-hidden className="font-heading text-2xl font-bold text-brand-black">
-              {initials}
+              {initials(name)}
             </span>
           )}
           {logoUp.busy ? (

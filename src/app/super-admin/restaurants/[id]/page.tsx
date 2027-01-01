@@ -44,6 +44,7 @@ import { getAuditLog, getRestaurantDetailForAdmin, getRestaurantNameForAdmin } f
 import { AdminRestaurantSkeleton } from "@/components/dashboard/page-skeletons"
 import { formatPhoneForDisplay } from "@/lib/phone"
 import { cldUrl } from "@/lib/cloudinary-url"
+import { initials } from "@/lib/initials"
 
 /** The restaurant's name as the tab title (UX audit Step 15), after the admin gate. */
 export async function generateMetadata({ params }: PageProps<"/super-admin/restaurants/[id]">): Promise<Metadata> {
@@ -108,12 +109,6 @@ async function Detail({ params, searchParams }: Pick<PageProps<"/super-admin/res
   const tab: Tab = tabSchema.parse(sp.tab)
   const basePath = `/super-admin/restaurants/${r.id}`
 
-  const initials =
-    r.name
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((w: string) => w[0]?.toUpperCase() ?? "")
-      .join("") || "R"
   const owners = d.team.filter((m) => m.role === "owner" && m.status === "active")
   const ownerEmail = owners[0]?.profile?.email ?? null
   const live = r.status === "active" && r.is_published
@@ -155,7 +150,7 @@ async function Detail({ params, searchParams }: Pick<PageProps<"/super-admin/res
                 aria-hidden
                 className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-lime font-heading text-xl font-extrabold text-brand-black sm:size-16"
               >
-                {initials}
+                {initials(r.name)}
               </span>
             )}
             <div className="min-w-0">

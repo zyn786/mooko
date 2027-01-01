@@ -212,7 +212,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
         </nav>
         <form
           method="get"
-          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 lg:w-[28rem]"
+          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 max-[389px]:grid-cols-2 lg:w-[28rem]"
           aria-label="Custom date range"
         >
           {guests?.branchId ? <input type="hidden" name="branch" value={guests.branchId} /> : null}
@@ -224,7 +224,8 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
           ).map(([name, text, value]) => (
             <label
               key={name}
-              className="flex h-14 min-w-0 cursor-text flex-col justify-center rounded-xl border bg-white px-3 transition-colors focus-within:border-brand-black focus-within:ring-2 focus-within:ring-ring/30 hover:border-brand-black/30"
+              // Phones: no calendar icon, or the year is cut off; the whole field opens the picker.
+              className="relative flex h-14 min-w-0 cursor-text flex-col justify-center rounded-xl border bg-white px-3 transition-colors focus-within:border-brand-black focus-within:ring-2 focus-within:ring-ring/30 hover:border-brand-black/30"
             >
               <span className="text-xs leading-none font-semibold text-muted-foreground lg:text-[0.6875rem] lg:tracking-wide lg:uppercase">
                 {text}
@@ -235,11 +236,12 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
                 defaultValue={value}
                 max={today}
                 required
-                className="mt-1 w-full min-w-0 bg-transparent text-base font-semibold lg:text-sm tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60"
+                className="mt-1 w-full min-w-0 bg-transparent text-base font-semibold lg:text-sm tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60 max-sm:[&::-webkit-calendar-picker-indicator]:absolute max-sm:[&::-webkit-calendar-picker-indicator]:inset-0 max-sm:[&::-webkit-calendar-picker-indicator]:size-auto max-sm:[&::-webkit-calendar-picker-indicator]:opacity-0"
               />
             </label>
           ))}
-          <Button type="submit" size="icon" className="size-12 rounded-full" aria-label="Apply dates" title="Apply dates">
+          <Button type="submit" size="icon" className="size-12 rounded-full max-[389px]:col-span-2 max-[389px]:w-full" aria-label="Apply dates" title="Apply dates">
+            <span className="min-[390px]:hidden">Apply</span>
             <ArrowRightIcon aria-hidden />
           </Button>
         </form>

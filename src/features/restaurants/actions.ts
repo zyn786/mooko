@@ -12,17 +12,9 @@ import { friendlyDbError } from "@/lib/errors"
 import { alreadyCreated, idFor, isRepeatInsert } from "@/lib/idempotency"
 import { createClient } from "@/lib/supabase/server"
 import { ACTIVE_RESTAURANT_COOKIE } from "./context"
+import { requireManagerOf } from "./guard"
 import { getMyRestaurants } from "./queries"
 import { branchSchema, restaurantProfileSchema } from "./schemas"
-
-/** Verifies the caller is an active owner/manager of the restaurant. */
-async function requireManagerOf(restaurantId: string) {
-  const user = await requireUser()
-  const memberships = await getMyRestaurants(user.id)
-  const membership = memberships.find((m) => m.restaurant.id === restaurantId)
-  if (!membership || !["owner", "manager"].includes(membership.role)) return null
-  return { user, membership }
-}
 
 export async function switchRestaurant(formData: FormData) {
   const restaurantId = z.uuid().safeParse(formData.get("restaurantId"))

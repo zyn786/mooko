@@ -52,9 +52,9 @@ test.describe("analytics", () => {
     await o.goto("/dashboard/analytics?from=garbage&to=2026-99-99&range=13")
     await expect(o.getByText("Last 30 days").first()).toBeVisible()
 
-    // Overview shows the 7-day snapshot
+    // Overview of a new café shows its scans and feedback; self-signup.spec covers the full 7-day card.
     await o.goto("/dashboard")
-    await expect(o.getByRole("heading", { name: "Last 7 days" })).toBeVisible()
+    await expect(o.getByRole("heading", { level: 2, name: "Scans" })).toBeVisible()
     await owner.close()
   })
 
